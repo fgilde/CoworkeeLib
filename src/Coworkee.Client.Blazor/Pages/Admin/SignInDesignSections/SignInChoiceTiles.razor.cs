@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections;
 
@@ -9,6 +10,7 @@ namespace Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections;
 public partial class SignInChoiceTiles<T>
 {
     private readonly string _labelId = "cw-choice-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference[] _buttons = [];
 
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
@@ -28,9 +30,26 @@ public partial class SignInChoiceTiles<T>
 
     private T Current => Value ?? (Choices.Count > 0 ? Choices[0].Value : default);
 
-    private Task ChooseAsync(T value)
+    protected override void OnParametersSet()
     {
-        Value = Choices.Count > 0 && EqualityComparer<T>.Default.Equals(value, Choices[0].Value) ? null : value;
-        return ValueChanged.InvokeAsync(Value);
+        if (_buttons.Length != Choices.Count)
+        {
+            _buttons = new ElementReference[Choices.Count];
+        }
+    }
+
+    // the parent owns the value: it comes back as a parameter
+    private Task ChooseAsync(T value) =>
+        ValueChanged.InvokeAsync(Choices.Count > 0 && EqualityComparer<T>.Default.Equals(value, Choices[0].Value) ? null : value);
+
+    private async Task KeyAsync(KeyboardEventArgs e, int index)
+    {
+        if (Disabled || RadioGroupKeys.Target(e.Key, index, Choices.Count) is not { } target)
+        {
+            return;
+        }
+
+        await ChooseAsync(Choices[target].Value);
+        await _buttons[target].FocusAsync();
     }
 }

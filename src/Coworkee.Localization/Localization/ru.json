@@ -3616,5 +3616,9 @@
   "Providers only": "Только поставщики",
   "Register": "Регистрация",
   "Self-registration is off; the preview shows the page all the same.": "Самостоятельная регистрация выключена; предпросмотр всё равно показывает страницу.",
-  "Show preview": "Показать предпросмотр"
+  "Show preview": "Показать предпросмотр",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Использует шаблон {0}, который приложение больше не регистрирует; страницы показывают макет по умолчанию.",
+  "Template missing": "Шаблон отсутствует",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} используют этот дизайн и после его удаления (при сохранении) покажут активный дизайн ({1}).",
+  "{0} (not found, active design {1})": "{0} (не найден, активный дизайн {1})"
 }

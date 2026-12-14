@@ -3616,5 +3616,9 @@
   "Providers only": "Лише постачальники",
   "Register": "Реєстрація",
   "Self-registration is off; the preview shows the page all the same.": "Самостійну реєстрацію вимкнено; попередній перегляд однаково показує сторінку.",
-  "Show preview": "Показати попередній перегляд"
+  "Show preview": "Показати попередній перегляд",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Використовує шаблон {0}, який застосунок більше не реєструє; сторінки показують типовий макет.",
+  "Template missing": "Шаблон відсутній",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} використовують цей дизайн і після його видалення (під час збереження) показуватимуть активний дизайн ({1}).",
+  "{0} (not found, active design {1})": "{0} (не знайдено, активний дизайн {1})"
 }

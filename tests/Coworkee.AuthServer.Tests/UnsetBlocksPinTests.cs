@@ -44,6 +44,17 @@ public sealed class UnsetBlocksPinTests(AuthApp app) : IAsyncLifetime
         Pins.ShouldMatch(Pins.Normalize(await GetAsync($"/Account/{page}")), $"{layout.ToLowerInvariant()}-{page.ToLowerInvariant()}.html");
     }
 
+    // the head carries the theme's colors and, with a font block, its faces: without blocks it is the head of before
+    [Theory]
+    [InlineData("Card")]
+    [InlineData("Split")]
+    public async Task Unset_blocks_keep_todays_head(string layout)
+    {
+        Options.Design = new SignInDesign { Layout = layout };
+
+        Pins.ShouldMatch(Pins.Head(await GetAsync("/Account/Login")), $"{layout.ToLowerInvariant()}-login-head.html");
+    }
+
     [Fact]
     public async Task A_named_design_chosen_by_the_default_theme_renders_todays_markup()
     {

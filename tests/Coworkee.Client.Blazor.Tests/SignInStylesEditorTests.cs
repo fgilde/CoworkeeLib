@@ -2,6 +2,7 @@ using Bunit;
 using Coworkee.Client.Blazor.Components.Editors;
 using Coworkee.Client.Blazor.Components.Files;
 using Coworkee.Client.Blazor.Pages.Admin;
+using Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections;
 using Coworkee.Contracts.Files;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Extensions.Components;
@@ -327,6 +328,76 @@ public sealed class SignInStylesEditorTests : ClientTestBase
         card.FindAll("[data-testid='sign-in-field-style']").ShouldBeEmpty();
         card.Find("[data-layout='Frame']").GetAttribute("aria-checked").ShouldBe("true");
         card.Find("[data-testid='sign-in-template-description']").TextContent.ShouldBe("Our frame");
+    }
+
+    // a design that names a template the app removed: the pages fall back to the default layout, the admin learns why
+    [Fact]
+    public void A_removed_template_is_named_in_the_layout_section()
+    {
+        var frame = new SignInTemplateDto("Frame", "Frame", null, null, SignInLayouts.Card, SignInBlocks.Font);
+
+        var gone = Render<SignInDesignCard>(p => p.Add(c => c.Value, new NamedSignInDesign { Layout = "Harbor" }).Add(c => c.Templates, [frame]));
+        var registered = Render<SignInDesignCard>(p => p.Add(c => c.Value, new NamedSignInDesign { Layout = "Frame" }).Add(c => c.Templates, [frame]));
+
+        gone.Find("[data-testid='sign-in-section-layout'] [data-testid='sign-in-template-missing']").TextContent
+            .ShouldContain("Uses the template Harbor, which the app no longer registers; the pages show the default layout.");
+        gone.FindAll("[data-testid='sign-in-layout'][aria-checked='true']").ShouldBeEmpty();
+        registered.FindAll("[data-testid='sign-in-template-missing']").ShouldBeEmpty();
+        RenderCard(new NamedSignInDesign { Layout = SignInLayouts.Split }).FindAll("[data-testid='sign-in-template-missing']").ShouldBeEmpty();
+        RenderCard(new NamedSignInDesign { Layout = "Glass" }).FindAll("[data-testid='sign-in-template-missing']").ShouldBeEmpty();
+    }
+
+    // the tiles hand the choice to the parent and keep showing the parent's value until it comes back
+    [Fact]
+    public void Choice_tiles_leave_the_value_to_the_parent()
+    {
+        SignInCorners? chosen = SignInCorners.Square;
+        var tiles = Render<SignInChoiceTiles<SignInCorners>>(p => p.Add(t => t.Label, "Corners").Add(t => t.Value, (SignInCorners?)null)
+            .Add(t => t.ValueChanged, v => chosen = v)
+            .Add(t => t.Choices, [(SignInCorners.Round, "Round"), (SignInCorners.Soft, "Soft"), (SignInCorners.Square, "Square")]));
+
+        tiles.Find("[data-value='Soft']").Click();
+
+        chosen.ShouldBe(SignInCorners.Soft);
+        tiles.Instance.Value.ShouldBeNull();
+        tiles.Find("[data-value='Round']").GetAttribute("aria-checked").ShouldBe("true");
+    }
+
+    [Theory]
+    [InlineData(null, "ArrowRight", SignInCorners.Soft)]
+    [InlineData(null, "ArrowDown", SignInCorners.Soft)]
+    [InlineData(null, "ArrowLeft", SignInCorners.Square)]
+    [InlineData(SignInCorners.Square, "ArrowRight", SignInCorners.Round)]
+    [InlineData(null, "End", SignInCorners.Square)]
+    [InlineData(SignInCorners.Square, "Home", SignInCorners.Round)]
+    public void Arrow_keys_move_through_a_radio_group(SignInCorners? start, string key, SignInCorners expected)
+    {
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card, Corners = start };
+        var card = RenderCard(design);
+        var tabStops = card.FindAll("[data-testid='sign-in-corners'] [role='radio']").Where(b => b.GetAttribute("tabindex") == "0").ToList();
+
+        tabStops.ShouldHaveSingleItem();
+        tabStops[0].KeyDown(new KeyboardEventArgs { Key = key });
+
+        // the first choice is "as before" and stores nothing
+        design.Corners.ShouldBe(expected == SignInCorners.Round ? null : expected);
+        card.Find($"[data-testid='sign-in-corners'] [data-value='{expected}']").GetAttribute("tabindex").ShouldBe("0");
+    }
+
+    [Fact]
+    public void Arrow_keys_move_through_the_layouts_and_the_fonts()
+    {
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card };
+        var card = RenderCard(design);
+
+        card.Find("[data-layout='Card']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        card.Find("[data-font='']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+
+        design.Layout.ShouldBe(SignInLayouts.All[1]);
+        // from the theme's font back round to "Own file…": the address field opens, nothing is chosen yet
+        card.Find("[data-font='own']").GetAttribute("aria-checked").ShouldBe("true");
+        card.FindAll("[data-testid='sign-in-font-url']").ShouldHaveSingleItem();
+        (design.Font, design.FontUrl).ShouldBe((null, null));
     }
 
     [Fact]

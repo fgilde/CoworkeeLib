@@ -3,6 +3,7 @@ using Bunit;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Pages.Admin;
 using Coworkee.Client.Blazor.Theming;
+using Coworkee.Contracts.Realtime;
 using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Theming;
 using Microsoft.Extensions.DependencyInjection;
@@ -244,6 +245,45 @@ public sealed class SignInDesignListTests : ClientTestBase
         Tiles(list)[1].QuerySelector("[data-testid='sign-in-design-active']").ShouldBeNull();
     }
 
+    // a theme whose design is gone shows the active design, not the default one
+    [Fact]
+    public async Task Deleting_names_the_active_design_the_themes_show_instead()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var design = Design();
+        design.Designs.Add(new NamedSignInDesign { Key = "dawn", Name = "Dawn", Layout = SignInLayouts.Split });
+        design.ActiveDesign = "dawn";
+        var list = RenderList(design);
+        list.WaitForAssertion(() => Tiles(list)[1].TextContent.ShouldContain("Used by Night"));
+        await list.InvokeAsync(() => Tiles(list)[1].ClickAsync(new()));
+
+        var deleting = list.InvokeAsync(() => list.Find("[data-testid='sign-in-design-delete']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Night use this design and show the active design (Dawn) once it is deleted (after saving)."));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync(new()));
+        await deleting;
+    }
+
+    [Fact]
+    public async Task The_theme_editor_follows_designs_saved_elsewhere()
+    {
+        var design = Design();
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(new AppConfigurationValuesDto(SignInDesign.Section,
+            JsonSerializer.SerializeToElement(design, JsonSerializerOptions.Web), JsonSerializer.SerializeToElement(new SignInDesign(), JsonSerializerOptions.Web), []));
+        var popovers = Render<MudPopoverProvider>();
+        var select = Render<SignInDesignSelect>(p => p.Add(s => s.Value, "gone"));
+        select.WaitForElement("[data-testid='theme-sign-in-design']").MouseDown();
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim()).ShouldContain("gone (not found, default design)"));
+        design.ActiveDesign = "night";
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(new AppConfigurationValuesDto(SignInDesign.Section,
+            JsonSerializer.SerializeToElement(design, JsonSerializerOptions.Web), JsonSerializer.SerializeToElement(new SignInDesign(), JsonSerializerOptions.Web), []));
+
+        await select.InvokeAsync(() => Services.GetRequiredService<FakeRealtimeConnection>().Push(Coworkee.Client.Blazor.Components.AppConfigurationChanges.Topic, RealtimeEventTypes.EntityChanged,
+            new EntityChangedPayload("ConfigurationEntry", SignInDesign.Section + ":ActiveDesign", EntityChangedPayload.Updated, ["Value"])));
+
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())
+            .ShouldBe(["Active design (Night)", "Night", "gone (not found, active design Night)"]));
+    }
+
     [Fact]
     public async Task Deleting_the_active_design_clears_the_choice()
     {
@@ -303,6 +343,19 @@ public sealed class SignInDesignListTests : ClientTestBase
         Tiles(list)[3].QuerySelector("[data-thumb]")!.GetAttribute("data-thumb").ShouldBe(SignInLayouts.Split);
         Tiles(list)[3].TextContent.ShouldContain("Plain frame");
         Tiles(list)[3].TextContent.ShouldContain("Template");
+    }
+
+    [Fact]
+    public void A_tile_whose_template_is_gone_is_marked()
+    {
+        var design = Design();
+        design.Designs.Add(new NamedSignInDesign { Key = "harbor", Name = "Harbor", Layout = "Harbor" });
+        design.Designs.Add(new NamedSignInDesign { Key = "framed", Name = "Framed", Layout = "Frame" });
+        var list = RenderList(design, [Frame]);
+
+        Tiles(list)[2].QuerySelector("[data-testid='sign-in-design-template-missing']")!.TextContent.ShouldContain("Template missing");
+        Tiles(list)[3].QuerySelector("[data-testid='sign-in-design-template-missing']").ShouldBeNull();
+        Tiles(list)[1].QuerySelector("[data-testid='sign-in-design-template-missing']").ShouldBeNull();
     }
 
     [Fact]

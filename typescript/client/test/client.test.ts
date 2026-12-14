@@ -97,11 +97,12 @@ test('the OpenAPI document names the sign-in templates endpoint', async () => {
   assert.ok(document.components.schemas.SignInBlocks.enum.includes('LanguageSwitch'));
 
   const calls: Call[] = [];
-  const template = { name: 'Harbor', displayName: 'Harbor', description: null, thumbnailUrl: null, baseLayout: 'Card', supports: 'Font' };
+  const template = { name: 'Harbor', displayName: 'Harbor', description: null, thumbnailUrl: null, baseLayout: 'Card', supports: ['Font', 'CardLogo'] };
   const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json([template]), calls) });
   const templates = unwrap(await api.GET('/api/v1/themes/sign-in-templates'));
 
   assert.equal(templates[0].baseLayout, 'Card');
+  assert.deepEqual(templates[0].supports, ['Font', 'CardLogo']);
   assert.equal(calls[0].url, 'https://app.test/api/v1/themes/sign-in-templates');
 });
 

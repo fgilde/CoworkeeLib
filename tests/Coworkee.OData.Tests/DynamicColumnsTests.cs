@@ -42,15 +42,16 @@ public sealed class DynamicColumnsTests(ODataApp app) : IAsyncLifetime
     {
         var lines = (await Admin.GetStringAsync("/api/v1/data/Tickets/export?format=csv", Ct)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
-        var header = lines[0].Split(',');
+        // CsvFile writes semicolons
+        var header = lines[0].Split(';');
         header[^1].ShouldBe("Extra");
         header.ShouldContain("Seats");
         header.ShouldNotContain("Extras");
-        lines[1].Split(',')[^1].ShouldBe("5");
+        lines[1].Split(';')[^1].ShouldBe("5");
 
         var chosen = (await Admin.GetStringAsync("/api/v1/data/Tickets/export?format=csv&columns=" + Uri.EscapeDataString("Extra:Shown,Title"), Ct))
             .Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        chosen.ShouldBe(["Shown,Title", "5,Show"]);
+        chosen.ShouldBe(["Shown;Title", "5;Show"]);
     }
 
     [Fact]
@@ -94,7 +95,7 @@ public sealed class DynamicColumnsTests(ODataApp app) : IAsyncLifetime
     [Fact]
     public async Task A_dynamic_column_named_like_a_regular_one_is_skipped()
     {
-        var header = (await Admin.GetStringAsync("/api/v1/data/Tickets/export?format=csv", Ct)).Split("\r\n")[0].Split(',');
+        var header = (await Admin.GetStringAsync("/api/v1/data/Tickets/export?format=csv", Ct)).Split("\r\n")[0].Split(';');
         header.Count(h => h == "Title").ShouldBe(1);
 
         var target = await Admin.GetFromJsonAsync<ImportTargetDto>("/api/v1/data/Tickets/import", Json, Ct);

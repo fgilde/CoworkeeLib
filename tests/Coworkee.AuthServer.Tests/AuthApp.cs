@@ -47,6 +47,11 @@ public class AuthApp : DatabaseFixture
     /// <summary>Answers the captcha providers' verify calls; <see cref="SetupAsync"/> puts back the default answer (solved).</summary>
     public CaptchaStub CaptchaHttp { get; } = new();
 
+    /// <summary>Answers the auth server's requests for a design's own font file (SignInOwnFont); <see cref="SetupAsync"/> puts back the default answer (a woff2 file).</summary>
+    public CaptchaStub FontHttp { get; } = new() { Respond = Woff2 };
+
+    public static HttpResponseMessage Woff2() => new(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent([.. "wOF2font"u8]) };
+
     /// <summary>The app's clock; tests move it ahead, <see cref="SetupAsync"/> puts it back.</summary>
     public ShiftedClock Clock { get; } = new();
 
@@ -57,6 +62,9 @@ public class AuthApp : DatabaseFixture
 
     /// <summary>The documents of the registration go to the real files store (CoworkeeFileRegistrationDocumentsModule) instead of <see cref="Documents"/>.</summary>
     protected virtual bool FileStore => false;
+
+    /// <summary>The sign-in templates TestFrame and Ghost are registered (an app without templates serves no static files).</summary>
+    protected virtual bool Templates => true;
 
     /// <summary>The blob storage of <see cref="FileStore"/>.</summary>
     public string BlobRoot { get; } = Path.Combine(Path.GetTempPath(), $"coworkee-auth-blobs-{Guid.NewGuid():N}");
@@ -144,8 +152,13 @@ public class AuthApp : DatabaseFixture
         // a sign-in template with its view in this assembly (Pages/_DesignTestFrame.cshtml, wwwroot/test-frame.css) and one whose view is missing
         builder.WebHost.UseWebRoot(Path.Combine(AppContext.BaseDirectory, "wwwroot"));
         builder.Services.AddRazorPages().AddApplicationPart(typeof(AuthApp).Assembly);
-        builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo);
-        builder.Services.AddSignInTemplate("Ghost", "Ghost");
+        if (Templates)
+        {
+            builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo
+                | Coworkee.Contracts.Theming.SignInBlocks.LanguageSwitch);
+            builder.Services.AddSignInTemplate("Ghost", "Ghost");
+        }
+
         builder.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Warnings);
         if (FileStore)
         {
@@ -173,6 +186,7 @@ public class AuthApp : DatabaseFixture
             builder.Services.AddSingleton<Coworkee.Application.Registration.IRegistrationDocumentStore>(Documents);
         }
         builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
+        builder.Services.AddHttpClient(SignInOwnFont.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => FontHttp);
         // the sign-in providers' discovery documents come from here: a challenge redirects without the network
         builder.Services.ConfigureAll<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(oidc => oidc.BackchannelHttpHandler = new DiscoveryStub());
         App = builder.Build();
@@ -239,7 +253,11 @@ public class AuthApp : DatabaseFixture
         Mails.Sent.Clear();
         Documents.Saved.Clear();
         CaptchaHttp.Reset();
+        FontHttp.Reset();
+        FontHttp.Respond = Woff2;
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
+        // the clients of the content security policy (origins, logos) are read again from the emptied table
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveAsync("coworkee:auth-clients");
         App.Services.GetRequiredService<Coworkee.Identity.Setup.SystemStateCache>().Reset();
         await App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(CancellationToken.None);
         // the reset emptied the table: the providers of the configuration are written again, and the merged list is read anew
@@ -308,6 +326,12 @@ public sealed class AuthTestDbContext(DbContextOptions<AuthTestDbContext> option
 public sealed class AuthAppWithFiles : AuthApp
 {
     protected override bool FileStore => true;
+}
+
+/// <summary>An app as before sign-in templates: none registered (its web root still exists).</summary>
+public sealed class AuthAppWithoutTemplates : AuthApp
+{
+    protected override bool Templates => false;
 }
 
 [DependsOn(typeof(TestAuthModule), typeof(Coworkee.Files.CoworkeeFileRegistrationDocumentsModule))]

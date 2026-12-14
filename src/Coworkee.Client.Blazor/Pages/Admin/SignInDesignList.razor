@@ -75,6 +75,11 @@
                         {
                             <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled" Class="cw-signin-design-template">@L["Template"]</MudChip>
                         }
+                        else if (SignInDesignCard.IsMissingTemplate(layout, Templates))
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled" Icon="@Icons.Material.Outlined.WarningAmber" Class="cw-signin-design-template"
+                                     data-testid="sign-in-design-template-missing">@L["Template missing"]</MudChip>
+                        }
                     </span>
                     <span class="cw-signin-design-text">
                         <MudText Typo="Typo.subtitle2">@name</MudText>

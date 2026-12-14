@@ -23,6 +23,7 @@ public partial class SignInLivePreview : IDisposable
     private string? _json;
     private string? _src;
     private CancellationTokenSource? _pending;
+    private bool _disposed;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -82,10 +83,19 @@ public partial class SignInLivePreview : IDisposable
             return;
         }
 
+        // the pause may end after the editor closed
+        if (_disposed)
+        {
+            return;
+        }
+
         await InvokeAsync(() =>
         {
-            Show();
-            StateHasChanged();
+            if (!_disposed)
+            {
+                Show();
+                StateHasChanged();
+            }
         });
     }
 
@@ -116,6 +126,7 @@ public partial class SignInLivePreview : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _pending?.Cancel();
         _pending?.Dispose();
     }

@@ -3616,5 +3616,9 @@
   "Providers only": "Apenas fornecedores",
   "Register": "Registar",
   "Self-registration is off; the preview shows the page all the same.": "O registo próprio está desativado; a pré-visualização mostra a página na mesma.",
-  "Show preview": "Mostrar pré-visualização"
+  "Show preview": "Mostrar pré-visualização",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa o modelo {0}, que o app não registra mais; as páginas mostram o layout padrão.",
+  "Template missing": "Modelo ausente",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} usam este design e mostrarão o design ativo ({1}) depois de eliminado (ao guardar).",
+  "{0} (not found, active design {1})": "{0} (não encontrado, design ativo {1})"
 }

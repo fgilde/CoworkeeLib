@@ -16,7 +16,8 @@ public sealed class UserFieldValidation(UserFieldCatalog catalog, TimeProvider c
         UserFieldRules.Check((await catalog.GetAsync(cancellationToken)).Active, incoming, stored, editor);
 
     /// <summary>
-    /// The stored JSON with <paramref name="incoming"/> merged in (built-in keys skipped, they have columns of their own). The user's own consents are
+    /// The stored JSON with <paramref name="incoming"/> merged in (built-in keys skipped, they have columns of their own; so are keys that are no
+    /// field's exact key, which the check refuses unless they repeat the stored value: what is stored under them stays). The user's own consents are
     /// stamped by the server; an import keeps the recorded ones. Null when nothing is left.
     /// </summary>
     public async Task<string?> ApplyAsync(string? stored, JsonObject? incoming, UserFieldEditor editor, CancellationToken cancellationToken)
@@ -31,13 +32,12 @@ public sealed class UserFieldValidation(UserFieldCatalog catalog, TimeProvider c
         var changes = new JsonObject();
         foreach (var (key, value) in incoming)
         {
-            if (BuiltInUserFields.IsBuiltIn(key))
+            if (BuiltInUserFields.IsBuiltIn(key) || fields.Find(key) is not { } field)
             {
                 continue;
             }
 
-            var field = fields.Find(key);
-            var name = field?.Key ?? key;
+            var name = field.Key;
             if (field is { Type: UserFieldType.Consent } && editor is UserFieldEditor.Self or UserFieldEditor.Registration
                 && value is JsonValue flag && flag.TryGetValue<bool>(out var accepted))
             {

@@ -44,13 +44,14 @@ public sealed class KeycloakThemePinTests : IDisposable
     {
         var file = Path.Combine(Path.GetDirectoryName(source)!, "Pins", name);
         actual = actual.ReplaceLineEndings("\n");
-        if (!File.Exists(file) && Environment.GetEnvironmentVariable("COWORKEE_WRITE_PINS") == "1")
+        // never on CI: a pin written there would pin whatever the change writes
+        if (!File.Exists(file) && Environment.GetEnvironmentVariable("COWORKEE_WRITE_PINS") == "1" && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")))
         {
             File.WriteAllText(file, actual);
             return;
         }
 
-        File.Exists(file).ShouldBeTrue($"the pin {name} is missing; write it on a tree without the change with COWORKEE_WRITE_PINS=1");
+        File.Exists(file).ShouldBeTrue($"the pin {name} is missing; write it on a tree without the change with COWORKEE_WRITE_PINS=1 (not on CI)");
         actual.ShouldBe(File.ReadAllText(file).ReplaceLineEndings("\n"), $"the file differs from the pin {name}");
     }
 }

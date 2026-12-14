@@ -1,5 +1,6 @@
 @if (Options.AllowSignInDesign)
 {
+    <RealtimeSubscription Topic="@Components.AppConfigurationChanges.Topic" OnEvent="ChangedAsync" />
     <MudSelect T="string" Value="Value" ValueChanged="SetAsync" Label="@(Label ?? L["Sign-in design"])" Margin="Density.Margin" Variant="Variant.Outlined" Disabled="ReadOnly"
                HelperText="@L["What the sign-in page looks like for users of this theme."]" data-testid="theme-sign-in-design">
         <MudSelectItem T="string" Value="@null">@(_active is { } active ? L["Active design ({0})", active.Name] : L["Default design"])</MudSelectItem>
@@ -9,8 +10,8 @@
         }
         @if (Value is { Length: > 0 } key && _designs.All(d => !string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase)))
         {
-            @* deleted meanwhile or not readable here: the sign-in page shows the default design for it *@
-            <MudSelectItem T="string" Value="@key">@L["{0} (not found, default design)", key]</MudSelectItem>
+            @* deleted meanwhile or not readable here: the sign-in page shows the active design for it, else the default design *@
+            <MudSelectItem T="string" Value="@key">@(_active is { } shown ? L["{0} (not found, active design {1})", key, shown.Name] : L["{0} (not found, default design)", key])</MudSelectItem>
         }
     </MudSelect>
 }

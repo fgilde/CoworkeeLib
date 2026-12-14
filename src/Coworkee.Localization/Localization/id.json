@@ -3616,5 +3616,9 @@
   "Providers only": "Hanya penyedia",
   "Register": "Daftar",
   "Self-registration is off; the preview shows the page all the same.": "Pendaftaran mandiri nonaktif; pratinjau tetap menampilkan halamannya.",
-  "Show preview": "Tampilkan pratinjau"
+  "Show preview": "Tampilkan pratinjau",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Menggunakan templat {0}, yang tidak lagi didaftarkan aplikasi; halaman menampilkan tata letak default.",
+  "Template missing": "Templat tidak ada",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} menggunakan desain ini dan akan menampilkan desain aktif ({1}) setelah dihapus (saat disimpan).",
+  "{0} (not found, active design {1})": "{0} (tidak ditemukan, desain aktif {1})"
 }

@@ -2,9 +2,11 @@ using System.Text.Json;
 using Coworkee.Client.Blazor.Components.Files;
 using Coworkee.Client.Blazor.Dialogs;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections;
 using Coworkee.Contracts.Files;
 using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Utilities;
@@ -62,11 +64,20 @@ public partial class SignInDesignCard
     private bool _showPreview;
     private bool _ownAccent;
     private string? _accentError;
+    private ElementReference[] _layoutButtons = [];
 
     private string SelectedLayout => Value?.Layout is { Length: > 0 } layout ? layout : SignInLayouts.Default;
 
     // the registered template the design uses, null for a built-in layout
     private SignInTemplateDto? Template => Templates.FirstOrDefault(t => string.Equals(t.Name, SelectedLayout, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The layout of the design when it names a template the app no longer registers, else null; the pages show the default layout then.</summary>
+    internal string? MissingTemplate => IsMissingTemplate(Value?.Layout, Templates) ? Value!.Layout : null;
+
+    /// <summary>Whether <paramref name="layout"/> is neither a built-in layout nor one of <paramref name="templates"/>: a template that was removed.</summary>
+    internal static bool IsMissingTemplate(string? layout, IReadOnlyList<SignInTemplateDto> templates) =>
+        layout is { Length: > 0 } && !SignInLayouts.All.Contains(layout, StringComparer.OrdinalIgnoreCase) && !SignInLayouts.IsFormer(layout)
+        && !templates.Any(t => string.Equals(t.Name, layout, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>What the chosen layout or template supports; the card shows the sections of these blocks only.</summary>
     internal SignInBlocks Blocks => SignInBlockSets.For(SelectedLayout, Templates);
@@ -89,8 +100,33 @@ public partial class SignInDesignCard
 
     protected override async Task OnInitializedAsync() => _canPickFiles = await Permissions.HasAsync(FilePermissions.View);
 
+    // the built-in layouts, then the templates
+    private IReadOnlyList<string> LayoutChoices => [.. Options.SignInLayouts, .. Templates.Select(t => t.Name)];
+
     // a design stored with the former layouts Glass or Aurora shows as the card it became
-    protected override void OnParametersSet() => Value?.Normalize();
+    protected override void OnParametersSet()
+    {
+        Value?.Normalize();
+        var count = Options.SignInLayouts.Count + Templates.Count;
+        if (_layoutButtons.Length != count)
+        {
+            _layoutButtons = new ElementReference[count];
+        }
+    }
+
+    private int LayoutTabIndex(int index) =>
+        IsSelected(LayoutChoices[index]) || (index == 0 && !LayoutChoices.Any(IsSelected)) ? 0 : -1;
+
+    private async Task LayoutKeyAsync(KeyboardEventArgs e, int index)
+    {
+        if (RadioGroupKeys.Target(e.Key, index, _layoutButtons.Length) is not { } target)
+        {
+            return;
+        }
+
+        await ChooseAsync(LayoutChoices[target]);
+        await _layoutButtons[target].FocusAsync();
+    }
 
     private Task NotifyAsync() => Changed.InvokeAsync();
 
@@ -205,8 +241,4 @@ public partial class SignInDesignCard
         CoworkeeDialogOptions.For(DialogPart.Fullscreen));
 
     private bool IsSelected(string layout) => string.Equals(SelectedLayout, layout, StringComparison.OrdinalIgnoreCase);
-
-    private static string TileStyle(bool selected) =>
-        $"display:flex;flex-direction:column;align-items:center;padding:8px;cursor:pointer;background:none;color:inherit;border-radius:var(--mud-default-borderradius);"
-        + $"border:2px solid var(--mud-palette-{(selected ? "primary" : "lines-default")})";
 }

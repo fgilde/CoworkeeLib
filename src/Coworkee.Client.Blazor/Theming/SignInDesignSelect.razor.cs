@@ -31,13 +31,20 @@ public partial class SignInDesignSelect
 
     [Parameter] public bool ReadOnly { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        if (!Options.AllowSignInDesign)
-        {
-            return;
-        }
+    protected override Task OnInitializedAsync() => Options.AllowSignInDesign ? LoadAsync() : Task.CompletedTask;
 
+    // the designs or the active one changed on the page Sign-in
+    private async Task ChangedAsync(Contracts.Realtime.RealtimeEnvelope envelope)
+    {
+        if (Components.AppConfigurationChanges.Touches(envelope, SignInDesign.Section, []))
+        {
+            await LoadAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
         try
         {
             var design = (await Api.GetAppConfigurationAsync(SignInDesign.Section)).Values.Deserialize<SignInDesign>(JsonSerializerOptions.Web);

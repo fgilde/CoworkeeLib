@@ -52,6 +52,22 @@ public sealed class LanguageSwitchTests(AuthApp app) : IAsyncLifetime
         html.ShouldNotContain("<details class=\"language-switch");
     }
 
+    // a link in the admin's preview would set the admin's own language cookie
+    [Fact]
+    public async Task The_preview_shows_the_switch_with_inert_links()
+    {
+        var design = Uri.EscapeDataString("""{"layout":"Card","languageSwitch":"List"}""");
+        using var request = new HttpRequestMessage(HttpMethod.Get, SignInPreview.Path + "?design=" + design);
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+
+        using var response = await app.Browser().SendAsync(request, Ct);
+        var html = await response.Content.ReadAsStringAsync(Ct);
+
+        html.ShouldContain("data-testid=\"language-switch\"");
+        html.ShouldContain("<a lang=\"de\">Deutsch</a>");
+        html.ShouldNotContain("/Account/Language");
+    }
+
     [Fact]
     public async Task Hidden_shows_no_switch()
     {

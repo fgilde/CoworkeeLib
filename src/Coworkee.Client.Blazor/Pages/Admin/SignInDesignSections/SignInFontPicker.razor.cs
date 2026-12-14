@@ -1,6 +1,7 @@
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections;
 
@@ -14,6 +15,9 @@ public partial class SignInFontPicker
 
     private readonly string _labelId = "cw-font-" + Guid.NewGuid().ToString("N")[..8];
     private bool _own;
+
+    // the theme's font, the bundled ones, an own file
+    private readonly ElementReference[] _buttons = new ElementReference[SignInFontFamilies.All.Count + 2];
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -32,6 +36,28 @@ public partial class SignInFontPicker
     private static string Checked(bool selected) => selected ? "true" : "false";
 
     private static string? Selected(bool selected) => selected ? "selected" : null;
+
+    private static int TabIndex(bool selected) => selected ? 0 : -1;
+
+    // the arrows choose as they move; on "Own file…" the address field opens, the file dialog waits for a click
+    private async Task KeyAsync(KeyboardEventArgs e, int index)
+    {
+        if (RadioGroupKeys.Target(e.Key, index, _buttons.Length) is not { } target)
+        {
+            return;
+        }
+
+        if (target == _buttons.Length - 1)
+        {
+            _own = true;
+        }
+        else
+        {
+            await ChooseAsync(target == 0 ? null : SignInFontFamilies.All[target - 1]);
+        }
+
+        await _buttons[target].FocusAsync();
+    }
 
     private Task ChooseAsync(string? family)
     {

@@ -20578,7 +20578,7 @@ export interface components {
             description: null | string;
             thumbnailUrl: null | string;
             baseLayout: string;
-            supports: components["schemas"]["SignInBlocks"];
+            supports: components["schemas"]["SignInBlocks"][];
         };
         StatusLink: {
             title: string;

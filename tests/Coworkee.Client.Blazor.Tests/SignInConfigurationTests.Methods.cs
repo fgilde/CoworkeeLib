@@ -193,6 +193,28 @@ public sealed partial class SignInConfigurationTests
     }
 
     [Fact]
+    public async Task Appearance_opens_as_usual_after_the_detour_from_methods()
+    {
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(Design(new SignInDesign
+        {
+            Layout = SignInLayouts.Card,
+            Designs = [new NamedSignInDesign { Key = "night", Name = "Night", Layout = SignInLayouts.Split }],
+            ActiveDesign = "night",
+        }));
+        Providers();
+        var page = RenderPage();
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-buttons-link']"));
+        await page.InvokeAsync(() => page.Find("[data-testid='sign-in-methods-buttons-link']").ClickAsync(new()));
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-design'] h6").TextContent.ShouldBe("Night"));
+
+        Open(page, "Texts");
+        Open(page, "Appearance");
+
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-design'] h6").TextContent.ShouldBe("Default design"));
+        page.Find("[data-testid='sign-in-section-buttons']").ClassList.ShouldNotContain("mud-panel-expanded");
+    }
+
+    [Fact]
     public async Task Button_style_lives_in_the_design_editor()
     {
         Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(Design(new SignInDesign

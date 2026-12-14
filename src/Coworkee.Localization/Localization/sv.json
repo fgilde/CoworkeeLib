@@ -3616,5 +3616,9 @@
   "Providers only": "Endast leverantörer",
   "Register": "Registrera",
   "Self-registration is off; the preview shows the page all the same.": "Självregistrering är avstängd; förhandsvisningen visar sidan ändå.",
-  "Show preview": "Visa förhandsvisning"
+  "Show preview": "Visa förhandsvisning",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Använder mallen {0}, som appen inte längre registrerar; sidorna visar standardlayouten.",
+  "Template missing": "Mall saknas",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} använder denna design och visar den aktiva designen ({1}) när den har tagits bort (vid sparande).",
+  "{0} (not found, active design {1})": "{0} (hittades inte, aktiv design {1})"
 }

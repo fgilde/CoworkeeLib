@@ -426,6 +426,7 @@ body.page-dark .page-brand { color: #fff; }
 .language-switch.globe a { display: block; padding: 6px 10px; border-radius: var(--radius); color: var(--ink); text-decoration: none; }
 .language-switch.globe a:hover, .language-switch.globe a:focus-visible { background: color-mix(in srgb, var(--signal) 10%, transparent); }
 .language-switch.list { flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.language-switch a:not([href]) { cursor: default; }
 .language-switch.list a { color: var(--ink-2); text-decoration: none; }
 .language-switch.list a:hover { color: var(--signal); }
 .language-switch a[aria-current] { color: var(--ink); font-weight: 600; }

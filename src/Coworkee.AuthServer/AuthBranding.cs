@@ -18,8 +18,14 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
 
     public string Layout => Design.Layout ?? SignInLayouts.Default;
 
-    /// <summary>What <see cref="Layout"/> shows (<see cref="SignInLayoutOptions.For"/>); the pages leave out what it does not.</summary>
-    public SignInLayoutOptions Options => SignInLayoutOptions.For(Layout);
+    /// <summary>Where the pages load <see cref="SignInLook.FontUrl"/> from: the auth server's copy of a configured font from another site (<see cref="SignInOwnFont"/>), else the address itself.</summary>
+    public string? FontFileUrl { get; init; }
+
+    /// <summary>The built-in layout a registered template is based on; null for a built-in layout.</summary>
+    public string? BaseLayout { get; init; }
+
+    /// <summary>What <see cref="Layout"/> (a template: its <see cref="BaseLayout"/>) shows (<see cref="SignInLayoutOptions.For"/>); the pages leave out what it does not.</summary>
+    public SignInLayoutOptions Options => SignInLayoutOptions.For(BaseLayout ?? Layout);
 
     /// <summary>
     /// The Razor layout of <see cref="Layout"/>: _Design{Layout}.cshtml next to the pages; the card for the former Glass and Aurora (unless the app has a view
@@ -109,7 +115,7 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
     /// The <c>@font-face</c> rules of the design's font (its own file, else a bundled family) and <c>--font</c> on &lt;body&gt;; null without either.
     /// Here rather than in <see cref="Style"/>: the attribute would encode the quotes of the family name.
     /// </summary>
-    public string? FontCss => Design.FontUrl is { } url ? SignInFonts.CustomFaceCss(url) + FontVariable(SignInFonts.CustomFamily)
+    public string? FontCss => Design.FontUrl is { } url ? SignInFonts.CustomFaceCss(FontFileUrl ?? url) + FontVariable(SignInFonts.CustomFamily)
         : Design.Font is { } font ? SignInFonts.FaceCss(font, AuthAssets.BasePath + "/fonts/") + FontVariable(font)
         : null;
 

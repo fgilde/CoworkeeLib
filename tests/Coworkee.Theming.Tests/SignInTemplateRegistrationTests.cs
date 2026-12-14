@@ -72,4 +72,36 @@ public sealed class SignInTemplateRegistrationTests(ThemeApp app) : IAsyncLifeti
             Description = "A frame", ThumbnailUrl = "https://cdn.test/frame.png", BaseLayout = SignInLayouts.Split, Supports = SignInBlocks.Font,
         });
     }
+
+    [Fact]
+    public void A_template_shows_only_the_blocks_it_supports()
+    {
+        var template = new SignInTemplateRegistration("Frame", "Frame") { Supports = SignInBlocks.Font | SignInBlocks.CardLogo };
+        var design = new SignInDesign
+        {
+            Layout = "Frame", Font = "Inter", CardLogoUrl = "/word.svg", BackgroundVideoUrl = "/v/sky.mp4", Accent = "#002c61", MediaSide = SignInMediaSide.Left,
+            ProviderPlacement = SignInProviderPlacement.Below, ShowAppName = false, Texts = new SignInTexts { Title = "Hi" },
+        };
+
+        var shown = template.Shown(design);
+
+        (shown.Layout, shown.Font, shown.CardLogoUrl, shown.ShowAppName).ShouldBe(("Frame", "Inter", "/word.svg", false));
+        shown.Texts.ShouldBeSameAs(design.Texts);
+        (shown.BackgroundVideoUrl, shown.Accent, shown.MediaSide, shown.ProviderPlacement).ShouldBe((null, null, null, null));
+        design.BackgroundVideoUrl.ShouldBe("/v/sky.mp4");
+    }
+
+    // a flags enum as "Font, CardLogo" would be a string clients split; the list of names is what the OpenAPI document describes
+    [Fact]
+    public void Supported_blocks_travel_as_a_list_of_names()
+    {
+        var dto = new SignInTemplateDto("Frame", "Frame", null, null, SignInLayouts.Card, SignInBlocks.Font | SignInBlocks.CardLogo);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(dto, System.Text.Json.JsonSerializerOptions.Web);
+
+        json.ShouldContain("\"supports\":[\"CardLogo\",\"Font\"]");
+        System.Text.Json.JsonSerializer.Deserialize<SignInTemplateDto>(json, System.Text.Json.JsonSerializerOptions.Web)!.Supports.ShouldBe(dto.Supports);
+        System.Text.Json.JsonSerializer.Deserialize<SignInBlocks>("\"Font, CardLogo\"").ShouldBe(dto.Supports);
+        System.Text.Json.JsonSerializer.Serialize(SignInBlocks.None).ShouldBe("[]");
+    }
 }

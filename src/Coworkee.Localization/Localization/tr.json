@@ -3616,5 +3616,9 @@
   "Providers only": "Yalnızca sağlayıcılar",
   "Register": "Kaydol",
   "Self-registration is off; the preview shows the page all the same.": "Kendi kendine kayıt kapalı; önizleme sayfayı yine de gösterir.",
-  "Show preview": "Önizlemeyi göster"
+  "Show preview": "Önizlemeyi göster",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Uygulamanın artık kaydetmediği {0} şablonunu kullanıyor; sayfalar varsayılan düzeni gösteriyor.",
+  "Template missing": "Şablon eksik",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} bu tasarımı kullanıyor ve silindikten sonra (kaydederken) etkin tasarımı ({1}) gösterecek.",
+  "{0} (not found, active design {1})": "{0} (bulunamadı, etkin tasarım {1})"
 }

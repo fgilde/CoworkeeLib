@@ -26962,7 +26962,10 @@
             "type": "string"
           },
           "supports": {
-            "$ref": "#/components/schemas/SignInBlocks"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInBlocks"
+            }
           }
         }
       },
