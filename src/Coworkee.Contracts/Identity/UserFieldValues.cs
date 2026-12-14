@@ -112,7 +112,7 @@ public static partial class UserFieldValues
         switch (field.Type)
         {
             case UserFieldType.Consent:
-                return translate(Consent(value)?.Accepted == true ? "Accepted" : "Not accepted");
+                return translate(Consent(value)?.Accepted == true || IsTrue(value) ? "Accepted" : "Not accepted");
             case UserFieldType.Boolean:
                 return translate(IsTrue(value) ? "Yes" : "No");
         }

@@ -1,0 +1,148 @@
+@model Coworkee.AuthServer.Pages.Account.UserFieldsView
+@using System.Globalization
+@using System.Text.Encodings.Web
+@using Coworkee.Contracts.Identity
+@using Microsoft.AspNetCore.Html
+@* The built-ins render the markup of before the fields byte for byte: Razor writes the blanks before "@:", so those lines start in the first column; RegistrationFieldsTests pins them. App fields follow in their order. *@
+@{
+  var form = Model.Page;
+  var input = form.Input;
+  for (var i = 0; i < Model.Fields.Count; i++)
+  {
+    var field = Model.Fields[i];
+    var label = form.Text(field.Label);
+    var required = field.Registration == UserFieldRegistration.Required;
+    var autofocus = Model.Autofocus && i == 0;
+    switch (field.Key)
+    {
+      case BuiltInUserFields.FirstName:
+@:<label for="first">@label</label>
+@:@BuiltIn("first", "text", "given-name", required, autofocus, "Input.FirstName", input.FirstName)
+        break;
+      case BuiltInUserFields.LastName:
+@:<label for="last">@label</label>
+@:@BuiltIn("last", "text", "family-name", required, autofocus, "Input.LastName", input.LastName)
+        break;
+      case BuiltInUserFields.PhoneNumber:
+@:<label for="phone">@label</label>
+@:@BuiltIn("phone", "tel", "tel", required, autofocus, "Input.PhoneNumber", input.PhoneNumber)
+        break;
+      case BuiltInUserFields.Street:
+@:  <label for="street">@label</label>
+@:  @BuiltIn("street", "text", "street-address", required, autofocus, "Input.Street", input.Street)
+        break;
+      case BuiltInUserFields.ZipCode when i + 1 < Model.Fields.Count && Model.Fields[i + 1].Key == BuiltInUserFields.City:
+        var city = Model.Fields[++i];
+@:  <div class="row">
+@:    <div>
+@:      <label for="zip">@label</label>
+@:      @BuiltIn("zip", "text", "postal-code", required, autofocus, "Input.ZipCode", input.ZipCode)
+@:    </div>
+@:    <div>
+@:      <label for="city">@form.Text(city.Label)</label>
+@:      @BuiltIn("city", "text", "address-level2", city.Registration == UserFieldRegistration.Required, false, "Input.City", input.City)
+@:    </div>
+@:  </div>
+        break;
+      case BuiltInUserFields.ZipCode:
+@:  <label for="zip">@label</label>
+@:  @BuiltIn("zip", "text", "postal-code", required, autofocus, "Input.ZipCode", input.ZipCode)
+        break;
+      case BuiltInUserFields.City:
+@:  <label for="city">@label</label>
+@:  @BuiltIn("city", "text", "address-level2", required, autofocus, "Input.City", input.City)
+        break;
+      case BuiltInUserFields.Country when field.Type == UserFieldType.Country:
+@:  <label for="country">@label</label>
+@:  @Countries("country", "Input.Country", "country", input.Country, required, autofocus)
+        break;
+      case BuiltInUserFields.Country:
+@:  <label for="country">@label</label>
+@:  @BuiltIn("country", "text", "country-name", required, autofocus, "Input.Country", input.Country)
+        break;
+      default:
+        var id = $"field-{field.Key}";
+        var name = $"Input.Properties[{field.Key}]";
+        var value = input.Properties.GetValueOrDefault(field.Key);
+        if (field.Type is UserFieldType.Consent or UserFieldType.Boolean)
+        {
+          var (before, link, after) = UserFieldValues.SplitLink(label);
+          var href = field.Type == UserFieldType.Consent && field.Link is { Length: > 0 } address ? address : null;
+          <label class="check consent" for="@id">
+            <input id="@id" type="checkbox" name="@name" value="true" checked="@(value is "true" or "on")" required="@(required && field.Type == UserFieldType.Consent)" autofocus="@autofocus" />
+            @if (href is not null && link is not null)
+            {
+              <span>@before<a href="@href" target="_blank" rel="noopener">@link</a>@after</span>
+            }
+            else if (href is not null)
+            {
+              <span>@label <a href="@href" target="_blank" rel="noopener">@form.Text("Read")</a></span>
+            }
+            else
+            {
+              <span>@UserFieldValues.PlainLabel(label)</span>
+            }
+          </label>
+        }
+        else
+        {
+          <label for="@id">@label</label>
+          @switch (field.Type)
+          {
+            case UserFieldType.MultilineText:
+              <textarea id="@id" name="@name" rows="3" maxlength="@field.MaxLength" required="@required" autofocus="@autofocus">@value</textarea>
+              break;
+            case UserFieldType.Number:
+              <input id="@id" type="number" step="any" name="@name" value="@value" min="@field.Min?.ToString(CultureInfo.InvariantCulture)" max="@field.Max?.ToString(CultureInfo.InvariantCulture)" required="@required" autofocus="@autofocus" />
+              break;
+            case UserFieldType.Date:
+              <input id="@id" type="date" name="@name" value="@value" required="@required" autofocus="@autofocus" />
+              break;
+            case UserFieldType.Choice:
+              <select id="@id" name="@name" required="@required" autofocus="@autofocus">
+                <option value="">@form.Text("Choose…")</option>
+                @foreach (var choice in field.Choices)
+                {
+                  <option value="@choice.Value" selected="@(choice.Value == value)">@form.Text(choice.Label)</option>
+                }
+              </select>
+              break;
+            case UserFieldType.Country:
+              @Countries(id, name, null, value, required, autofocus)
+              break;
+            default:
+              var type = field.Type switch { UserFieldType.Phone => "tel", UserFieldType.Email => "email", UserFieldType.Url => "url", _ => "text" };
+              <input id="@id" type="@type" name="@name" value="@value" maxlength="@field.MaxLength" required="@required" autofocus="@autofocus" />
+              break;
+          }
+        }
+
+        if (field.Description is { Length: > 0 } description)
+        {
+          <small class="hint">@form.Text(description)</small>
+        }
+
+        break;
+    }
+  }
+}
+@functions {
+  /// <summary>A built-in text input exactly as the input tag helper wrote it before the fields: attributes in that order, the value always present.</summary>
+  private static IHtmlContent BuiltIn(string id, string type, string autocomplete, bool required, bool autofocus, string name, string? value) => new HtmlString(
+    $"<input id=\"{id}\" type=\"{type}\" autocomplete=\"{autocomplete}\"{(required ? " required" : "")}{(autofocus ? " autofocus" : "")} name=\"{name}\" value=\"{HtmlEncoder.Default.Encode(value ?? "")}\" />");
+
+  /// <summary>A country select by name in the request language, ISO codes as values.</summary>
+  private IHtmlContent Countries(string id, string name, string? autocomplete, string? value, bool required, bool autofocus)
+  {
+    var culture = CultureInfo.CurrentUICulture;
+    var html = new HtmlContentBuilder();
+    html.AppendHtml($"<select id=\"{id}\" name=\"{HtmlEncoder.Default.Encode(name)}\"{(autocomplete is null ? "" : $" autocomplete=\"{autocomplete}\"")}{(required ? " required" : "")}{(autofocus ? " autofocus" : "")}>");
+    html.AppendHtml("<option value=\"\">").Append(Model.Page.Text("Choose…")).AppendHtml("</option>");
+    foreach (var (code, country) in CountryList.Codes.Select(c => (c, UserFieldValues.CountryName(c, culture))).OrderBy(c => c.Item2, StringComparer.Create(culture, true)))
+    {
+      html.AppendHtml($"<option value=\"{code}\"{(string.Equals(code, value, StringComparison.OrdinalIgnoreCase) ? " selected" : "")}>").Append(country).AppendHtml("</option>");
+    }
+
+    return html.AppendHtml("</select>");
+  }
+}

@@ -1,8 +1,22 @@
 @model Coworkee.AuthServer.Pages.Account.RegisterModel
+@{
+  // fields placed before the email (order below 0, like the name) come first and take the focus
+  var fields = Model.FieldsOn(Coworkee.AuthServer.Registration.RegistrationSteps.Account);
+  var above = fields.Where(f => f.Order < 0).ToList();
+  await Html.RenderPartialAsync("_UserFields", new UserFieldsView(Model, above, true));
+}
 <label for="email">@T("Email")</label>
+@if (above.Count == 0)
+{
 <input id="email" type="email" asp-for="Input.Email" autocomplete="email" required autofocus />
+}
+else
+{
+<input id="email" type="email" asp-for="Input.Email" autocomplete="email" required />
+}
 <label for="password">@T("Password")</label>
 <input id="password" type="password" asp-for="Input.Password" autocomplete="new-password" required />
 <partial name="_PasswordRules" />
 <label for="confirm">@T("Repeat password")</label>
 <input id="confirm" type="password" asp-for="Input.ConfirmPassword" autocomplete="new-password" required />
+@{ await Html.RenderPartialAsync("_UserFields", new UserFieldsView(Model, [.. fields.Except(above)], false)); }

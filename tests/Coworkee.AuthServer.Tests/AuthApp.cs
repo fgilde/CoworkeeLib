@@ -239,6 +239,7 @@ public class AuthApp : DatabaseFixture
         // the reset emptied the table: the providers of the configuration are written again, and the merged list is read anew
         await App.Services.GetRequiredService<External.SignInProviderSync>().SyncAsync(CancellationToken.None);
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync(External.ExternalSchemes.CacheTag);
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync(Coworkee.Identity.Users.Fields.UserFieldCatalog.CacheTag);
         var response = await Browser().PostAsJsonAsync("/api/v1/setup/complete",
             new CompleteSetupRequest("token", "Acme", "admin@acme.test", "Admin#12345", "Ada", "Admin"));
         response.EnsureSuccessStatusCode();

@@ -25,12 +25,15 @@ public sealed class RegistrationStoreTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        new CoworkeeAuthServerModule().ConfigureServices(new ModuleServiceContext(services, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Coworkee:Auth:DevelopmentCertificates"] = "true",
             ["Coworkee:Registration:RequireDocuments"] = "true",
             ["Coworkee:Registration:Documents:0:Name"] = "Passport",
-        }).Build()));
+        }).Build();
+        // the identity module binds the options (both hosts need them); the auth server's module checks the documents after
+        services.AddOptions<RegistrationOptions>().Bind(configuration.GetSection(RegistrationOptions.Section));
+        new CoworkeeAuthServerModule().ConfigureServices(new ModuleServiceContext(services, configuration));
         if (withStore)
         {
             services.AddSingleton(NSubstitute.Substitute.For<IRegistrationDocumentStore>());

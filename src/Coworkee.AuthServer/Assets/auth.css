@@ -31,11 +31,11 @@ h1:has(+ .subtitle, + .notice) { margin-bottom: 8px; }
 .panel { width: min(420px, 100%); }
 .panel.wide { width: min(760px, 100%); }
 label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 16px 0 6px; }
-input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file] {
+input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file], input[type=number], input[type=date], input[type=url], select, textarea {
   width: 100%; padding: 12px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit;
   transition: border-color .15s, box-shadow .15s;
 }
-input:focus-visible { outline: none; border-color: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 25%, transparent); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 25%, transparent); }
 button { width: 100%; padding: 12px; background: var(--signal); color: var(--on-signal); border: 0; border-radius: var(--radius); font: inherit; font-weight: 600; cursor: pointer; transition: filter .15s, transform .1s; }
 button:hover { filter: brightness(1.08); }
 button:active { transform: translateY(1px); }
@@ -58,6 +58,10 @@ button[aria-busy=true]::after { content: ""; display: inline-block; width: 1em; 
 .hint { display: block; color: var(--ink-2); margin-bottom: 6px; }
 .check { display: flex; gap: 8px; align-items: center; margin: 16px 0; font-weight: 400; font-size: 15px; color: var(--ink); }
 .check input { accent-color: var(--signal); }
+/* user fields: consents and yes/no fields wrap their text next to the box, long texts grow downwards */
+.consent { align-items: flex-start; }
+.consent input { flex: none; margin-top: 3px; }
+textarea { resize: vertical; }
 .error, .notice { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius); border-left: 4px solid; }
 .error { color: var(--error); border-color: var(--error); background: color-mix(in srgb, var(--error) 10%, transparent); }
 .notice { color: var(--ink); border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
@@ -206,7 +210,7 @@ body.surface-glass:not(.has-background) {
 .panel.glass { background: color-mix(in srgb, var(--surface) 62%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   box-shadow: 0 24px 60px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .18);
   -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
-.panel.glass :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file]) { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.panel.glass :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file], input[type=number], input[type=date], input[type=url], select, textarea) { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .panel.glass { background: var(--surface); }
 }
@@ -276,8 +280,8 @@ body.layout-spotlight:not(.has-background) {
 .poster > .form { display: grid; place-items: center; padding: 56px clamp(24px, 5vw, 80px); background: var(--surface); }
 .poster > .form > .panel { animation: rise .5s .1s ease-out both; }
 body.layout-poster h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
-body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel]) { padding: 12px 2px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; background: transparent; }
-body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel]):focus-visible { border-bottom-color: var(--signal); box-shadow: 0 2px 0 0 var(--signal); }
+body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea) { padding: 12px 2px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; background: transparent; }
+body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea):focus-visible { border-bottom-color: var(--signal); box-shadow: 0 2px 0 0 var(--signal); }
 body.layout-poster .panel button:not(.reveal) { border-radius: 999px; padding: 14px; }
 
 /* Stack: the form card in front of two tilted cards (background 2) that flip between sign-in and registration */
@@ -313,8 +317,8 @@ body.layout-minimal { display: grid; place-items: center; padding: 48px 20px; }
 .panel.minimal .brand img { height: var(--logo); max-width: min(100%, calc(var(--logo) * 4)); }
 .panel.minimal > h1, .panel.minimal > .subtitle { text-align: center; }
 .panel.minimal > h1 { font-size: 26px; }
-.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel]) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
-.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel]):focus-visible { border-color: var(--signal); }
+.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
+.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea):focus-visible { border-color: var(--signal); }
 /* over an image or video the form gets a soft frosted backdrop, still without a border */
 body.layout-minimal.has-image .panel.minimal { padding: 40px 32px; border-radius: calc(var(--radius) * 3); background: color-mix(in srgb, var(--surface) 74%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
@@ -358,7 +362,7 @@ body.layout-minimal.has-image .panel.minimal { padding: 40px 32px; border-radius
   .stack.flipped .stack-card.back-2 { transform: rotate(calc(var(--tilt, 6deg) * .9)) translate(3%, 2%); }
   body.layout-minimal { padding: calc(40px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); place-items: start center; }
   .row { grid-template-columns: 1fr; }
-  input[type=email], input[type=password], input[type=text], input[type=tel] { font-size: 16px; }
+  input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea { font-size: 16px; }
   .check input { width: 22px; height: 22px; }
   .links a { display: inline-block; padding: 10px 0; }
 }
