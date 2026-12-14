@@ -16,6 +16,9 @@ public sealed class RegistrationOptions
     [Display(Name = "Ask for the address", Description = "Adds street, zip code, city and country to the registration.")]
     public bool RequireAddress { get; set; }
 
+    [Display(Name = "Name entry", Description = "One field for first and last name, or one full-name field.")]
+    public NameEntry NameEntry { get; set; }
+
     /// <summary>Patterns like "*@example.com" an address must match to register; empty allows every address.</summary>
     [Display(Name = "Allowed emails", Description = "Patterns like *@example.com an address must match to register; empty allows every address.")]
     public List<string> AllowedEmails { get; set; } = [];
