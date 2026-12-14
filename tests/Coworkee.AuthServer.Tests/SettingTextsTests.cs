@@ -11,14 +11,6 @@ namespace Coworkee.AuthServer.Tests;
 /// </summary>
 public sealed class SettingTextsTests(AuthApp app)
 {
-    // texts without a German entry before this guard came (hidden user settings, brand names, mail provider ids and regions, settings of other pages);
-    // the list must not grow, and an entry goes once its text exists
-    private static readonly string[] KnownGaps =
-    [
-        "Saved table views", "Search on the client or the server", "Report views", "OneDrive", "Dropbox", "Cache duration (minutes)", "Refresh after (minutes)",
-        "Refresh in the background", "Captcha providers", "smtp", "sendGrid", "mailgun", "mailchimp", "us", "eu", "EndOldest", "Refuse", "light", "dark",
-    ];
-
     [Fact]
     public void Every_setting_name_and_choice_has_a_German_text()
     {
@@ -34,8 +26,7 @@ public sealed class SettingTextsTests(AuthApp app)
         definitions.Count.ShouldBeGreaterThan(20);
         texts.ShouldContain("Sign-in methods");
         texts.ShouldContain("Both");
-        missing.Except(KnownGaps, StringComparer.Ordinal).ShouldBeEmpty("add the text to Coworkee.Localization's de.json and every language file");
-        KnownGaps.Except(missing, StringComparer.Ordinal).ShouldBeEmpty("these texts exist now: remove them from KnownGaps");
+        missing.ShouldBeEmpty("add the text to Coworkee.Localization's de.json and every language file");
     }
 
     private static string GermanTexts()
