@@ -3527,6 +3527,7 @@
   "Type {0} to confirm": "확인하려면 {0}을(를) 입력하세요",
   "Multiline text": "여러 줄 텍스트",
   "Yes or no": "예 또는 아니요",
+  "Consent checkbox": "동의",
   "Choice": "선택",
   "Web address": "웹 주소",
   "One line, e.g. a company name.": "한 줄, 예: 회사 이름.",

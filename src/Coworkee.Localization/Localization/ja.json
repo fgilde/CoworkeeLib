@@ -3527,6 +3527,7 @@
   "Type {0} to confirm": "確認のため {0} と入力してください",
   "Multiline text": "複数行テキスト",
   "Yes or no": "はい/いいえ",
+  "Consent checkbox": "同意",
   "Choice": "選択",
   "Web address": "Web アドレス",
   "One line, e.g. a company name.": "1 行、例: 会社名。",

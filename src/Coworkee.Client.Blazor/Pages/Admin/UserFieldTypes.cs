@@ -20,7 +20,7 @@ public static class UserFieldTypes
         UserFieldType.Phone => "Phone",
         UserFieldType.Email => "Email",
         UserFieldType.Url => "Web address",
-        _ => "Consent",
+        _ => "Consent checkbox",
     };
 
     public static string Hint(UserFieldType type) => type switch

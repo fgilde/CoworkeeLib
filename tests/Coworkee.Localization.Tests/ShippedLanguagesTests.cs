@@ -30,6 +30,18 @@ public sealed partial class ShippedLanguagesTests
         LocalizationOptions.Default.ShouldBe(OptionCatalog.DefaultLanguages);
     }
 
+    // the user field type names a consent (Einwilligung); "Consent" stays the OAuth client column (Zustimmung)
+    [Fact]
+    public void The_consent_field_type_has_its_own_text()
+    {
+        var german = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Root, TextFolders[0], "de.json")))!;
+        var types = File.ReadAllText(Path.Combine(Root, "src", "Coworkee.Client.Blazor", "Pages", "Admin", "UserFieldTypes.cs"));
+
+        types.ShouldContain("_ => \"Consent checkbox\",");
+        german["Consent checkbox"].ShouldBe("Einwilligung");
+        german["Consent"].ShouldBe("Zustimmung");
+    }
+
     [Fact]
     public void Texts_and_docs_name_23_shipped_languages_so_a_change_updates_them()
     {
