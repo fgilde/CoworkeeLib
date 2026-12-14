@@ -23,6 +23,7 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
     private readonly IServiceScopeFactory _scopes;
     private readonly IOptionsMonitor<KeycloakThemeOptions> _options;
     private readonly IOptionsMonitor<SignInDesign> _design;
+    private readonly IOptions<SignInTemplateOptions> _templates;
     private readonly TimeProvider _time;
     private readonly ILogger<KeycloakThemeSync> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -32,9 +33,10 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
     private bool _failed;
     private volatile bool _disposed;
 
-    public KeycloakThemeSync(IServiceScopeFactory scopes, IOptionsMonitor<KeycloakThemeOptions> options, IOptionsMonitor<SignInDesign> design, TimeProvider time, ILogger<KeycloakThemeSync> logger)
+    public KeycloakThemeSync(IServiceScopeFactory scopes, IOptionsMonitor<KeycloakThemeOptions> options, IOptionsMonitor<SignInDesign> design, IOptions<SignInTemplateOptions> templates,
+        TimeProvider time, ILogger<KeycloakThemeSync> logger)
     {
-        (_scopes, _options, _design, _time, _logger) = (scopes, options, design, time, logger);
+        (_scopes, _options, _design, _templates, _time, _logger) = (scopes, options, design, templates, time, logger);
         _timer = time.CreateTimer(_ => _ = WriteAsync(CancellationToken.None), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -88,7 +90,14 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
             await using var scope = _scopes.CreateAsyncScope();
             var theme = await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(new GetCurrentTheme(), cancellationToken);
             // Keycloak cannot know the browser's theme: the design the default theme names
-            var design = _design.CurrentValue.For(theme.IsSuccess ? SignInDesign.KeyOf(theme.Value.Options) : null);
+            var design = OnWeb(_design.CurrentValue.For(theme.IsSuccess ? SignInDesign.KeyOf(theme.Value.Options) : null), options);
+            // a registered template is written as the layout it builds on, in its font
+            if (_templates.Value.Templates.FirstOrDefault(t => string.Equals(t.Name, design.Layout, StringComparison.OrdinalIgnoreCase)) is { } template)
+            {
+                design.Layout = template.BaseLayout;
+            }
+
+            var font = SignInFontFamilies.Canonical(design.Font);
             KeycloakLoginTheme.Write(options.ThemeDirectory!, options.ThemeName!, new(
                 options.AppName ?? options.ThemeName!,
                 theme.IsSuccess ? Colors(theme.Value.PaletteLight) : KeycloakLoginTheme.DefaultLight,
@@ -96,7 +105,9 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
             {
                 Logo = theme.IsSuccess ? theme.Value.Logo : null,
                 LogoUrl = OnWeb(options.LogoUrl, options),
-                Design = OnWeb(design, options),
+                Design = design,
+                Fonts = font is null ? [] : [.. SignInFonts.Files(font).Select(f => new KeycloakFontFile(f.FileName, Bytes(f.FileName)))],
+                FontFaces = font is null ? null : SignInFonts.FaceCss(font, "../fonts/"),
             });
             (_writtenAt, _failed) = (_time.GetUtcNow(), false);
         }
@@ -144,7 +155,18 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
         var look = design.With(design);
         look.MediaUrl = OnWeb(design.MediaUrl, options);
         look.BackgroundUrl = OnWeb(design.BackgroundUrl, options);
+        look.BackgroundVideoUrl = OnWeb(design.BackgroundVideoUrl, options);
+        look.LogoUrl = OnWeb(design.LogoUrl, options);
+        look.CardLogoUrl = OnWeb(design.CardLogoUrl, options);
         return look;
+    }
+
+    private static byte[] Bytes(string fileName)
+    {
+        using var stream = SignInFonts.Open(fileName)!;
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
     }
 
     private static string? OnWeb(string? url, KeycloakThemeOptions options) =>

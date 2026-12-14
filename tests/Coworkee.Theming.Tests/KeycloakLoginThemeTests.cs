@@ -306,6 +306,110 @@ public sealed class KeycloakLoginThemeTests : IDisposable
     [Fact]
     public void The_theme_name_derives_from_the_app_name() => KeycloakLoginTheme.NameFor("My App").ShouldBe("coworkee-my-app");
 
+    [Fact]
+    public void Fonts_are_copied_and_named()
+    {
+        Write(Content() with
+        {
+            Design = new SignInDesign { Font = "Montserrat" },
+            Fonts = [new KeycloakFontFile("montserrat-latin-variable.woff2", [1, 2, 3])],
+            FontFaces = "@font-face{font-family:\"Montserrat\";src:url(\"../fonts/montserrat-latin-variable.woff2\") format(\"woff2\")}",
+        });
+
+        var font = Path.Combine(Login, "resources", "fonts", "montserrat-latin-variable.woff2");
+        File.ReadAllBytes(font).ShouldBe([1, 2, 3]);
+        var css = Read("resources/css/coworkee.css");
+        css.ShouldContain("@font-face{font-family:\"Montserrat\";src:url(\"../fonts/montserrat-latin-variable.woff2\") format(\"woff2\")}");
+        css.ShouldContain("--pf-v5-global--FontFamily--text:\"Montserrat\"");
+
+        Write(Content());
+
+        File.Exists(font).ShouldBeFalse();
+        Read("resources/css/coworkee.css").ShouldNotContain("Montserrat");
+    }
+
+    [Fact]
+    public void A_font_that_is_no_bundled_family_is_left_out()
+    {
+        Write(Content() with { Design = new SignInDesign { Font = "x\"}body{color:red" } });
+
+        Read("resources/css/coworkee.css").ShouldNotContain("FontFamily");
+    }
+
+    [Fact]
+    public void Fonts_are_only_files_of_their_own_folder()
+    {
+        Should.Throw<ArgumentException>(() => Write(Content() with { Fonts = [new KeycloakFontFile("../theme.properties", [1])] }));
+    }
+
+    [Fact]
+    public void Corners_and_accent_reach_patternfly()
+    {
+        Write(Content() with { Design = new SignInDesign { Corners = SignInCorners.Square, Accent = "#002c61" } });
+
+        var css = Read("resources/css/coworkee.css");
+        css.ShouldContain("--pf-v5-global--BorderRadius--sm:0;--pf-v5-global--BorderRadius--lg:0");
+        css.IndexOf("--cw-primary:#002c61;--cw-on-primary:#ffffff", StringComparison.Ordinal).ShouldBeGreaterThan(css.IndexOf(":root.pf-v5-theme-dark{", StringComparison.Ordinal));
+
+        Write(Content() with { Design = new SignInDesign { Corners = SignInCorners.Soft, Accent = "red;}x{" } });
+
+        css = Read("resources/css/coworkee.css");
+        css.ShouldContain("--pf-v5-global--BorderRadius--sm:4px;--pf-v5-global--BorderRadius--lg:4px");
+        css.ShouldNotContain("red;}x{");
+    }
+
+    [Fact]
+    public void The_card_logo_and_the_designs_logo_show()
+    {
+        Write(Content() with
+        {
+            Logo = "data:image/png;base64,AQID",
+            Design = new SignInDesign { LogoUrl = "https://web.test/logo.svg", CardLogoUrl = "https://web.test/word.svg" },
+        });
+
+        var css = Read("resources/css/coworkee.css");
+        css.ShouldContain("#kc-header-wrapper::before{content:\"\";width:100%;height:4rem;background:url(\"https://web.test/logo.svg\")");
+        css.ShouldNotContain("../img/logo.png");
+        css.ShouldContain("#kc-header-wrapper::after{content:\"\";width:100%;height:2.5rem;background:url(\"https://web.test/word.svg\") no-repeat center/contain}");
+        File.Exists(Path.Combine(Login, "resources", "img", "logo.png")).ShouldBeFalse();
+
+        Write(Content() with { Design = new SignInDesign { CardLogoUrl = "javascript:alert(1)" } });
+
+        Read("resources/css/coworkee.css").ShouldNotContain("#kc-header-wrapper::after");
+    }
+
+    [Fact]
+    public void A_background_video_plays_over_its_poster()
+    {
+        Write(Content() with { Design = new SignInDesign { BackgroundVideoUrl = "https://web.test/bg.mp4", BackgroundUrl = "https://web.test/bg.jpg" } });
+
+        var script = Read("resources/js/coworkee.js");
+        var config = Config(script);
+        config.GetProperty("background").GetString().ShouldBe("https://web.test/bg.mp4");
+        config.GetProperty("poster").GetString().ShouldBe("https://web.test/bg.jpg");
+        config.GetProperty("backgroundVideo").GetBoolean().ShouldBeTrue();
+        script.ShouldContain("clip.poster = coworkee.poster");
+    }
+
+    [Fact]
+    public void The_blocks_keycloak_cannot_show_are_left_out()
+    {
+        Write(Content() with
+        {
+            Design = new SignInDesign
+            {
+                FieldStyle = SignInFieldStyle.Floating, LanguageSwitch = SignInLanguageSwitch.Globe, LogoPlacement = SignInLogoPlacement.PageTopLeft,
+                ProviderPlacement = SignInProviderPlacement.Below, FontUrl = "https://fonts.test/x.woff2",
+            },
+        });
+        var blocks = new { css = Read("resources/css/coworkee.css"), js = Read("resources/js/coworkee.js") };
+
+        Write(Content());
+
+        blocks.css.ShouldBe(Read("resources/css/coworkee.css"));
+        blocks.js.ShouldBe(Read("resources/js/coworkee.js"));
+    }
+
     private string Login => Path.Combine(_root, "coworkee-myapp", "login");
 
     private static KeycloakLoginThemeContent Content() => new("Mein <Büro>", KeycloakLoginTheme.DefaultLight, KeycloakLoginTheme.DefaultDark);

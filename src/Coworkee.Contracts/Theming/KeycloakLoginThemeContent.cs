@@ -10,4 +10,13 @@ public sealed record KeycloakLoginThemeContent(string AppName, IReadOnlyDictiona
     public string? LogoUrl { get; init; }
 
     public SignInDesign Design { get; init; } = new();
+
+    /// <summary>The font files of the design's <see cref="SignInLook.Font"/>, written to resources/fonts (other files there are deleted).</summary>
+    public IReadOnlyList<KeycloakFontFile> Fonts { get; init; } = [];
+
+    /// <summary>The @font-face rules of <see cref="Fonts"/>, with addresses relative to the styles (../fonts/...).</summary>
+    public string? FontFaces { get; init; }
 }
+
+/// <summary>A font file of the Keycloak login theme; <see cref="FileName"/> is a plain file name (letters, digits, dashes, .woff2).</summary>
+public sealed record KeycloakFontFile(string FileName, byte[] Bytes);

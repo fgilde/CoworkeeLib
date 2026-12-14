@@ -12,7 +12,9 @@ internal sealed class LoadingScreenHandler(IDispatcher dispatcher, IOptionsMonit
     {
         var chosen = query.ThemeId is { } id ? await dispatcher.SendAsync(new GetChoosableTheme(id), cancellationToken) : null;
         var theme = chosen is { IsSuccess: true } ? chosen : await dispatcher.SendAsync(new GetCurrentTheme(), cancellationToken);
+        // the design shown to themes that name none: the active one
         var current = design.CurrentValue;
-        return new LoadingScreenDto(theme.IsSuccess ? theme.Value : null, current.LoadingScreen ?? LoadingScreenBackground.Animated, current.MediaUrl, currentUser.IsAuthenticated);
+        var look = current.For(null);
+        return new LoadingScreenDto(theme.IsSuccess ? theme.Value : null, current.LoadingScreen ?? LoadingScreenBackground.Animated, look.MediaUrl, currentUser.IsAuthenticated);
     }
 }

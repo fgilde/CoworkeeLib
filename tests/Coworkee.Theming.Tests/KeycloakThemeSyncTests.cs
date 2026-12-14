@@ -138,7 +138,8 @@ public sealed class KeycloakThemeSyncTests(ThemeApp app) : IAsyncLifetime
         try
         {
             using var sync = new KeycloakThemeSync(app.App.Services.GetRequiredService<IServiceScopeFactory>(),
-                new FixedOptions<KeycloakThemeOptions>(new() { ThemeDirectory = folder, ThemeName = "../Bad" }), new FixedOptions<SignInDesign>(new()), TimeProvider.System,
+                new FixedOptions<KeycloakThemeOptions>(new() { ThemeDirectory = folder, ThemeName = "../Bad" }), new FixedOptions<SignInDesign>(new()),
+                Microsoft.Extensions.Options.Options.Create(new SignInTemplateOptions()), TimeProvider.System,
                 NullLogger<KeycloakThemeSync>.Instance);
 
             var status = await sync.WriteAsync(Ct);
@@ -160,6 +161,47 @@ public sealed class KeycloakThemeSyncTests(ThemeApp app) : IAsyncLifetime
         public T Get(string? name) => value;
 
         public IDisposable? OnChange(Action<T, string?> listener) => null;
+    }
+
+    [Fact]
+    public async Task A_template_is_written_as_its_base_layout_with_its_font()
+    {
+        try
+        {
+            (await Admin.PutAsJsonAsync($"/api/v1/configuration/{SignInDesign.Section}", new SignInDesign { Layout = "Realtime", Font = "Montserrat", LogoUrl = "/media/logo.svg" }, Ct)).EnsureSuccessStatusCode();
+
+            await EventuallyAsync(() => Read("resources/css/coworkee.css").Contains("Montserrat", StringComparison.Ordinal));
+            Read("resources/js/coworkee.js").ShouldContain("\"layout\":\"card\"");
+            Directory.GetFiles(Path.Combine(Login, "resources", "fonts")).Select(Path.GetFileName).ShouldContain("montserrat-latin-variable.woff2");
+            Read("resources/css/coworkee.css").ShouldContain("url(\"../fonts/montserrat-latin-variable.woff2\")");
+            Read("resources/css/coworkee.css").ShouldContain("url(\"https://web.test/media/logo.svg\")");
+        }
+        finally
+        {
+            await Admin.DeleteAsync($"/api/v1/configuration/{SignInDesign.Section}", Ct);
+        }
+    }
+
+    [Fact]
+    public async Task The_active_design_is_written_when_the_default_theme_names_none()
+    {
+        try
+        {
+            var design = new SignInDesign
+            {
+                Layout = "Card", ActiveDesign = "night",
+                Designs = [new NamedSignInDesign { Key = "night", Name = "Night", Layout = "Poster", Accent = "#002c61" }],
+            };
+            (await Admin.PutAsJsonAsync($"/api/v1/configuration/{SignInDesign.Section}", design, Ct)).EnsureSuccessStatusCode();
+
+            // an earlier test leaves a poster behind: wait for the accent of this design
+            await EventuallyAsync(() => Read("resources/css/coworkee.css").Contains("--cw-primary:#002c61", StringComparison.Ordinal));
+            Read("resources/js/coworkee.js").ShouldContain("\"layout\":\"poster\"");
+        }
+        finally
+        {
+            await Admin.DeleteAsync($"/api/v1/configuration/{SignInDesign.Section}", Ct);
+        }
     }
 
     private string Read(string path)
