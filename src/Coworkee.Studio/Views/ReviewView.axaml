@@ -53,6 +53,18 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <Border Classes="banner warn" IsVisible="{Binding Main.Generate.HasConflicts}">
+              <StackPanel Spacing="6">
+                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{l:L 'Some changes did not merge into your files. Merge each .rej file into the file next to it, then delete it:'}" />
+                <ItemsControl ItemsSource="{Binding Main.Generate.Conflicts}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Classes="mono caption" Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
             <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding HasNoChanges}"
                        Text="{l:L 'No changes yet: switch modules and options on or off, pick languages, branding or the sign-in design, or add modules and entities on the pages before.'}" />
             <TextBlock Classes="caption" TextWrapping="Wrap"

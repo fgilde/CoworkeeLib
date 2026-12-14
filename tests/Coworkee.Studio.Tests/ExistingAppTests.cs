@@ -95,6 +95,8 @@ public sealed class ExistingAppTests
         main.Generate.Headline.ShouldBe("Your app is updated");
         main.Generate.Conflicts.ShouldBe(["src/Shop.AppHost/AppHost.cs.rej"]);
         main.Generate.HasConflicts.ShouldBeTrue();
+        // what did not merge stays among the changes to the app
+        main.Changes().ShouldHaveSingleItem().ShouldContain("Reports");
     }
 
     [Fact]
@@ -126,6 +128,8 @@ public sealed class ExistingAppTests
         main.GoTo(main.Review);
         main.NextText.ShouldBe("Show the changes");
         main.Next();
+        // Next starts the run without waiting for it
+        await main.Generate.StartCommand.ExecutionTask!;
 
         calls.Count.ShouldBe(3);
         calls[2].WorkingDirectory.ShouldBe(main.ExistingApp);
