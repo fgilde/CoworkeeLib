@@ -56,6 +56,16 @@ public sealed partial class TemplateHostTests
     }
 
     [Fact]
+    public void F5_in_Visual_Studio_starts_the_app_host()
+    {
+        // Visual Studio starts the project marked DefaultStartup, else the first one of the solution
+        var projects = File.ReadAllLines(Path.Combine(Config, "..", "MyApp.slnx")).Where(l => l.Contains("<Project ", StringComparison.Ordinal)).ToList();
+
+        projects[0].Trim().ShouldBe("<Project Path=\"src/MyApp.AppHost/MyApp.AppHost.csproj\" DefaultStartup=\"true\" />");
+        projects.Count(p => p.Contains("DefaultStartup", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Fact]
     public void The_localized_template_texts_are_the_translations_of_the_tools()
     {
         var write = Environment.GetEnvironmentVariable("COWORKEE_WRITE_TEMPLATE_TEXTS") == "1";
