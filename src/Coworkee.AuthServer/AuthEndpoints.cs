@@ -40,6 +40,7 @@ internal static class AuthEndpoints
         app.MapGet("/", () => Results.Redirect("/Account/Apps")).ExcludeFromDescription();
         app.MapGet(AuthAssets.BasePath + "/{file}", AuthAssets.Serve).ExcludeFromDescription();
         app.MapGet(AuthAssets.BasePath + "/fonts/{file}", AuthAssets.ServeFont).ExcludeFromDescription();
+        app.MapGet("/Account/Language", ChooseLanguageAsync).ExcludeFromDescription();
         app.MapMethods("/connect/authorize", [HttpMethods.Get, HttpMethods.Post], (Delegate)AuthorizeAsync).ExcludeFromDescription();
         app.MapPost("/connect/token", TokenAsync).ExcludeFromDescription();
         app.MapMethods("/connect/endsession", [HttpMethods.Get, HttpMethods.Post], (Delegate)EndSessionAsync).ExcludeFromDescription();
@@ -373,4 +374,24 @@ internal static class AuthEndpoints
         [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
         [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description,
     });
+
+    /// <summary>
+    /// The language switch of the account pages: keeps an offered <paramref name="culture"/> for a year in the culture cookie (formats stay English, as
+    /// for every request) and goes back to the local <paramref name="returnUrl"/>, else to the sign-in; an unknown culture changes nothing.
+    /// </summary>
+    private static async Task<IResult> ChooseLanguageAsync(HttpContext context, SignInLanguages languages, string? culture, string? returnUrl)
+    {
+        if (culture is not null && (await languages.GetAsync(context.RequestAborted)).FirstOrDefault(l => string.Equals(l.Culture, culture, StringComparison.OrdinalIgnoreCase)) is { } chosen)
+        {
+            context.Response.Cookies.Append(Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.DefaultCookieName,
+                Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.MakeCookieValue(new Microsoft.AspNetCore.Localization.RequestCulture("en", chosen.Culture)),
+                new CookieOptions { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, IsEssential = true, Path = "/" });
+        }
+
+        return Results.Redirect(IsLocalPath(returnUrl) ? returnUrl! : "/Account/Login");
+    }
+
+    // a path of this site: not //host or /\host, which browsers read as another host, and nothing that breaks the header
+    private static bool IsLocalPath(string? url) =>
+        url is ['/', ..] && (url.Length == 1 || url[1] is not ('/' or '\\')) && !url.Any(char.IsControl);
 }

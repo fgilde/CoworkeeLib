@@ -40,6 +40,7 @@ public sealed class CoworkeeLocalizationModule : CoworkeeModule, IWebModule
         services.AddScoped<LocalizationChanges>();
         services.AddScoped<PromotedTexts>();
         services.AddScoped<Application.Localization.IDefaultLanguage, Languages.DefaultLanguage>();
+        services.AddScoped<Application.Localization.IOfferedLanguages, Languages.OfferedLanguages>();
         services.AddScoped<MachineTranslation.TextTranslator>();
         services.AddSystemStatus<MachineTranslation.TranslationStatus>();
         services.AddScoped<Application.Localization.IMachineTranslator>(sp => sp.GetRequiredService<MachineTranslation.TextTranslator>());

@@ -47,6 +47,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         // the registration documents are scanned like every upload (ConnectionStrings:antivirus)
         Storage.VirusScanServiceCollectionExtensions.AddCoworkeeVirusScanner(services, context.Configuration);
         services.AddScoped<AuthBrandingProvider>();
+        services.AddScoped<SignInLanguages>();
         services.AddSingleton<Application.Localization.ITextTranslator, AuthTextTranslator>();
         services.AddSingleton<AuthClientSeeder>();
         services.AddHostedService(provider => provider.GetRequiredService<AuthClientSeeder>());
