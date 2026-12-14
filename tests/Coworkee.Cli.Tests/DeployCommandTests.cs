@@ -63,7 +63,7 @@ public sealed class DeployCommandTests
         DeployCommand.OutputFolder(solution, "k8s", "out").ShouldBe(Path.GetFullPath("out"));
         DeployCommand.PublishArgs(solution, "k8s", output).ShouldBe(
         [
-            "dotnet", "run", "--project", appHost, "--no-launch-profile", "--",
+            "dotnet", "run", "--project", appHost, "--no-launch-profile", "-p:_AspireSuppressCliRunHook=true", "--",
             "--operation", "publish", "--step", "publish", "--output-path", output, "--environment", "Production", "--Coworkee:Deploy:Target=k8s",
         ]);
         DeployCommand.BuildImageArgs(solution, "shop-api")[..3].ShouldBe(["dotnet", "publish", api]);
