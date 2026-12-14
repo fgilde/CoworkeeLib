@@ -242,5 +242,7 @@
   "Enter your name.": "氏名を入力してください。",
   "Please accept the updated terms": "更新された規約に同意してください",
   "We changed what you agreed to. Accept to continue, or sign out.": "同意いただいた内容を変更しました。同意して続行するか、サインアウトしてください。",
-  "Accept and continue": "同意して続行"
+  "Accept and continue": "同意して続行",
+  "Or sign in with": "または次でログイン",
+  "Language": "言語"
 }

@@ -242,5 +242,7 @@
   "Enter your name.": "Введите своё имя.",
   "Please accept the updated terms": "Примите обновлённые условия",
   "We changed what you agreed to. Accept to continue, or sign out.": "Мы изменили то, с чем вы согласились. Примите, чтобы продолжить, или выйдите.",
-  "Accept and continue": "Принять и продолжить"
+  "Accept and continue": "Принять и продолжить",
+  "Or sign in with": "Или войдите с помощью",
+  "Language": "Язык"
 }

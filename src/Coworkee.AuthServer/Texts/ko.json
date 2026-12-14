@@ -242,5 +242,7 @@
   "Enter your name.": "이름을 입력하세요.",
   "Please accept the updated terms": "업데이트된 약관에 동의해 주세요",
   "We changed what you agreed to. Accept to continue, or sign out.": "동의하신 내용이 변경되었습니다. 계속하려면 동의하거나 로그아웃하세요.",
-  "Accept and continue": "동의하고 계속"
+  "Accept and continue": "동의하고 계속",
+  "Or sign in with": "또는 다음으로 로그인",
+  "Language": "언어"
 }

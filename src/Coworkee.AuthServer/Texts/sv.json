@@ -242,5 +242,7 @@
   "Enter your name.": "Ange ditt namn.",
   "Please accept the updated terms": "Godkänn de uppdaterade villkoren",
   "We changed what you agreed to. Accept to continue, or sign out.": "Vi har ändrat det du godkände. Godkänn för att fortsätta eller logga ut.",
-  "Accept and continue": "Godkänn och fortsätt"
+  "Accept and continue": "Godkänn och fortsätt",
+  "Or sign in with": "Eller logga in med",
+  "Language": "Språk"
 }

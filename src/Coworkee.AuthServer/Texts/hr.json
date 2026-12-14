@@ -242,5 +242,7 @@
   "Enter your name.": "Unesite svoje ime.",
   "Please accept the updated terms": "Prihvatite ažurirane uvjete",
   "We changed what you agreed to. Accept to continue, or sign out.": "Promijenili smo ono na što ste pristali. Prihvatite za nastavak ili se odjavite.",
-  "Accept and continue": "Prihvati i nastavi"
+  "Accept and continue": "Prihvati i nastavi",
+  "Or sign in with": "Ili se prijavite putem",
+  "Language": "Jezik"
 }

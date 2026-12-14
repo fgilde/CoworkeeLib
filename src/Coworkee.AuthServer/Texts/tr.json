@@ -242,5 +242,7 @@
   "Enter your name.": "Adınızı girin.",
   "Please accept the updated terms": "Lütfen güncellenen koşulları kabul edin",
   "We changed what you agreed to. Accept to continue, or sign out.": "Kabul ettiğiniz şeyi değiştirdik. Devam etmek için kabul edin veya oturumu kapatın.",
-  "Accept and continue": "Kabul et ve devam et"
+  "Accept and continue": "Kabul et ve devam et",
+  "Or sign in with": "Veya şununla oturum açın",
+  "Language": "Dil"
 }

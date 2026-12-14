@@ -242,5 +242,7 @@
   "Enter your name.": "请输入您的姓名。",
   "Please accept the updated terms": "请接受更新后的条款",
   "We changed what you agreed to. Accept to continue, or sign out.": "我们更改了您同意的内容。接受以继续，或退出登录。",
-  "Accept and continue": "接受并继续"
+  "Accept and continue": "接受并继续",
+  "Or sign in with": "或使用以下方式登录",
+  "Language": "语言"
 }

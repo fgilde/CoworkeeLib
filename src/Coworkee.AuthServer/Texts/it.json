@@ -242,5 +242,7 @@
   "Enter your name.": "Inserisci il tuo nome.",
   "Please accept the updated terms": "Accetta le condizioni aggiornate",
   "We changed what you agreed to. Accept to continue, or sign out.": "Abbiamo modificato ciò che hai accettato. Accetta per continuare oppure esci.",
-  "Accept and continue": "Accetta e continua"
+  "Accept and continue": "Accetta e continua",
+  "Or sign in with": "Oppure accedi con",
+  "Language": "Lingua"
 }

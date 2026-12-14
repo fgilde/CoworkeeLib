@@ -242,5 +242,7 @@
   "Enter your name.": "أدخل اسمك.",
   "Please accept the updated terms": "يُرجى قبول الشروط المحدّثة",
   "We changed what you agreed to. Accept to continue, or sign out.": "لقد غيّرنا ما وافقت عليه. اقبل للمتابعة أو سجّل الخروج.",
-  "Accept and continue": "القبول والمتابعة"
+  "Accept and continue": "القبول والمتابعة",
+  "Or sign in with": "أو سجّل الدخول باستخدام",
+  "Language": "اللغة"
 }

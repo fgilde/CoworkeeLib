@@ -242,5 +242,7 @@
   "Enter your name.": "Angiv dit navn.",
   "Please accept the updated terms": "Accepter de opdaterede vilkår",
   "We changed what you agreed to. Accept to continue, or sign out.": "Vi har ændret det, du accepterede. Accepter for at fortsætte, eller log ud.",
-  "Accept and continue": "Accepter og fortsæt"
+  "Accept and continue": "Accepter og fortsæt",
+  "Or sign in with": "Eller log ind med",
+  "Language": "Sprog"
 }
