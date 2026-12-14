@@ -314,7 +314,7 @@ body.layout-harbor { display: grid; place-items: center; min-height: 100vh; }
 What the registration does:
 
 - The admin lists the template with its picture, the chip *Template* and its description; the editor shows only the blocks in `supports` (default `SignInBlockSets.WithBrand`: the shared ones plus card logo and language switch), and the pages show only those as well: a value of another block that a design still holds stays out of the page and of Keycloak's theme.
-- `GET /api/v1/themes/sign-in-templates` lists the templates (`SignInTemplateDto`: `Name`, `DisplayName`, `Description`, `ThumbnailUrl`, `BaseLayout`, `Supports`); it needs `Settings.Manage` and makes a thumbnail path absolute with the auth server's public address.
+- `GET /api/v1/themes/sign-in-templates` lists the templates (`SignInTemplateDto`: `Name`, `DisplayName`, `Description`, `ThumbnailUrl`, `BaseLayout`, `Supports` as a list of block names such as `["Font","CardLogo"]`); it needs `Settings.Manage` and makes a thumbnail path absolute with the auth server's public address.
 - The app does not start with a bad registration: a name that is not letters and digits starting with a letter (at most 41), the name of a built-in or former layout, a name used twice, an unknown base layout or a thumbnail that is neither a path nor an `https` address.
 - A registered template without its view logs a warning when the auth server starts; its pages then use the default layout.
 - A design that names a template the app no longer registers shows the default layout; the admin page marks its tile *Template missing* and says so in the editor's *Layout* section.

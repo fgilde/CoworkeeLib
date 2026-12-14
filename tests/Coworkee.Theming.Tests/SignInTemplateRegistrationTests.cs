@@ -90,4 +90,18 @@ public sealed class SignInTemplateRegistrationTests(ThemeApp app) : IAsyncLifeti
         (shown.BackgroundVideoUrl, shown.Accent, shown.MediaSide, shown.ProviderPlacement).ShouldBe((null, null, null, null));
         design.BackgroundVideoUrl.ShouldBe("/v/sky.mp4");
     }
+
+    // a flags enum as "Font, CardLogo" would be a string clients split; the list of names is what the OpenAPI document describes
+    [Fact]
+    public void Supported_blocks_travel_as_a_list_of_names()
+    {
+        var dto = new SignInTemplateDto("Frame", "Frame", null, null, SignInLayouts.Card, SignInBlocks.Font | SignInBlocks.CardLogo);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(dto, System.Text.Json.JsonSerializerOptions.Web);
+
+        json.ShouldContain("\"supports\":[\"CardLogo\",\"Font\"]");
+        System.Text.Json.JsonSerializer.Deserialize<SignInTemplateDto>(json, System.Text.Json.JsonSerializerOptions.Web)!.Supports.ShouldBe(dto.Supports);
+        System.Text.Json.JsonSerializer.Deserialize<SignInBlocks>("\"Font, CardLogo\"").ShouldBe(dto.Supports);
+        System.Text.Json.JsonSerializer.Serialize(SignInBlocks.None).ShouldBe("[]");
+    }
 }

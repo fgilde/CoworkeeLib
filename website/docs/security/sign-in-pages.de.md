@@ -314,7 +314,7 @@ body.layout-harbor { display: grid; place-items: center; min-height: 100vh; }
 Was die Registrierung bewirkt:
 
 - Die Admin-Seite führt die Vorlage mit ihrem Bild, dem Chip *Vorlage* und ihrer Beschreibung; der Editor zeigt nur die Bausteine in `supports` (Standard `SignInBlockSets.WithBrand`: die gemeinsamen plus Logo im Formular und Sprachauswahl), und die Seiten zeigen auch nur diese: Ein Wert eines anderen Bausteins, den ein Design noch hält, bleibt aus der Seite und aus dem Keycloak-Theme heraus.
-- `GET /api/v1/themes/sign-in-templates` listet die Vorlagen (`SignInTemplateDto`: `Name`, `DisplayName`, `Description`, `ThumbnailUrl`, `BaseLayout`, `Supports`); es braucht `Settings.Manage` und macht einen Pfad als Bild mit der öffentlichen Adresse des Auth-Servers absolut.
+- `GET /api/v1/themes/sign-in-templates` listet die Vorlagen (`SignInTemplateDto`: `Name`, `DisplayName`, `Description`, `ThumbnailUrl`, `BaseLayout`, `Supports` als Liste von Bausteinnamen wie `["Font","CardLogo"]`); es braucht `Settings.Manage` und macht einen Pfad als Bild mit der öffentlichen Adresse des Auth-Servers absolut.
 - Mit einer fehlerhaften Registrierung startet die App nicht: ein Name, der nicht aus Buchstaben und Ziffern mit einem Buchstaben vorn besteht (höchstens 41), der Name eines mitgelieferten oder früheren Layouts, ein doppelter Name, ein unbekanntes Basislayout oder ein Bild, das weder Pfad noch `https`-Adresse ist.
 - Eine registrierte Vorlage ohne ihre View meldet beim Start des Auth-Servers eine Warnung; ihre Seiten nutzen dann das Standardlayout.
 - Ein Design, das eine Vorlage nennt, die die App nicht mehr registriert, zeigt das Standardlayout; die Admin-Seite markiert seine Kachel mit *Vorlage fehlt* und sagt es im Abschnitt *Layout* des Editors.

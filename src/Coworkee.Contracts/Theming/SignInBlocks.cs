@@ -1,8 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Coworkee.Contracts.Theming;
 
-/// <summary>The parts of a sign-in design a layout or template shows; the admin editor hides the others.</summary>
+/// <summary>The parts of a sign-in design a layout or template shows; the admin editor hides the others. In JSON an array of their names.</summary>
 [Flags]
-[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SignInBlocks>))]
+[JsonConverter(typeof(SignInBlocksJsonConverter))]
 public enum SignInBlocks
 {
     None = 0,
@@ -58,3 +61,42 @@ public static class SignInBlockSets
 
 /// <summary>A sign-in template an app registered in code: its name (the design's layout), what the admin shows and the blocks it supports.</summary>
 public sealed record SignInTemplateDto(string Name, string DisplayName, string? Description, string? ThumbnailUrl, string BaseLayout, SignInBlocks Supports);
+
+/// <summary>Writes <see cref="SignInBlocks"/> as an array of block names (<c>["Font","CardLogo"]</c>), which typed clients read without splitting a string; reads that, a name list or a number.</summary>
+internal sealed class SignInBlocksJsonConverter : JsonConverter<SignInBlocks>
+{
+    public override SignInBlocks Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.Number:
+                return (SignInBlocks)reader.GetInt32();
+            case JsonTokenType.String:
+                return Parse(reader.GetString());
+            case JsonTokenType.StartArray:
+                var blocks = SignInBlocks.None;
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    blocks |= Parse(reader.TokenType == JsonTokenType.String ? reader.GetString() : null);
+                }
+
+                return blocks;
+            default:
+                throw new JsonException($"Expected an array of {nameof(SignInBlocks)} names.");
+        }
+    }
+
+    public override void Write(Utf8JsonWriter writer, SignInBlocks value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        foreach (var block in Enum.GetValues<SignInBlocks>().Where(b => b != SignInBlocks.None && value.HasFlag(b)))
+        {
+            writer.WriteStringValue(block.ToString());
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static SignInBlocks Parse(string? names) =>
+        Enum.TryParse<SignInBlocks>(names, ignoreCase: true, out var blocks) ? blocks : throw new JsonException($"'{names}' is no {nameof(SignInBlocks)} name.");
+}
