@@ -78,7 +78,7 @@
                         @{
                             var brand = ExternalProviderBrands.For(context.Type);
                             var code = context.Source == SignInProviderSource.Code;
-                            var offered = schemes.Contains(context.Scheme);
+                            var offered = schemes.Contains(context.Scheme, StringComparer.OrdinalIgnoreCase);
                         }
                         <div class="cw-signin-method" data-method="@context.Scheme">
                             <MudTooltip Text="@L["Drag to reorder"]">

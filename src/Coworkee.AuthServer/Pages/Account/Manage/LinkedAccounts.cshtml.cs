@@ -42,13 +42,14 @@ public sealed class LinkedAccountsModel(
 
     public Task<IActionResult> OnPostLinkAsync(string? provider) => RunAsync(async user =>
     {
-        if (provider is null || !(await methods.ResolveAsync(HttpContext.RequestAborted)).Offers(provider) || schemes.Find(provider) is null)
+        if (provider is null || !(await methods.ResolveAsync(HttpContext.RequestAborted)).Offers(provider) || schemes.Find(provider) is not { } found)
         {
             return NotFound();
         }
 
-        var callback = Url.Page("LinkedAccounts", "LinkCallback", new { provider });
-        return new ChallengeResult(provider, signIn.ConfigureExternalAuthenticationProperties(provider, callback, user.Id.ToString()));
+        // the registered scheme, in its case: the authentication schemes are case sensitive
+        var callback = Url.Page("LinkedAccounts", "LinkCallback", new { provider = found.Scheme });
+        return new ChallengeResult(found.Scheme, signIn.ConfigureExternalAuthenticationProperties(found.Scheme, callback, user.Id.ToString()));
     });
 
     public Task<IActionResult> OnGetLinkCallbackAsync(string? provider, string? remoteError) => RunAsync(async user =>
@@ -78,7 +79,7 @@ public sealed class LinkedAccountsModel(
     public Task<IActionResult> OnPostRemoveAsync(string? provider, string? key) => RunAsync(async user =>
     {
         var all = await users.GetLoginsAsync(user);
-        if (all.FirstOrDefault(l => l.LoginProvider == provider && l.ProviderKey == key) is not { } login)
+        if (all.FirstOrDefault(l => string.Equals(l.LoginProvider, provider, StringComparison.OrdinalIgnoreCase) && l.ProviderKey == key) is not { } login)
         {
             return NotFound();
         }

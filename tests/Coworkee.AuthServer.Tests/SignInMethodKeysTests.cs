@@ -29,6 +29,21 @@ public sealed class SignInMethodKeysTests
     [Fact]
     public void Without_providers_the_password_alone_is_all() => SignInMethodKeys.Format(true, [], []).ShouldBe("");
 
+    [Theory]
+    [InlineData("keycloak", true)]
+    [InlineData("entra-id", true)]
+    [InlineData("Company", false)]
+    [InlineData("my_idp", false)]
+    [InlineData("corp.sso", false)]
+    [InlineData("password", false)]
+    [InlineData("x", false)]
+    public void A_new_scheme_is_lower_case_with_letters_digits_and_hyphens(string scheme, bool valid)
+    {
+        SignInMethodKeys.IsNewScheme(scheme).ShouldBe(valid);
+        // every new scheme is a valid key; the configuration's may be more
+        SignInMethodKeys.IsValid(scheme).ShouldBe(valid || scheme is not "x");
+    }
+
     [Fact]
     public void A_formatted_selection_reads_back_as_its_keys() =>
         SignInMethodKeys.Parse(SignInMethodKeys.Format(true, ["GitHub"], Available)).ShouldBe(["password", "github"]);

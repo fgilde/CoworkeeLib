@@ -134,22 +134,93 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
         var handlers = new[] { ExternalProviderType.OpenIdConnect, ExternalProviderType.Keycloak }
             .Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler), typeof(OpenIdConnectOptions))).ToList();
         var options = new AuthServerOptions();
+        // the schemes apps had before the sign-in methods keep starting
         options.External.AddOpenIdConnect("Company", "https://id.test", "id", null);
-        options.External.AddOpenIdConnect("password", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("AzureAD", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("my_idp", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("corp.sso", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("Password", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("a,b", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("x", "https://id.test", "id", null);
         options.External.AddOpenIdConnect("Off", "https://id.test", "id", null, p => p.Enabled = false);
 
         var result = new ExternalProviderValidation(handlers).Validate(null, options);
 
-        result.Failures!.Count().ShouldBe(2);
-        result.FailureMessage!.ShouldContain("'Company'");
-        result.FailureMessage!.ShouldContain("'password'");
+        result.Failures!.Count().ShouldBe(3);
+        result.FailureMessage!.ShouldContain("'Password'");
+        result.FailureMessage!.ShouldContain("'a,b'");
+        result.FailureMessage!.ShouldContain("'x'");
         new ExternalProviderValidation(handlers).Validate(null, new AuthServerOptions { External = new ExternalLoginOptions().AddKeycloak("keycloak", "https://id.test", "id", null) })
             .Succeeded.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("Company")]
+    [InlineData("AzureAD")]
+    [InlineData("my_idp")]
+    public async Task A_configured_scheme_in_any_case_signs_in_is_selected_and_linked(string scheme)
+    {
+        Providers[scheme] = new() { DisplayName = "Company SSO", Authority = "http://company.test/realms/demo", ClientId = "id", RequireHttpsMetadata = false };
+        try
+        {
+            await SyncAsync();
+            using var browser = app.Browser();
+            var page = await browser.GetStringAsync("/Account/Login", Ct);
+            page.ShouldContain($"data-provider=\"{scheme}\"");
+            using (var challenge = await PostExternalAsync(browser, page, scheme.ToUpperInvariant()))
+            {
+                challenge.Headers.Location!.Host.ShouldBe("company.test");
+            }
+
+            // the admin page stores the selection in lower case
+            var selection = SignInMethodKeys.Format(true, [scheme], ["keycloak", "trusted", scheme]);
+            selection.ShouldBe($"password,{scheme.ToLowerInvariant()}");
+            await using (var scope = app.App.Services.CreateAsyncScope())
+            {
+                (await scope.ServiceProvider.GetServices<Coworkee.Settings.ISettingWriteCheck>().Single(c => c.Name == AuthSettings.SignInMethods).CheckAsync(selection, Ct))
+                    .ShouldBeNull();
+            }
+
+            await app.SetSettingAsync(AuthSettings.SignInMethods, selection);
+            page = await browser.GetStringAsync("/Account/Login", Ct);
+            page.ShouldContain($"data-provider=\"{scheme}\"");
+            page.ShouldNotContain("data-provider=\"keycloak\"");
+
+            (await browser.GetAsync($"/test/external?sub=co-1&email=admin@acme.test&provider={scheme}", Ct)).EnsureSuccessStatusCode();
+            using (var callback = await browser.GetAsync("/Account/ExternalLogin?handler=Callback&returnUrl=%2Fhome", Ct))
+            {
+                callback.Headers.Location!.OriginalString.ShouldBe("/home");
+            }
+
+            (await browser.GetStringAsync("/test/whoami", Ct)).ShouldBe("admin@acme.test");
+            var linked = await browser.GetStringAsync("/Account/Manage/LinkedAccounts", Ct);
+            linked.ShouldContain("Company SSO");
+            linked.ShouldNotContain("no longer offered");
+            using (var link = await browser.PostAsync("/Account/Manage/LinkedAccounts?handler=Link", new FormUrlEncodedContent(new Dictionary<string, string>
+                   {
+                       ["provider"] = scheme.ToLowerInvariant(), ["__RequestVerificationToken"] = Antiforgery().Match(linked).Groups[1].Value,
+                   }), Ct))
+            {
+                link.Headers.Location!.Host.ShouldBe("company.test");
+            }
+        }
+        finally
+        {
+            Providers.Remove(scheme);
+            await SyncAsync();
+        }
     }
 
     [Fact]
     public void The_cache_entry_stays_out_of_the_distributed_cache() =>
         ExternalSchemes.Entry.Flags!.Value.HasFlag(HybridCacheEntryFlags.DisableDistributedCache).ShouldBeTrue();
+
+    // what a change of the options does: the table gets the providers of the configuration, the merged list is read anew
+    private async Task SyncAsync()
+    {
+        await app.App.Services.GetRequiredService<SignInProviderSync>().SyncAsync(Ct);
+        await ForgetAsync();
+    }
 
     private async Task ForgetAsync() => await app.App.Services.GetRequiredService<HybridCache>().RemoveByTagAsync(ExternalSchemes.CacheTag, Ct);
 

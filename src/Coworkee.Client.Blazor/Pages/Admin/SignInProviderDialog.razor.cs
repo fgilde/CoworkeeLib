@@ -87,7 +87,7 @@ public partial class SignInProviderDialog
 
     private string? SchemeProblem => Provider is not null ? null
         : TakenSchemes.Contains(Scheme, StringComparer.OrdinalIgnoreCase) ? L["Another sign-in method uses this scheme."]
-        : !SignInMethodKeys.IsValid(Scheme) ? L["Lower case letters, digits and hyphens, starting with a letter; 2 to 50 characters."]
+        : !SignInMethodKeys.IsNewScheme(Scheme) ? L["Lower case letters, digits and hyphens, starting with a letter; 2 to 50 characters."]
         : null;
 
     private string? SchemeError => SchemeProblem ?? Error(nameof(SignInProviderRequest.Scheme));

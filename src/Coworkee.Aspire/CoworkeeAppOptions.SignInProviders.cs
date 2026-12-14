@@ -43,7 +43,7 @@ public sealed partial class CoworkeeAppOptions
         }
 
         scheme = (scheme ?? type.ToString()).ToLowerInvariant();
-        if (scheme is SignInMethodKeys.Password or "keycloak" || !SignInMethodKeys.IsValid(scheme))
+        if (scheme is "keycloak" || !SignInMethodKeys.IsNewScheme(scheme))
         {
             throw new ArgumentException($"'{scheme}' is no scheme for a sign-in provider: lower case letters, digits and hyphens, starting with a letter, 2 to 50 characters; not '{SignInMethodKeys.Password}' or 'keycloak'.", nameof(scheme));
         }

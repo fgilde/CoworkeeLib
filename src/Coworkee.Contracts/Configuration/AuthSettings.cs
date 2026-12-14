@@ -25,8 +25,17 @@ public static partial class SignInMethodKeys
 {
     public const string Password = "password";
 
-    /// <summary>A sign-in method is "password" or the scheme of a provider: lower case, starts with a letter, 2 to 50 characters of letters, digits and hyphens.</summary>
-    public static bool IsValid(string key) => key == Password || (key is { Length: >= 2 and <= 50 } && SchemeRule().IsMatch(key));
+    /// <summary>
+    /// A sign-in method is "password" or the scheme of a provider: starts with a letter, 2 to 50 letters, digits, dots, underscores and hyphens, in any case
+    /// (schemes of the configuration keep theirs; keys are compared ignoring the case).
+    /// </summary>
+    public static bool IsValid(string key) => key.Equals(Password, StringComparison.OrdinalIgnoreCase) || SchemeRule().IsMatch(key);
+
+    /// <summary>
+    /// The scheme of a provider added on the admin page or in the app host: lower case, starts with a letter, 2 to 50 letters, digits and hyphens, not "password".
+    /// Schemes of the configuration may be any <see cref="IsValid"/> key that is not "password".
+    /// </summary>
+    public static bool IsNewScheme(string scheme) => scheme != Password && NewSchemeRule().IsMatch(scheme);
 
     /// <summary>Why a comma-separated list of sign-in methods is malformed: its first key that is not <see cref="IsValid"/>; null when every key is.</summary>
     public static string? Problem(string? value) =>
@@ -53,8 +62,11 @@ public static partial class SignInMethodKeys
         return string.Join(',', password ? keys.Prepend(Password) : keys);
     }
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z][a-z0-9-]{1,49}\z")]
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z][A-Za-z0-9._-]{1,49}\z")]
     private static partial System.Text.RegularExpressions.Regex SchemeRule();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z][a-z0-9-]{1,49}\z")]
+    private static partial System.Text.RegularExpressions.Regex NewSchemeRule();
 }
 
 public static class SessionLimitModes

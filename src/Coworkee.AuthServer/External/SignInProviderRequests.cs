@@ -71,7 +71,7 @@ internal sealed class SignInProviderRequestValidator : AbstractValidator<SignInP
     public SignInProviderRequestValidator(IEnumerable<ExternalSchemeHandler> handlers)
     {
         var types = handlers.Select(h => h.Type).ToHashSet();
-        RuleFor(r => r.Scheme).Must(s => Scheme(s) is { } scheme && scheme != SignInMethodKeys.Password && SignInMethodKeys.IsValid(scheme))
+        RuleFor(r => r.Scheme).Must(s => Scheme(s) is { } scheme && SignInMethodKeys.IsNewScheme(scheme))
             .WithMessage("The scheme is lower case, starts with a letter and has 2 to 50 letters, digits and hyphens; it is not 'password'.");
         RuleFor(r => r.Type).IsInEnum().WithMessage("Choose a known type of sign-in provider.");
         RuleFor(r => r.Type).Must(types.Contains).When(r => Enum.IsDefined(r.Type))

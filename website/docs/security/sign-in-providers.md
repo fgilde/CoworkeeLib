@@ -26,7 +26,7 @@ Sign-in providers apply to the whole installation, for every tenant. Which of th
 
 Every type also takes `TrustEmail`. A provider whose required field is empty is not offered; the auth server logs *Sign-in provider {scheme} is not configured ({fields} empty); it is not offered.* once.
 
-**The scheme** names a provider: in its callback address, in the setting of the sign-in methods and in the linked accounts of the users. It is lower case, starts with a letter and has 2 to 50 letters, digits and hyphens; `password` is taken by the password. It never changes after saving, since linked accounts refer to it.
+**The scheme** names a provider: in its callback address, in the setting of the sign-in methods and in the linked accounts of the users. A scheme added on the admin page or in the app host is lower case, starts with a letter and has 2 to 50 letters, digits and hyphens. The code and configuration may also use upper case, dots and underscores (`AzureAD`, `my_idp`), so the schemes of existing apps keep working; the sign-in methods and the linked accounts compare schemes ignoring the case, and the admin page stores them in lower case. `password` is taken by the password. It never changes after saving, since linked accounts refer to it.
 
 **The callback address** to register at the provider (redirect URI) is `https://<auth server>/signin-<scheme>`, for example `https://auth.example.com/signin-google`. The admin page shows it with a copy button.
 

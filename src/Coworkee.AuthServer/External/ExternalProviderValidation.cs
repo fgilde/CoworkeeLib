@@ -13,9 +13,9 @@ internal sealed class ExternalProviderValidation(IEnumerable<ExternalSchemeHandl
         var failures = new List<string>();
         foreach (var (scheme, provider) in options.External.Providers.Where(p => p.Value.Enabled))
         {
-            if (scheme == SignInMethodKeys.Password || !SignInMethodKeys.IsValid(scheme))
+            if (scheme.Equals(SignInMethodKeys.Password, StringComparison.OrdinalIgnoreCase) || !SignInMethodKeys.IsValid(scheme))
             {
-                failures.Add($"Sign-in provider '{scheme}' needs another scheme: lower case, starting with a letter, 2 to 50 letters, digits and hyphens, and not '{SignInMethodKeys.Password}'.");
+                failures.Add($"Sign-in provider '{scheme}' needs another scheme: starting with a letter, 2 to 50 letters, digits, dots, underscores and hyphens, and not '{SignInMethodKeys.Password}'.");
             }
 
             if (!_types.Contains(provider.Type))

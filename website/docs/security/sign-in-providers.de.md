@@ -26,7 +26,7 @@ Anmeldeanbieter gelten für die ganze Installation, für jeden Mandanten. Welche
 
 Jeder Typ nimmt außerdem `TrustEmail`. Ein Anbieter, dessen Pflichtfeld leer ist, wird nicht angeboten; der Auth-Server protokolliert einmal *Sign-in provider {scheme} is not configured ({fields} empty); it is not offered.*
 
-**Das Schema** benennt einen Anbieter: in seiner Callback-Adresse, in der Einstellung der Anmeldemethoden und in den verknüpften Konten der Benutzer. Es ist kleingeschrieben, beginnt mit einem Buchstaben und hat 2 bis 50 Buchstaben, Ziffern und Bindestriche; `password` gehört dem Passwort. Nach dem Speichern ändert es sich nie, denn verknüpfte Konten verweisen darauf.
+**Das Schema** benennt einen Anbieter: in seiner Callback-Adresse, in der Einstellung der Anmeldemethoden und in den verknüpften Konten der Benutzer. Ein Schema, das auf der Admin-Seite oder im App-Host angelegt wird, ist kleingeschrieben, beginnt mit einem Buchstaben und hat 2 bis 50 Buchstaben, Ziffern und Bindestriche. Code und Konfiguration dürfen auch Großbuchstaben, Punkte und Unterstriche verwenden (`AzureAD`, `my_idp`), damit die Schemata bestehender Apps weiter funktionieren; Anmeldemethoden und verknüpfte Konten vergleichen Schemata ohne Rücksicht auf die Schreibweise, und die Admin-Seite speichert sie kleingeschrieben. `password` gehört dem Passwort. Nach dem Speichern ändert es sich nie, denn verknüpfte Konten verweisen darauf.
 
 **Die Callback-Adresse**, die du beim Anbieter einträgst (Redirect-URI), ist `https://<Auth-Server>/signin-<Schema>`, zum Beispiel `https://auth.example.com/signin-google`. Die Admin-Seite zeigt sie mit einem Kopier-Button.
 
