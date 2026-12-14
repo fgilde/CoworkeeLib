@@ -3612,5 +3612,13 @@
   "Globe with a menu": "Globus mit Menü",
   "Row of links": "Reihe von Links",
   "The style of the provider buttons belongs to the design.": "Der Stil der Schaltflächen der Anmeldeanbieter gehört zum Design.",
-  "Change in Appearance": "Unter Darstellung ändern"
+  "Change in Appearance": "Unter Darstellung ändern",
+  "As set": "Wie eingestellt",
+  "Forgot password": "Passwort vergessen",
+  "Open large": "Groß öffnen",
+  "Preview of the sign-in page": "Vorschau der Anmeldeseite",
+  "Providers only": "Nur Anmeldeanbieter",
+  "Register": "Registrieren",
+  "Self-registration is off; the preview shows the page all the same.": "Die Selbstregistrierung ist aus; die Vorschau zeigt die Seite trotzdem.",
+  "Show preview": "Vorschau zeigen"
 }

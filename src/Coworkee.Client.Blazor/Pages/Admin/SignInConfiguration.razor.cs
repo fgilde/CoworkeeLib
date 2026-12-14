@@ -174,6 +174,14 @@ public partial class SignInConfiguration
         _documentsAvailable = _registration is not null && await FilesAvailableAsync();
     }
 
+    // the previews say so when visitors may not register (they show the page all the same)
+    private bool RegistrationOpen => _settings?.Definition(AllowRegistration) is not null && _settings.Get(AllowRegistration) is true;
+
+    // the real sign-in page with the active design as it is now, saved or not
+    private Task PreviewAsync() => Dialogs.ShowExAsync<SignInPreviewDialog>(L["Sign-in page"],
+        new DialogParameters<SignInPreviewDialog> { { d => d.Design, Json(_design!.For(null)) } },
+        Coworkee.Client.Blazor.Dialogs.CoworkeeDialogOptions.For(Coworkee.Client.Blazor.Dialogs.DialogPart.Fullscreen));
+
     // the tab Appearance comes after Methods, Registration, Security and Captcha, each there or not
     private int AppearanceTab => (HasMethods ? 1 : 0) + (HasRegistration ? 1 : 0) + (HasSecurity ? 1 : 0) + (HasCaptcha ? 1 : 0);
 

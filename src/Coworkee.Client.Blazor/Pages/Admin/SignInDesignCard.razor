@@ -23,6 +23,13 @@
         .cw-signin-choice-picture { display: grid; place-items: center; width: 64px; height: 40px; }
         .cw-signin-choice-label { font-size: .8125rem; line-height: 1.2; text-align: center; }
         .cw-signin-font-sample { font-size: 1.5rem; font-weight: 600; color: var(--mud-palette-text-secondary); }
+        .cw-signin-editor { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+        .cw-signin-editor-preview.off { display: none; }
+        @@media (min-width: 1280px) {
+            .cw-signin-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+            .cw-signin-editor-preview, .cw-signin-editor-preview.off { display: block; position: sticky; top: 72px; }
+            .cw-signin-preview-switch { display: none; }
+        }
         @@media (prefers-reduced-motion: reduce) { .cw-signin-choice { transition: none; } }
     </style>
     <MudCard Outlined="true" Class="mb-4" data-testid="sign-in-design">
@@ -33,6 +40,8 @@
             </CardHeaderContent>
         </MudCardHeader>
         <MudCardContent>
+            <MudSwitch T="bool" @bind-Value="_showPreview" Color="Color.Primary" Label="@L["Show preview"]" Class="cw-signin-preview-switch" data-testid="sign-in-preview-switch" />
+            <div class="cw-signin-editor">
             <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
                 <MudExpansionPanel Expanded="true" KeepContentAlive="true" data-testid="sign-in-section-layout">
                     <TitleContent>@SectionTitle(Icons.Material.Outlined.Dashboard, L["Layout"])</TitleContent>
@@ -307,6 +316,10 @@
                     </MudExpansionPanel>
                 }
             </MudExpansionPanels>
+            <div class="cw-signin-editor-preview @(_showPreview ? null : "off")">
+                <SignInLivePreview Design="Shown" RegistrationOpen="RegistrationOpen" />
+            </div>
+            </div>
         </MudCardContent>
         <MudCardActions>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Preview" OnClick="PreviewAsync" data-testid="sign-in-preview">@L["Preview"]</MudButton>

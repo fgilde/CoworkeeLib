@@ -36,6 +36,9 @@ public partial class SignInDesignList
     /// <summary>The section of the editor that opens with the layout (see <see cref="SignInDesignCard.ExpandedSection"/>).</summary>
     [Parameter] public string? ExpandedSection { get; set; }
 
+    /// <summary>Whether visitors may register; the preview says so when not.</summary>
+    [Parameter] public bool RegistrationOpen { get; set; }
+
     /// <summary>After every change of <see cref="Design"/>.</summary>
     [Parameter] public EventCallback Changed { get; set; }
 

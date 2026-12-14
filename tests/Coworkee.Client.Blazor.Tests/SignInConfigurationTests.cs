@@ -53,7 +53,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
     {
         var page = RenderPage();
 
-        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Security", "Registration", "Appearance", "Texts"]));
+        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Registration", "Security", "Appearance", "Texts"], ignoreOrder: false));
         page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-list'] [data-method='password']"));
         Labels(page).ShouldContain("Passkeys");
 
@@ -344,7 +344,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
         var page = RenderPage();
 
-        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Security", "Registration"]));
+        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Registration", "Security"]));
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
         var page = RenderPage();
 
-        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Security", "Registration"]));
+        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Registration", "Security"]));
         Api.DidNotReceive().GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>());
     }
 

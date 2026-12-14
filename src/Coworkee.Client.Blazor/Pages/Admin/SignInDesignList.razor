@@ -121,7 +121,7 @@
     </div>
 </MudPaper>
 
-<SignInDesignCard @key="SelectedKey" Value="Selected" Defaults="Design" Templates="Templates" ExpandedSection="@ExpandedSection" Changed="NotifyAsync" Title="@SelectedName"
+<SignInDesignCard @key="SelectedKey" Value="Selected" Defaults="Design" Templates="Templates" ExpandedSection="@ExpandedSection" RegistrationOpen="RegistrationOpen" Changed="NotifyAsync" Title="@SelectedName"
                   Description="@(Selected is NamedSignInDesign ? L["For the themes that name this design, and for every other theme while it is the active design; texts and the app name are those of the default design."] : L["For every theme that names no design of its own while no other design is active."])">
     <Actions>@Actions</Actions>
 </SignInDesignCard>

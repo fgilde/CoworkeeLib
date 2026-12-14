@@ -44,6 +44,9 @@ public partial class SignInDesignCard
     /// <summary>The section that opens with the layout, e.g. "buttons" when the page Methods sends the admin here.</summary>
     [Parameter] public string? ExpandedSection { get; set; }
 
+    /// <summary>Whether visitors may register; the preview says so when not.</summary>
+    [Parameter] public bool RegistrationOpen { get; set; }
+
     /// <summary>Instead of "Sign-in page".</summary>
     [Parameter] public string? Title { get; set; }
 
@@ -56,6 +59,7 @@ public partial class SignInDesignCard
     [Parameter] public RenderFragment? Actions { get; set; }
 
     private bool _canPickFiles;
+    private bool _showPreview;
     private bool _ownAccent;
     private string? _accentError;
 
@@ -192,9 +196,12 @@ public partial class SignInDesignCard
         return NotifyAsync();
     }
 
-    // the real sign-in page with what the card shows now, saved or not; a named design with the default design's texts, none with the list of designs (the address stays short)
+    // what the card shows now, saved or not; a named design with the default design's texts, none with the list of designs (the address stays short)
+    private SignInDesign Shown => (Value as SignInDesign ?? Defaults ?? new SignInDesign()).With(Value!);
+
+    // the real sign-in page, large
     private Task PreviewAsync() => Dialogs.ShowExAsync<SignInPreviewDialog>(Title ?? L["Sign-in page"],
-        new DialogParameters<SignInPreviewDialog> { { d => d.Design, JsonSerializer.Serialize((Value as SignInDesign ?? Defaults ?? new SignInDesign()).With(Value!), JsonSerializerOptions.Web) } },
+        new DialogParameters<SignInPreviewDialog> { { d => d.Design, JsonSerializer.Serialize(Shown, JsonSerializerOptions.Web) } },
         CoworkeeDialogOptions.For(DialogPart.Fullscreen));
 
     private bool IsSelected(string layout) => string.Equals(SelectedLayout, layout, StringComparison.OrdinalIgnoreCase);

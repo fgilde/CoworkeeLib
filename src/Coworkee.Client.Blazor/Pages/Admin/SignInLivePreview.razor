@@ -1,0 +1,50 @@
+<style>
+    .cw-signin-live { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .cw-signin-live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .cw-signin-live-bar .cw-signin-live-spacer { flex: 1 1 auto; }
+    .cw-signin-live-stage { display: flex; justify-content: center; padding: 12px; border-radius: var(--mud-default-borderradius); background: var(--mud-palette-background-gray);
+        border: 1px solid var(--mud-palette-lines-default); }
+    .cw-signin-live-stage iframe { display: block; border: 0; border-radius: 6px; background: var(--mud-palette-surface); box-shadow: var(--mud-elevation-2); max-width: 100%; }
+</style>
+
+<div class="cw-signin-live" data-testid="sign-in-live">
+    <div class="cw-signin-live-bar">
+        <MudToggleGroup T="string" Value="CurrentPage" ValueChanged="SetPageAsync" Color="Color.Primary" Size="Size.Small" Outlined="true" Delimiters="true"
+                        data-testid="sign-in-preview-page">
+            <MudToggleItem Value="@("login")" Text="@L["Sign in"]" />
+            <MudToggleItem Value="@("register")">
+                @if (RegistrationOpen)
+                {
+                    @L["Register"]
+                }
+                else
+                {
+                    <MudTooltip Text="@L["Self-registration is off; the preview shows the page all the same."]" data-testid="sign-in-preview-register-closed">
+                        <span class="d-inline-flex align-center gap-1">@L["Register"]<MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" /></span>
+                    </MudTooltip>
+                }
+            </MudToggleItem>
+            <MudToggleItem Value="@("forgot")" Text="@L["Forgot password"]" />
+            <MudToggleItem Value="@("external")" Text="@L["Providers only"]" />
+        </MudToggleGroup>
+        <span class="cw-signin-live-spacer"></span>
+        <MudToggleGroup T="string" Value="_device" ValueChanged="SetDevice" Color="Color.Primary" Size="Size.Small" Outlined="true" Delimiters="true"
+                        data-testid="sign-in-preview-device">
+            <MudToggleItem Value="@Desktop" UnselectedIcon="@Icons.Material.Outlined.DesktopWindows" SelectedIcon="@Icons.Material.Filled.DesktopWindows" aria-label="@L["Desktop"]" title="@L["Desktop"]" />
+            <MudToggleItem Value="@Phone" UnselectedIcon="@Icons.Material.Outlined.PhoneIphone" SelectedIcon="@Icons.Material.Filled.PhoneIphone" aria-label="@L["Phone"]" title="@L["Phone"]" />
+        </MudToggleGroup>
+        <MudToggleGroup T="string" Value="_mode" ValueChanged="SetModeAsync" Color="Color.Primary" Size="Size.Small" Outlined="true" Delimiters="true"
+                        data-testid="sign-in-preview-mode">
+            <MudToggleItem Value="@string.Empty" UnselectedIcon="@Icons.Material.Outlined.BrightnessAuto" SelectedIcon="@Icons.Material.Filled.BrightnessAuto" aria-label="@L["As set"]" title="@L["As set"]" />
+            <MudToggleItem Value="@("light")" UnselectedIcon="@Icons.Material.Outlined.LightMode" SelectedIcon="@Icons.Material.Filled.LightMode" aria-label="@L["Light"]" title="@L["Light"]" />
+            <MudToggleItem Value="@("dark")" UnselectedIcon="@Icons.Material.Outlined.DarkMode" SelectedIcon="@Icons.Material.Filled.DarkMode" aria-label="@L["Dark"]" title="@L["Dark"]" />
+        </MudToggleGroup>
+        <MudTooltip Text="@L["Open large"]">
+            <MudIconButton Icon="@Icons.Material.Outlined.OpenInFull" Size="Size.Small" OnClick="OpenLargeAsync" aria-label="@L["Open large"]" data-testid="sign-in-preview-large" />
+        </MudTooltip>
+    </div>
+    <div class="cw-signin-live-stage">
+        @* the real page of the auth server; forms stay off (sandbox without allow-forms), so nobody signs in here *@
+        <iframe src="@_src" title="@L["Preview of the sign-in page"]" sandbox="allow-scripts allow-same-origin" style="@FrameStyle" data-testid="sign-in-live-preview"></iframe>
+    </div>
+</div>

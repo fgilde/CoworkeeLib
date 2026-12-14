@@ -77,12 +77,12 @@ public sealed class SignInStylesEditorTests : ClientTestBase
         var card = RenderCard(design, () => changes++);
 
         await card.InvokeAsync(() => card.FindComponent<MudToggleGroup<SignInSurface>>().Instance.ValueChanged.InvokeAsync(SignInSurface.Glass));
-        await card.InvokeAsync(() => card.FindComponent<MudSwitch<bool>>().Instance.ValueChanged.InvokeAsync(true));
+        await card.InvokeAsync(() => card.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Aurora (drifting color fields)").Instance.ValueChanged.InvokeAsync(true));
         await card.InvokeAsync(() => card.FindComponent<MudSlider<int>>().Instance.ValueChanged.InvokeAsync(35));
 
         design.ShouldSatisfyAllConditions(d => d.Surface.ShouldBe(SignInSurface.Glass), d => d.Animation.ShouldBe(SignInAnimation.Aurora), d => d.BackgroundDim.ShouldBe(35));
         await card.InvokeAsync(() => card.FindComponent<MudToggleGroup<SignInSurface>>().Instance.ValueChanged.InvokeAsync(SignInSurface.Solid));
-        await card.InvokeAsync(() => card.FindComponent<MudSwitch<bool>>().Instance.ValueChanged.InvokeAsync(false));
+        await card.InvokeAsync(() => card.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Aurora (drifting color fields)").Instance.ValueChanged.InvokeAsync(false));
         design.Surface.ShouldBeNull();
         design.Animation.ShouldBeNull();
         changes.ShouldBe(5);

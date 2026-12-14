@@ -10,6 +10,10 @@
 
 <style>
     .cw-signin-section { display: grid; gap: 16px; padding: 16px; }
+    @@media (min-width: 1280px) {
+        .cw-signin-texts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+        .cw-signin-texts-preview { position: sticky; top: 72px; }
+    }
     .cw-signin-card { padding: 16px 20px; }
     .cw-signin-card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
     .cw-signin-card-head > .mud-icon-root { margin-top: 4px; color: var(--mud-palette-primary); flex: none; }
@@ -47,6 +51,11 @@ else
         <MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 160px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
             <Header>
                 <div class="cw-signin-actions" data-testid="sign-in-save-bar">
+                    @if (_design is not null)
+                    {
+                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Preview" OnClick="PreviewAsync" Size="Density.Size" data-testid="sign-in-preview-page-button"
+                                   aria-label="@L["Preview"]"><span class="cw-signin-action-text">@L["Preview"]</span></MudButton>
+                    }
                     @if (Dirty)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Edit" data-testid="sign-in-dirty">
@@ -71,84 +80,6 @@ else
                     <MudTabPanel Text="@L["Methods"]" Icon="@Icons.Material.Outlined.Login" data-testid="sign-in-tab-methods">
                         <div class="cw-signin-section" data-testid="sign-in-methods">
                             <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" OpenAppearance="OpenAppearance" />
-                        </div>
-                    </MudTabPanel>
-                }
-                @if (HasSecurity)
-                {
-                    <MudTabPanel Text="@L["Security"]" Icon="@Icons.Material.Outlined.Shield" data-testid="sign-in-tab-security">
-                        <div class="cw-signin-section" data-testid="sign-in-security">
-                            @if (Any(PasswordRules))
-                            {
-                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-password">
-                                    <div class="cw-signin-card-head">
-                                        <MudIcon Icon="@Icons.Material.Outlined.Password" />
-                                        <div>
-                                            <MudText Typo="Typo.h6">@L["Password rules"]</MudText>
-                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["What every new password needs; existing passwords stay valid until they are changed."]</MudText>
-                                        </div>
-                                    </div>
-                                    <div class="cw-signin-grid">
-                                        <SettingField Model="_settings" Name="@PasswordSettings.RequiredLength" Unit="@L["characters"]" Min="1" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@PasswordSettings.RequiredUniqueChars" Unit="@L["characters"]" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@PasswordExpiryDays" Unit="@L["days"]" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@PasswordHistory" Unit="@L["passwords"]" Changed="Changed" />
-                                    </div>
-                                    <div class="cw-signin-grid mt-2">
-                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireDigit" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireLowercase" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireUppercase" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireNonAlphanumeric" Changed="Changed" />
-                                    </div>
-                                </MudPaper>
-                            }
-                            @if (Any(LockoutSettings))
-                            {
-                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-lockout">
-                                    <div class="cw-signin-card-head">
-                                        <MudIcon Icon="@Icons.Material.Outlined.LockClock" />
-                                        <div>
-                                            <MudText Typo="Typo.h6">@L["Lockout"]</MudText>
-                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Locks an account for a while after too many failed sign-ins in a row."]</MudText>
-                                        </div>
-                                    </div>
-                                    <div class="cw-signin-grid">
-                                        <SettingField Model="_settings" Name="@MaxFailedAttempts" Unit="@L["attempts"]" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@LockoutMinutes" Unit="@L["min"]" Changed="Changed" />
-                                    </div>
-                                </MudPaper>
-                            }
-                            @if (Any(SessionSettings))
-                            {
-                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-sessions">
-                                    <div class="cw-signin-card-head">
-                                        <MudIcon Icon="@Icons.Material.Outlined.Devices" />
-                                        <div>
-                                            <MudText Typo="Typo.h6">@L["Sessions"]</MudText>
-                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["How many browsers and devices a user may be signed in on at once."]</MudText>
-                                        </div>
-                                    </div>
-                                    <div class="cw-signin-grid">
-                                        <SettingField Model="_settings" Name="@AuthSettings.MaxSessionsPerUser" Unit="@L["sessions"]" Changed="Changed" />
-                                        <SettingField Model="_settings" Name="@AuthSettings.SessionLimitMode" ChoiceLabels="SessionModes" Changed="Changed" />
-                                    </div>
-                                </MudPaper>
-                            }
-                            @if (Others.Count > 0)
-                            {
-                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-more">
-                                    <div class="cw-signin-card-head">
-                                        <MudIcon Icon="@Icons.Material.Outlined.Tune" />
-                                        <MudText Typo="Typo.h6">@L["More settings"]</MudText>
-                                    </div>
-                                    <div class="cw-signin-grid">
-                                        @foreach (var setting in Others)
-                                        {
-                                            <SettingField @key="setting.Name" Model="_settings" Name="@setting.Name" Changed="Changed" />
-                                        }
-                                    </div>
-                                </MudPaper>
-                            }
                         </div>
                     </MudTabPanel>
                 }
@@ -275,6 +206,84 @@ else
                         </div>
                     </MudTabPanel>
                 }
+                @if (HasSecurity)
+                {
+                    <MudTabPanel Text="@L["Security"]" Icon="@Icons.Material.Outlined.Shield" data-testid="sign-in-tab-security">
+                        <div class="cw-signin-section" data-testid="sign-in-security">
+                            @if (Any(PasswordRules))
+                            {
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-password">
+                                    <div class="cw-signin-card-head">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Password" />
+                                        <div>
+                                            <MudText Typo="Typo.h6">@L["Password rules"]</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["What every new password needs; existing passwords stay valid until they are changed."]</MudText>
+                                        </div>
+                                    </div>
+                                    <div class="cw-signin-grid">
+                                        <SettingField Model="_settings" Name="@PasswordSettings.RequiredLength" Unit="@L["characters"]" Min="1" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@PasswordSettings.RequiredUniqueChars" Unit="@L["characters"]" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@PasswordExpiryDays" Unit="@L["days"]" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@PasswordHistory" Unit="@L["passwords"]" Changed="Changed" />
+                                    </div>
+                                    <div class="cw-signin-grid mt-2">
+                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireDigit" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireLowercase" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireUppercase" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@PasswordSettings.RequireNonAlphanumeric" Changed="Changed" />
+                                    </div>
+                                </MudPaper>
+                            }
+                            @if (Any(LockoutSettings))
+                            {
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-lockout">
+                                    <div class="cw-signin-card-head">
+                                        <MudIcon Icon="@Icons.Material.Outlined.LockClock" />
+                                        <div>
+                                            <MudText Typo="Typo.h6">@L["Lockout"]</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Locks an account for a while after too many failed sign-ins in a row."]</MudText>
+                                        </div>
+                                    </div>
+                                    <div class="cw-signin-grid">
+                                        <SettingField Model="_settings" Name="@MaxFailedAttempts" Unit="@L["attempts"]" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@LockoutMinutes" Unit="@L["min"]" Changed="Changed" />
+                                    </div>
+                                </MudPaper>
+                            }
+                            @if (Any(SessionSettings))
+                            {
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-sessions">
+                                    <div class="cw-signin-card-head">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Devices" />
+                                        <div>
+                                            <MudText Typo="Typo.h6">@L["Sessions"]</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["How many browsers and devices a user may be signed in on at once."]</MudText>
+                                        </div>
+                                    </div>
+                                    <div class="cw-signin-grid">
+                                        <SettingField Model="_settings" Name="@AuthSettings.MaxSessionsPerUser" Unit="@L["sessions"]" Changed="Changed" />
+                                        <SettingField Model="_settings" Name="@AuthSettings.SessionLimitMode" ChoiceLabels="SessionModes" Changed="Changed" />
+                                    </div>
+                                </MudPaper>
+                            }
+                            @if (Others.Count > 0)
+                            {
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-more">
+                                    <div class="cw-signin-card-head">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Tune" />
+                                        <MudText Typo="Typo.h6">@L["More settings"]</MudText>
+                                    </div>
+                                    <div class="cw-signin-grid">
+                                        @foreach (var setting in Others)
+                                        {
+                                            <SettingField @key="setting.Name" Model="_settings" Name="@setting.Name" Changed="Changed" />
+                                        }
+                                    </div>
+                                </MudPaper>
+                            }
+                        </div>
+                    </MudTabPanel>
+                }
                 @if (HasCaptcha)
                 {
                     <MudTabPanel Text="@L["Captcha"]" Icon="@Icons.Material.Outlined.VerifiedUser" data-testid="sign-in-tab-captcha">
@@ -376,7 +385,7 @@ else
                 {
                     <MudTabPanel Text="@L["Appearance"]" Icon="@Icons.Material.Outlined.Palette" data-testid="sign-in-tab-appearance">
                         <div class="cw-signin-section" data-testid="sign-in-appearance">
-                            <SignInDesignList Design="design" Templates="Templates" InitialKey="@_openDesign" ExpandedSection="@_openSection" Changed="Changed">
+                            <SignInDesignList Design="design" Templates="Templates" InitialKey="@_openDesign" ExpandedSection="@_openSection" RegistrationOpen="RegistrationOpen" Changed="Changed">
                                 <Actions>
                                     <MudButton StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetDesignAsync" data-testid="sign-in-reset">@L["Restore defaults"]</MudButton>
                                 </Actions>
@@ -386,7 +395,7 @@ else
                         </div>
                     </MudTabPanel>
                     <MudTabPanel Text="@L["Texts"]" Icon="@Icons.Material.Outlined.TextFields" data-testid="sign-in-tab-texts">
-                        <div class="cw-signin-section" data-testid="sign-in-texts">
+                        <div class="cw-signin-section cw-signin-texts" data-testid="sign-in-texts">
                             <MudPaper Outlined="true" Class="cw-signin-card">
                                 <div class="cw-signin-card-head">
                                     <MudIcon Icon="@Icons.Material.Outlined.Translate" />
@@ -417,6 +426,9 @@ else
                                                   Variant="Variant.Outlined" Margin="Density.Margin" data-testid="sign-in-text-notice" />
                                 </MudStack>
                             </MudPaper>
+                            <div class="cw-signin-texts-preview">
+                                <SignInLivePreview Design="design.For(null)" RegistrationOpen="RegistrationOpen" />
+                            </div>
                         </div>
                     </MudTabPanel>
                 }
