@@ -52,6 +52,10 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
 
         challenge.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         challenge.Headers.Location!.Host.ShouldBe("keycloak.test");
+        // the round trip names the provider it was started for, like a sign-in does
+        var state = QueryHelpers.ParseQuery(challenge.Headers.Location.Query)["state"].ToString();
+        app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>>().Get("keycloak")
+            .StateDataFormat.Unprotect(state)!.Items["LoginProvider"].ShouldBe("keycloak");
         (await admin.GetAsync("/Account/TestProvider?scheme=unknown", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
@@ -77,6 +81,30 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
         (await CountsAsync()).ShouldBe(before);
         (await app.InDbAsync(db => db.Set<IdentityUserLogin<Guid>>().CountAsync(l => l.ProviderKey == "kc-9", Ct))).ShouldBe(0);
         (await app.InDbAsync(db => db.Set<SecurityEvent>().CountAsync(e => e.Details!.Contains("kc-9") || e.Details!.Contains("keycloak"), Ct))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_result_of_another_provider_is_not_shown()
+    {
+        using var admin = await SignInAsync("admin@acme.test", "Admin#12345");
+        (await admin.GetAsync("/test/external?sub=kc-10&email=x@acme.test", Ct)).EnsureSuccessStatusCode();
+
+        var html = await admin.GetStringAsync("/Account/TestProvider?handler=Result&scheme=trusted", Ct);
+
+        html.ShouldContain("did not confirm the sign-in");
+        html.ShouldNotContain("x@acme.test");
+        (await admin.GetStringAsync("/test/has-external", Ct)).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task A_long_provider_error_is_cut()
+    {
+        using var admin = await SignInAsync("admin@acme.test", "Admin#12345");
+
+        var html = await admin.GetStringAsync("/Account/TestProvider?handler=Result&scheme=keycloak&remoteError=" + new string('e', 300), Ct);
+
+        html.ShouldContain(new string('e', 200));
+        html.ShouldNotContain(new string('e', 201));
     }
 
     [Fact]
