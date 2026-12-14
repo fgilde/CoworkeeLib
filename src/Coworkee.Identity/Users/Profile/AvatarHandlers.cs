@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Identity.Users.Profile;
 
-internal sealed class AvatarHandlers(CoworkeeDbContext db, ICurrentUser currentUser, UserChanges changes, TimeProvider clock)
+internal sealed class AvatarHandlers(CoworkeeDbContext db, ICurrentUser currentUser, UserChanges changes, TimeProvider clock, Fields.UserFieldCatalog catalog)
     : IHandler<SetMyAvatar, Result<ProfileDto>>,
       IHandler<GetUserAvatar, Result<UserAvatar>>,
       IHandler<GetUserCards, Result<IReadOnlyList<UserCardDto>>>
@@ -29,7 +29,7 @@ internal sealed class AvatarHandlers(CoworkeeDbContext db, ICurrentUser currentU
         user.AvatarChangedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await changes.NotifyAsync(user, cancellationToken);
-        return await MyProfileHandlers.MapAsync(db, user, cancellationToken);
+        return await MyProfileHandlers.MapAsync(db, catalog, user, cancellationToken);
     }
 
     public async Task<Result<UserAvatar>> HandleAsync(GetUserAvatar query, CancellationToken cancellationToken) =>

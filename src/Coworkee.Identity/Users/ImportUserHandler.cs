@@ -17,7 +17,7 @@ namespace Coworkee.Identity.Users;
 /// </summary>
 internal sealed class ImportUserHandler(
     CoworkeeDbContext db, ICurrentUser currentUser, UserManager<User> users, CreateUserHandler creator, IHandler<UpdateUser, Result> updater, AccountGuard guard,
-    IServiceProvider services)
+    IServiceProvider services, Fields.UserFieldValidation fields)
     : IHandler<ImportUser, Result<Guid>>
 {
     private static readonly char[] Separators = [',', ';'];
@@ -60,6 +60,7 @@ internal sealed class ImportUserHandler(
             City = Clean(row.City),
             Country = Clean(row.Country),
             IsActive = row.IsActive,
+            Properties = await fields.ApplyAsync(null, row.Properties, UserFieldEditor.Import, cancellationToken),
         };
         if ((await creator.CreateAsync(user, null, roles, groups, cancellationToken)).Error is { } error)
         {
@@ -104,6 +105,8 @@ internal sealed class ImportUserHandler(
             return groupError;
         }
 
+        // before the update, which saves: an import restores recorded consents, which the admin's editor refuses
+        user.Properties = await fields.ApplyAsync(user.Properties, row.Properties, UserFieldEditor.Import, cancellationToken);
         var request = new UpdateUserRequest(
             Clean(row.FirstName), Clean(row.LastName), row.IsActive, UserName: Clean(row.UserName), PhoneNumber: row.PhoneNumber ?? string.Empty,
             Address: new PostalAddress(row.Street, row.ZipCode, row.City, row.Country));

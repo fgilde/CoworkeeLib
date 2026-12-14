@@ -1,4 +1,5 @@
 using Coworkee.Application.Messaging;
+using Coworkee.Contracts.Identity;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
@@ -11,7 +12,7 @@ namespace Coworkee.Identity.Users;
 
 internal sealed class UpdateUserHandler(
     CoworkeeDbContext db, ICurrentUser currentUser, UserManager<User> users, Profile.UserChanges changes, IEnumerable<IUserActivationListener> activation,
-    AccountGuard guard)
+    AccountGuard guard, Fields.UserFieldValidation fields)
     : IHandler<UpdateUser, Result>
 {
     public async Task<Result> HandleAsync(UpdateUser command, CancellationToken cancellationToken)
@@ -52,6 +53,7 @@ internal sealed class UpdateUserHandler(
         user.MustChangePassword = request.MustChangePassword ?? user.MustChangePassword;
         user.EmailConfirmed = request.EmailConfirmed ?? user.EmailConfirmed;
         user.PhoneNumber = request.PhoneNumber is null ? user.PhoneNumber : Clean(request.PhoneNumber);
+        user.Properties = await fields.ApplyAsync(user.Properties, request.Properties, UserFieldEditor.Admin, cancellationToken);
         if (request.Address is { } address)
         {
             (user.Street, user.ZipCode, user.City, user.Country) = (Clean(address.Street), Clean(address.ZipCode), Clean(address.City), Clean(address.Country));

@@ -34,7 +34,7 @@ internal sealed class UserDetailHandlers(CoworkeeDbContext db, ICurrentUser curr
         return new UserDetailDto(user.Id, user.UserName!, user.Email!, user.FirstName, user.LastName, user.IsActive, user.EmailConfirmed, user.TwoFactorEnabled,
             lockedUntil, user.LastLoginAt, roles.GetValueOrDefault(user.Id) ?? [], groups, user.MustChangePassword,
             user.PhoneNumber, MyProfileHandlers.Address(user), user.PasswordHash is not null, user.AvatarUrl is not null, logins,
-            await MyProfileHandlers.PasskeyCountAsync(db, user.Id, cancellationToken));
+            await MyProfileHandlers.PasskeyCountAsync(db, user.Id, cancellationToken), UserRoles.StoredValues(user));
     }
 
     public async Task<Result> HandleAsync(UnlockUser command, CancellationToken cancellationToken)

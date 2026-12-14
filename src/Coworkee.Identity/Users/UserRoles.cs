@@ -19,5 +19,8 @@ internal static class UserRoles
     }
 
     public static UserDto ToDto(this User user, Dictionary<Guid, List<RoleRefDto>> roles) =>
-        new(user.Id, user.UserName!, user.Email!, user.FirstName, user.LastName, user.IsActive, roles.GetValueOrDefault(user.Id) ?? []);
+        new(user.Id, user.UserName!, user.Email!, user.FirstName, user.LastName, user.IsActive, roles.GetValueOrDefault(user.Id) ?? [], StoredValues(user));
+
+    /// <summary>Every stored user field value; null when the user has none.</summary>
+    public static System.Text.Json.Nodes.JsonObject? StoredValues(User user) => user.Properties is null ? null : UserFieldValues.Parse(user.Properties);
 }

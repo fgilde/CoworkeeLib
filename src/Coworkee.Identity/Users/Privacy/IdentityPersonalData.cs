@@ -41,6 +41,7 @@ internal sealed class IdentityPersonalData(CoworkeeDbContext db) : IPersonalData
             user.LastName,
             user.PhoneNumber,
             Address = new PostalAddress(user.Street, user.ZipCode, user.City, user.Country),
+            Properties = UserFieldValues.Parse(user.Properties),
             Picture = user.AvatarUrl,
             user.TwoFactorEnabled,
             user.IsActive,
