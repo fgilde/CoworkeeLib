@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "បង្កើនកំណែនៅពេលអត្ថបទប្តូរ៖ អ្នកប្រើនឹងទទួលយកម្តងទៀតនៅពេលចូលលើកក្រោយ។",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "ជំហាននៃការចុះឈ្មោះដែលសួរវា ការចុះឈ្មោះតាមអ្នកផ្តល់សេវាផ្សេងសួរវានៅជំហានព័ត៌មានផ្ទាល់ខ្លួន។",
   "Always required": "ចាំបាច់ជានិច្ច",
+  "Ask existing users": "សួរអ្នកប្រើដែលមានស្រាប់",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "បិទ៖ មានតែការចុះឈ្មោះប៉ុណ្ណោះដែលស្នើវា; អ្នកប្រើដែលបានចុះឈ្មោះពីមុនមិនត្រូវបានសួរទេ ទោះបីក្រោយកំណែថ្មីក៏ដោយ។",
   "Users who have not accepted the current version accept it at their next sign-in.": "អ្នកប្រើដែលមិនទាន់ទទួលយកកំណែបច្ចុប្បន្ន នឹងទទួលយកវានៅពេលចូលលើកក្រោយ។",
   "Users cannot empty it on their profile.": "អ្នកប្រើមិនអាចលុបវាឱ្យទទេនៅលើប្រវត្តិរូបរបស់ពួកគេបានទេ។",
   "What users do with it on their profile; administrators always see and edit it.": "អ្វីដែលអ្នកប្រើធ្វើជាមួយវានៅលើប្រវត្តិរូប អ្នកគ្រប់គ្រងតែងតែឃើញ និងកែវា។",

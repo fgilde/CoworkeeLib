@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Aumente a versão quando o texto mudar: os usuários aceitam de novo no próximo login.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "A etapa do cadastro que o pede; cadastros com outro provedor o pedem na etapa de dados pessoais.",
   "Always required": "Sempre obrigatório",
+  "Ask existing users": "Perguntar aos utilizadores existentes",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Desligado: apenas o registo o pede; os utilizadores registados antes não são questionados, nem após uma nova versão.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Usuários que não aceitaram a versão atual a aceitam no próximo login.",
   "Users cannot empty it on their profile.": "Os usuários não podem esvaziá-lo no perfil.",
   "What users do with it on their profile; administrators always see and edit it.": "O que os usuários fazem com ele no perfil; administradores sempre o veem e editam.",

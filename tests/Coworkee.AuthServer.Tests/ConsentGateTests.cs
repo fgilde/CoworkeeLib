@@ -155,6 +155,32 @@ public sealed class ConsentGateTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_consent_asked_only_on_registration_lets_existing_users_in_also_after_a_new_version()
+    {
+        await CreateUserAsync("bob@acme.test");
+        await CreateUserAsync("eve@acme.test", """{"terms":{"accepted":true,"at":"2026-01-01T00:00:00Z","version":1}}""");
+        new UserFieldsBuilder(Code).Consent("terms", "I agree to the [terms].", link: "/terms", version: 2).Required().OnRegistration().AskExistingUsers(false);
+
+        (await new OidcFlow(app).SignInAsync("bob@acme.test", Password)).GetProperty("access_token").GetString().ShouldNotBeNullOrEmpty();
+        (await new OidcFlow(app).SignInAsync("eve@acme.test", Password)).GetProperty("access_token").GetString().ShouldNotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task A_consent_of_the_admin_page_asked_only_on_registration_does_not_gate()
+    {
+        await CreateUserAsync("bob@acme.test");
+        await app.InDbAsync(db =>
+        {
+            db.Add(new UserField { Key = "terms", Source = UserFieldSource.Ui, Type = UserFieldType.Consent, Label = "I agree to the terms.", Required = true,
+                Registration = UserFieldRegistration.Required, Version = 1, AskExistingUsers = false });
+            return db.SaveChangesAsync(Ct);
+        });
+        await DropCacheAsync();
+
+        (await new OidcFlow(app).SignInAsync("bob@acme.test", Password)).GetProperty("access_token").GetString().ShouldNotBeNullOrEmpty();
+    }
+
+    [Fact]
     public async Task Optional_consents_never_gate()
     {
         await CreateUserAsync("bob@acme.test");

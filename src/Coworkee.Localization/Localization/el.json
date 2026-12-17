@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Αυξήστε την έκδοση όταν αλλάζει το κείμενο: οι χρήστες αποδέχονται ξανά στην επόμενη σύνδεσή τους.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Το βήμα της εγγραφής που το ζητά· οι εγγραφές μέσω άλλου παρόχου το ζητούν στο βήμα των προσωπικών στοιχείων.",
   "Always required": "Πάντα υποχρεωτικό",
+  "Ask existing users": "Ερώτηση υπαρχόντων χρηστών",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Ανενεργό: ζητείται μόνο κατά την εγγραφή· οι χρήστες που εγγράφηκαν πριν δεν ερωτώνται, ούτε μετά από νέα έκδοση.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Οι χρήστες που δεν έχουν αποδεχτεί την τρέχουσα έκδοση την αποδέχονται στην επόμενη σύνδεσή τους.",
   "Users cannot empty it on their profile.": "Οι χρήστες δεν μπορούν να το αδειάσουν στο προφίλ τους.",
   "What users do with it on their profile; administrators always see and edit it.": "Τι κάνουν οι χρήστες με αυτό στο προφίλ τους· οι διαχειριστές το βλέπουν και το επεξεργάζονται πάντα.",

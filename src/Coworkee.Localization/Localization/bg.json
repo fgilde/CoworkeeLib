@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Увеличете версията, когато текстът се промени: потребителите приемат отново при следващото си влизане.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Стъпката на регистрацията, която го пита; регистрациите чрез друг доставчик го питат в стъпката с личните данни.",
   "Always required": "Винаги задължително",
+  "Ask existing users": "Питай съществуващите потребители",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Изключено: иска се само при регистрация; вече регистрираните потребители не се питат, също и след нова версия.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Потребителите, които не са приели текущата версия, я приемат при следващото си влизане.",
   "Users cannot empty it on their profile.": "Потребителите не могат да го изпразнят в профила си.",
   "What users do with it on their profile; administrators always see and edit it.": "Какво правят потребителите с него в профила си; администраторите винаги го виждат и редактират.",

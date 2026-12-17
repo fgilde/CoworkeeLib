@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "텍스트가 바뀌면 버전을 올리세요: 사용자는 다음 로그인 때 다시 동의합니다.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "이 항목을 묻는 가입 단계. 다른 공급자로 가입하면 개인 정보 단계에서 묻습니다.",
   "Always required": "항상 필수",
+  "Ask existing users": "기존 사용자에게도 묻기",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "끄기: 가입할 때만 요청합니다. 이전에 가입한 사용자는 새 버전 이후에도 묻지 않습니다.",
   "Users who have not accepted the current version accept it at their next sign-in.": "현재 버전에 동의하지 않은 사용자는 다음 로그인 때 동의합니다.",
   "Users cannot empty it on their profile.": "사용자는 프로필에서 이 값을 비울 수 없습니다.",
   "What users do with it on their profile; administrators always see and edit it.": "사용자가 프로필에서 할 수 있는 일. 관리자는 항상 보고 편집할 수 있습니다.",

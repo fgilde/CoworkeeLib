@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Zvyšte verzi, když se text změní: uživatelé ho znovu přijmou při příštím přihlášení.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Krok registrace, který se na něj ptá; registrace přes jiného poskytovatele se ptají v kroku osobních údajů.",
   "Always required": "Vždy povinné",
+  "Ask existing users": "Ptát se stávajících uživatelů",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Vypnuto: vyžaduje se jen při registraci; dříve registrovaní uživatelé nejsou dotázáni, ani po nové verzi.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Uživatelé, kteří nepřijali aktuální verzi, ji přijmou při příštím přihlášení.",
   "Users cannot empty it on their profile.": "Uživatelé ho ve svém profilu nemohou vyprázdnit.",
   "What users do with it on their profile; administrators always see and edit it.": "Co s ním uživatelé mohou dělat ve svém profilu; správci ho vždy vidí a upravují.",

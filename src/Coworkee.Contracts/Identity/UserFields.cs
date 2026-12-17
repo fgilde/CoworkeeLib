@@ -106,6 +106,12 @@ public sealed record UserFieldDefinition(string Key, string Label, UserFieldType
     /// <summary>Version of a consent's text: raising it asks every user to accept again.</summary>
     public int Version { get; init; } = 1;
 
+    /// <summary>
+    /// Whether a required consent also asks the users who are already signed up, at their next sign-in and after each raised version. False asks it
+    /// only on the registration, so users imported or signed up before are not stopped.
+    /// </summary>
+    public bool AskExistingUsers { get; init; } = true;
+
     public UserFieldSource Source { get; init; }
 
     /// <summary>Text key shown when a required value is missing; null shows "Fill in {0}.".</summary>
@@ -165,4 +171,5 @@ public sealed record UserFieldRequest(
     bool AdminColumn,
     string? Claim,
     string? Link,
-    int Version = 1);
+    int Version = 1,
+    bool AskExistingUsers = true);

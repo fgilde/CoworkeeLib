@@ -48,6 +48,8 @@ public sealed class UserField : AuditedEntity
 
     public int? Version { get; set; }
 
+    public bool? AskExistingUsers { get; set; }
+
     /// <summary>A deleted field of the admin page: hidden everywhere, its values kept, restorable.</summary>
     public DateTimeOffset? ArchivedAt { get; set; }
 }

@@ -154,6 +154,16 @@
                             : "Users cannot empty it on their profile."]
                     </MudText>
                 </div>
+                @if (_type == UserFieldType.Consent && _required)
+                {
+                    <div class="cw-field-input" data-field="askExistingUsers">
+                        @Changed(nameof(UserFieldDefinition.AskExistingUsers))
+                        <MudSwitch T="bool" @bind-Value="_askExistingUsers" Label="@L["Ask existing users"]" Color="Color.Primary" Class="ma-0" />
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                            @L["Off: only the registration asks for it; users who signed up before are not asked, also not after a new version."]
+                        </MudText>
+                    </div>
+                }
             </div>
 
             <div class="cw-field-section">

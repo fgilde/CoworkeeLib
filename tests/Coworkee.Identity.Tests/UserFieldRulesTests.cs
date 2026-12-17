@@ -162,6 +162,19 @@ public sealed class UserFieldRulesTests
         UserFieldRules.PendingConsents([Terms, optional], []).ShouldBe([Terms]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_consent_for_new_users_only_skips_the_gate_but_not_the_registration(bool askExistingUsers)
+    {
+        var terms = Terms with { AskExistingUsers = askExistingUsers };
+        var stale = new JsonObject { ["terms"] = UserFieldValues.Stamp(true, 1, DateTimeOffset.UtcNow) };
+
+        UserFieldRules.PendingConsents([terms], []).Count.ShouldBe(askExistingUsers ? 1 : 0);
+        UserFieldRules.PendingConsents([terms], stale).Count.ShouldBe(askExistingUsers ? 1 : 0);
+        Problems([terms], "{}", "{}", UserFieldEditor.Registration, UserFieldStep.Profile).ShouldBe([("terms", "Accept \"{0}\" to continue.")]);
+    }
+
     [Fact]
     public void The_consent_gate_asks_only_for_acceptance_whatever_the_profile_says()
     {

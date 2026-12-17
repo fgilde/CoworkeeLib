@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "文書を変えたらバージョンを上げてください: ユーザーは次回のサインイン時に改めて同意します。",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "これを尋ねる登録のステップ。別のプロバイダーでの登録では個人情報のステップで尋ねます。",
   "Always required": "常に必須",
+  "Ask existing users": "既存のユーザーにも求める",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "オフ: 登録時にのみ求めます。以前に登録したユーザーには、新しいバージョンの後も求めません。",
   "Users who have not accepted the current version accept it at their next sign-in.": "現在のバージョンに同意していないユーザーは、次回のサインイン時に同意します。",
   "Users cannot empty it on their profile.": "ユーザーはプロフィールで空にできません。",
   "What users do with it on their profile; administrators always see and edit it.": "ユーザーがプロフィールでできること。管理者は常に表示・編集できます。",

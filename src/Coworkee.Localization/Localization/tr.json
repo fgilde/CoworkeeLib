@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Metin değiştiğinde sürümü yükseltin: kullanıcılar bir sonraki oturum açışlarında yeniden kabul eder.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Kaydın bunu soran adımı; başka bir sağlayıcıyla yapılan kayıtlar bunu kişisel bilgiler adımında sorar.",
   "Always required": "Her zaman zorunlu",
+  "Ask existing users": "Mevcut kullanıcılara da sor",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Kapalı: yalnızca kayıt sırasında istenir; daha önce kaydolan kullanıcılara yeni bir sürümden sonra da sorulmaz.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Güncel sürümü kabul etmemiş kullanıcılar bir sonraki oturum açışlarında kabul eder.",
   "Users cannot empty it on their profile.": "Kullanıcılar profillerinde bunu boşaltamaz.",
   "What users do with it on their profile; administrators always see and edit it.": "Kullanıcıların profillerinde bununla ne yapacağı; yöneticiler her zaman görür ve düzenler.",

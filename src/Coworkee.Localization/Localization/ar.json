@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "ارفع الإصدار عند تغيير النص: يقبله المستخدمون مجددًا عند تسجيل الدخول التالي.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "خطوة التسجيل التي تطلبه؛ عمليات التسجيل عبر موفر آخر تطلبه في خطوة البيانات الشخصية.",
   "Always required": "مطلوب دائمًا",
+  "Ask existing users": "سؤال المستخدمين الحاليين",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "عند الإيقاف: يُطلب فقط عند التسجيل؛ لا يُسأل المستخدمون المسجلون من قبل، ولا حتى بعد إصدار جديد.",
   "Users who have not accepted the current version accept it at their next sign-in.": "المستخدمون الذين لم يقبلوا الإصدار الحالي يقبلونه عند تسجيل الدخول التالي.",
   "Users cannot empty it on their profile.": "لا يستطيع المستخدمون تفريغه في ملفهم الشخصي.",
   "What users do with it on their profile; administrators always see and edit it.": "ما يفعله المستخدمون به في ملفهم الشخصي؛ يراه المسؤولون ويعدّلونه دائمًا.",

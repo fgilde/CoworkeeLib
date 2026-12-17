@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Підвищуйте версію, коли текст змінюється: користувачі знову приймуть його під час наступного входу.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Крок реєстрації, на якому воно запитується; реєстрації через іншого провайдера запитують його на кроці особистих даних.",
   "Always required": "Завжди обов'язково",
+  "Ask existing users": "Запитувати наявних користувачів",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Вимк.: запитується лише під час реєстрації; раніше зареєстрованих користувачів не запитують, навіть після нової версії.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Користувачі, які не прийняли поточну версію, приймуть її під час наступного входу.",
   "Users cannot empty it on their profile.": "Користувачі не можуть очистити його у своєму профілі.",
   "What users do with it on their profile; administrators always see and edit it.": "Що користувачі роблять із ним у своєму профілі; адміністратори завжди бачать і редагують його.",

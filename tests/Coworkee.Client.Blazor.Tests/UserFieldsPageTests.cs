@@ -89,6 +89,26 @@ public sealed class UserFieldsPageTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_required_consent_can_be_asked_only_on_registration()
+    {
+        UserFields.CreateAsync(Arg.Any<UserFieldRequest>(), Arg.Any<CancellationToken>())
+            .Returns(c => new UserFieldAdminDto(new UserFieldDefinition("terms", "Terms", UserFieldType.Consent), null, [], false));
+        var page = Render<UserFields>();
+
+        var adding = page.WaitForElement("[data-testid='user-fields-add']").ClickAsync(new());
+        await _dialogs.WaitForElement("[data-type='Consent']").ClickAsync(new());
+        _dialogs.Find("[data-field='label'] input").Input("I agree to the terms.");
+        _dialogs.Find("[data-field='key'] input").Input("terms");
+        _dialogs.FindAll("[data-field='askExistingUsers']").ShouldBeEmpty();
+        _dialogs.Find("[data-field='required'] input").Change(true);
+        _dialogs.WaitForElement("[data-field='askExistingUsers'] input").Change(false);
+        await _dialogs.Find("[data-testid='user-field-save']").ClickAsync(new());
+        await adding;
+
+        await UserFields.Received(1).CreateAsync(Arg.Is<UserFieldRequest>(r => r.Key == "terms" && r.Required && !r.AskExistingUsers), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Code_fields_only_change_what_may_change()
     {
         UserFields.UpdateAsync("company", Arg.Any<UserFieldRequest>(), Arg.Any<CancellationToken>())

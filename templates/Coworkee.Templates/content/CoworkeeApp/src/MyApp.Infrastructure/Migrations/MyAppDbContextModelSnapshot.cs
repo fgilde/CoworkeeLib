@@ -1443,6 +1443,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool?>("AskExistingUsers")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Choices")
                         .HasColumnType("text");
 
@@ -5578,6 +5581,9 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("AskExistingUsers")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Choices")
                         .HasColumnType("text");

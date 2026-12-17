@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "文本更改时请提高版本：用户会在下次登录时再次接受。",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "询问此项的注册步骤；通过其他提供方注册时在个人信息步骤中询问。",
   "Always required": "始终必填",
+  "Ask existing users": "询问现有用户",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "关闭：仅在注册时要求；之前注册的用户不会被询问，新版本之后也不会。",
   "Users who have not accepted the current version accept it at their next sign-in.": "尚未接受当前版本的用户会在下次登录时接受。",
   "Users cannot empty it on their profile.": "用户不能在个人资料中将其清空。",
   "What users do with it on their profile; administrators always see and edit it.": "用户在个人资料中可以对其做什么；管理员始终可以查看和编辑。",

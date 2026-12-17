@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Verhoog de versie als de tekst verandert: gebruikers accepteren opnieuw bij hun volgende aanmelding.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "De stap van de registratie die erom vraagt; aanmeldingen via een andere provider vragen erom in de stap persoonsgegevens.",
   "Always required": "Altijd verplicht",
+  "Ask existing users": "Bestaande gebruikers vragen",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Uit: alleen de registratie vraagt erom; gebruikers die zich eerder registreerden worden niet gevraagd, ook niet na een nieuwe versie.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Gebruikers die de huidige versie niet hebben geaccepteerd, accepteren die bij hun volgende aanmelding.",
   "Users cannot empty it on their profile.": "Gebruikers kunnen het op hun profiel niet leegmaken.",
   "What users do with it on their profile; administrators always see and edit it.": "Wat gebruikers ermee doen op hun profiel; beheerders zien en bewerken het altijd.",

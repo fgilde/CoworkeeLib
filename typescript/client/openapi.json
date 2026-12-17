@@ -28140,6 +28140,9 @@
             ],
             "format": "int32"
           },
+          "askExistingUsers": {
+            "type": "boolean"
+          },
           "source": {
             "$ref": "#/components/schemas/UserFieldSource"
           },
@@ -28298,6 +28301,10 @@
             ],
             "format": "int32",
             "default": 1
+          },
+          "askExistingUsers": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

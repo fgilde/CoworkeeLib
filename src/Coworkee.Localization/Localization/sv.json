@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Höj versionen när texten ändras: användarna godkänner igen vid nästa inloggning.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Det steg i registreringen som frågar efter det; registreringar via en annan leverantör frågar i steget personuppgifter.",
   "Always required": "Alltid obligatoriskt",
+  "Ask existing users": "Fråga befintliga användare",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Av: bara registreringen ber om det; användare som registrerade sig tidigare tillfrågas inte, inte heller efter en ny version.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Användare som inte har godkänt den aktuella versionen godkänner den vid nästa inloggning.",
   "Users cannot empty it on their profile.": "Användarna kan inte tömma det på sin profil.",
   "What users do with it on their profile; administrators always see and edit it.": "Vad användarna gör med det på sin profil; administratörer ser och redigerar det alltid.",

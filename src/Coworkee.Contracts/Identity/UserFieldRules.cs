@@ -77,10 +77,10 @@ public static partial class UserFieldRules
         return [.. problems.DistinctBy(p => (p.Key, string.Format(CultureInfo.InvariantCulture, p.Message, [.. p.Arguments])))];
     }
 
-    /// <summary>The required consents the user has not accepted in their current version.</summary>
+    /// <summary>The required consents the user has not accepted in their current version; those asked only on the registration are left out.</summary>
     public static IReadOnlyList<UserFieldDefinition> PendingConsents(IReadOnlyList<UserFieldDefinition> fields, JsonObject stored) =>
     [
-        .. fields.Where(f => f is { Type: UserFieldType.Consent, Required: true }
+        .. fields.Where(f => f is { Type: UserFieldType.Consent, Required: true, AskExistingUsers: true }
             && !(UserFieldValues.Consent(stored[f.Key]) is { Accepted: true } consent && consent.Version >= f.Version)),
     ];
 

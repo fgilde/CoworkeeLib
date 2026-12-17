@@ -20864,6 +20864,7 @@ export interface components {
             link?: null | string;
             /** Format: int32 */
             version?: number | string;
+            askExistingUsers?: boolean;
             source?: components["schemas"]["UserFieldSource"];
             requiredMessage?: null | string;
             isText?: boolean;
@@ -20901,6 +20902,8 @@ export interface components {
              * @default 1
              */
             version: number | string;
+            /** @default true */
+            askExistingUsers: boolean;
         };
         /** @enum {unknown} */
         UserFieldSource: "BuiltIn" | "Code" | "Ui";

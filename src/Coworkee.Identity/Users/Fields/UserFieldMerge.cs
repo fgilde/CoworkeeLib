@@ -11,7 +11,7 @@ public static class UserFieldMerge
     [
         nameof(UserFieldDefinition.Label), nameof(UserFieldDefinition.Description), nameof(UserFieldDefinition.Order), nameof(UserFieldDefinition.Required),
         nameof(UserFieldDefinition.Registration), nameof(UserFieldDefinition.Step), nameof(UserFieldDefinition.Profile), nameof(UserFieldDefinition.AdminColumn),
-        nameof(UserFieldDefinition.Claim),
+        nameof(UserFieldDefinition.Claim), nameof(UserFieldDefinition.AskExistingUsers),
     ];
 
     /// <summary>
@@ -57,8 +57,9 @@ public static class UserFieldMerge
             Profile = row.Profile ?? field.Profile,
             AdminColumn = row.AdminColumn ?? field.AdminColumn,
             Claim = row.Claim is null ? field.Claim : row.Claim.Length == 0 ? null : row.Claim,
+            AskExistingUsers = row.AskExistingUsers ?? field.AskExistingUsers,
         };
-        object?[] values = [row.Label, row.Description, row.Order, row.Required, row.Registration, row.Step, row.Profile, row.AdminColumn, row.Claim];
+        object?[] values = [row.Label, row.Description, row.Order, row.Required, row.Registration, row.Step, row.Profile, row.AdminColumn, row.Claim, row.AskExistingUsers];
         return new(changed.Normalized(), normalized, [.. Overridable.Where((_, i) => values[i] is not null)], false);
     }
 
@@ -78,6 +79,7 @@ public static class UserFieldMerge
         Claim = string.IsNullOrEmpty(row.Claim) ? null : row.Claim,
         Link = row.Link,
         Version = row.Version ?? 1,
+        AskExistingUsers = row.AskExistingUsers ?? true,
         Source = UserFieldSource.Ui,
     };
 }

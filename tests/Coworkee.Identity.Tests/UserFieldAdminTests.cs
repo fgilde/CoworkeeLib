@@ -96,6 +96,18 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_consent_asked_only_on_registration_is_stored_and_changed()
+    {
+        var created = await CreateAsync(Request("terms", "I agree to the terms.", UserFieldType.Consent) with { Required = true, AskExistingUsers = false });
+        created.Field.AskExistingUsers.ShouldBeFalse();
+        (await RowAsync("terms"))!.AskExistingUsers.ShouldBe(false);
+
+        var changed = await Admin.PutAsJsonAsync($"{Api}/terms", Request("terms", "I agree to the terms.", UserFieldType.Consent) with { Required = true }, Ct);
+        changed.StatusCode.ShouldBe(HttpStatusCode.OK, await changed.Content.ReadAsStringAsync(Ct));
+        (await RowAsync("terms"))!.AskExistingUsers.ShouldBe(true);
+    }
+
+    [Fact]
     public async Task Code_fields_store_only_what_differs_and_reset_returns_to_the_code()
     {
         var department = (await AdminListAsync()).Single(f => f.Field.Key == "department");

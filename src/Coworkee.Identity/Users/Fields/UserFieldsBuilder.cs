@@ -81,6 +81,9 @@ public sealed class UserFieldsBuilder(UserFieldOptions options)
 
     public UserFieldsBuilder Claim(string name) => Change(f => f with { Claim = name });
 
+    /// <summary>False: a required consent is asked only on the registration, not of users signed up before (also not after a raised version).</summary>
+    public UserFieldsBuilder AskExistingUsers(bool ask = true) => Change(f => f with { AskExistingUsers = ask });
+
     /// <summary>Only the built-in country changes its type, between <see cref="UserFieldType.Text"/> and <see cref="UserFieldType.Country"/> (same column).</summary>
     public UserFieldsBuilder Type(UserFieldType type)
     {

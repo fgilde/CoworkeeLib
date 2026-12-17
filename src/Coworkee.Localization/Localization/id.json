@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Naikkan versi saat teks berubah: pengguna menerima lagi pada login berikutnya.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Langkah pendaftaran yang menanyakannya; pendaftaran melalui penyedia lain menanyakannya di langkah data pribadi.",
   "Always required": "Selalu wajib",
+  "Ask existing users": "Tanyakan pengguna yang sudah ada",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Nonaktif: hanya pendaftaran yang memintanya; pengguna yang mendaftar sebelumnya tidak ditanya, juga tidak setelah versi baru.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Pengguna yang belum menerima versi saat ini akan menerimanya pada login berikutnya.",
   "Users cannot empty it on their profile.": "Pengguna tidak dapat mengosongkannya di profil.",
   "What users do with it on their profile; administrators always see and edit it.": "Apa yang dapat dilakukan pengguna dengannya di profil; administrator selalu melihat dan mengeditnya.",

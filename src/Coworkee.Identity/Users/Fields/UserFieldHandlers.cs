@@ -309,6 +309,7 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
         row.Claim = string.IsNullOrWhiteSpace(request.Claim) ? null : request.Claim.Trim();
         row.Link = string.IsNullOrWhiteSpace(request.Link) ? null : request.Link.Trim();
         row.Version = request.Version;
+        row.AskExistingUsers = request.AskExistingUsers;
     }
 
     // a value equal to the code's is stored as null, so the field follows later changes of the code
@@ -324,13 +325,14 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
         row.Profile = request.Profile != code.Profile ? request.Profile : null;
         row.AdminColumn = request.AdminColumn != code.AdminColumn ? request.AdminColumn : null;
         row.Claim = claim == code.Claim ? null : claim ?? string.Empty;
+        row.AskExistingUsers = request.AskExistingUsers != code.AskExistingUsers ? request.AskExistingUsers : null;
     }
 
     private static string? Differs(string? value, string? code) => value == code ? null : value ?? string.Empty;
 
     private void DropWhenEmpty(UserField row, List<UserField> rows)
     {
-        if (row is { Label: null, Description: null, Order: null, Required: null, Registration: null, Step: null, Profile: null, AdminColumn: null, Claim: null })
+        if (row is { Label: null, Description: null, Order: null, Required: null, Registration: null, Step: null, Profile: null, AdminColumn: null, Claim: null, AskExistingUsers: null })
         {
             Rows.Remove(row);
             rows.Remove(row);

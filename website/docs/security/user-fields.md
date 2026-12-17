@@ -46,7 +46,7 @@ services.AddUserFields(fields => fields
 "Coworkee": { "Registration": { "NameEntry": "Single" } }
 ```
 
-Each type method adds a field (`Text`, `MultilineText`, `Number`, `Date`, `Boolean`, `Choice(key, label, values)`, `Choice<TEnum>` with the names and `[Display(Name)]`, `Country`, `Phone`, `Email`, `Url`, `Consent(key, label, link, version)`), `BuiltIn(key)` selects a built-in one; the modifiers that follow change the field added or selected last: `Label`, `Description`, `Order`, `Required`, `MaxLength`, `Range(min, max)`, `OnRegistration(step)`, `Profile(access)`, `AdminColumn`, `Claim`, `Type`. A missing label comes from the key (`jobTitle` is *Job title*). App fields get order 100, 110, 120 and so on in the order of declaration. Labels and descriptions are text keys: put their translations into the app's language files.
+Each type method adds a field (`Text`, `MultilineText`, `Number`, `Date`, `Boolean`, `Choice(key, label, values)`, `Choice<TEnum>` with the names and `[Display(Name)]`, `Country`, `Phone`, `Email`, `Url`, `Consent(key, label, link, version)`), `BuiltIn(key)` selects a built-in one; the modifiers that follow change the field added or selected last: `Label`, `Description`, `Order`, `Required`, `MaxLength`, `Range(min, max)`, `OnRegistration(step)`, `Profile(access)`, `AdminColumn`, `Claim`, `AskExistingUsers(bool)`, `Type`. A missing label comes from the key (`jobTitle` is *Job title*). App fields get order 100, 110, 120 and so on in the order of declaration. Labels and descriptions are text keys: put their translations into the app's language files.
 
 The app does not start with a declaration that breaks a rule, and the message names the key: keys are camelCase (`^[a-z][A-Za-z0-9]{1,49}$`), unique also against the built-ins and never a column of the users (`email`, `userName`, `roles`, `properties`, ...); a claim is not one of the token's own; `Min` is at most `Max`; a choice field has choices; a consent's version is at least 1.
 
@@ -73,9 +73,15 @@ A consent is a check box with a link: the part of the label in square brackets b
 
 A required consent is pending when the user has not accepted its current version. Raise the version when the text changes: at the next interactive sign-in the auth server shows the page `/Account/AcceptConsents` (*Please accept the updated terms*) before the app gets tokens; the user accepts or signs out. Refresh tokens and *Log in as* are not stopped. Each change of a consent is in the user's audit trail, which is the proof.
 
+`AskExistingUsers(false)` asks a required consent only on the registration (and the completion of an external sign-up): users who signed up before, imported ones included, are not sent to the gate, also not after a raised version. The default `true` asks everyone. On the admin page it is the switch *Ask existing users* under *Always required*; administrators can change it also for a consent of the code.
+
+```csharp
+fields.Consent("termsAgreed", "I agree to the [terms of use].", link: "/terms").Required().OnRegistration().AskExistingUsers(false);
+```
+
 ## The admin page
 
-*Administration > Identity > User fields* (page key `user-fields`) is for the administrators of the system tenant with *Manage settings*; user fields apply to the whole installation. It lists every field in its order with chips for its source (built-in, code, here), registration, profile access, column, claim and *Changed here*. The order changes by dragging or with *Move up* and *Move down*. *Add user field* opens the dialog with the type tiles; its sections set the basics (label, key, description), the type's values (length, range, choices, link and version), registration, step, profile, column and claim. The key and the type are fixed once saved.
+*Administration > Identity > User fields* (page key `user-fields`) is for the administrators of the system tenant with *Manage settings*; user fields apply to the whole installation. It lists every field in its order with chips for its source (built-in, code, here), registration, profile access, column, claim and *Changed here*. The order changes by dragging or with *Move up* and *Move down*. *Add user field* opens the dialog with the type tiles; its sections set the basics (label, key, description), the type's values (length, range, choices, link and version), registration, step, *Ask existing users* of a required consent, profile, column and claim. The key and the type are fixed once saved.
 
 For fields of the code and built-in fields the dialog locks key, type and what the type allows; a dot marks what differs from the code. Only those differences are stored: a value equal to the code's stores nothing, and *Reset to the code's values* removes the row. Fields added on the page can be deleted: they are archived, disappear everywhere and keep their values; *Show deleted fields* lists them for *Restore*. *Delete stored values* removes the field's values from every user (after typing the key) and then the field, so the key is free again. The values are removed through the change tracker in batches, with audit and realtime messages, which takes long for very many users.
 

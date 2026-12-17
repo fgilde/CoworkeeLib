@@ -3551,6 +3551,8 @@
   "Raise the version when the text changes: users accept again at their next sign-in.": "Povećajte verziju kad se tekst promijeni: korisnici ponovno prihvaćaju pri sljedećoj prijavi.",
   "The step of the registration that asks for it; sign-ups with another provider ask on the personal data step.": "Korak registracije koji ga traži; registracije preko drugog pružatelja traže ga u koraku osobnih podataka.",
   "Always required": "Uvijek obavezno",
+  "Ask existing users": "Pitaj postojeće korisnike",
+  "Off: only the registration asks for it; users who signed up before are not asked, also not after a new version.": "Isključeno: traži se samo pri registraciji; ranije registrirani korisnici nisu upitani, ni nakon nove verzije.",
   "Users who have not accepted the current version accept it at their next sign-in.": "Korisnici koji nisu prihvatili trenutačnu verziju prihvaćaju je pri sljedećoj prijavi.",
   "Users cannot empty it on their profile.": "Korisnici ga ne mogu isprazniti na svom profilu.",
   "What users do with it on their profile; administrators always see and edit it.": "Što korisnici s njim rade na svom profilu; administratori ga uvijek vide i uređuju.",

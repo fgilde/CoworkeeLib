@@ -178,6 +178,20 @@ public sealed class UserFieldsBuilderTests
     }
 
     [Fact]
+    public void Asking_existing_users_is_declared_in_code_and_changed_by_the_admin()
+    {
+        var options = Options(fields => fields.Consent("terms", "I agree to the terms.").Required().AskExistingUsers(false));
+        Merge(options, false).Entries.Single(e => e.Field.Key == "terms").Field.AskExistingUsers.ShouldBeFalse();
+
+        var entry = Merge(options, false, new UserField { Key = "terms", Source = UserFieldSource.Code, AskExistingUsers = true })
+            .Entries.Single(e => e.Field.Key == "terms");
+
+        entry.Field.AskExistingUsers.ShouldBeTrue();
+        entry.Overridden.ShouldBe(["AskExistingUsers"]);
+        entry.Default!.AskExistingUsers.ShouldBeFalse();
+    }
+
+    [Fact]
     public void Ui_rows_are_full_fields_and_archived_ones_leave_the_active_list()
     {
         var set = Merge(new UserFieldOptions(), false,

@@ -19,7 +19,7 @@ public partial class UserFieldDialog
     [
         nameof(UserFieldDefinition.Label), nameof(UserFieldDefinition.Description), nameof(UserFieldDefinition.Order), nameof(UserFieldDefinition.Required),
         nameof(UserFieldDefinition.Registration), nameof(UserFieldDefinition.Step), nameof(UserFieldDefinition.Profile), nameof(UserFieldDefinition.AdminColumn),
-        nameof(UserFieldDefinition.Claim),
+        nameof(UserFieldDefinition.Claim), nameof(UserFieldDefinition.AskExistingUsers),
     ];
 
     private UserFieldType _type = UserFieldType.Text;
@@ -36,6 +36,7 @@ public partial class UserFieldDialog
     private UserFieldStep _step = UserFieldStep.Profile;
     private UserFieldProfile _profile = UserFieldProfile.Editable;
     private bool _required;
+    private bool _askExistingUsers = true;
     private bool _adminColumn;
     private string? _claim;
     private Dictionary<string, string[]> _errors = [];
@@ -75,7 +76,7 @@ public partial class UserFieldDialog
         (_type, _label, _key, _description, _maxLength, _min, _max) = (field.Type, field.Label, field.Key, field.Description, field.MaxLength, field.Min, field.Max);
         _choices = [.. field.Choices.Select(c => new Choice { Value = c.Value, Label = c.Label })];
         (_link, _version, _registration, _step, _profile) = (field.Link, field.Version, field.Registration, field.Step, field.Profile);
-        (_required, _adminColumn, _claim) = (field.Required, field.AdminColumn, field.Claim);
+        (_required, _adminColumn, _claim, _askExistingUsers) = (field.Required, field.AdminColumn, field.Claim, field.AskExistingUsers);
     }
 
     private bool FromCode => Field is { Field.Source: not UserFieldSource.Ui };
@@ -122,7 +123,8 @@ public partial class UserFieldDialog
         _type == UserFieldType.Choice ? [.. _choices.Where(c => !string.IsNullOrWhiteSpace(c.Value)).Select(c => new UserFieldChoice(c.Value!.Trim(), Blank(c.Label) ?? c.Value!.Trim()))] : null,
         _registration, _step, _profile, _adminColumn, Blank(_claim),
         _type == UserFieldType.Consent ? Blank(_link) : null,
-        _type == UserFieldType.Consent ? _version : 1);
+        _type == UserFieldType.Consent ? _version : 1,
+        _type != UserFieldType.Consent || _askExistingUsers);
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

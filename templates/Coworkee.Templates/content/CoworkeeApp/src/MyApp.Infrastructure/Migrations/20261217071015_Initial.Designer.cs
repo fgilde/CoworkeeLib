@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261214113834_Initial")]
+    [Migration("20261217071015_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -1445,6 +1445,9 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("AskExistingUsers")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Choices")
                         .HasColumnType("text");
@@ -4228,7 +4231,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261214113834_Initial")]
+    [Migration("20261217071015_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -5584,6 +5587,9 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("AskExistingUsers")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Choices")
                         .HasColumnType("text");
