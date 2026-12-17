@@ -551,6 +551,9 @@ public sealed partial class MainViewModel : ObservableObject
         SpecChanged();
     }
 
+    /// <summary>The wizard holds an existing app with changes that are not in the app yet (any field, not only what coworkee add applies).</summary>
+    public bool HasUnsavedChanges => _opened is not null && SpecJson.Write(ToSpec()) != SpecJson.Write(_opened);
+
     /// <summary>
     /// What coworkee add would change in the existing app: every option whose value differs from the opened app, and the new entities.
     /// Empty while the wizard designs a new app.

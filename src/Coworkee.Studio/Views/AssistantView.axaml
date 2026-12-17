@@ -81,8 +81,9 @@
           <TextBox x:Name="PromptBox" Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="180"
                    Watermark="{l:L 'Ask, or tell what to change (Ctrl+Enter sends)'}" IsEnabled="{Binding IsIdle}" />
           <Grid ColumnDefinitions="*,Auto">
-            <ToggleSwitch IsChecked="{Binding AllowChanges}" IsEnabled="{Binding IsIdle}" OnContent="{l:L 'May change files'}" OffContent="{l:L 'May change files'}"
-                          ToolTip.Tip="{l:L 'Off: the tool only reads and uses the Coworkee tools. On: it may also edit files and run dotnet and coworkee commands.'}" />
+            <ToggleSwitch IsChecked="{Binding AllowChanges}" IsEnabled="{Binding IsIdle}" IsVisible="{Binding HasApp}" x:Name="AllowChanges"
+                          OnContent="{l:L 'May change the app'}" OffContent="{l:L 'May change the app'}"
+                          ToolTip.Tip="{l:L 'Off: the tool only reads files and uses the Coworkee tools that change nothing (docs, options, spec checks). On: it may also edit files, run dotnet and coworkee commands and use every Coworkee tool (modules, entities, migrations, packages).'}" />
             <Button Grid.Column="1" Classes="primary" Command="{Binding SendCommand}" IsVisible="{Binding IsIdle}" x:Name="Send">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Classes="small" Data="{StaticResource Icon.ArrowRight}" />
@@ -96,6 +97,17 @@
               </StackPanel>
             </Button>
           </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- the last turn changed the app while the wizard holds changes of its own -->
+      <Border DockPanel.Dock="Bottom" Classes="banner warn" Margin="14,0,14,10" IsVisible="{Binding HasPendingReload}" x:Name="PendingReload">
+        <StackPanel Spacing="8">
+          <TextBlock TextWrapping="Wrap" Text="{l:L 'The assistant changed the app. Read it again? The changes in the wizard that are not applied yet are lost then.'}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Command="{Binding ReloadAppCommand}" Content="{l:L 'Read the app again'}" />
+            <Button Classes="primary" Command="{Binding KeepChangesCommand}" Content="{l:L 'Keep my changes'}" />
+          </StackPanel>
         </StackPanel>
       </Border>
 

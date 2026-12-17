@@ -71,12 +71,12 @@ public sealed class AssistantTests
         request.SessionId.ShouldBeNull();
         request.McpServer[^1].ShouldBe("mcp");
 
-        // the next turn continues the conversation, changes only when allowed; a new conversation starts over
+        // the next turn continues the conversation (no app is open: never with changes); a new conversation starts over
         assistant.AllowChanges = true;
         assistant.Prompt = "Turn it off.";
         assistant.SendCommand.Execute(null);
         requests[1].SessionId.ShouldBe("s1");
-        requests[1].AllowChanges.ShouldBeTrue();
+        requests[1].AllowChanges.ShouldBeFalse();
         assistant.NewConversationCommand.Execute(null);
         assistant.Messages.ShouldBeEmpty();
         assistant.Prompt = "Again";
@@ -117,7 +117,6 @@ public sealed class AssistantTests
             await Task.Delay(Timeout.Infinite, cancellationToken);
             return 0;
         });
-        assistant.DesignFolder = Path.Combine(folder.Path, "design");
         assistant.IsOpen = true;
         assistant.Prompt = "Long work";
 
@@ -131,6 +130,7 @@ public sealed class AssistantTests
         assistant.IsRunning.ShouldBeFalse();
         assistant.Messages[1].Error.ShouldBe("Cancelled.");
         assistant.Messages[1].IsDone.ShouldBeTrue();
+        assistant.Stop();
     }
 
     [Fact]
@@ -142,21 +142,104 @@ public sealed class AssistantTests
         main.ShowApp(root);
         var before = main.Page.ShouldBeOfType<AppOverviewViewModel>();
         AssistantRequest? seen = null;
+        var write = false;
         var assistant = Fake(main, [Claude], (_, request, _, _) =>
         {
             seen = request;
+            if (write)
+            {
+                File.WriteAllText(Path.Combine(root, "src", "Shop.AppHost", "Sales.cs"), "// added");
+            }
+
             return Task.FromResult(0);
         });
         assistant.IsOpen = true;
         assistant.ContextText.ShouldBe($"Works in {root}");
 
+        // a turn that changed nothing leaves the overview as it is
+        assistant.Prompt = "Which modules are there?";
+        assistant.SendCommand.Execute(null);
+        main.Page.ShouldBeSameAs(before);
+
+        seen!.AllowChanges.ShouldBeFalse();
+        seen.Server[^1].ShouldBe("--read-only");
+        write = true;
+        assistant.HasApp.ShouldBeTrue();
+        assistant.AllowChanges = true;
         assistant.Prompt = "Add a module Sales";
         assistant.SendCommand.Execute(null);
 
-        seen!.WorkingDirectory.ShouldBe(root);
+        seen.AllowChanges.ShouldBeTrue();
+        seen.Server.ShouldNotContain("--read-only");
+        seen.WorkingDirectory.ShouldBe(root);
         seen.Context.ShouldBeNull();
         main.Page.ShouldBeOfType<AppOverviewViewModel>().ShouldNotBeSameAs(before);
-        assistant.Messages.Count.ShouldBe(2, "the conversation stays with the same app");
+        assistant.Messages.Count.ShouldBe(4, "the conversation stays with the same app");
+    });
+
+    [Fact]
+    public async Task A_run_whose_app_is_no_longer_shown_does_not_bring_it_back()
+    {
+        using var folder = new TempFolder();
+        var root = await OnUi(() => App(folder));
+        var main = await OnUi(() => Studio.Create(folder));
+        await TestApp.Ui(() => main.ShowApp(root));
+        var release = new TaskCompletionSource();
+        var assistant = Fake(main, [Claude], async (_, _, _, _) =>
+        {
+            await release.Task;
+            File.WriteAllText(Path.Combine(root, "src", "Shop.AppHost", "Sales.cs"), "// added");
+            return 0;
+        });
+        assistant.IsOpen = true;
+        assistant.Prompt = "Add a module Sales";
+
+        var sending = assistant.SendAsync();
+        await TestApp.Ui(() => main.ShowApps());
+        release.SetResult();
+        await sending;
+
+        main.Page.ShouldBeSameAs(main.Apps);
+    }
+
+    [Fact]
+    public Task Changes_of_the_wizard_are_kept_or_dropped_as_the_user_says() => TestApp.Ui(() =>
+    {
+        using var folder = new TempFolder();
+        var root = App(folder);
+        var main = Studio.Create(folder);
+        main.OpenApp(root);
+        main.GoTo(main.Architecture);
+        var assistant = Fake(main, [Claude], (_, _, _, _) =>
+        {
+            Directory.CreateDirectory(Path.Combine(root, ".coworkee"));
+            File.WriteAllText(Path.Combine(root, ".coworkee", "app.json"), """{ "name": "Shop", "branding": { "title": "Shop Deluxe" } }""");
+            return Task.FromResult(0);
+        });
+        assistant.IsOpen = true;
+        main.HasUnsavedChanges.ShouldBeFalse();
+        main.Option("chat").IsOn = !main.Option("chat").IsOn;
+        var chat = main.Option("chat").IsOn;
+        main.HasUnsavedChanges.ShouldBeTrue();
+
+        assistant.Prompt = "Call it Shop Deluxe";
+        assistant.SendCommand.Execute(null);
+
+        assistant.HasPendingReload.ShouldBeTrue("the wizard holds changes of its own: Studio asks first");
+        main.Option("chat").IsOn.ShouldBe(chat);
+        assistant.KeepChangesCommand.Execute(null);
+        assistant.HasPendingReload.ShouldBeFalse();
+        main.Option("chat").IsOn.ShouldBe(chat);
+        main.Option("title").Value.ShouldNotBe("Shop Deluxe");
+
+        File.WriteAllText(Path.Combine(root, ".coworkee", "app.json"), """{ "name": "Shop", "branding": { "title": "Shop Deluxe 2" } }""");
+        assistant.Prompt = "Again";
+        assistant.SendCommand.Execute(null);
+        assistant.ReloadAppCommand.Execute(null);
+        assistant.HasPendingReload.ShouldBeFalse();
+        main.Option("title").Value.ShouldBe("Shop Deluxe");
+        main.Current.ShouldBe(main.Architecture);
+        main.HasUnsavedChanges.ShouldBeFalse();
     });
 
     [Fact]
@@ -200,21 +283,75 @@ public sealed class AssistantTests
             onEvent(new AssistantEvent(AssistantEventKind.Text, "Here it is:\n```json\n{ \"name\": \"Crm\", \"options\": { \"chat\": false } }\n```\n"));
             return Task.FromResult(0);
         });
-        assistant.DesignFolder = Path.Combine(folder.Path, "design");
         assistant.IsOpen = true;
         assistant.ContextText.ShouldBe("Helps to design the new app");
+        assistant.HasApp.ShouldBeFalse();
+        // designing never changes files or calls a Coworkee tool that writes (create_app), whatever the switch says
+        assistant.AllowChanges = true;
 
         assistant.Prompt = "Make it a CRM without chat";
         assistant.SendCommand.Execute(null);
 
-        seen!.WorkingDirectory.ShouldBe(assistant.DesignFolder);
+        var design = assistant.DesignFolder!;
+        seen!.WorkingDirectory.ShouldBe(design);
+        Path.GetFileName(design).ShouldStartWith("coworkee-studio-design-");
+        Path.GetDirectoryName(design).ShouldBe(Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar));
+        seen.AllowChanges.ShouldBeFalse();
+        seen.Server[^1].ShouldBe("--read-only");
         seen.Context.ShouldBe(AssistantInstructions.Design);
         SpecJson.Read(specSent!).Name.ShouldBe("Shop");
         main.Basics.Name.ShouldBe("Crm");
         main.Basics.Location.ShouldBe(location);
         main.Option("chat").IsOn.ShouldBeFalse();
         assistant.Messages[1].Applied.ShouldBeTrue();
+
+        // a folder of its own per conversation, gone with a new conversation and when Studio closes
+        assistant.NewConversationCommand.Execute(null);
+        Directory.Exists(design).ShouldBeFalse();
+        assistant.DesignFolder.ShouldBeNull();
+        assistant.Prompt = "Again";
+        assistant.SendCommand.Execute(null);
+        var next = assistant.DesignFolder!;
+        next.ShouldNotBe(design);
+        Directory.Exists(next).ShouldBeTrue();
+        assistant.Stop();
+        Directory.Exists(next).ShouldBeFalse();
     });
+
+    [Fact]
+    public async Task Closing_Studio_ends_a_running_tool_and_waits_for_it()
+    {
+        using var folder = new TempFolder();
+        var main = await OnUi(() => Studio.Create(folder));
+        var ended = new TaskCompletionSource();
+        var assistant = Fake(main, [Claude], async (_, _, _, cancellationToken) =>
+        {
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+            finally
+            {
+                // the runner kills the tool with its children and deletes its temp files here
+                await Task.Delay(200, CancellationToken.None);
+                ended.SetResult();
+            }
+
+            return 0;
+        });
+        assistant.IsOpen = true;
+        assistant.Prompt = "Long work";
+
+        var sending = assistant.SendAsync();
+        var design = assistant.DesignFolder!;
+        Directory.Exists(design).ShouldBeTrue();
+        await assistant.StopAsync(TimeSpan.FromSeconds(10));
+
+        ended.Task.IsCompleted.ShouldBeTrue("Studio waited for the tool to end");
+        Directory.Exists(design).ShouldBeFalse();
+        await sending;
+        assistant.Messages[1].Error.ShouldBe("Cancelled.");
+    }
 
     [Fact]
     public void Only_a_json_block_that_is_a_spec_is_taken()

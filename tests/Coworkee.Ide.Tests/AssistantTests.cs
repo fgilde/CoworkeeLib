@@ -58,6 +58,7 @@ public sealed class AssistantTests : IdeTest
         var request = _requests.ShouldHaveSingleItem();
         request.WorkingDirectory.ShouldBe(App.Path);
         request.McpServer.ShouldBe(["coworkee", "mcp"]);
+        request.Server.ShouldBe(["coworkee", "mcp", "--read-only"], "without changes the tool gets only the reading Coworkee tools");
         request.AllowChanges.ShouldBeFalse();
         Sent.ShouldContain(l => l.Contains("Shop.Sales.csproj", StringComparison.Ordinal));
     }
@@ -129,6 +130,42 @@ public sealed class AssistantTests : IdeTest
         (await session.SendAsync("  ")).ShouldBeFalse();
 
         _requests.Select(r => r.SessionId).ShouldBe([null, "s1", null]);
+    }
+
+    [Fact]
+    public async Task Of_runs_sent_at_the_same_moment_from_several_windows_one_starts_and_stays_cancellable()
+    {
+        var started = 0;
+        var session = new AssistantSession(Backend, Channel)
+        {
+            Detect = () => [Claude],
+            Run = async (_, _, _, cancellationToken) =>
+            {
+                Interlocked.Increment(ref started);
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return 0;
+            },
+        };
+        _ = session.Installed;
+        using var go = new ManualResetEventSlim();
+
+        var sends = Enumerable.Range(0, 16).Select(i => Task.Run(() =>
+        {
+            go.Wait(Xunit.TestContext.Current.CancellationToken);
+            return session.SendAsync($"run {i}");
+        }, Xunit.TestContext.Current.CancellationToken)).ToList();
+        go.Set();
+        await Task.Delay(500, Xunit.TestContext.Current.CancellationToken);
+
+        started.ShouldBe(1);
+        session.IsRunning.ShouldBeTrue();
+        session.Cancel();
+        var results = await Task.WhenAll(sends).WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+
+        results.Count(r => r).ShouldBe(1);
+        session.IsRunning.ShouldBeFalse();
+        session.Messages.Count(m => m.IsUser).ShouldBe(1);
+        session.Messages.Single(m => !m.IsUser).Cancelled.ShouldBeTrue();
     }
 
     private void Session(Func<IReadOnlyList<InstalledTool>> detect, AssistantRun? run = null) =>

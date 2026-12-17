@@ -1,6 +1,6 @@
-namespace Coworkee.Ide;
+namespace Coworkee.Cli.Spec;
 
-/// <summary>Which files an operation wrote: a snapshot (length, write time) before and after, compared.</summary>
+/// <summary>Which files an operation or an assistant run wrote: a snapshot (length, write time) before and after, compared.</summary>
 public static class ChangedFiles
 {
     private static readonly HashSet<string> Skipped = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", ".git", ".vs", ".idea", "node_modules" };

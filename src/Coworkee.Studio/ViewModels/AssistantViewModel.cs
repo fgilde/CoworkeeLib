@@ -14,13 +14,15 @@ namespace Coworkee.Studio.ViewModels;
 
 /// <summary>
 /// The assistant panel: a chat with an AI coding tool installed on this machine (Claude Code, Codex, Gemini CLI), connected to <c>coworkee mcp</c>.
-/// With an app open it works in the app's folder and Studio reads the app again after every answer; while a new app is designed it gets the
-/// spec and answers with a changed one, which the wizard takes over.
+/// With an app open it works in the app's folder and Studio reads the app again when a turn changed its files (asking first when the wizard holds
+/// changes of its own); while a new app is designed it gets the spec and answers with a changed one, which the wizard takes over (it can not change
+/// files or call a Coworkee tool that writes then).
 /// </summary>
 public sealed partial class AssistantViewModel(MainViewModel main) : ObservableObject
 {
     private CancellationTokenSource? _cancel;
     private string? _session;
+    private Task _turn = Task.CompletedTask;
 
     /// <summary>Finds the installed tools; tests put fakes in.</summary>
     public Func<IReadOnlyList<InstalledTool>> Detect { get; set; } = AssistantTool.Detect;
@@ -31,8 +33,11 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
     /// <summary>Brings the tool's events to the UI thread; tests run them directly.</summary>
     public Action<Action> Dispatch { get; set; } = action => Dispatcher.UIThread.Post(action);
 
-    /// <summary>The folder a new app is designed in (spec.json); tests use their own.</summary>
-    public string DesignFolder { get; set; } = Path.Combine(Path.GetTempPath(), "coworkee-studio-assistant");
+    /// <summary>
+    /// The folder a new app is designed in (spec.json): a new one of this user per conversation (only the user may read it on Unix), created at the
+    /// first turn and deleted with a new conversation and when Studio closes; tests set their own.
+    /// </summary>
+    public string? DesignFolder { get; set; }
 
     public IReadOnlyList<AssistantTool> Known => AssistantTool.All;
 
@@ -64,7 +69,10 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
     public partial string Prompt { get; set; } = string.Empty;
 
-    /// <summary>"May change files": off by default, the tool then only reads and calls the Coworkee tools.</summary>
+    /// <summary>
+    /// "May change the app": off by default, the tool then only reads files and calls the Coworkee tools that write nothing (<c>coworkee mcp --read-only</c>).
+    /// Only for an open app: while a new app is designed it is always off.
+    /// </summary>
     [ObservableProperty]
     public partial bool AllowChanges { get; set; }
 
@@ -74,6 +82,16 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
     public partial bool IsRunning { get; set; }
 
     public bool IsIdle => !IsRunning;
+
+    /// <summary>The app the last turn changed while the wizard held changes of its own: Studio asks before it reads the app again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPendingReload))]
+    public partial string? PendingReload { get; set; }
+
+    public bool HasPendingReload => PendingReload is not null;
+
+    /// <summary>An app is open: the assistant may change it when allowed.</summary>
+    public bool HasApp => AppFolder() is not null;
 
     public ObservableCollection<AssistantMessage> Messages { get; } = [];
 
@@ -95,6 +113,7 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
             }
 
             OnPropertyChanged(nameof(ContextText));
+            OnPropertyChanged(nameof(HasApp));
         }
     }
 
@@ -105,6 +124,12 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
     public void ContextChanged()
     {
         OnPropertyChanged(nameof(ContextText));
+        OnPropertyChanged(nameof(HasApp));
+        if (PendingReload is not null && !string.Equals(AppFolder(), PendingReload, StringComparison.OrdinalIgnoreCase))
+        {
+            PendingReload = null;
+        }
+
         if (!IsRunning && HasMessages && !string.Equals(AppFolder(), _folder, StringComparison.OrdinalIgnoreCase))
         {
             NewConversation();
@@ -129,6 +154,8 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
     {
         Messages.Clear();
         _session = null;
+        PendingReload = null;
+        DeleteDesign();
         OnPropertyChanged(nameof(HasMessages));
     }
 
@@ -136,6 +163,40 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
 
     [RelayCommand]
     public void Cancel() => _cancel?.Cancel();
+
+    /// <summary>
+    /// Studio closes: a running tool ends with its children (<c>coworkee mcp</c>), waiting up to <paramref name="wait"/> so it removes its temp
+    /// files, and the design folder goes.
+    /// </summary>
+    public async Task StopAsync(TimeSpan wait)
+    {
+        Cancel();
+        await Task.WhenAny(_turn, Task.Delay(wait));
+        DeleteDesign();
+    }
+
+    /// <summary>Studio exits without waiting: the tool is killed (cancelling kills it with its children right away) and the design folder goes.</summary>
+    public void Stop()
+    {
+        Cancel();
+        DeleteDesign();
+    }
+
+    /// <summary>Reads the app of <see cref="PendingReload"/> again: the wizard's own changes are dropped.</summary>
+    [RelayCommand]
+    public void ReloadApp()
+    {
+        if (PendingReload is { } app && string.Equals(AppFolder(), app, StringComparison.OrdinalIgnoreCase))
+        {
+            ReadAgain(app);
+        }
+
+        PendingReload = null;
+    }
+
+    /// <summary>Keeps the wizard as it is; the assistant's changes are in the app's files.</summary>
+    [RelayCommand]
+    public void KeepChanges() => PendingReload = null;
 
     private bool CanSend() => !IsRunning && Tool is not null && !string.IsNullOrWhiteSpace(Prompt);
 
@@ -152,11 +213,15 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
         IsRunning = true;
         using var cancel = _cancel = new CancellationTokenSource();
         var app = _folder = AppFolder();
-        var folder = app ?? Design();
+        PendingReload = null;
+        var before = app is null ? null : ChangedFiles.Snapshot(app);
         try
         {
-            var request = new AssistantRequest(prompt, folder, McpServer(), AllowChanges, _session, app is null ? AssistantInstructions.Design : null);
-            await Run(tool, request, e => Dispatch(() => Apply(answer, e)), cancel.Token);
+            var folder = app ?? Design();
+            // designing: no file and no Coworkee tool that writes (create_app), the answer carries the spec
+            var request = new AssistantRequest(prompt, folder, McpServer(), AllowChanges && app is not null, _session, app is null ? AssistantInstructions.Design : null);
+            var turn = _turn = Run(tool, request, e => Dispatch(() => Apply(answer, e)), cancel.Token);
+            await turn;
         }
         catch (OperationCanceledException)
         {
@@ -169,12 +234,13 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
         finally
         {
             _cancel = null;
+            var changed = before is not null && ChangedFiles.Diff(before, ChangedFiles.Snapshot(app!)).Count > 0;
             Dispatch(() =>
             {
                 answer.Text = answer.Text.TrimEnd();
                 answer.IsDone = true;
                 IsRunning = false;
-                Reload(app, answer);
+                Reload(app, changed, answer);
             });
         }
     }
@@ -199,22 +265,26 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
         }
     }
 
-    /// <summary>After a turn the UI shows the app as it is now: its overview or wizard read again, or the spec of the answer taken over.</summary>
-    private void Reload(string? app, AssistantMessage answer)
+    /// <summary>
+    /// After a turn the UI shows the app as it is now: when the turn changed its files and it is still the app on screen, its overview or wizard is
+    /// read again (with changes of the wizard's own only when the user says so); while designing the spec of the answer is taken over.
+    /// </summary>
+    private void Reload(string? app, bool changed, AssistantMessage answer)
     {
         if (app is not null)
         {
-            if (main.Page is AppOverviewViewModel)
+            if (!changed || !string.Equals(AppFolder(), app, StringComparison.OrdinalIgnoreCase))
             {
-                main.ShowApp(app);
-            }
-            else
-            {
-                var step = main.Current;
-                main.OpenApp(app);
-                main.GoTo(step);
+                return;
             }
 
+            if (main.Page is not AppOverviewViewModel && main.HasUnsavedChanges)
+            {
+                PendingReload = app;
+                return;
+            }
+
+            ReadAgain(app);
             return;
         }
 
@@ -227,6 +297,19 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
             answer.Applied = true;
             main.Status = L.Get("Took over the spec of the assistant");
         }
+    }
+
+    private void ReadAgain(string app)
+    {
+        if (main.Page is AppOverviewViewModel)
+        {
+            main.ShowApp(app);
+            return;
+        }
+
+        var step = main.Current;
+        main.OpenApp(app);
+        main.GoTo(step);
     }
 
     /// <summary>The last json code block of an answer as app spec, null when there is none or it is no spec.</summary>
@@ -256,9 +339,32 @@ public sealed partial class AssistantViewModel(MainViewModel main) : ObservableO
     // the design of the new app as spec.json in a folder of its own, where the tool runs
     private string Design()
     {
-        Directory.CreateDirectory(DesignFolder);
-        File.WriteAllText(Path.Combine(DesignFolder, "spec.json"), SpecJson.Write(main.ToSpec()));
-        return DesignFolder;
+        var folder = DesignFolder ??= Directory.CreateTempSubdirectory("coworkee-studio-design-").FullName;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "spec.json"), SpecJson.Write(main.ToSpec()));
+        return folder;
+    }
+
+    private void DeleteDesign()
+    {
+        if (DesignFolder is not { } folder)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            DesignFolder = null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // a tool that still holds a file: the next try removes it
+        }
     }
 
     private IReadOnlyList<string> McpServer()

@@ -93,7 +93,7 @@ else
                       Placeholder="@L["Ask, or tell what to change (Ctrl+Enter sends)"]" OnKeyDown="KeyAsync" data-testid="assistant-prompt" />
         <div class="ide-toolbar mt-1">
             <MudSwitch T="bool" Value="Session.AllowChanges" ValueChanged="v => Session.AllowChanges = v" Color="Color.Warning" Disabled="Session.IsRunning" Size="Size.Small"
-                       title="@L["Off: the tool only reads and uses the Coworkee tools. On: it may also edit files and run dotnet and coworkee commands."]" data-testid="assistant-changes">@L["May change files"]</MudSwitch>
+                       title="@L["Off: the tool only reads files and uses the Coworkee tools that change nothing (docs, options, spec checks). On: it may also edit files, run dotnet and coworkee commands and use every Coworkee tool (modules, entities, migrations, packages)."]" data-testid="assistant-changes">@L["May change the app"]</MudSwitch>
             <MudSpacer />
             @if (Session.IsRunning)
             {

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Coworkee.Cli.Spec;
 using Coworkee.Cli.Spec.Assistant;
 
 namespace Coworkee.Ide;
@@ -36,10 +37,13 @@ public sealed class AssistantSession(IIdeBackend backend, IdeChannel channel)
 
     private InstalledTool? _tool;
 
-    /// <summary>"May change files": off by default, the tool then only reads and calls the Coworkee tools.</summary>
+    /// <summary>"May change the app": off by default, the tool then only reads files and calls the Coworkee tools that write nothing.</summary>
     public bool AllowChanges { get; set; }
 
-    public bool IsRunning { get; private set; }
+    // 1 while a run goes on: claimed atomically, the session is one for every circuit
+    private int _running;
+
+    public bool IsRunning => Volatile.Read(ref _running) == 1;
 
     public IReadOnlyList<AssistantChatMessage> Messages
     {
@@ -83,10 +87,13 @@ public sealed class AssistantSession(IIdeBackend backend, IdeChannel channel)
 
     public void Cancel() => _cancel?.Cancel();
 
-    /// <summary>Sends <paramref name="prompt"/> to the chosen tool; false without starting when a run is going on or no tool is chosen.</summary>
+    /// <summary>
+    /// Sends <paramref name="prompt"/> to the chosen tool; false without starting when a run is going on (also one started from another window
+    /// at the same moment: that one stays and can be cancelled) or no tool is chosen.
+    /// </summary>
     public async Task<bool> SendAsync(string prompt)
     {
-        if (IsRunning || Tool is not { } tool || string.IsNullOrWhiteSpace(prompt))
+        if (Tool is not { } tool || string.IsNullOrWhiteSpace(prompt) || Interlocked.CompareExchange(ref _running, 1, 0) != 0)
         {
             return false;
         }
@@ -98,7 +105,6 @@ public sealed class AssistantSession(IIdeBackend backend, IdeChannel channel)
             _messages.Add(answer);
         }
 
-        IsRunning = true;
         using var cancel = _cancel = new CancellationTokenSource();
         Updated?.Invoke();
         var before = ChangedFiles.Snapshot(backend.Root);
@@ -126,7 +132,7 @@ public sealed class AssistantSession(IIdeBackend backend, IdeChannel channel)
 
             answer.Text = answer.Text.TrimEnd();
             answer.IsDone = true;
-            IsRunning = false;
+            Volatile.Write(ref _running, 0);
             Updated?.Invoke();
         }
 
