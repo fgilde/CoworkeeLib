@@ -103,6 +103,7 @@ public sealed partial class CoworkeeApp
         Set(nameof(look.Accent), look.Accent);
         Set(nameof(look.LanguageSwitch), look.LanguageSwitch);
         Set(nameof(look.ProviderPlacement), look.ProviderPlacement);
+        Set(nameof(look.CardWidth), look.CardWidth);
         foreach (var (name, url) in Urls(look).Where(u => u.Url is not null && !IsPath(u.Url)))
         {
             Set(name, url);

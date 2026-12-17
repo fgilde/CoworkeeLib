@@ -90,6 +90,21 @@ public sealed class SignInStylesEditorTests : ClientTestBase
     }
 
     [Fact]
+    public async Task The_card_width_reaches_the_design_within_its_range_and_empty_clears_it()
+    {
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card };
+        var card = RenderCard(design);
+        var width = card.FindComponents<MudNumericField<int?>>().Single(f => f.Instance.Label == "Width of the card");
+
+        await card.InvokeAsync(() => width.Instance.ValueChanged.InvokeAsync(520));
+        design.CardWidth.ShouldBe(520);
+        await card.InvokeAsync(() => width.Instance.ValueChanged.InvokeAsync(5000));
+        design.CardWidth.ShouldBe(SignInLayoutOptions.MaxCardWidth);
+        await card.InvokeAsync(() => width.Instance.ValueChanged.InvokeAsync(null));
+        design.CardWidth.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Tilt_and_logo_size_reach_the_design()
     {
         var stack = new NamedSignInDesign { Layout = SignInLayouts.Stack };

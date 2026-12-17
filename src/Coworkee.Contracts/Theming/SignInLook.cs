@@ -83,6 +83,12 @@ public abstract class SignInLook
     /// <summary>Where the sign-in provider buttons sit; empty keeps today's look (above the password form).</summary>
     public SignInProviderPlacement? ProviderPlacement { get; set; }
 
+    /// <summary>
+    /// Width in pixels of the card that holds the form (the form column of layouts without a card), <see cref="SignInLayoutOptions.MinCardWidth"/> to
+    /// <see cref="SignInLayoutOptions.MaxCardWidth"/>; empty keeps the layout's own width. Narrow screens and the wide pages are not affected.
+    /// </summary>
+    public int? CardWidth { get; set; }
+
     /// <summary>Copies the look of <paramref name="from"/> onto this one (the fills as copies of their own).</summary>
     public void CopyLook(SignInLook from)
     {
@@ -111,6 +117,7 @@ public abstract class SignInLook
         Accent = from.Accent;
         LanguageSwitch = from.LanguageSwitch;
         ProviderPlacement = from.ProviderPlacement;
+        CardWidth = from.CardWidth;
     }
 
     /// <summary>

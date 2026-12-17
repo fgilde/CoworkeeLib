@@ -31,8 +31,8 @@ h1:has(+ .subtitle, + .notice) { margin-bottom: 8px; }
 .subtitle { margin: 0 0 16px; color: var(--ink-2); }
 .notice { margin: 0 0 20px; padding: 10px 12px; border-left: 3px solid var(--signal); background: color-mix(in srgb, var(--signal) 8%, transparent); border-radius: var(--radius, 4px); font-size: 14px; white-space: pre-line; }
 
-/* the form column every layout shares */
-.panel { width: min(420px, 100%); }
+/* the form column every layout shares; --card-width is the design's own width (SignInLook.CardWidth), never wider than the wide pages */
+.panel { width: min(var(--card-width, 420px), 100%); }
 .panel.wide { width: min(760px, 100%); }
 label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 16px 0 6px; }
 input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file], input[type=number], input[type=date], input[type=url], select, textarea {
@@ -255,7 +255,7 @@ body.layout-spotlight:not(.has-background) {
 .spotlight.panel-left .spotlight-caption { text-align: right; }
 .spotlight-caption h2 { margin: 0; max-width: 11ch; font-size: clamp(44px, 6.4vw, 104px); font-weight: 800; line-height: .95; letter-spacing: -.035em; overflow-wrap: break-word; animation: rise .8s .15s ease-out both; }
 .spotlight.panel-left .spotlight-caption h2 { margin-left: auto; }
-.spotlight > .sheet { flex: none; position: sticky; top: 24px; display: flex; flex-direction: column; justify-content: center; width: min(480px, 100%); min-height: calc(100vh - 48px);
+.spotlight > .sheet { flex: none; position: sticky; top: 24px; display: flex; flex-direction: column; justify-content: center; width: min(var(--card-width, 480px), 100%); min-height: calc(100vh - 48px);
   padding: 48px 44px; background: var(--surface); border-radius: calc(var(--radius) * 2 + 12px); box-shadow: 0 30px 90px rgb(0 0 0 / .28), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
   animation: sheet-right .7s cubic-bezier(.2, .8, .2, 1) both; }
 .spotlight > .sheet.wide { width: min(760px, 100%); }
@@ -291,7 +291,7 @@ body.layout-poster .panel button:not(.reveal) { border-radius: 999px; padding: 1
 /* Stack: the form card in front of two tilted cards (background 2) that flip between sign-in and registration */
 body.layout-stack { display: grid; place-items: center; padding: 56px 20px; overflow-x: clip; }
 body.layout-stack:not(.has-background) { background: radial-gradient(70vmax 60vmax at 50% 45%, color-mix(in srgb, var(--signal) 14%, var(--paper)), var(--paper) 70%) fixed; }
-.stack { position: relative; width: min(440px, 100%); view-transition-name: account-stack; }
+.stack { position: relative; width: min(var(--card-width, 440px), 100%); view-transition-name: account-stack; }
 .stack.wide { width: min(760px, 100%); }
 .stack > .panel { position: relative; z-index: 2; width: 100%; padding: 38px 34px; background: var(--surface); border: 1px solid var(--rule); border-radius: calc(var(--radius) * 2 + 8px);
   box-shadow: 0 30px 70px rgb(0 0 0 / .22); animation: rise .5s .1s ease-out both; }
@@ -310,7 +310,7 @@ body.layout-stack:not(.has-background) { background: radial-gradient(70vmax 60vm
 
 /* Minimal: no card, no border; a large logo and the form right on background 1 */
 body.layout-minimal { display: grid; place-items: center; padding: 48px 20px; }
-.panel.minimal { width: min(380px, 100%); --logo: 64px; }
+.panel.minimal { width: min(var(--card-width, 380px), 100%); --logo: 64px; }
 .panel.minimal.logo-small { --logo: 40px; }
 .panel.minimal.logo-large { --logo: 112px; }
 .panel.minimal > * { animation: rise .55s ease-out both; }

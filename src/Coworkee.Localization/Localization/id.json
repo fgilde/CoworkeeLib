@@ -3636,5 +3636,7 @@
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} menggunakan desain ini dan akan menampilkan desain aktif ({1}) setelah dihapus (saat disimpan).",
   "{0} (not found, active design {1})": "{0} (tidak ditemukan, desain aktif {1})",
   "PDF tools": "Alat PDF",
-  "Use the PDF tools": "Gunakan alat PDF"
+  "Use the PDF tools": "Gunakan alat PDF",
+  "Width of the card": "Lebar kartu",
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} hingga {1} piksel; kosong mempertahankan lebar tata letak."
 }

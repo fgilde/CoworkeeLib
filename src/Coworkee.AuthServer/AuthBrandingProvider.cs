@@ -123,6 +123,7 @@ public sealed partial class AuthBrandingProvider(
             Accent = SignInAccent.IsValid(design.Accent) ? design.Accent!.ToLowerInvariant() : null,
             LanguageSwitch = Defined(design.LanguageSwitch),
             ProviderPlacement = Defined(design.ProviderPlacement),
+            CardWidth = design.CardWidth is { } width ? Math.Clamp(width, SignInLayoutOptions.MinCardWidth, SignInLayoutOptions.MaxCardWidth) : null,
             // plain text, encoded where the pages show it
             ShowAppName = design.ShowAppName,
             Texts = design.Texts ?? new SignInTexts(),

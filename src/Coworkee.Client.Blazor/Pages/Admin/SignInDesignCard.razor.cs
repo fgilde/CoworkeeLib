@@ -226,6 +226,9 @@ public partial class SignInDesignCard
 
     private Task SetTiltAsync(int tilt) => Set(() => Value!.Tilt = tilt);
 
+    private Task SetCardWidthAsync(int? width) =>
+        Set(() => Value!.CardWidth = width is { } w ? Math.Clamp(w, SignInLayoutOptions.MinCardWidth, SignInLayoutOptions.MaxCardWidth) : null);
+
     private Task SetLogoSizeAsync(SignInLogoSize size) => Set(() => Value!.LogoSize = size);
 
     private Task Set(Action change)

@@ -26,4 +26,7 @@ public sealed record SignInLayoutOptions(string? PageBackground, string? PanelBa
 
     /// <summary>Tilt of the cards behind the form when <see cref="SignInLook.Tilt"/> is empty, and its range.</summary>
     public const int DefaultTilt = 6, MaxTilt = 12;
+
+    /// <summary>The range of <see cref="SignInLook.CardWidth"/> in pixels: no narrower than a phone, no wider than the wide pages.</summary>
+    public const int MinCardWidth = 360, MaxCardWidth = 760;
 }

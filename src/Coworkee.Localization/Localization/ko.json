@@ -3636,5 +3636,7 @@
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0}에서 이 디자인을 사용하며, 삭제 후(저장 시) 활성 디자인({1})이 표시됩니다.",
   "{0} (not found, active design {1})": "{0} (찾을 수 없음, 활성 디자인 {1})",
   "PDF tools": "PDF 도구",
-  "Use the PDF tools": "PDF 도구 사용"
+  "Use the PDF tools": "PDF 도구 사용",
+  "Width of the card": "카드 너비",
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0}~{1}픽셀. 비워 두면 레이아웃의 너비를 유지합니다."
 }

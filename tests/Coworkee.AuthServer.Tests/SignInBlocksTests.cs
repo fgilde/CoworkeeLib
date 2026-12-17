@@ -146,6 +146,33 @@ public sealed partial class SignInBlocksTests(AuthApp app) : IAsyncLifetime
         Body(await GetAsync("/Account/Login")).ShouldContain($"style=\"{radius}\"");
     }
 
+    [Theory]
+    [InlineData(520, "--card-width:520px")]
+    [InlineData(200, "--card-width:360px")]
+    [InlineData(4000, "--card-width:760px")]
+    public async Task A_card_width_reaches_the_page_within_its_range(int width, string variable)
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card, CardWidth = width };
+
+        Body(await GetAsync("/Account/Login")).ShouldContain($"style=\"{variable}\"");
+    }
+
+    [Fact]
+    public async Task A_design_without_a_card_width_keeps_the_width_of_its_layout_and_wide_pages_keep_theirs()
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card };
+
+        Body(await GetAsync("/Account/Login")).ShouldNotContain("--card-width");
+        var css = await GetAsync(AuthAssets.Url("auth.css"));
+        css.ShouldContain(".panel { width: min(var(--card-width, 420px), 100%); }");
+        css.ShouldContain(".stack { position: relative; width: min(var(--card-width, 440px), 100%);");
+        css.ShouldContain("width: min(var(--card-width, 480px), 100%); min-height: calc(100vh - 48px);");
+        css.ShouldContain(".panel.minimal { width: min(var(--card-width, 380px), 100%);");
+        css.ShouldContain(".panel.wide { width: min(760px, 100%); }");
+        css.ShouldContain(".spotlight > .sheet.wide { width: min(760px, 100%); }");
+        css.ShouldContain(".stack.wide { width: min(760px, 100%); }");
+    }
+
     [Fact]
     public async Task Round_corners_keep_the_themes_radius()
     {

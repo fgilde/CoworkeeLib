@@ -85,6 +85,11 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
                 style.Add(corners == SignInCorners.Soft ? "--radius:4px" : "--radius:0");
             }
 
+            if (Design.CardWidth is { } width)
+            {
+                style.Add($"--card-width:{width.ToString(CultureInfo.InvariantCulture)}px");
+            }
+
             if (Design.Accent is { } accent)
             {
                 // links and text in the accent stay readable on a dark card; buttons keep the accent as their fill

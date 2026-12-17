@@ -3636,5 +3636,7 @@
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} verwenden dieses Design und zeigen nach dem Löschen (beim Speichern) das aktive Design ({1}).",
   "{0} (not found, active design {1})": "{0} (nicht gefunden, aktives Design {1})",
   "PDF tools": "PDF-Werkzeuge",
-  "Use the PDF tools": "PDF-Werkzeuge verwenden"
+  "Use the PDF tools": "PDF-Werkzeuge verwenden",
+  "Width of the card": "Breite der Karte",
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} bis {1} Pixel; leer behält die Breite des Layouts."
 }
