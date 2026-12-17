@@ -145,17 +145,26 @@ internal static class AuthEndpoints
             return true;
         }
 
+        // a client with both lets in only administrators of the system organisation who also hold the permission
         var properties = await applications.GetPropertiesAsync(application, context.RequestAborted);
+        if (properties.ContainsKey(SystemAdministratorsOnlyProperty)
+            && !await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted))
+        {
+            return false;
+        }
+
         if (properties.TryGetValue(PermissionProperty, out var permission) && permission.GetString() is { Length: > 0 } name)
         {
             // the user's roles in his organisation, as the api reads them; a fresh scope, so nothing of the anonymous request is cached for him
             using var actor = CurrentUserScope.Begin(new ImpersonatedUser(user.Id, user.TenantId));
             await using var scope = context.RequestServices.CreateAsyncScope();
+            // read from the database, not from this process's cache: a grant the api took away (another process; without Redis nothing tells this
+            // one) counts at this sign-in or refresh already
+            await scope.ServiceProvider.GetRequiredService<Coworkee.Identity.Permissions.PermissionCache>().InvalidateUserAsync(user.TenantId, user.Id, context.RequestAborted);
             return await scope.ServiceProvider.GetRequiredService<IPermissionChecker>().IsGrantedAsync(name, context.RequestAborted);
         }
 
-        return !properties.ContainsKey(SystemAdministratorsOnlyProperty)
-               || await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted);
+        return true;
     }
 
     /// <summary>

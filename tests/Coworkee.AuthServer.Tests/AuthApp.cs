@@ -37,6 +37,9 @@ public class AuthApp : DatabaseFixture
     public const string PdfToolsClientId = "test-pdftools";
     public const string PdfToolsRedirectUri = "https://pdf.test/oauth2/callback";
 
+    /// <summary>A client with Permission and SystemAdministratorsOnly: both must hold.</summary>
+    public const string AdminPdfToolsClientId = "test-admin-pdftools";
+
     public WebApplication App { get; private set; } = null!;
 
     public CapturingMailSender Mails { get; } = new();
@@ -112,6 +115,12 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Auth:Clients:4:ShowInLauncher"] = "false",
             ["Coworkee:Auth:Clients:4:Permission"] = Coworkee.Contracts.Pdf.PdfToolsPermissions.Use,
             ["Coworkee:Services:stirlingpdf-signin:Url"] = "https://pdf.test",
+            ["Coworkee:Auth:Clients:5:ClientId"] = AdminPdfToolsClientId,
+            ["Coworkee:Auth:Clients:5:ClientSecret"] = "admin-pdf-secret",
+            ["Coworkee:Auth:Clients:5:RedirectUris:0"] = PdfToolsRedirectUri,
+            ["Coworkee:Auth:Clients:5:ShowInLauncher"] = "false",
+            ["Coworkee:Auth:Clients:5:SystemAdministratorsOnly"] = "true",
+            ["Coworkee:Auth:Clients:5:Permission"] = Coworkee.Contracts.Pdf.PdfToolsPermissions.Use,
             // what AddSpaClient configures: a public client at the app's address, an alias of the api scope and its origin in the CORS policy
             ["Coworkee:Auth:Clients:2:ClientId"] = SpaClientId,
             ["Coworkee:Auth:Clients:2:RedirectUris:0"] = SpaUrl,
