@@ -503,6 +503,79 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task The_pdf_tools_come_with_their_sign_in_line_and_are_inferred_from_the_app_host()
+    {
+        var on = await template.CreateAsync("stirlingpdf-on", "--samples", "false", "--stirlingPdf", "true");
+        Read(on, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseStirlingPdf();");
+        Read(on, "LOGIN.md").ShouldContain("- *stirlingpdf-signin*: the PDF tools (Stirling-PDF)");
+        Read(on, "LOGIN.md").ShouldContain("*PdfTools.Use*");
+        SignInInfo.Read(on)!.Tools.ShouldContain("PDF tools");
+        SpecOptions.Resolve(ExistingApp.Infer(on))["stirlingPdf"].ShouldBe("true");
+        TemplateTests.ShouldHaveNoLeftovers(on);
+
+        var off = await template.CreateAsync("stirlingpdf-off", "--samples", "false");
+        Read(off, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("StirlingPdf");
+        Read(off, "LOGIN.md").ShouldNotContain("stirlingpdf");
+        SpecOptions.Resolve(ExistingApp.Infer(off))["stirlingPdf"].ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task Sign_in_providers_add_their_calls_buttons_and_the_oauth_package_only_when_needed()
+    {
+        var oauth = await template.CreateAsync("signin-oauth", "--samples", "false", "--signInProviders", "google,github");
+        var appHost = Read(oauth, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldContain("options.UseGoogleSignIn();");
+        appHost.ShouldContain("options.UseGitHubSignIn();");
+        appHost.ShouldNotContain("options.UseDiscordSignIn();");
+        appHost.ShouldContain("options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;");
+        // once, in the module both hosts that know the provider types depend on: the api (its admin page) and the auth server
+        Read(oauth, "src/Shop.Infrastructure/ShopInfrastructureModule.cs").ShouldContain("typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)");
+        Read(oauth, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("OAuth");
+        Read(oauth, "src/Shop.Auth/Program.cs").ShouldNotContain("OAuth");
+        Read(oauth, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Auth.OAuth\"");
+        TemplateTests.ShouldHaveNoLeftovers(oauth);
+
+        var google = await template.CreateAsync("signin-google", "--samples", "false", "--signInProviders", "google");
+        Read(google, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseGoogleSignIn();");
+        Read(google, "src/Shop.AppHost/AppHost.cs").ShouldContain("ProviderButtons.IconAndText");
+        Read(google, "src/Shop.Infrastructure/ShopInfrastructureModule.cs").ShouldNotContain("OAuth");
+        Read(google, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("Coworkee.Auth.OAuth");
+        TemplateTests.ShouldHaveNoLeftovers(google);
+    }
+
+    [Fact]
+    public async Task Without_providers_the_app_host_is_unchanged()
+    {
+        var plain = await template.CreateAsync("signin-plain", "--samples", "false");
+
+        Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("SignIn(");
+        Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("ProviderButtons");
+        Read(plain, "src/Shop.Infrastructure/ShopInfrastructureModule.cs").ShouldNotContain("OAuth");
+        SpecOptions.Resolve(ExistingApp.Infer(plain))["signInProviders"].ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task An_existing_app_reads_its_providers_back()
+    {
+        var all = string.Join(',', OptionCatalog.Find("signInProviders")!.Choices!.Select(c => c.Value));
+        var app = await template.CreateAsync("signin-all", "--samples", "false", "--signInProviders", all);
+
+        SpecOptions.Resolve(ExistingApp.Infer(app))["signInProviders"].ShouldBe(all);
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseEntraIdSignIn();");
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseLinkedInSignIn();");
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseAuth0SignIn();");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
+    public async Task Generated_app_with_every_sign_in_provider_builds()
+    {
+        var app = await template.CreateAsync("build-signin", "--signInProviders", string.Join(',', OptionCatalog.Find("signInProviders")!.Choices!.Select(c => c.Value)));
+
+        await Dotnet.RunAsync(app, ["build", "Shop.slnx", "-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"]);
+    }
+
+    [Fact]
     public async Task Open_webui_comes_with_ollama_only()
     {
         var on = await template.CreateAsync("openwebui-on", "--samples", "false", "--aiProvider", "ollama", "--openWebUI", "true");
@@ -861,6 +934,59 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         // what the api had stays
         Read(app, "src/Shop.Api/appsettings.json").ShouldContain("Retention.outbox.Days");
         Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.SignIn.Layout = \"Stack\";");
+    }
+
+    [Fact]
+    public async Task Sign_in_blocks_reach_the_design_settings_and_an_existing_app_reads_them_back()
+    {
+        var app = await template.CreateAsync("sign-in-blocks", "--samples", "false");
+        var spec = new AppSpec
+        {
+            Name = "Shop",
+            Branding = new BrandingSpec { SignInFieldStyle = "Inline", SignInFont = "Montserrat", SignInCorners = "Square", SignInLanguageSwitch = "Globe" },
+        };
+
+        SignInDesignWriter.Write(Solution.Find(app), SpecOptions.Resolve(spec));
+
+        foreach (var project in new[] { "Auth", "Api" })
+        {
+            var design = System.Text.Json.Nodes.JsonNode.Parse(Read(app, $"src/Shop.{project}/appsettings.json"))!["Coworkee"]!["Auth"]!["Design"]!;
+            (design["FieldStyle"]!.GetValue<string>(), design["Font"]!.GetValue<string>(), design["Corners"]!.GetValue<string>(), design["LanguageSwitch"]!.GetValue<string>())
+                .ShouldBe(("Inline", "Montserrat", "Square", "Globe"));
+        }
+
+        var inferred = SpecOptions.Resolve(ExistingApp.Infer(app));
+        (inferred["signInFieldStyle"], inferred["signInFont"], inferred["signInCorners"], inferred["signInLanguageSwitch"]).ShouldBe(("Inline", "Montserrat", "Square", "Globe"));
+        // the defaults write nothing: the look the pages had before these options
+        SignInStyle.DesignSettings(SpecOptions.Resolve(new AppSpec { Name = "Shop", Branding = new BrandingSpec { SignInFieldStyle = "Stacked", SignInFont = "System", SignInCorners = "Round", SignInLanguageSwitch = "Hidden" } }))
+            .ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_background_video_is_set_on_the_app_host_and_read_back()
+    {
+        var app = await template.CreateAsync("sign-in-video", "--samples", "false", "--signInBackgroundVideo", Assets.TemplateValue("signInBackgroundVideo", "clips/bg.mp4"));
+
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.SignIn.BackgroundVideoUrl = \"/media/bg.mp4\";");
+        SpecOptions.Resolve(ExistingApp.Infer(app))["signInBackgroundVideo"].ShouldBe("/media/bg.mp4");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+        // a video only: an image is the background, not its video
+        SpecValidator.FileProblem("signInBackgroundVideo", "clips/bg.jpg", null, trusted: true).ShouldBe("is no video (mp4, webm, ogg) or http(s) address");
+        SpecValidator.FileProblem("signInBackgroundVideo", "https://cdn.test/bg.webm", null, trusted: false).ShouldBeNull();
+
+        var plain = Read(await template.CreateAsync("sign-in-no-video", "--samples", "false"), "src/Shop.AppHost/AppHost.cs");
+        plain.ShouldNotContain("BackgroundVideoUrl");
+    }
+
+    [Fact]
+    public async Task Provider_buttons_follow_their_option()
+    {
+        var app = await template.CreateAsync("signin-buttons", "--samples", "false", "--signInProviders", "google", "--signInProviderButtons", "IconOnly");
+
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconOnly;");
+        SpecOptions.Resolve(ExistingApp.Infer(app))["signInProviderButtons"].ShouldBe("IconOnly");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+        OptionCatalog.IsActive(OptionCatalog.Find("signInProviderButtons")!, SpecOptions.Resolve(new AppSpec { Name = "Shop" })).ShouldBeFalse();
     }
 
     [Fact]

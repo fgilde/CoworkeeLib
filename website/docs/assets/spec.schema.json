@@ -338,6 +338,11 @@
           "type": "boolean",
           "default": false
         },
+        "stirlingPdf": {
+          "description": "Stirling-PDF next to the app: PDF tools for the users in the browser (merge, split, compress, convert, OCR, sign and more). Users with the permission PdfTools.Use sign in at the app's auth server through oauth2-proxy and find the entry PDF tools in the navigation; Stirling's own login, analytics and update check are off. PDF templates keep rendering with Gotenberg.",
+          "type": "boolean",
+          "default": false
+        },
         "aspireUI": {
           "description": "AspireUI, a web UI to host and try more apps and stacks next to the app, in the app host. Its apps show up on the admin page Services. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant.",
           "type": "boolean",
@@ -395,6 +400,26 @@
           "description": "Logo file (svg, png, ...); the CLI copies it into the web client. It shows in the app bar, the browser tab and on the sign-in pages.",
           "type": "string",
           "default": "coworkee-icon.svg"
+        },
+        "signInProviders": {
+          "description": "Buttons for sign-in providers on the sign-in page; each needs an app registered at the provider, whose client id and secret go into the user secrets or the deployment parameters ({scheme}-client-id, {scheme}-client-secret). Keycloak is its own option. An array, or the values comma separated.",
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "enum": [
+              "google",
+              "microsoft",
+              "entraid",
+              "apple",
+              "linkedin",
+              "auth0",
+              "github",
+              "spotify",
+              "discord"
+            ]
+          }
         },
         "signInLayout": {
           "description": "Layout of the sign-in pages. Glass and Aurora of older specs become Card with a glass surface or the drifting animation.",
@@ -482,6 +507,66 @@
             "Large"
           ],
           "default": "Medium"
+        },
+        "signInBackgroundVideo": {
+          "description": "Video over the sign-in page background, muted and looping: a local file (copied into the web client) or an http(s) address. The background image is its first frame for visitors who ask for less motion.",
+          "type": "string"
+        },
+        "signInFieldStyle": {
+          "description": "Where the labels of the sign-in fields stand.",
+          "type": "string",
+          "enum": [
+            "Stacked",
+            "Floating",
+            "Inline"
+          ],
+          "default": "Stacked"
+        },
+        "signInFont": {
+          "description": "Font of the sign-in pages: the theme's or one of the fonts that come with them (no request to a font service).",
+          "type": "string",
+          "enum": [
+            "System",
+            "Inter",
+            "Montserrat",
+            "Roboto",
+            "Open Sans",
+            "Lato",
+            "Poppins",
+            "Source Sans 3",
+            "Nunito"
+          ],
+          "default": "System"
+        },
+        "signInCorners": {
+          "description": "Corners of the card, the fields and the buttons of the sign-in pages.",
+          "type": "string",
+          "enum": [
+            "Round",
+            "Soft",
+            "Square"
+          ],
+          "default": "Round"
+        },
+        "signInLanguageSwitch": {
+          "description": "A choice of the app's languages on the sign-in pages.",
+          "type": "string",
+          "enum": [
+            "Hidden",
+            "Globe",
+            "List"
+          ],
+          "default": "Hidden"
+        },
+        "signInProviderButtons": {
+          "description": "How the buttons of the sign-in providers look. Only used with signInProviders.",
+          "type": "string",
+          "enum": [
+            "IconAndText",
+            "IconOnly",
+            "Text"
+          ],
+          "default": "IconAndText"
         },
         "loadingScreen": {
           "description": "Background of the app's loading screen while the WebAssembly app loads.",
@@ -867,6 +952,41 @@
         },
         "signInLogoSize": {
           "description": "Small, Medium or Large: the logo above the form (Minimal).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInBackgroundVideo": {
+          "description": "Video over the sign-in page background (muted, looping): a file relative to the spec file (copied into the web client) or an http(s) address.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInFieldStyle": {
+          "description": "Stacked, Floating or Inline: where the labels of the sign-in fields stand.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInFont": {
+          "description": "System or a font that comes with the sign-in pages: Inter, Montserrat, Roboto, Open Sans, Lato, Poppins, Source Sans 3 or Nunito.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInCorners": {
+          "description": "Round, Soft or Square: corners of the card, the fields and the buttons.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInLanguageSwitch": {
+          "description": "Hidden, Globe or List: a choice of the app's languages on the sign-in pages.",
           "type": [
             "string",
             "null"

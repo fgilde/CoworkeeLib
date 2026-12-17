@@ -1,4 +1,5 @@
 using Bunit;
+using Coworkee.Cli.Spec;
 using Coworkee.Ide.Components;
 
 namespace Coworkee.Ide.Tests;

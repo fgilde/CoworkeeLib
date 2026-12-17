@@ -13,6 +13,8 @@ public static class SecurityActions
     public const string TwoFactorDisabled = "TwoFactorDisabled";
     public const string PasskeyAdded = "PasskeyAdded";
     public const string PasskeyRemoved = "PasskeyRemoved";
+    public const string ExternalLoginLinked = "ExternalLoginLinked";
+    public const string ExternalLoginRemoved = "ExternalLoginRemoved";
     public const string ImpersonationStarted = "ImpersonationStarted";
     public const string ImpersonationEnded = "ImpersonationEnded";
     public const string SessionEnded = "SessionEnded";
@@ -38,7 +40,7 @@ public static class SecurityActions
 
     public static readonly IReadOnlyList<string> All =
     [
-        SignIn, SignOut, LockedOut, Unlocked, PasswordChanged, EmailChanged, TwoFactorEnabled, TwoFactorDisabled, PasskeyAdded, PasskeyRemoved,
+        SignIn, SignOut, LockedOut, Unlocked, PasswordChanged, EmailChanged, TwoFactorEnabled, TwoFactorDisabled, PasskeyAdded, PasskeyRemoved, ExternalLoginLinked, ExternalLoginRemoved,
         ImpersonationStarted, ImpersonationEnded, SessionEnded, ApiKeyCreated, ApiKeyRevoked, ApiKeyUsed, RoleAssigned, RoleRemoved, PermissionGranted, PermissionRevoked, Registration,
         EnvironmentViewed, EnvironmentValueRead,
     ];

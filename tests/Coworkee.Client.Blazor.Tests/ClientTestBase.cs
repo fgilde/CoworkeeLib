@@ -64,12 +64,17 @@ public abstract class ClientTestBase : BunitContext
         Api.GetOnlineUsersAsync(default).ReturnsForAnyArgs([]);
         Api.GetPresenceAsync(default).ReturnsForAnyArgs([]);
         Api.GetUserStatusAsync(default).ReturnsForAnyArgs(StatusSetup());
+        Api.GetSignInTemplatesAsync(default).ReturnsForAnyArgs([]);
         Services.AddSingleton(Api);
         Services.AddSingleton(Substitute.For<Files.IFilesApi>());
         Services.AddSingleton(Substitute.For<Security.ISessionsApi>());
         Services.AddSingleton(Substitute.For<History.IEntityHistoryApi>());
         Captchas.GetProvidersAsync(default).ReturnsForAnyArgs([]);
         Services.AddSingleton(Captchas);
+        SignInProviders.GetAsync(default).ReturnsForAnyArgs(new Contracts.Identity.SignInProvidersDto([], [], null, new Contracts.Identity.SignInMethodsDto(true, [], false, null)));
+        Services.AddSingleton(SignInProviders);
+        UserFields.GetAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<Contracts.Identity.UserFieldDefinition>>([]));
+        Services.AddSingleton(UserFields);
         Services.AddSingleton(new CoworkeeClientOptions());
         Services.AddSingleton<Navigation.CoworkeePages>();
         Services.AddScoped<Navigation.LinkNavigation>();
@@ -114,6 +119,10 @@ public abstract class ClientTestBase : BunitContext
     protected Chat.IChatCallApi ChatCallApi { get; } = Substitute.For<Chat.IChatCallApi>();
 
     protected Captcha.ICaptchaApi Captchas { get; } = Substitute.For<Captcha.ICaptchaApi>();
+
+    protected SignIn.ISignInProviderApi SignInProviders { get; } = Substitute.For<SignIn.ISignInProviderApi>();
+
+    protected Api.IUserFieldApi UserFields { get; } = Substitute.For<Api.IUserFieldApi>();
 
     protected Data.IDataTransferApi Transfer { get; } = Substitute.For<Data.IDataTransferApi>();
 

@@ -185,4 +185,178 @@ public sealed class SignInDesignTests
         configuration.PanelFill!.Gradient!.Kind.ShouldBe(SignInGradientKind.Conic);
         configuration.PanelFill.Gradient.Stops.Select(s => s.Position).ShouldBe([0, 100]);
     }
+
+    private static NamedSignInDesign EveryNewBlock() => new()
+    {
+        Key = "realtime",
+        Name = "Realtime",
+        Layout = SignInLayouts.Card,
+        BackgroundVideoUrl = "/sign-in/bg.mp4",
+        FieldStyle = SignInFieldStyle.Inline,
+        Font = "Montserrat",
+        FontUrl = "/sign-in/brand.woff2",
+        Corners = SignInCorners.Square,
+        LogoUrl = "/sign-in/logo.svg",
+        CardLogoUrl = "/sign-in/word.svg",
+        CardLogoDarkUrl = "/sign-in/word-dark.svg",
+        LogoPlacement = SignInLogoPlacement.PageTopLeft,
+        Accent = "#002c61",
+        LanguageSwitch = SignInLanguageSwitch.Globe,
+        ProviderPlacement = SignInProviderPlacement.Below,
+    };
+
+    [Fact]
+    public void Copy_look_copies_every_new_block()
+    {
+        var shown = new SignInDesign().With(EveryNewBlock());
+
+        shown.BackgroundVideoUrl.ShouldBe("/sign-in/bg.mp4");
+        shown.FieldStyle.ShouldBe(SignInFieldStyle.Inline);
+        shown.Font.ShouldBe("Montserrat");
+        shown.FontUrl.ShouldBe("/sign-in/brand.woff2");
+        shown.Corners.ShouldBe(SignInCorners.Square);
+        shown.LogoUrl.ShouldBe("/sign-in/logo.svg");
+        shown.CardLogoUrl.ShouldBe("/sign-in/word.svg");
+        shown.CardLogoDarkUrl.ShouldBe("/sign-in/word-dark.svg");
+        shown.LogoPlacement.ShouldBe(SignInLogoPlacement.PageTopLeft);
+        shown.Accent.ShouldBe("#002c61");
+        shown.LanguageSwitch.ShouldBe(SignInLanguageSwitch.Globe);
+        shown.ProviderPlacement.ShouldBe(SignInProviderPlacement.Below);
+    }
+
+    [Fact]
+    public void New_designs_leave_every_new_block_empty()
+    {
+        foreach (SignInLook look in new SignInLook[] { new SignInDesign(), new NamedSignInDesign() })
+        {
+            look.BackgroundVideoUrl.ShouldBeNull();
+            look.FieldStyle.ShouldBeNull();
+            look.Font.ShouldBeNull();
+            look.FontUrl.ShouldBeNull();
+            look.Corners.ShouldBeNull();
+            look.LogoUrl.ShouldBeNull();
+            look.CardLogoUrl.ShouldBeNull();
+            look.CardLogoDarkUrl.ShouldBeNull();
+            look.LogoPlacement.ShouldBeNull();
+            look.Accent.ShouldBeNull();
+            look.LanguageSwitch.ShouldBeNull();
+            look.ProviderPlacement.ShouldBeNull();
+        }
+
+        new SignInDesign().ActiveDesign.ShouldBeNull();
+    }
+
+    [Fact]
+    public void For_takes_the_themes_pick_then_the_active_design_then_the_default()
+    {
+        var design = new SignInDesign
+        {
+            Layout = SignInLayouts.Slide,
+            Texts = new SignInTexts { Title = "Welcome" },
+            Designs =
+            [
+                new NamedSignInDesign { Key = "a", Name = "A", Layout = SignInLayouts.Split },
+                new NamedSignInDesign { Key = "b", Name = "B", Layout = SignInLayouts.Stack },
+            ],
+            ActiveDesign = "b",
+        };
+
+        design.Active!.Key.ShouldBe("b");
+        design.For("a").Layout.ShouldBe(SignInLayouts.Split);
+        design.For(null).Layout.ShouldBe(SignInLayouts.Stack);
+        design.For("gone").Layout.ShouldBe(SignInLayouts.Stack);
+        design.For("a").Texts.Title.ShouldBe("Welcome");
+        design.For(null).Texts.Title.ShouldBe("Welcome");
+    }
+
+    [Fact]
+    public void For_falls_back_when_the_active_design_is_gone()
+    {
+        var design = Design();
+        design.ActiveDesign = "x";
+
+        design.Active.ShouldBeNull();
+        design.For(null).ShouldBeSameAs(design);
+    }
+
+    [Fact]
+    public void Blocks_follow_the_layout_or_the_template()
+    {
+        var card = SignInBlockSets.For("Card", []);
+        card.HasFlag(SignInBlocks.Surface).ShouldBeTrue();
+        card.HasFlag(SignInBlocks.CardLogo).ShouldBeTrue();
+        card.HasFlag(SignInBlocks.Panel).ShouldBeFalse();
+
+        var split = SignInBlockSets.For("Split", []);
+        split.HasFlag(SignInBlocks.Panel).ShouldBeTrue();
+        split.HasFlag(SignInBlocks.Surface).ShouldBeFalse();
+
+        SignInBlockSets.For("Stack", []).HasFlag(SignInBlocks.Tilt).ShouldBeTrue();
+        SignInBlockSets.For("Minimal", []).HasFlag(SignInBlocks.LogoSize).ShouldBeTrue();
+        SignInBlockSets.For("frame", [new SignInTemplateDto("Frame", "Frame", null, null, "Card", SignInBlocks.Font)]).ShouldBe(SignInBlocks.Font);
+    }
+
+    [Fact]
+    public void Accent_takes_six_digit_hex_only_and_picks_its_text_color()
+    {
+        SignInAccent.IsValid("#002c61").ShouldBeTrue();
+        SignInAccent.ContrastText("#002c61").ShouldBe("#ffffff");
+        SignInAccent.ContrastText("#ffe600").ShouldBe("#000000");
+        SignInAccent.IsValid("red").ShouldBeFalse();
+        SignInAccent.IsValid("#fff").ShouldBeFalse();
+        SignInAccent.IsValid("#002c61;").ShouldBeFalse();
+        SignInAccent.IsValid(null).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("#002c61")]
+    [InlineData("#000000")]
+    [InlineData("#7c4dff")]
+    [InlineData("#d0471e")]
+    public void Accent_text_on_a_dark_card_reaches_4_5_to_1_with_the_least_white(string accent)
+    {
+        var readable = SignInAccent.ReadableOnDark(accent);
+
+        Contrast(readable, SignInAccent.DarkCard).ShouldBeGreaterThanOrEqualTo(4.5);
+        SignInAccent.IsValid(readable).ShouldBeTrue();
+        // each of these is too dark there itself
+        readable.ShouldNotBe(accent);
+    }
+
+    [Fact]
+    public void A_light_accent_stays_as_it_is_on_a_dark_card() => SignInAccent.ReadableOnDark("#ffe600").ShouldBe("#ffe600");
+
+    private static double Contrast(string a, string b)
+    {
+        static double L(string c) => new[] { 1, 3, 5 }.Select(i => int.Parse(c.AsSpan(i, 2), System.Globalization.NumberStyles.HexNumber) / 255d)
+            .Select(v => v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4)).Zip([0.2126, 0.7152, 0.0722], (v, w) => v * w).Sum();
+        var (x, y) = (L(a), L(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    [Fact]
+    public void Font_names_are_the_bundled_ones()
+    {
+        SignInFontFamilies.All.Count.ShouldBe(8);
+        SignInFontFamilies.IsKnown("montserrat").ShouldBeTrue();
+        SignInFontFamilies.Canonical("montserrat").ShouldBe("Montserrat");
+        SignInFontFamilies.IsKnown("../x").ShouldBeFalse();
+        SignInFontFamilies.Canonical("../x").ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_design_round_trips_as_json_with_names_for_the_enums()
+    {
+        var design = new SignInDesign { Designs = [EveryNewBlock()], ActiveDesign = "realtime", FieldStyle = SignInFieldStyle.Inline };
+
+        var json = JsonSerializer.Serialize(design, JsonSerializerOptions.Web);
+
+        json.ShouldContain("\"fieldStyle\":\"Inline\"");
+        json.ShouldContain("\"languageSwitch\":\"Globe\"");
+        json.ShouldContain("\"activeDesign\":\"realtime\"");
+        var back = JsonSerializer.Deserialize<SignInDesign>(json, JsonSerializerOptions.Web)!;
+        back.FieldStyle.ShouldBe(SignInFieldStyle.Inline);
+        back.ActiveDesign.ShouldBe("realtime");
+        JsonSerializer.Serialize(back.Designs[0], JsonSerializerOptions.Web).ShouldBe(JsonSerializer.Serialize(design.Designs[0], JsonSerializerOptions.Web));
+    }
 }

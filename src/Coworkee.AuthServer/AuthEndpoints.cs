@@ -1,12 +1,14 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
 using Coworkee.Account;
+using Coworkee.Application.Authorization;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
 using Coworkee.Identity;
 using Coworkee.Identity.Domain;
 using Coworkee.Identity.Users;
+using Coworkee.Identity.Users.Fields;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -34,17 +36,24 @@ internal static class AuthEndpoints
     /// <summary>Property of an OpenIddict application (<see cref="AuthClientOptions.SystemAdministratorsOnly"/>): only administrators of the system organisation sign in there.</summary>
     internal const string SystemAdministratorsOnlyProperty = "coworkee_system_admins";
 
+    /// <summary>Property of an OpenIddict application (<see cref="AuthClientOptions.Permission"/>): only users with this permission sign in there.</summary>
+    internal const string PermissionProperty = "coworkee_permission";
+
     public static void Map(WebApplication app)
     {
         app.MapGet("/", () => Results.Redirect("/Account/Apps")).ExcludeFromDescription();
         app.MapGet(AuthAssets.BasePath + "/{file}", AuthAssets.Serve).ExcludeFromDescription();
+        app.MapGet(AuthAssets.BasePath + "/fonts/{file}", AuthAssets.ServeFont).ExcludeFromDescription();
+        app.MapGet(AuthAssets.BasePath + "/fonts/own/{file}", (string file, HttpContext context, SignInOwnFont fonts) => fonts.ServeAsync(file, context)).ExcludeFromDescription();
+        app.MapGet("/Account/Language", ChooseLanguageAsync).ExcludeFromDescription();
         app.MapMethods("/connect/authorize", [HttpMethods.Get, HttpMethods.Post], (Delegate)AuthorizeAsync).ExcludeFromDescription();
         app.MapPost("/connect/token", TokenAsync).ExcludeFromDescription();
         app.MapMethods("/connect/endsession", [HttpMethods.Get, HttpMethods.Post], (Delegate)EndSessionAsync).ExcludeFromDescription();
         app.MapMethods("/connect/userinfo", [HttpMethods.Get, HttpMethods.Post], (Delegate)UserInfoAsync).ExcludeFromDescription();
     }
 
-    private static async Task<IResult> AuthorizeAsync(HttpContext context, CoworkeeDbContext db, IOptions<AuthServerOptions> options, PasswordPolicy policy, TimeProvider clock)
+    private static async Task<IResult> AuthorizeAsync(
+        HttpContext context, CoworkeeDbContext db, IOptions<AuthServerOptions> options, PasswordPolicy policy, UserFieldCatalog fields, TimeProvider clock)
     {
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("No OpenID Connect request.");
         AuthBrandingProvider.RememberTheme(context, (string?)request.GetParameter(Contracts.Theming.SignInDesign.ThemeParameter));
@@ -85,6 +94,12 @@ internal static class AuthEndpoints
             return Results.Redirect("/Account/ChangePasswordRequired?returnUrl=" + Uri.EscapeDataString(ReturnUrl(context)));
         }
 
+        // a required consent in a version the user has not accepted (only he accepts; refreshes and impersonations go on until his next sign-in)
+        if (!impersonating && UserFieldRules.PendingConsents((await fields.GetAsync(context.RequestAborted)).Active, UserFieldValues.Parse(user.Properties)).Count > 0)
+        {
+            return Results.Redirect("/Account/AcceptConsents?returnUrl=" + Uri.EscapeDataString(ReturnUrl(context)));
+        }
+
         if (impersonating && !await AllowsImpersonationAsync(context, request))
         {
             return Results.Forbid(Error(Errors.AccessDenied, "This application cannot be used while signed in as another user."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
@@ -92,7 +107,7 @@ internal static class AuthEndpoints
 
         if (!await MaySignInAsync(context, request, user))
         {
-            return Results.Forbid(Error(Errors.AccessDenied, "Only administrators of the system tenant may use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+            return Results.Forbid(Error(Errors.AccessDenied, "This account may not use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
         var consent = await ConsentAsync(context, request, user, impersonating);
@@ -125,13 +140,31 @@ internal static class AuthEndpoints
     private static async Task<bool> MaySignInAsync(HttpContext context, OpenIddictRequest request, User user)
     {
         var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
-        if (await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) is not { } application
-            || !(await applications.GetPropertiesAsync(application, context.RequestAborted)).ContainsKey(SystemAdministratorsOnlyProperty))
+        if (await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) is not { } application)
         {
             return true;
         }
 
-        return await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted);
+        // a client with both lets in only administrators of the system organisation who also hold the permission
+        var properties = await applications.GetPropertiesAsync(application, context.RequestAborted);
+        if (properties.ContainsKey(SystemAdministratorsOnlyProperty)
+            && !await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted))
+        {
+            return false;
+        }
+
+        if (properties.TryGetValue(PermissionProperty, out var permission) && permission.GetString() is { Length: > 0 } name)
+        {
+            // the user's roles in his organisation, as the api reads them; a fresh scope, so nothing of the anonymous request is cached for him
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(user.Id, user.TenantId));
+            await using var scope = context.RequestServices.CreateAsyncScope();
+            // read from the database, not from this process's cache: a grant the api took away (another process; without Redis nothing tells this
+            // one) counts at this sign-in or refresh already
+            await scope.ServiceProvider.GetRequiredService<Coworkee.Identity.Permissions.PermissionCache>().InvalidateUserAsync(user.TenantId, user.Id, context.RequestAborted);
+            return await scope.ServiceProvider.GetRequiredService<IPermissionChecker>().IsGrantedAsync(name, context.RequestAborted);
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -189,7 +222,7 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to sign in."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
-        // tools for administrators of the system organisation (their sign-in proxies refresh every few minutes): someone who lost the role loses the tool
+        // tools for administrators of the system organisation or for a permission (their sign-in proxies refresh every few minutes): someone who lost the role or permission loses the tool
         if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, request, user))
         {
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
@@ -311,6 +344,11 @@ internal static class AuthEndpoints
             identity.AddClaim(new Claim(Claims.AuthenticationTime, authTime, ClaimValueTypes.Integer64));
         }
 
+        foreach (var (claim, value) in await FieldClaimsAsync(services, user))
+        {
+            identity.SetClaim(claim, value);
+        }
+
         identity.SetScopes(scopes);
         identity.SetResources(await ResourcesAsync(services, scopes, options));
         // the session id goes into the ID token as well: clients follow their own session's realtime topic with it
@@ -318,6 +356,29 @@ internal static class AuthEndpoints
             ? [Destinations.AccessToken]
             : [Destinations.AccessToken, Destinations.IdentityToken]);
         return new ClaimsPrincipal(identity);
+    }
+
+    /// <summary>
+    /// The claims of the user fields that name one: text as it is, numbers invariant, yes/no as true/false, a consent true when accepted in its current
+    /// version; built-ins read their column. Empty values add no claim.
+    /// </summary>
+    private static async Task<List<(string Claim, string Value)>> FieldClaimsAsync(IServiceProvider services, User user)
+    {
+        var values = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(user), UserFieldValues.Parse(user.Properties));
+        var claims = new List<(string, string)>();
+        foreach (var field in (await services.GetRequiredService<UserFieldCatalog>().GetAsync(CancellationToken.None)).Active.Where(f => f.Claim is { Length: > 0 }))
+        {
+            var value = values[field.Key];
+            var text = value is null ? null
+                : field.Type == UserFieldType.Consent ? UserFieldValues.Consent(value) is { Accepted: true } consent && consent.Version >= field.Version ? "true" : "false"
+                : UserFieldValues.ToText(field, value);
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                claims.Add((field.Claim!, text));
+            }
+        }
+
+        return claims;
     }
 
     internal static string DisplayName(User user) =>
@@ -336,4 +397,24 @@ internal static class AuthEndpoints
         [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
         [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description,
     });
+
+    /// <summary>
+    /// The language switch of the account pages: keeps an offered <paramref name="culture"/> for a year in the culture cookie (formats stay English, as
+    /// for every request) and goes back to the local <paramref name="returnUrl"/>, else to the sign-in; an unknown culture changes nothing.
+    /// </summary>
+    private static async Task<IResult> ChooseLanguageAsync(HttpContext context, SignInLanguages languages, string? culture, string? returnUrl)
+    {
+        if (culture is not null && (await languages.GetAsync(context.RequestAborted)).FirstOrDefault(l => string.Equals(l.Culture, culture, StringComparison.OrdinalIgnoreCase)) is { } chosen)
+        {
+            context.Response.Cookies.Append(Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.DefaultCookieName,
+                Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.MakeCookieValue(new Microsoft.AspNetCore.Localization.RequestCulture("en", chosen.Culture)),
+                new CookieOptions { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, IsEssential = true, Path = "/" });
+        }
+
+        return Results.Redirect(IsLocalPath(returnUrl) ? returnUrl! : "/Account/Login");
+    }
+
+    // a path of this site: not //host or /\host, which browsers read as another host, and nothing that breaks the header
+    private static bool IsLocalPath(string? url) =>
+        url is ['/', ..] && (url.Length == 1 || url[1] is not ('/' or '\\')) && !url.Any(char.IsControl);
 }

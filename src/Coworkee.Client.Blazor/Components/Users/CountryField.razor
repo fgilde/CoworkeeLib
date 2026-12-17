@@ -1,0 +1,7 @@
+<MudAutocomplete T="string" Label="@Label" Value="Value" ValueChanged="ValueChanged" For="For" SearchFunc="SearchAsync" ToStringFunc="Name" Disabled="Disabled"
+                 ReadOnly="ReadOnly" Required="Required" Clearable="true" ResetValueOnEmptyText="true" Strict="true" HelperText="@HelperText" Error="Error"
+                 ErrorText="@ErrorText" Variant="Variant" Margin="Margin" AdornmentIcon="@Icons.Material.Outlined.Public">
+    <ItemTemplate Context="country">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2"><CountryFlag Code="@country" Alt="" /><span>@Name(country)</span></MudStack>
+    </ItemTemplate>
+</MudAutocomplete>

@@ -43,7 +43,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 |---|---|---|---|---|
 | `-o`, `--output` | | Ordner | `./<name>` | Zielordner |
 | `--spec` | | Datei | | Legt die App aus einer Spezifikation an, siehe unten; Schalter gewinnen gegen die Spezifikation |
-| `--everything` | | | | Alle Optionen an, wie die Vorlage *Everything* von Studio: jeder Schalter von `coworkee options` (nicht `--git` und `--deploy-teardown`), jede API-Referenz-Oberfläche, RabbitMQ, Azure Blob Storage und Ollama. Mit `--spec` überschreibt es die Optionen der Spezifikation, auch ihre Werte für `eventBus`, `storage`, `aiProvider` und `apiDocs`; daneben angegebene Schalter gewinnen weiterhin |
+| `--everything` | | | | Alle Optionen an, wie die Vorlage *Everything* von Studio: jeder Schalter von `coworkee options` (nicht `--git` und `--deploy-teardown`), jede API-Referenz-Oberfläche und jeder Anmeldeanbieter, RabbitMQ, Azure Blob Storage und Ollama. Mit `--spec` überschreibt es die Optionen der Spezifikation, auch ihre Werte für `eventBus`, `storage`, `aiProvider`, `apiDocs` und `signInProviders`; daneben angegebene Schalter gewinnen weiterhin |
 | `--template-source` | | Datei oder Ordner | nuget.org | Template aus einer `.nupkg` oder einem Ordner installieren, offline oder für einen lokalen Build (`dotnet pack templates/Coworkee.Templates`); der Quellordner selbst ist kein Template: siehe [Testing the template from source](https://github.com/fgilde/CoworkeeLib/blob/main/templates/Coworkee.Templates/README.md#testing-the-template-from-source) |
 | `--title` | `title` | Text | der Name | Anzeigetitel im Browser, in der App-Leiste, auf den Anmeldeseiten und im Aspire-Dashboard |
 | `--samples`, `--no-samples` | `samples` | bool | `true` | Module Catalog (Produkte, Marken, Dashboard) und Documents mit Seiten, Tests und Demodaten |
@@ -82,6 +82,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--event-bus` | `eventBus` | `none`, `inProcess`, `rabbitMq` | `none` | Integrationsereignisse über die Outbox; `rabbitMq` ergänzt den Transport und einen RabbitMQ-Container |
 | `--client-entities` | `clientEntities` | bool | `false` | Browser-Kopien von OData-Sets mit `[ClientEntity]`; Entities der Spezifikation mit `clientEntity` schalten es ein |
 | `--keycloak` | `keycloak` | bool | `false` | Keycloak-Container als externe Anmeldung |
+| `--sign-in-providers` | `signInProviders` | `google`, `microsoft`, `entraid`, `apple`, `linkedin`, `auth0`, `github`, `spotify`, `discord`, durch Kommas getrennt (in einer Spec ein Array) | keine | Schaltflächen für Anmeldeanbieter: je ein `options.Use<Anbieter>SignIn()` im App-Host, dessen Parameter `<scheme>-client-id` und `<scheme>-client-secret` (Apple: `-team-id`, `-key-id`, `-private-key`) aus den User Secrets oder dem Deployment kommen, und die Schaltflächen mit Symbol und Text; `apple`, `github`, `spotify` und `discord` fügen `Coworkee.Auth.OAuth` zur API und zum Auth-Server hinzu |
 | `--storage` | `storage` | `fileSystem`, `azureBlob` | `fileSystem` | Blob-Speicher; `azureBlob` startet Azurite im App-Host |
 | `--ai-provider` | `aiProvider` | `anthropic`, `openAI`, `azureOpenAI`, `gemini`, `openRouter`, `mistral`, `groq`, `deepSeek`, `xai`, `together`, `fireworks`, `ollama`, `lmStudio`, `openAICompatible` | `anthropic` | Modellanbieter des [Assistenten](../modules/ai.md#anbieter); `ollama` startet Ollama im App-Host, `lmStudio` nutzt LM Studio auf demselben Rechner |
 | `--ai-model` | `aiModel` | Text | | Modell des Anbieters (Azure OpenAI: der Deployment-Name); leer nimmt den Standard des Anbieters |
@@ -99,6 +100,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--n8n` | `n8n` | bool | `false` | n8n-Workflow-Automatisierung für Integrationen mit anderen Systemen; Administratoren des System-Mandanten melden sich einmal am Auth-Server der App an, mit Beispielen und Webhooks ein Beispiel-Workflow ([n8n](../hosting/n8n.md)) |
 | `--midway` | `midway` | bool | `false` | Midway, ein Debugging-Proxy: eine Admin-Einstellung (standardmäßig aus) leitet die ausgehenden Aufrufe der Dienste darüber, sein Capture-Listener nimmt Webhook-Tests an; Administratoren des System-Mandanten melden sich am Auth-Server der App an ([Midway](../hosting/midway.md)) |
 | `--uptime-kuma` | `uptimeKuma` | bool | `false` | Uptime Kuma: ein Monitor für jeden Dienst und jedes Tool und eine öffentliche Statusseite, bei jedem Start eingerichtet; Administratoren des System-Mandanten melden sich am Auth-Server der App an ([Uptime Kuma](../hosting/uptime-kuma.md)) |
+| `--stirling-pdf` | `stirlingPdf` | bool | `false` | PDF-Werkzeuge (Stirling-PDF) für die Benutzer: zusammenfügen, teilen, komprimieren, umwandeln, OCR, signieren; Benutzer mit `PdfTools.Use` melden sich am Auth-Server der App an und finden den Eintrag *PDF-Werkzeuge* in der Navigation ([PDF-Werkzeuge](../hosting/stirling-pdf.md)) |
 | `--aspire-ui` | `aspireUI` | bool | `false` | AspireUI im AppHost, um weitere Apps und Stacks neben der App zu hosten und auszuprobieren; seine Administratoren melden sich am Auth-Server der App an ([AspireUI](../hosting/aspire.md#aspireui-in-einer-generierten-app)) |
 | `--database` | `database` | `postgres`, `sqlServer`, `sqlite` | `postgres` | Datenbank-Engine, siehe [Datenbank-Provider](../fundamentals/persistence.md#datenbank-provider); `sqlServer` startet einen SQL-Server-Container, `sqlite` eine Datei ohne Container. Sicherungen brauchen `postgres` oder `sqlServer` |
 | `--theme` | `theme` | `Ocean`, `Coworkee`, `Classic`, `Forest`, `Midnight`, `Sunset`, `HighContrast`, `Octo`, `Code`, `Arctic`, `Vampire`, `Solar`, `Atom`, `Paper`, `Aubergine`, `GitHub`, `LinkHub`, `Terminal`, `Slate`, `Ember`, `Mint` | `Ocean` | Standard-Theme |
@@ -116,6 +118,12 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--sign-in-animation` | `signInAnimation` | `None`, `Aurora` | `None` | Treibende Farbfelder hinter dem Formular (Card, Spotlight, Stack, Minimal) |
 | `--sign-in-tilt` | `signInTilt` | 0 bis 12 | | Drehung der Karten hinter dem Formular in Grad (Stack) |
 | `--sign-in-logo-size` | `signInLogoSize` | `Small`, `Medium`, `Large` | `Medium` | Das Logo über dem Formular (Minimal) |
+| `--sign-in-background-video` | `signInBackgroundVideo` | Videodatei oder http(s)-Adresse | | Video über dem Seitenhintergrund, stumm und in Schleife; eine Datei wird nach `wwwroot/media` kopiert |
+| `--sign-in-field-style` | `signInFieldStyle` | `Stacked`, `Floating`, `Inline` | `Stacked` | Wo die Beschriftungen der Felder stehen, siehe [Bausteine des Aussehens](../security/sign-in-pages.md#bausteine-des-aussehens) |
+| `--sign-in-font` | `signInFont` | `System`, `Inter`, `Montserrat`, `Roboto`, `Open Sans`, `Lato`, `Poppins`, `Source Sans 3`, `Nunito` | `System` | Schrift der Anmeldeseiten; `System` ist die des Themes |
+| `--sign-in-corners` | `signInCorners` | `Round`, `Soft`, `Square` | `Round` | Ecken der Karte, der Felder und der Schaltflächen |
+| `--sign-in-language-switch` | `signInLanguageSwitch` | `Hidden`, `Globe`, `List` | `Hidden` | Eine Auswahl der Sprachen der App auf den Anmeldeseiten |
+| `--sign-in-provider-buttons` | `signInProviderButtons` | `IconAndText`, `IconOnly`, `Text` | `IconAndText` | Wie die Schaltflächen der Anmeldeanbieter aussehen (mit `--sign-in-providers`) |
 | `--loading-screen` | `loadingScreen` | `Animated`, `SignInMedia`, `Plain` | `Animated` | Hintergrund des [Ladebildschirms](../modules/theming.md#ladebildschirm) |
 | `--mapping` | `mapping` | `manual`, `mapperly` | `manual` | DTO-Mapping erzeugter Entities, siehe [DTOs und Mapping](../fundamentals/dtos.md) |
 | `--languages` | `languages` | `en`, `de`, `fr`, `es`, `it`, `pt`, `pt-BR`, `nl`, `pl`, `ja`, `zh` und 28 weitere (`coworkee options`), durch Kommas getrennt (in einer Spezifikation ein Array) | `en`, `de` | Sprachen von Anfang an; die ohne mitgelieferte Texte werden beim ersten Start [maschinell übersetzt](../modules/localization.md#maschinelle-ubersetzung) |
@@ -200,7 +208,7 @@ Mit der CLI kommen zehn Startvorlagen (ERP, HR-Selfservice, Reparaturwerkstatt, 
 ```
 
 - `modules` sind deine eigenen Module mit ihren Entitäten. Die Module der Bibliothek (Audit-Log, Chat, Dateien, ...) sind Optionen unter `options`, und eine selbst geschriebene Spezifikation nennt nur, was von den Standardwerten abweicht: ohne `"chat": false` hat die App den Chat, eine Spezifikation der Standardwerte enthält also kein Modul. Das Studio schreibt deshalb jedes Bibliotheksmodul mit `true` oder `false`; `coworkee spec show` gibt dasselbe für jede Spezifikation aus (`Library modules on:` / `off:`, dann jede andere Option mit ihrem Wert, `(unused)` wo sie ignoriert wird, und deine eigenen Module).
-- `options` nimmt die Ids aus der Tabelle oben; `branding` nimmt `title`, `theme`, `primaryColor`, `secondaryColor`, `logo`, `signInLayout`, `signInMedia`, `signInMediaSide`, `loadingScreen`, `signInPanelFill`, `signInBackground`, `signInPageFill`, `signInBackgroundDim`, `signInSurface`, `signInAnimation`, `signInTilt` und `signInLogoSize` und gewinnt gegen dieselben Ids in `options`.
+- `options` nimmt die Ids aus der Tabelle oben; `branding` nimmt `title`, `theme`, `primaryColor`, `secondaryColor`, `logo`, `signInLayout`, `signInMedia`, `signInMediaSide`, `loadingScreen`, `signInPanelFill`, `signInBackground`, `signInPageFill`, `signInBackgroundDim`, `signInSurface`, `signInAnimation`, `signInTilt`, `signInLogoSize`, `signInBackgroundVideo`, `signInFieldStyle`, `signInFont`, `signInCorners` und `signInLanguageSwitch` und gewinnt gegen dieselben Ids in `options`.
 - Dateien und `output` sind relativ zur Spezifikation und müssen in ihrem Ordner bleiben (keine absoluten Pfade, kein `..`). Ein Logo ist ein Bild (svg, png, jpg, jpeg, webp, gif, ico), das Anmeldemedium ein Bild, ein Video (mp4, webm, ogg) oder eine http(s)-Adresse: Beide liegen danach öffentlich im Web-Client. Eine als Schalter angegebene Datei (`--logo C:\brand\logo.svg`) darf überall liegen. Kommentare und abschließende Kommas sind erlaubt.
 - Der Titel landet unverändert in Code und HTML und darf daher kein `"`, `\`, `<`, `>`, `@` und keine Steuerzeichen enthalten.
 - Typen der Eigenschaften: `string`, `int`, `long`, `decimal`, `double`, `bool`, `dateTime` (`DateTimeOffset`), `guid`, `dateOnly`, `timeOnly`, `text` (langer Text, mehrzeilig im Formular, keine Listenspalte), `email` und `url` (Strings mit Prüfung, 256 und 2000 Zeichen, sofern `maxLength` nichts anderes sagt), `money` (Decimal mit `precision` 18 und `scale` 2, sofern nicht angegeben), `enum` und `reference`. Eine Eigenschaft ohne `required` ist nullable; `maxLength` gilt für Strings, E-Mails und URLs, `precision` und `scale` für Decimal und Money.
@@ -427,6 +435,27 @@ coworkee ui --spec shop.json
 
 `coworkee ui` startet Coworkee Studio, einen Desktop-Assistenten für Name, Titel, Logo, Farben, Module, Anmeldedesign, Theme und Entities; er legt die App mit dieser CLI an. Das Studio ist das globale Tool `Coworkee.Studio` (Befehl `coworkee-ui`): `coworkee ui` installiert es in der Version der CLI, wenn es fehlt, und aktualisiert es, wenn es älter ist. Weitere Argumente gehen an das Studio, siehe [Coworkee Studio](studio.md). Für lokale Builds: `--prerelease`, `--add-source <ordner>` und `--studio-version <version>`; eine ausdrücklich genannte Version, die älter als die installierte ist, wird ebenfalls installiert. `--prerelease` nimmt die neueste Vorabversion statt der Version der CLI und entfällt neben `--studio-version`.
 
+## KI-Assistent
+
+```bash
+coworkee assistant
+coworkee assistant --tool claude|codex|gemini
+```
+
+`coworkee assistant` startet ein auf diesem Rechner installiertes KI-Programmierwerkzeug (Claude Code, OpenAI Codex CLI oder Gemini CLI) mit seiner eigenen Terminal-Oberfläche im Ordner der App, mit `coworkee mcp` nur für diese Sitzung und einem kurzen Hinweis zu Coworkee. Es läuft über dein eigenes Konto und Kontingent bei diesem Werkzeug. Sind mehrere installiert, fragt der Befehl, welches, oder nimmt `--tool`; ist keines installiert, nennt er die Bezugsquellen und endet mit 1. Siehe [KI-Assistent](assistant.md).
+
+`coworkee` ohne Argumente zeigt im Terminal das Coworkee-Logo und ein Menü (KI-Assistent, neue App, App starten, Coworkee Studio, Hilfe). Umgeleitet, in CI oder ohne Terminal gibt es die Hilfe wie immer aus; `coworkee --version` und `coworkee --help` zeigen das Logo nur im Terminal, nie bei umgeleiteter Ausgabe. `NO_COLOR` schaltet die Farben ab.
+
+![coworkee ohne Argumente im Terminal: das Logo, das Menü und die Eingabeaufforderung](../assets/screenshots/cli-menu-wide.webp){ width=620 }
+
+In einem Terminal unter 60 Spalten ist das Logo das kleine:
+
+![Dasselbe in einem Terminal mit 50 Spalten](../assets/screenshots/cli-menu-narrow.webp){ width=360 }
+
+Ohne installiertes Werkzeug:
+
+![coworkee assistant ohne installiertes Werkzeug: wo man eines bekommt](../assets/screenshots/cli-assistant-none.webp){ width=620 }
+
 ## IDE-Erweiterungen
 
 `coworkee ide --solution <ordner>` liefert die Seiten der [Erweiterungen für Visual Studio und Rider](ide-extensions.md) für eine Solution auf `127.0.0.1` und spricht über stdin und stdout mit der IDE. Die Erweiterungen starten es selbst; Optionen und Protokoll stehen auf [ihrer Seite](ide-extensions.md#coworkee-ide). `coworkee --version` gibt nur die Version aus (`0.1.57`), die die Erweiterungen mit der nötigen Version vergleichen.
@@ -456,7 +485,8 @@ coworkee ui --spec shop.json
 | `coworkee deploy azure --github [--resource-group-prefix <präfix>] [--location <region>] [--branches <branch>...] [--teardown-on-delete true\|false] [--force]` | Schreibt `.github/workflows/deploy-azure.yml` aus den `deploy*`-Optionen der App und den angegebenen Schaltern und hält sie in `.coworkee/app.json`; ein von Hand geänderter Workflow wird nur mit `--force` überschrieben, siehe [Deployment](../hosting/deployment.md#jeden-branch-mit-github-actions-deployen) |
 | `coworkee doctor` | Prüft die Werkzeuge, siehe oben |
 | `coworkee ui` | Coworkee Studio |
-| `coworkee mcp` | [MCP-Server](mcp.md) über stdio |
+| `coworkee assistant [--tool <werkzeug>]` | Ein installiertes KI-Programmierwerkzeug mit dem Coworkee-MCP-Server, siehe [KI-Assistent](assistant.md) |
+| `coworkee mcp [--read-only]` | [MCP-Server](mcp.md) über stdio; `--read-only` bietet nur die Tools an, die nichts ändern |
 | `coworkee ide --solution <ordner>` | Die Seiten der [IDE-Erweiterungen](ide-extensions.md), gestartet von Visual Studio und Rider |
 
 `coworkee update` setzt nicht nur die Version. Die CLI bringt die Upgrade-Regeln jeder Coworkee-Version mit (`upgrade-rules.json`, aus dem [Changelog](../reference/changelog.md)): Für jede Version zwischen der der App und der neuen zeigt sie die Breaking Changes, erledigt, was sich automatisch erledigen lässt (Umbenennungen wie `PostgresFixture` zu `DatabaseFixture`, Paket- und SDK-Versionen, die älter sind, als die Version braucht, die Zeile für den Ladebildschirm in `App.razor`, einzelne Zeilen, die nach der Zeile eingefügt werden, zu der sie gehören, mit deren Einrückung, etwa `builder.ConfigureContainer(new DefaultServiceProviderFactory());` im Migrations-Host), und listet die Handarbeit mit jeder betroffenen Stelle als `datei:zeile` auf. Außerdem hebt sie die eigenen Nextended-Pins der App in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) an, die älter sind als die Nextended-Version, von der die neuen Coworkee-Pakete abhängen; ein niedrigerer Pin ließe den Restore mit NU1605 scheitern. Neuere Pins bleiben. `--dry-run` zeigt all das und ändert nichts. Danach führst du `dotnet restore` aus; die CLI sagt dir, wenn sich das Modell der Bibliothek geändert hat und eine Migration fällig ist (`coworkee migrations add CoworkeeUpdate`).

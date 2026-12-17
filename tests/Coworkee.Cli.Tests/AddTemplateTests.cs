@@ -31,6 +31,35 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_with_a_spec_brings_a_new_logo_from_the_spec_folder_into_the_web_client()
+    {
+        var app = await template.CreateAsync("add-logo", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        using var specFolder = new TempFolder();
+        File.WriteAllText(specFolder.File("brand.svg"), "<svg/>");
+        var (current, _) = AppState.Read(solution);
+        var target = SpecJson.Read(SpecJson.Write(current));
+        target.Options["logo"] = "brand.svg";
+        var wwwroot = Path.Combine(app, "src/Shop.Web.Client/wwwroot");
+
+        var dryRun = await AddCommand.RunAsync(solution, current, target, "AppUpdate", new ApplyOptions(DryRun: true, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct);
+        dryRun.ShouldBe(0);
+        File.Exists(Path.Combine(wwwroot, "brand.svg")).ShouldBeFalse();
+
+        var exit = await AddCommand.RunAsync(solution, current, target, "AppUpdate", new ApplyOptions(DryRun: false, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct);
+
+        exit.ShouldBe(0);
+        File.ReadAllText(Path.Combine(wwwroot, "brand.svg")).ShouldBe("<svg/>");
+        File.ReadAllText(Path.Combine(app, "src/Shop.AppHost/AppHost.cs")).ShouldContain("/brand.svg");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["logo"].ShouldBe("brand.svg");
+
+        // the same logo again is no change, and a missing file is refused before anything is touched
+        (await AddCommand.RunAsync(solution, AppState.Read(solution).Spec, target, "AppUpdate", new ApplyOptions(DryRun: true, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct)).ShouldBe(0);
+        target.Options["logo"] = "missing.svg";
+        await Should.ThrowAsync<CliException>(() => AddCommand.RunAsync(solution, AppState.Read(solution).Spec, target, "AppUpdate", new ApplyOptions(DryRun: true, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct));
+    }
+
+    [Fact]
     public async Task Add_merges_the_option_into_an_app_the_user_changed_and_stores_its_options()
     {
         var app = await template.CreateAsync("add-reports", "--samples", "false", "--tests", "false", "--reports", "false");
@@ -176,6 +205,32 @@ public sealed class AddTemplateTests(TemplateFixture template)
         File.ReadAllText(appHost).ShouldNotContain("UseUptimeKuma");
         File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldNotContain("uptimekuma");
         SpecOptions.Resolve(AppState.Read(solution).Spec)["uptimeKuma"].ShouldBe("false");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
+    public async Task Add_and_remove_the_pdf_tools_switch_stirling_in_the_app_host()
+    {
+        var app = await template.CreateAsync("add-stirlingpdf", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        var appHost = Path.Combine(app, "src/Shop.AppHost/AppHost.cs");
+        File.ReadAllText(appHost).ShouldNotContain("UseStirlingPdf");
+        var current = AppState.Read(solution).Spec;
+
+        (await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["stirlingPdf"], remove: false), "AddStirlingPdf",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldContain("options.UseStirlingPdf();");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldContain("- *stirlingpdf-signin*");
+        var added = AppState.Read(solution).Spec;
+        SpecOptions.Resolve(added)["stirlingPdf"].ShouldBe("true");
+
+        (await AddCommand.RunAsync(solution, added, OptionChanges.Apply(added, ["stirlingPdf"], remove: true), "RemoveStirlingPdf",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldNotContain("UseStirlingPdf");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldNotContain("stirlingpdf");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["stirlingPdf"].ShouldBe("false");
         TemplateTests.ShouldHaveNoLeftovers(app);
     }
 

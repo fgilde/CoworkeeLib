@@ -325,6 +325,21 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Rollenseite](assets/screenshots/role-permissions.webp){ loading=lazy }
+<figcaption>Eine Rolle: Name und Beschreibung direkt bearbeitbar, die Berechtigungsmatrix</figcaption>
+</figure>
+
+<figure markdown>
+![Benutzer einer Rolle](assets/screenshots/role-users-dark.webp){ loading=lazy }
+<figcaption>Die Benutzer einer Rolle, direkt und über eine Gruppe</figcaption>
+</figure>
+
+<figure markdown>
+![Benutzer zu einer Rolle hinzufügen](assets/screenshots/role-add-users.webp){ loading=lazy }
+<figcaption>Benutzer zu einer Rolle hinzufügen</figcaption>
+</figure>
+
+<figure markdown>
 ![Audit-Log auf Feldebene](assets/screenshots/audit-log-dark.webp){ loading=lazy }
 <figcaption>Audit-Log auf Feldebene</figcaption>
 </figure>
@@ -615,8 +630,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
-![Datenfilter einer Rolle, Forest](assets/screenshots/data-filters-role-light.webp){ loading=lazy }
-<figcaption>Datenfilter einer Rolle, Forest</figcaption>
+![Datenfilter einer Rolle](assets/screenshots/data-filters-role-light.webp){ loading=lazy }
+<figcaption>Datenfilter einer Rolle</figcaption>
 </figure>
 
 <figure markdown>

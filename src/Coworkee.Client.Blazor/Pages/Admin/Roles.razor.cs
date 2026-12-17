@@ -64,19 +64,6 @@ public partial class Roles
         }
     }
 
-    private async Task EditAsync(RoleDto role)
-    {
-        // shared by every organisation and found by name; the API refuses it as well
-        if (role.IsSystem)
-        {
-            Snackbar.Add(L["System roles cannot be changed."], Severity.Warning);
-        }
-        else if (await RoleForm.EditAsync(Dialogs, Api, L["Edit role"], role))
-        {
-            Snackbar.Add(L["Role saved"], Severity.Success);
-        }
-    }
-
     private async Task TransferAsync(RoleDto role)
     {
         if (await RoleUsersDialog.ShowAsync(Dialogs, L["Move or copy the users of {0}", role.Name], role) is not { } request)

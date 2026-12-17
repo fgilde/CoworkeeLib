@@ -17,11 +17,15 @@
     color-scheme: dark;
   }
 }
+/* links and text in the signal color; in dark mode a design's accent takes its readable value (--signal-dark-text, set with the accent) */
+body { --signal-text: var(--signal); }
+:root[data-mode=dark] body { --signal-text: var(--signal-dark-text, var(--signal)); }
+@media (prefers-color-scheme: dark) { :root:not([data-mode=light]) body { --signal-text: var(--signal-dark-text, var(--signal)); } }
 /* the opt-in to the cross-document view transition between account pages is inline in _Layout.cshtml (Chromium decides before this sheet counts) */
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font); }
-a { color: var(--signal); }
+a { color: var(--signal-text); }
 h1 { font-weight: 600; font-size: 30px; line-height: 1.2; margin: 0 0 24px; }
 h1:has(+ .subtitle, + .notice) { margin-bottom: 8px; }
 .subtitle { margin: 0 0 16px; color: var(--ink-2); }
@@ -31,11 +35,11 @@ h1:has(+ .subtitle, + .notice) { margin-bottom: 8px; }
 .panel { width: min(420px, 100%); }
 .panel.wide { width: min(760px, 100%); }
 label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 16px 0 6px; }
-input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file] {
+input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file], input[type=number], input[type=date], input[type=url], select, textarea {
   width: 100%; padding: 12px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit;
   transition: border-color .15s, box-shadow .15s;
 }
-input:focus-visible { outline: none; border-color: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 25%, transparent); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 25%, transparent); }
 button { width: 100%; padding: 12px; background: var(--signal); color: var(--on-signal); border: 0; border-radius: var(--radius); font: inherit; font-weight: 600; cursor: pointer; transition: filter .15s, transform .1s; }
 button:hover { filter: brightness(1.08); }
 button:active { transform: translateY(1px); }
@@ -58,6 +62,10 @@ button[aria-busy=true]::after { content: ""; display: inline-block; width: 1em; 
 .hint { display: block; color: var(--ink-2); margin-bottom: 6px; }
 .check { display: flex; gap: 8px; align-items: center; margin: 16px 0; font-weight: 400; font-size: 15px; color: var(--ink); }
 .check input { accent-color: var(--signal); }
+/* user fields: consents and yes/no fields wrap their text next to the box, long texts grow downwards */
+.consent { align-items: flex-start; }
+.consent input { flex: none; margin-top: 3px; }
+textarea { resize: vertical; }
 .error, .notice { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius); border-left: 4px solid; }
 .error { color: var(--error); border-color: var(--error); background: color-mix(in srgb, var(--error) 10%, transparent); }
 .notice { color: var(--ink); border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
@@ -80,6 +88,20 @@ button[aria-busy=true]::after { content: ""; display: inline-block; width: 1em; 
 .links { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin-top: 18px; font-size: 14px; }
 form.external button { background: transparent; color: var(--ink); border: 1px solid var(--rule); margin-bottom: 8px; position: relative; }
 form.external button:hover { border-color: var(--signal); }
+/* provider buttons: brand mark, icon only, brand color (_Providers) */
+form.external .provider-icon, .linked .provider-icon { width: 1.25em; height: 1.25em; max-width: none; flex: none; fill: currentColor; }
+.linked .provider-icon { vertical-align: -.25em; margin-right: .4em; }
+form.external button:has(.provider-icon) { display: flex; align-items: center; justify-content: center; gap: .6em; }
+form.external:has(button.icon-only) { display: flex; flex-wrap: wrap; gap: 8px; }
+form.external button.icon-only { width: 48px; height: 48px; padding: 0; margin: 0; }
+form.external button.icon-only .provider-icon { width: 1.5em; height: 1.5em; }
+form.external button.brand { display: flex; margin: 0 0 8px; font-size: inherit; letter-spacing: normal; text-decoration: none; background: var(--provider-brand); color: #fff; border-color: var(--provider-brand); }
+form.external button.brand.icon-only { margin: 0; }
+form.external button.brand.brand-light { background: #fff; color: #1f1f1f; border-color: #747775; }
+form.external button.brand.brand-ink { color: #000; }
+form.external button.brand:hover { filter: brightness(.92); }
+form.external button.brand:focus-visible, form.external button.icon-only:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
 .divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-size: 13px; color: var(--ink-2); }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
 code.recovery { display: inline-block; margin: 4px 8px 4px 0; font-size: 15px; }
@@ -91,7 +113,7 @@ code.recovery { display: inline-block; margin: 4px 8px 4px 0; font-size: 15px; }
 .password { position: relative; }
 .password input { padding-right: 48px; }
 .password .reveal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; background: transparent; color: var(--ink-2); display: grid; place-items: center; }
-.password .reveal:hover { color: var(--signal); filter: none; }
+.password .reveal:hover { color: var(--signal-text); filter: none; }
 .password .reveal svg { width: 20px; height: 20px; fill: currentColor; }
 .caps { margin: 6px 0 0; font-size: 13px; color: var(--error); }
 .last-used { position: relative; }
@@ -101,12 +123,12 @@ button.last-used { outline: 2px solid color-mix(in srgb, var(--signal) 40%, tran
 /* documents step of the registration: each slot a drop zone (auth.js); without script the native file field sits in it */
 .document { margin-top: 18px; }
 .document label { margin-top: 0; }
-.document .required { color: var(--signal); }
+.document .required { color: var(--signal-text); }
 .document .hint { margin-bottom: 2px; font-size: 13px; }
 .document .rule { margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .drop { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px dashed color-mix(in srgb, var(--ink-2) 40%, var(--rule)); border-radius: var(--radius);
   background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink-2); transition: border-color .15s, background .15s, box-shadow .15s; }
-.drop-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: color-mix(in srgb, var(--signal) 12%, transparent); color: var(--signal); }
+.drop-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: color-mix(in srgb, var(--signal) 12%, transparent); color: var(--signal-text); }
 .drop-icon svg { width: 22px; height: 22px; fill: currentColor; }
 .drop-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 14px; }
 .drop-text strong { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -192,7 +214,7 @@ body.surface-glass:not(.has-background) {
 .panel.glass { background: color-mix(in srgb, var(--surface) 62%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   box-shadow: 0 24px 60px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .18);
   -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
-.panel.glass :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file]) { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.panel.glass :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=file], input[type=number], input[type=date], input[type=url], select, textarea) { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .panel.glass { background: var(--surface); }
 }
@@ -262,8 +284,8 @@ body.layout-spotlight:not(.has-background) {
 .poster > .form { display: grid; place-items: center; padding: 56px clamp(24px, 5vw, 80px); background: var(--surface); }
 .poster > .form > .panel { animation: rise .5s .1s ease-out both; }
 body.layout-poster h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
-body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel]) { padding: 12px 2px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; background: transparent; }
-body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel]):focus-visible { border-bottom-color: var(--signal); box-shadow: 0 2px 0 0 var(--signal); }
+body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea) { padding: 12px 2px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; background: transparent; }
+body.layout-poster .panel :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea):focus-visible { border-bottom-color: var(--signal); box-shadow: 0 2px 0 0 var(--signal); }
 body.layout-poster .panel button:not(.reveal) { border-radius: 999px; padding: 14px; }
 
 /* Stack: the form card in front of two tilted cards (background 2) that flip between sign-in and registration */
@@ -299,8 +321,8 @@ body.layout-minimal { display: grid; place-items: center; padding: 48px 20px; }
 .panel.minimal .brand img { height: var(--logo); max-width: min(100%, calc(var(--logo) * 4)); }
 .panel.minimal > h1, .panel.minimal > .subtitle { text-align: center; }
 .panel.minimal > h1 { font-size: 26px; }
-.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel]) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
-.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel]):focus-visible { border-color: var(--signal); }
+.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
+.panel.minimal :is(input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea):focus-visible { border-color: var(--signal); }
 /* over an image or video the form gets a soft frosted backdrop, still without a border */
 body.layout-minimal.has-image .panel.minimal { padding: 40px 32px; border-radius: calc(var(--radius) * 3); background: color-mix(in srgb, var(--surface) 74%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
@@ -344,7 +366,7 @@ body.layout-minimal.has-image .panel.minimal { padding: 40px 32px; border-radius
   .stack.flipped .stack-card.back-2 { transform: rotate(calc(var(--tilt, 6deg) * .9)) translate(3%, 2%); }
   body.layout-minimal { padding: calc(40px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); place-items: start center; }
   .row { grid-template-columns: 1fr; }
-  input[type=email], input[type=password], input[type=text], input[type=tel] { font-size: 16px; }
+  input[type=email], input[type=password], input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea { font-size: 16px; }
   .check input { width: 22px; height: 22px; }
   .links a { display: inline-block; padding: 10px 0; }
 }
@@ -356,4 +378,68 @@ body.layout-minimal.has-image .panel.minimal { padding: 40px 32px; border-radius
 form.passkey { margin-top: 12px; }
 form[data-passkey] button { display: flex; align-items: center; justify-content: center; gap: 8px; }
 form[data-passkey] button svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-details summary { cursor: pointer; font-size: 14px; color: var(--signal); margin-top: 4px; }
+details summary { cursor: pointer; font-size: 14px; color: var(--signal-text); margin-top: 4px; }
+
+/* field styles of a design (SignInLook.FieldStyle); the markup stays the same. A label floats or takes the left column only when a field follows it */
+body.fields-floating form label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) {
+  position: relative; z-index: 1; width: fit-content; margin: 14px 0 -22px 13px; font-size: 11px; line-height: 16px; pointer-events: none;
+}
+body.fields-floating form :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea, .password input) { padding-top: 22px; padding-bottom: 6px; }
+body.fields-inline form:not(.external, .passkey) { display: grid; grid-template-columns: minmax(8rem, 35%) 1fr; gap: 12px 16px; align-items: center; }
+body.fields-inline form:not(.external, .passkey) > * { grid-column: 1 / -1; }
+body.fields-inline form:not(.external, .passkey) label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) { grid-column: 1; margin: 0; }
+body.fields-inline form:not(.external, .passkey) label:has(+ textarea) { align-self: start; padding-top: 12px; }
+body.fields-inline form:not(.external, .passkey) :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea, .password, .hint, .caps) { grid-column: 2; }
+body.fields-inline form :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea) { background: color-mix(in srgb, var(--ink) 6%, var(--surface)); border-color: transparent; }
+body.fields-inline form :is(.check, .consent, .links, .captcha, .pow-captcha, .choice, .actions, .error, .divider) { grid-column: 1 / -1; }
+body.fields-inline form :is(.check, .consent) { margin: 4px 0; }
+body.fields-inline form .hint { margin: -6px 0 0; }
+body.fields-inline form :is(.row, .row > div) { display: contents; }
+@media (max-width: 599.98px) {
+  body.fields-inline form:not(.external, .passkey) { display: block; }
+  body.fields-inline form:not(.external, .passkey) label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) { margin: 16px 0 6px; }
+  body.fields-inline form:not(.external, .passkey) label:has(+ textarea) { padding-top: 0; }
+  body.fields-inline form :is(.check, .consent) { margin: 16px 0; }
+  body.fields-inline form .hint { margin: 0 0 6px; }
+  body.fields-inline form .row { display: grid; }
+  body.fields-inline form .row > div { display: block; }
+}
+
+/* markup blocks of a design: background video over its poster or fill, the logo top left of the page, a card logo, providers below the form */
+.page-background > .background-video { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .page-background > .background-video { display: none; } }
+.page-brand { position: fixed; top: 32px; left: 32px; z-index: 2; margin: 0; }
+.page-brand img { height: 56px; max-width: 240px; }
+body.page-dark .page-brand { color: #fff; }
+/* an image or video of unknown brightness: white with a shadow, like the captions on media */
+body:is(.has-image, .has-video):not(.page-light) .page-brand { color: #fff; text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
+.card-logo { display: block; max-width: 100%; max-height: 40px; margin: 0 auto 24px; }
+/* a card logo of its own for dark mode replaces the other one there */
+.card-logo.dark, :root[data-mode=dark] .card-logo.has-dark { display: none; }
+:root[data-mode=dark] .card-logo.dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode=light]) .card-logo.has-dark { display: none; }
+  :root:not([data-mode=light]) .card-logo.dark { display: block; }
+}
+.divider.below { margin-top: 20px; }
+@media (max-width: 640px) {
+  .page-brand { position: absolute; top: 16px; left: 16px; }
+  .page-brand img { height: 40px; }
+}
+
+/* language switch of a design: a globe that opens the languages, or a row of links */
+.language-switch { display: flex; justify-content: flex-end; margin: -8px 0 16px; font-size: 14px; }
+.language-switch.globe { position: relative; }
+.language-switch.globe summary { list-style: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; border-radius: 50%; color: var(--ink-2); }
+.language-switch.globe summary::-webkit-details-marker { display: none; }
+.language-switch.globe summary:hover, .language-switch.globe[open] summary { color: var(--signal-text); background: color-mix(in srgb, var(--signal) 10%, transparent); }
+.language-switch.globe summary svg { width: 22px; height: 22px; fill: currentColor; }
+.language-switch.globe ul { position: absolute; top: 100%; right: 0; z-index: 5; min-width: 180px; max-height: 320px; overflow: auto; margin: 4px 0 0; padding: 6px; list-style: none;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 12px 32px rgb(0 0 0 / .16); }
+.language-switch.globe a { display: block; padding: 6px 10px; border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.language-switch.globe a:hover, .language-switch.globe a:focus-visible { background: color-mix(in srgb, var(--signal) 10%, transparent); }
+.language-switch.list { flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.language-switch a:not([href]) { cursor: default; }
+.language-switch.list a { color: var(--ink-2); text-decoration: none; }
+.language-switch.list a:hover { color: var(--signal-text); }
+.language-switch a[aria-current] { color: var(--ink); font-weight: 600; }

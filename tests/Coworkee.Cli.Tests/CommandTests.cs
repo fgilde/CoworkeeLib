@@ -40,7 +40,7 @@ public sealed class CommandTests
             spec.Options[option.Id]!.GetValue<bool>().ShouldBeTrue(option.Id);
         }
 
-        foreach (var id in new[] { "widgets", "cms", "developerPortal", "uptimeKuma", "midway" })
+        foreach (var id in new[] { "widgets", "cms", "developerPortal", "uptimeKuma", "midway", "stirlingPdf" })
         {
             spec.Options[id]!.GetValue<bool>().ShouldBeTrue(id);
         }
@@ -49,10 +49,12 @@ public sealed class CommandTests
         spec.Options.ContainsKey("git").ShouldBeFalse();
         spec.Options.ContainsKey("deployTeardown").ShouldBeFalse();
         spec.Options["apiDocs"]!.GetValue<string>().ShouldBe("swagger,scalar,redoc");
+        spec.Options["signInProviders"]!.GetValue<string>().ShouldBe("google,microsoft,entraid,apple,linkedin,auth0,github,spotify,discord");
         spec.Options["eventBus"]!.GetValue<string>().ShouldBe("rabbitMq");
         var args = NewCommand.TemplateArgs(settings);
         args.ShouldContain("--widgets");
         args.ShouldContain("--uptimeKuma");
+        args.ShouldContain("--stirlingPdf");
     }
 
     [Fact]

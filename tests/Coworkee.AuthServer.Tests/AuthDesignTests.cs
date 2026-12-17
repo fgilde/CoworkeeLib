@@ -279,14 +279,18 @@ public sealed class AuthDesignTests(AuthApp app) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("GET", null, "{\"layout\":\"Card\"}")]
-    [InlineData("GET", "document", "{\"layout\":\"Card\"}")]
-    [InlineData("POST", "iframe", "{\"layout\":\"Card\"}")]
-    [InlineData("GET", "iframe", "not json")]
-    [InlineData("GET", "iframe", "")]
-    public async Task The_preview_answers_nothing_to_links_posts_and_broken_designs(string method, string? destination, string design)
+    [InlineData("GET", null, "{\"layout\":\"Card\"}", SignInPreview.Path)]
+    [InlineData("GET", "document", "{\"layout\":\"Card\"}", SignInPreview.Path)]
+    [InlineData("POST", "iframe", "{\"layout\":\"Card\"}", SignInPreview.Path)]
+    [InlineData("GET", "iframe", "not json", SignInPreview.Path)]
+    [InlineData("GET", "iframe", "", SignInPreview.Path)]
+    [InlineData("GET", null, "{\"layout\":\"Card\"}", SignInPreview.RegisterPath)]
+    [InlineData("POST", "iframe", "{\"layout\":\"Card\"}", SignInPreview.RegisterPath)]
+    [InlineData("GET", "document", "{\"layout\":\"Card\"}", SignInPreview.ForgotPasswordPath)]
+    [InlineData("POST", "iframe", "{\"layout\":\"Card\"}", SignInPreview.ForgotPasswordPath)]
+    public async Task The_preview_answers_nothing_to_links_posts_and_broken_designs(string method, string? destination, string design, string path)
     {
-        using var request = new HttpRequestMessage(new HttpMethod(method), SignInPreview.Path + "?design=" + Uri.EscapeDataString(design));
+        using var request = new HttpRequestMessage(new HttpMethod(method), path + "?design=" + Uri.EscapeDataString(design));
         if (destination is not null)
         {
             request.Headers.Add("Sec-Fetch-Dest", destination);
@@ -646,6 +650,65 @@ public sealed class AuthDesignTests(AuthApp app) : IAsyncLifetime
         await ForgetBrandingAsync();
 
         (await GetAsync("/Account/Login")).ShouldContain($"<img src=\"{shown}\"");
+    }
+
+    [Fact]
+    public async Task The_preview_shows_registration_and_forgot_password_with_the_unsaved_design()
+    {
+        // closed, as by default: the preview shows the account step all the same
+        var register = await PreviewAsync(SignInPreview.RegisterPath, """{"layout":"Card","accent":"#002c61"}""");
+        register.ShouldContain("id=\"email\"");
+        register.ShouldContain("data-step=\"account\"");
+        register.ShouldContain("--signal:#002c61");
+        (await app.Browser().GetAsync("/Account/Register", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var forgot = await PreviewAsync(SignInPreview.ForgotPasswordPath, """{"layout":"Split"}""");
+        forgot.ShouldContain("class=\"split");
+        forgot.ShouldContain("name=\"Input.Email\"");
+    }
+
+    [Fact]
+    public async Task The_external_only_preview_hides_the_password_and_shows_the_providers()
+    {
+        var html = await PreviewAsync(SignInPreview.Path + "?state=external&x=1", """{"layout":"Card"}""");
+
+        html.ShouldNotContain("data-sign-in=\"password\"");
+        html.ShouldContain("data-provider=\"keycloak\"");
+        html.ShouldNotContain("data-provider=\"google\"");
+    }
+
+    [Fact]
+    public async Task Without_providers_the_external_only_preview_shows_two_samples()
+    {
+        await app.SetSettingAsync(AuthSettings.SignInMethods, "password");
+        await app.App.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("coworkee:settings", Ct);
+
+        var html = await PreviewAsync(SignInPreview.Path + "?state=external&x=1", """{"layout":"Card"}""");
+
+        html.ShouldNotContain("data-sign-in=\"password\"");
+        html.ShouldContain("data-provider=\"google\"");
+        html.ShouldContain("data-provider=\"microsoft\"");
+        html.ShouldNotContain("data-provider=\"keycloak\"");
+    }
+
+    [Theory]
+    [InlineData("dark", "dark")]
+    [InlineData("light", "light")]
+    [InlineData("%3Cx%3E", "system")]
+    public async Task The_preview_follows_the_chosen_mode(string mode, string shown)
+    {
+        (await PreviewAsync(SignInPreview.Path + "?mode=" + mode + "&x=1", """{"layout":"Card"}""")).ShouldContain($"data-mode=\"{shown}\"");
+        // outside the preview the parameter means nothing
+        (await GetAsync("/Account/Login?mode=dark")).ShouldContain("data-mode=\"system\"");
+    }
+
+    private async Task<string> PreviewAsync(string path, string design)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path + (path.Contains('?') ? "&" : "?") + "design=" + Uri.EscapeDataString(design));
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+        using var response = await app.Browser().SendAsync(request, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return await response.Content.ReadAsStringAsync(Ct);
     }
 
     private async Task<Guid> CreateThemeAsync(string name, string design, bool makeDefault, string primary = "#123456", bool published = true)

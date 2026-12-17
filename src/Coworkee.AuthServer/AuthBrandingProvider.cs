@@ -8,12 +8,12 @@ using Coworkee.Core.Security;
 using Coworkee.Theming;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer;
 
 public sealed partial class AuthBrandingProvider(
-    IServiceProvider services, HybridCache cache, IOptionsMonitor<AuthServerOptions> options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+    IServiceProvider services, HybridCache cache, AuthServerOptionsInForce options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http,
+    Microsoft.Extensions.Options.IOptions<SignInTemplateOptions> templates, SignInOwnFont ownFont)
 {
     private static readonly HybridCacheEntryOptions Entry = new() { Expiration = TimeSpan.FromMinutes(1), LocalCacheExpiration = TimeSpan.FromMinutes(1) };
 
@@ -28,14 +28,25 @@ public sealed partial class AuthBrandingProvider(
 
     // the themes wait for the cache; the design follows the configuration at once, which picks up changes made in the app with its next reload.
     // The design is the one the theme the browser used last names (cookie, a theme of the system organisation), else the one of the default theme, else the default design.
-    // The preview of the Sign-in page brings an unsaved design for its one request (already checked).
+    // The preview of the Sign-in page brings an unsaved design for its one request (already checked). The design's own logo wins over the theme's.
+    // A registered template shows only the blocks it supports (the editor hides the others, so their values could not be cleared) and the options of its base layout.
     public async ValueTask<AuthBranding> GetAsync(CancellationToken cancellationToken)
     {
-        var configured = options.CurrentValue;
+        var configured = options.Current;
         var themes = await cache.GetOrCreateInScopeAsync(services, new ImpersonatedUser(null, null), "coworkee:auth-branding", LoadAsync, Entry, cancellationToken: cancellationToken);
         var theme = Pick(themes, ThemeHint(http.HttpContext));
-        return new AuthBranding(configured.DisplayName, theme?.Logo ?? configured.LogoUrl, theme?.Css,
-            SignInPreview.Design(http.HttpContext) ?? Checked(configured.Design.For(theme?.Design)));
+        var design = SignInPreview.Design(http.HttpContext) ?? Checked(configured.Design.For(theme?.Design));
+        var template = templates.Value.Templates.FirstOrDefault(t => string.Equals(t.Name, design.Layout, StringComparison.OrdinalIgnoreCase));
+        if (template is not null)
+        {
+            design = template.Shown(design);
+        }
+
+        return new AuthBranding(configured.DisplayName, design.LogoUrl ?? theme?.Logo ?? configured.LogoUrl, theme?.Css, design)
+        {
+            BaseLayout = template?.BaseLayout,
+            FontFileUrl = ownFont.Address(design.FontUrl) ?? design.FontUrl,
+        };
     }
 
     /// <summary>"light", "dark" or "system": the color mode setting of the user, else of the installation.</summary>
@@ -98,6 +109,20 @@ public sealed partial class AuthBrandingProvider(
             Animation = Defined(design.Animation),
             Tilt = design.Tilt is { } tilt ? Math.Clamp(tilt, 0, SignInLayoutOptions.MaxTilt) : null,
             LogoSize = Defined(design.LogoSize),
+            ProviderButtons = Defined(design.ProviderButtons),
+            ProviderButtonColors = Defined(design.ProviderButtonColors),
+            BackgroundVideoUrl = SafeUrl(design.BackgroundVideoUrl) is { } video && AuthBranding.IsVideo(video) ? video : null,
+            FieldStyle = Defined(design.FieldStyle),
+            Font = SignInFontFamilies.Canonical(design.Font),
+            FontUrl = CheckedFontUrl(design.FontUrl),
+            Corners = Defined(design.Corners),
+            LogoUrl = SafeUrl(design.LogoUrl),
+            CardLogoUrl = SafeUrl(design.CardLogoUrl),
+            CardLogoDarkUrl = SafeUrl(design.CardLogoDarkUrl),
+            LogoPlacement = Defined(design.LogoPlacement),
+            Accent = SignInAccent.IsValid(design.Accent) ? design.Accent!.ToLowerInvariant() : null,
+            LanguageSwitch = Defined(design.LanguageSwitch),
+            ProviderPlacement = Defined(design.ProviderPlacement),
             // plain text, encoded where the pages show it
             ShowAppName = design.ShowAppName,
             Texts = design.Texts ?? new SignInTexts(),
@@ -105,6 +130,13 @@ public sealed partial class AuthBrandingProvider(
         look.Normalize(keepLayout: true);
         return look;
     }
+
+    private static readonly string[] FontExtensions = [".woff2", ".woff", ".ttf", ".otf"];
+
+    /// <summary>An own font file: a path on the auth server or an https address, ending in .woff2, .woff, .ttf or .otf; else null.</summary>
+    internal static string? CheckedFontUrl(string? url) =>
+        SafeUrl(url) is { } font && (font.StartsWith('/') || font.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && AuthBranding.HasExtension(font, FontExtensions)
+            ? font : null;
 
     private static T? Defined<T>(T? value) where T : struct, Enum => value is { } v && Enum.IsDefined(v) ? v : null;
 

@@ -1,13 +1,17 @@
+using System.Globalization;
 using System.Text.Json;
 using Coworkee.Account.Captcha;
 using Coworkee.Application.Auditing;
+using Coworkee.Application.Localization;
 using Coworkee.Application.Registration;
 using Coworkee.AuthServer.External;
 using Coworkee.AuthServer.Registration;
 using Coworkee.Contracts.Auditing;
 using Coworkee.Contracts.Configuration;
+using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
+using Coworkee.Identity.Users.Fields;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
 using FluentValidation;
@@ -22,9 +26,10 @@ using static Coworkee.AuthServer.AuthTexts;
 namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class RegisterModel(
-    AccountRegistration registration, UserManager<User> users, SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, ISettingProvider settings, ISettingDefinitionManager definitions,
-    ITenantDirectory tenants, IOptions<RegistrationOptions> options, IOptions<AuthServerOptions> auth, IDataProtectionProvider protection,
-    IEnumerable<IRegistrationDocumentStore> stores, Storage.IVirusScanner virusScanner, CaptchaVerifier captcha, ISecurityLog securityLog) : PageModel
+    AccountRegistration registration, UserManager<User> users, SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, ISettingProvider settings, SignInMethodResolver methods,
+    ITenantDirectory tenants, IOptionsMonitor<RegistrationOptions> options, IDataProtectionProvider protection,
+    IEnumerable<IRegistrationDocumentStore> stores, Storage.IVirusScanner virusScanner, CaptchaVerifier captcha, ISecurityLog securityLog,
+    UserFieldCatalog fieldCatalog, UserFieldValidation fieldValidation, IEnumerable<ITextTranslator> translators) : PageModel
 {
     private readonly ITimeLimitedDataProtector _protector = protection.CreateProtector("Coworkee.Registration").ToTimeLimitedDataProtector();
     private Guid _tenantId;
@@ -38,7 +43,10 @@ public sealed class RegisterModel(
     [BindProperty]
     public string? State { get; set; }
 
-    public RegistrationOptions Options => options.Value;
+    public RegistrationOptions Options { get; } = options.CurrentValue;
+
+    /// <summary>The user fields the registration asks for.</summary>
+    public RegistrationFields Fields { get; private set; } = new([], NameEntry.Separate);
 
     public IReadOnlyList<string> Steps { get; private set; } = [];
 
@@ -81,13 +89,23 @@ public sealed class RegisterModel(
     {
         var login = await signIn.GetExternalLoginInfoAsync();
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        if (login is null || (await external.FindOrCreateAsync(login, HttpContext.RequestAborted)).Error?.Code != ExternalSignIn.CompletionRequired
-            || !await LoadAsync(external: true))
+        if (login is null)
         {
             return RedirectToPage("Login", new { returnUrl });
         }
 
-        Input = ExternalSignIn.Prefill(login, returnUrl);
+        // a provider switched off since the flow started: nothing is looked up, linked or created
+        if (!await LoadAsync(login.LoginProvider))
+        {
+            return NotFound();
+        }
+
+        if ((await external.FindOrCreateAsync(login, HttpContext.RequestAborted)).Error?.Code != ExternalSignIn.CompletionRequired)
+        {
+            return RedirectToPage("Login", new { returnUrl });
+        }
+
+        Input = external.Prefill(login, returnUrl);
         Step = Steps[0];
         return Page();
     }
@@ -95,13 +113,13 @@ public sealed class RegisterModel(
     public async Task<IActionResult> OnPostAsync(string? nav)
     {
         var data = Restore() ?? new RegistrationInput();
-        if (!await LoadAsync(data.External is not null))
+        if (!await LoadAsync(data.External?.Provider))
         {
             return NotFound();
         }
 
         var index = Math.Max(0, Steps.ToList().IndexOf(Step));
-        data.Apply(Steps[index], Input);
+        data.Apply(Steps[index], Input, Fields);
         (Input, Step) = (data, Steps[index]);
         ModelState.Clear();
         if (nav == "back")
@@ -136,10 +154,28 @@ public sealed class RegisterModel(
         return await RegisterAsync();
     }
 
-    private async Task<bool> LoadAsync(bool external = false)
+    /// <summary>The asked fields of <paramref name="step"/>.</summary>
+    public IReadOnlyList<UserFieldDefinition> FieldsOn(string step) => Fields.On(step, Input.External is not null);
+
+    /// <summary>A text of the page or of the app (field labels, choices) in the request language.</summary>
+    public string Text(string text) => FieldTexts.Text(translators, text);
+
+    /// <summary>A field's value for people, as the summary shows it.</summary>
+    public string Display(UserFieldDefinition field, System.Text.Json.Nodes.JsonNode? value) => UserFieldValues.Display(field, value, CultureInfo.CurrentCulture, Text);
+
+    private string Message(UserFieldProblem problem) => FieldTexts.Message(translators, Fields.Asked, problem);
+
+    /// <summary>
+    /// Loads the registration; false when it is closed or the way in is no sign-in method: the password, or the <paramref name="provider"/> of an external
+    /// sign-up. The admin's preview shows the account step whatever is in force.
+    /// </summary>
+    private async Task<bool> LoadAsync(string? provider = null)
     {
+        var external = provider is not null;
         var policy = await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted);
-        if (!policy.Enabled || (!external && await LoginModes.ResolveAsync(settings, definitions, auth.Value, HttpContext.RequestAborted) == LoginMode.External)
+        var offered = await methods.ResolveAsync(HttpContext.RequestAborted);
+        var preview = !external && SignInPreview.IsPreview(HttpContext);
+        if ((!policy.Enabled && !preview) || (external ? !offered.Offers(provider!) : !offered.Password && !preview)
             || await tenants.GetSystemTenantIdAsync(HttpContext.RequestAborted) is not { } tenantId)
         {
             return false;
@@ -147,7 +183,8 @@ public sealed class RegisterModel(
 
         _tenantId = tenantId;
         Roles = await registration.SelectableRolesAsync(tenantId, HttpContext.RequestAborted);
-        Steps = RegistrationSteps.For(Options, Roles.Count > 0, external);
+        Fields = await RegistrationFields.LoadAsync(fieldCatalog, Options, HttpContext.RequestAborted);
+        Steps = RegistrationSteps.For(Fields, Options, Roles.Count > 0, external);
         if (!external)
         {
             // the registration belongs to the system tenant: its own choice wins over the global one
@@ -186,6 +223,11 @@ public sealed class RegisterModel(
                 }
             }
 
+            if (step is RegistrationSteps.Account or RegistrationSteps.Profile)
+            {
+                Errors.AddRange(Fields.Check(Input, step, Input.External is not null).Select(Message));
+            }
+
             if (step == RegistrationSteps.Documents)
             {
                 Errors.AddRange(RegistrationDocuments.Validate(Options.Documents, Request.Form.Files));
@@ -213,6 +255,7 @@ public sealed class RegisterModel(
             TenantId = _tenantId, UserName = Input.Email, Email = Input.Email, FirstName = Input.FirstName, LastName = Input.LastName, PhoneNumber = Input.PhoneNumber,
             Street = Input.Street, ZipCode = Input.ZipCode, City = Input.City, Country = Input.Country,
             EmailConfirmed = login is not null, // the provider verified the address
+            Properties = await fieldValidation.ApplyAsync(null, Fields.Values(Input), UserFieldEditor.Registration, cancellationToken),
         };
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(user.Id, _tenantId));
         var created = await registration.CreateAsync(user, login is null ? Input.Password : null, await RegistrationPolicy.LoadAsync(settings, cancellationToken));
@@ -250,3 +293,6 @@ public sealed class RegisterModel(
         return Page();
     }
 }
+
+/// <summary>What <c>_UserFields</c> renders: <paramref name="Fields"/> of the page, the first with autofocus when <paramref name="Autofocus"/>.</summary>
+public sealed record UserFieldsView(RegisterModel Page, IReadOnlyList<UserFieldDefinition> Fields, bool Autofocus);

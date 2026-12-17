@@ -182,7 +182,7 @@ internal static partial class AzureDeploy
 
     public static string[] DeployArgs(Solution solution, IReadOnlyDictionary<string, bool> tools) =>
     [
-        "dotnet", "run", "--project", solution.Project("AppHost"), "--no-launch-profile", "--",
+        "dotnet", "run", "--project", solution.Project("AppHost"), "--no-launch-profile", "-p:_AspireSuppressCliRunHook=true", "--",
         "--operation", "publish", "--step", "deploy", "--environment", "Production", "--Coworkee:Deploy:Target=azure",
         .. tools.Select(t => $"--Coworkee:Deploy:Tools:{t.Key}={(t.Value ? "true" : "false")}"),
     ];

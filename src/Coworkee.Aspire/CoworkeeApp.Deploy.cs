@@ -216,10 +216,22 @@ public sealed partial class CoworkeeApp
     // Compose leaves a parameter without value to the .env; the Kubernetes publisher would wait for one, so values.yaml starts empty. On Azure the value
     // comes from the configuration or Aspire's deployment state (coworkee deploy azure --apply writes it there), and a missing one starts empty
     // (AddAzureEnvironment): a constant empty value here would ignore both. Since Aspire 17 a required parameter rejects the empty value and the publish
-    // prompts for it, so the Kubernetes one is optional
-    private IResourceBuilder<ParameterResource> DeployParameter(string name, bool secret = false) =>
-        Builder.Resources.OfType<ParameterResource>().FirstOrDefault(p => p.Name == name) is { } existing ? Builder.CreateResourceBuilder(existing) :
-        _target is "k8s" ? Builder.AddParameter(name, string.Empty, secret: secret).AsOptional() : Builder.AddParameter(name, secret: secret);
+    // prompts for it, so the Kubernetes one is optional. An optional one (a sign-in provider's, empty leaves it off) is never prompted for on any target
+    private IResourceBuilder<ParameterResource> DeployParameter(string name, bool secret = false, bool optional = false)
+    {
+        if (Builder.Resources.OfType<ParameterResource>().FirstOrDefault(p => p.Name == name) is { } existing)
+        {
+            return Builder.CreateResourceBuilder(existing);
+        }
+
+        if (_target is "k8s")
+        {
+            return Builder.AddParameter(name, string.Empty, secret: secret).AsOptional();
+        }
+
+        var parameter = Builder.AddParameter(name, secret: secret);
+        return optional ? parameter.AsOptional() : parameter;
+    }
 
     /// <summary>A secret the app host keeps in the user secrets while running; a deployment takes it as parameter (coworkee deploy generates it).</summary>
     private IResourceBuilder<ParameterResource> GeneratedSecret(string name, int length) => Publishing

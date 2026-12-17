@@ -118,6 +118,7 @@ public sealed partial class CoworkeeApp
             AddKeycloak(auth, keycloak);
         }
 
+        AddSignInProviders(auth);
         return Added<TProject>(auth, suffix);
     }
 
@@ -177,15 +178,7 @@ public sealed partial class CoworkeeApp
 
         foreach (var service in _apis.Prepend(auth))
         {
-            if (Options.SignIn.MediaUrl is { } media && media.StartsWith('/'))
-            {
-                service.WithSetting(s => s.Coworkee.Auth.Design.MediaUrl, ReferenceExpression.Create($"{redirect}{media}"));
-            }
-
-            if (Options.SignIn.BackgroundUrl is { } background && background.StartsWith('/'))
-            {
-                service.WithSetting(s => s.Coworkee.Auth.Design.BackgroundUrl, ReferenceExpression.Create($"{redirect}{background}"));
-            }
+            WithDesignPaths(service, redirect);
         }
 
         foreach (var service in _loginTheme is null ? [] : _apis)
@@ -296,86 +289,6 @@ public sealed partial class CoworkeeApp
         }
 
         return host;
-    }
-
-    /// <summary>The auth server shows the design, the api hosts the settings that change it (and rewrites Keycloak's login theme from it).</summary>
-    private void WithSignInDesign(IResourceBuilder<ProjectResource> service)
-    {
-        if (Options.SignIn.Layout is { } layout)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.Layout, layout);
-        }
-
-        if (Options.SignIn.MediaSide is { } side)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.MediaSide, side.ToString());
-        }
-
-        if (Options.SignIn.LoadingScreen is { } loading)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.LoadingScreen, loading.ToString());
-        }
-
-        if (Options.SignIn.MediaUrl is { } media && !media.StartsWith('/'))
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.MediaUrl, media);
-        }
-
-        if (Options.SignIn.BackgroundUrl is { } background && !background.StartsWith('/'))
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.BackgroundUrl, background);
-        }
-
-        if (Options.SignIn.BackgroundDim is { } dim)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.BackgroundDim, dim);
-        }
-
-        if (Options.SignIn.Surface is { } surface)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.Surface, surface.ToString());
-        }
-
-        if (Options.SignIn.Animation is { } animation)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.Animation, animation.ToString());
-        }
-
-        if (Options.SignIn.Tilt is { } tilt)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.Tilt, tilt);
-        }
-
-        if (Options.SignIn.LogoSize is { } logoSize)
-        {
-            service.WithSetting(s => s.Coworkee.Auth.Design.LogoSize, logoSize.ToString());
-        }
-
-        WithFill(service, SettingPath.Of(s => s.Coworkee.Auth.Design.PageFill), Options.SignIn.PageFill);
-        WithFill(service, SettingPath.Of(s => s.Coworkee.Auth.Design.PanelFill), Options.SignIn.PanelFill);
-    }
-
-    // a fill as configuration keys (PageFill__Gradient__Stops__0__Color, ...)
-    private static void WithFill(IResourceBuilder<ProjectResource> service, string prefix, Coworkee.Contracts.Theming.SignInFill? fill)
-    {
-        if (fill?.Color is { } color)
-        {
-            service.WithEnvironment($"{prefix}__Color", color);
-        }
-
-        if (fill?.Gradient is not { } gradient)
-        {
-            return;
-        }
-
-        service.WithEnvironment($"{prefix}__Gradient__Kind", gradient.Kind.ToString())
-            .WithEnvironment($"{prefix}__Gradient__Angle", gradient.Angle.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            .WithEnvironment($"{prefix}__Gradient__Animated", gradient.Animated ? "true" : "false");
-        for (var i = 0; i < gradient.Stops.Count; i++)
-        {
-            service.WithEnvironment($"{prefix}__Gradient__Stops__{i}__Color", gradient.Stops[i].Color)
-                .WithEnvironment($"{prefix}__Gradient__Stops__{i}__Position", gradient.Stops[i].Position.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
     }
 
     // Aspire 17 marks AddProject obsolete; AddDotnetProject returns a DotnetProjectResource (no ProjectResource, no watch yet), which would change every

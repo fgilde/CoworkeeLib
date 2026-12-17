@@ -7,7 +7,7 @@ public sealed record Preset(string Name, string Description, string Icon, IReadO
 {
     private static readonly string[] ModuleSwitches =
         ["samples", "auditing", "notifications", "chat", "calls", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "alerts", "extraction", "cms", "pdf", "developerPortal", "widgets", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
-         "registration", "githubActions", "devcontainer", "redis", "redisCommander", "redisInsight", "antivirus", "ocr", "grafana", "signoz", "webDataStudio", "aspireUI", "openWebUI", "n8n", "midway", "uptimeKuma", "airworks"];
+         "registration", "githubActions", "devcontainer", "redis", "redisCommander", "redisInsight", "antivirus", "ocr", "grafana", "signoz", "webDataStudio", "aspireUI", "openWebUI", "n8n", "midway", "uptimeKuma", "stirlingPdf", "airworks"];
 
     public static IReadOnlyList<Preset> All { get; } =
     [
@@ -22,7 +22,7 @@ public sealed record Preset(string Name, string Description, string Icon, IReadO
                 ("aiProvider", "azureOpenAI"))),
         new("Local demo", "SQLite file, a local model in Ollama, no Redis: runs offline on one machine without keys. One writer at a time and no backups, so not for production.", "Icon.Monitor",
             Switches(["samples", "notifications", "chat", "reports", "ai", "files", "registration", "webDataStudio"], ("eventBus", "none"), ("storage", "fileSystem"), ("database", "sqlite"), ("aiProvider", "ollama"))),
-        new("Everything", "Every module and every container: Postgres, Redis, ClamAV, Gotenberg, Apache Tika, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Azurite, Keycloak, the samples, CI and a dev container.", "Icon.Rocket",
+        new("Everything", "Every module and every container: Postgres, Redis, ClamAV, Gotenberg, Apache Tika, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Stirling-PDF, Azurite, Keycloak, the samples, CI and a dev container.", "Icon.Rocket",
             // the same as coworkee new --everything
             Switches([.. OptionCatalog.Everything.Where(v => v.Value == "true").Select(v => v.Key)], [.. OptionCatalog.Everything.Where(v => v.Value != "true").Select(v => (v.Key, v.Value))])),
     ];

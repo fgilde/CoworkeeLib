@@ -10,6 +10,7 @@ internal static class LibraryPages
     [
         new("users", typeof(Users), "admin/users"),
         new("user", typeof(UserDetail), "admin/users/{Id:guid}"),
+        new("user-fields", typeof(UserFields), "admin/user-fields"),
         new("groups", typeof(Groups), "admin/groups"),
         new("roles", typeof(Roles), "admin/roles"),
         new("role", typeof(RoleDetail), "admin/roles/{Id:guid}"),

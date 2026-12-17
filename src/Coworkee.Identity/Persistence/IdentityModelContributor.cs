@@ -1,4 +1,6 @@
+using Coworkee.Contracts.Identity;
 using Coworkee.Identity.Domain;
+using Coworkee.Identity.Users.Fields;
 using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -50,6 +52,31 @@ internal sealed class IdentityModelContributor : IModelContributor
             user.HasMany<IdentityUserPasskey<Guid>>().WithOne().HasForeignKey(p => p.UserId).IsRequired();
             // loaded with the user, so OData's Users set shows the real memberships; row filters stay plain Where calls (navigation scope)
             user.Navigation(u => u.Groups).AutoInclude();
+        });
+
+        modelBuilder.Entity<UserField>(field =>
+        {
+            field.ToTable("UserFields", Schema);
+            field.Property(f => f.Key).HasMaxLength(50);
+            field.HasIndex(f => f.Key).IsUnique();
+            field.Property(f => f.Source).HasConversion<string>().HasMaxLength(10);
+            field.Property(f => f.Type).HasConversion<string>().HasMaxLength(20);
+            field.Property(f => f.Label).HasMaxLength(200);
+            field.Property(f => f.Description).HasMaxLength(500);
+            field.Property(f => f.Min).HasPrecision(18, 4);
+            field.Property(f => f.Max).HasPrecision(18, 4);
+            field.Property(f => f.Choices).HasConversion(
+                c => c == null ? null : System.Text.Json.JsonSerializer.Serialize(c, (System.Text.Json.JsonSerializerOptions?)null),
+                json => json == null ? null : System.Text.Json.JsonSerializer.Deserialize<List<UserFieldChoice>>(json, (System.Text.Json.JsonSerializerOptions?)null),
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<UserFieldChoice>?>(
+                    (a, b) => a == null ? b == null : b != null && a.SequenceEqual(b),
+                    c => c == null ? 0 : c.Count,
+                    c => c == null ? null : new List<UserFieldChoice>(c)));
+            field.Property(f => f.Registration).HasConversion<string>().HasMaxLength(10);
+            field.Property(f => f.Step).HasConversion<string>().HasMaxLength(10);
+            field.Property(f => f.Profile).HasConversion<string>().HasMaxLength(10);
+            field.Property(f => f.Claim).HasMaxLength(50);
+            field.Property(f => f.Link).HasMaxLength(500);
         });
 
         modelBuilder.Entity<Sessions.UserSession>(session =>

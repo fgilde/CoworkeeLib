@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Coworkee.Cli.Commands;
 using Coworkee.Cli.Spec;
+using Coworkee.Cli.Spec.Localization;
+using Coworkee.Contracts.Configuration;
 
 namespace Coworkee.Cli.Tests;
 
@@ -17,6 +19,16 @@ public sealed class OptionTests
         OptionCatalog.All.Where(o => o.TemplateSymbol).Select(o => o.Id).ShouldBe(Parameters.Select(p => p.Name), ignoreOrder: true);
         OptionCatalog.All.Select(o => o.Id).ShouldBeUnique();
         OptionCatalog.All.Select(o => o.Flag).ShouldBeUnique();
+    }
+
+    // dotnet new --help shows only the description: an option that works only with another one says so there
+    [Fact]
+    public void Template_descriptions_of_dependent_options_name_the_option_they_need()
+    {
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("calls")!).ShouldEndWith(" Needs --chat.");
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("backup")!).ShouldEndWith(" Needs --database postgres|sqlServer.");
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("chat")!).ShouldBe(OptionCatalog.Find("chat")!.Description);
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("calls")!, text => Translations.Get("de", text)).ShouldEndWith(" Braucht --chat.");
     }
 
     [Fact]
@@ -36,6 +48,18 @@ public sealed class OptionTests
         option.InfoUrl.ShouldBe("https://fgilde.github.io/AirWorks/");
         OptionsCommand.Text().ShouldContain("More: https://fgilde.github.io/AirWorks/");
         OptionsCommand.CatalogJson().ShouldContain("\"infoUrl\": \"https://fgilde.github.io/AirWorks/\"");
+    }
+
+    [Fact]
+    public void Sign_in_providers_offer_every_provider_with_credentials_and_link_its_registration_how_to()
+    {
+        var option = OptionCatalog.Find("signInProviders")!;
+        var types = Enum.GetValues<ExternalProviderType>().Where(t => t is not (ExternalProviderType.Keycloak or ExternalProviderType.OpenIdConnect));
+
+        option.Flag.ShouldBe("--sign-in-providers");
+        option.Kind.ShouldBe(OptionKind.Multi);
+        option.Choices!.Select(c => c.Value).ShouldBe(types.Select(t => t.ToString().ToLowerInvariant()), ignoreOrder: true);
+        option.Choices!.ShouldAllBe(c => c.InfoUrl == ExternalProviderBrands.All.Single(b => b.Type.ToString().ToLowerInvariant() == c.Value).HowToUrl);
     }
 
     [Fact]
@@ -106,7 +130,12 @@ public sealed class OptionTests
 
     // the switches that make an option matter: its dependency, and that one's own
     private static string[] Needs(CliOption option) => option.DependsOn is { } need && OptionCatalog.Find(need.Option) is { } parent
-        ? [.. Needs(parent), parent.Flag, parent.Kind == OptionKind.File ? "https://cdn.test/welcome.mp4" : need.Values.FirstOrDefault() ?? "true"]
+        ? [.. Needs(parent), parent.Flag, parent.Kind switch
+            {
+                OptionKind.File => "https://cdn.test/welcome.mp4",
+                OptionKind.Multi => need.Values.FirstOrDefault() ?? parent.Choices![0].Value,
+                _ => need.Values.FirstOrDefault() ?? "true",
+            }]
         : [];
 
     [Fact]

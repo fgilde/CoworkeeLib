@@ -9,7 +9,7 @@ Sign-in runs on its own host, an OpenID Connect server built on OpenIddict. The 
 
 A new installation either seeds its tenant, administrator and roles from the migration service (the template does that) or asks for them in a setup wizard on first start, which is how Sharemee comes up.
 
-![Role editor with the permission matrix, grouped by module](../assets/screenshots/role-permissions.png){ .shot loading=lazy }
+![Role page: name and description edited in place, the permission matrix grouped by module](../assets/screenshots/role-permissions.webp){ .shot loading=lazy }
 
 ## Who may do what
 
@@ -209,7 +209,7 @@ Workflow approvers, mail to a group, resource permissions, group roles and owner
 
 Any OpenID Connect provider can sign users in; each one is a section under `Coworkee:Auth:External:Providers`. An external login joins an existing account only when the provider marks the email as verified (or is configured with `TrustEmail`). In development, `options.UseKeycloak()` in the Aspire app host starts Keycloak with a realm that has the same users and passwords as the app.
 
-Whether people sign in with a password, a provider or both is the setting `Auth.LoginMode`, changeable at runtime. Self registration (off unless `Account.AllowRegistration` is set; new accounts always go into the system tenant, there is no switch per tenant) can require activation by an administrator, a confirmed address, allowed address patterns and uploaded documents. Password rules are settings too, up to a history of 24 passwords, and every password field lists the rules in force.
+Whether people sign in with a password, with [sign-in providers](../security/sign-in-providers.md) (Google, Microsoft, Entra ID, Apple, GitHub and more, also added by administrators at runtime) or both is the setting `Auth.SignInMethods`, changeable at runtime. Self registration (off unless `Account.AllowRegistration` is set; new accounts always go into the system tenant, there is no switch per tenant) can require activation by an administrator, a confirmed address, allowed address patterns and uploaded documents. Password rules are settings too, up to a history of 24 passwords, and every password field lists the rules in force.
 
 [Passkeys](../security/passkeys.md) (WebAuthn) sign in without a password and skip two-step verification; users manage up to 20 on the account page, administrators can remove all of a user's, and `Account.Passkeys.Enabled` turns them off. Single-page apps of other origins sign in as public clients with PKCE (`app.AddSpaClient(...)` in the [app host](../hosting/aspire.md#single-page-apps)) and call the API under the CORS policy of `Coworkee:Cors:Origins` ([CORS](../security/clients.md#cross-origin-calls-cors)).
 

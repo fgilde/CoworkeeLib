@@ -94,6 +94,55 @@ public sealed class IdePagesTests(PagesFixture fixture) : IClassFixture<PagesFix
         await page.Locator("h1", new() { HasText = "Texts" }).WaitForAsync();
         await page.Context.CloseAsync();
     }
+
+    [Fact]
+    public async Task A_narrow_tool_window_has_the_pages_on_top_and_switches_live_keeping_the_page()
+    {
+        var page = await E2E.Tests.Browser.OpenAsync(fixture.Browser, fixture.Ide, 300, 700);
+        await page.GotoAsync(fixture.Ide.Origin + "/modules/new");
+        await E2E.Tests.Browser.InteractiveAsync(page);
+        var menu = page.Locator("[data-testid=nav-top] button").First;
+        var rail = page.Locator("[data-testid=nav]");
+
+        (await rail.IsVisibleAsync()).ShouldBeFalse();
+        (await menu.InnerTextAsync()).Trim().ShouldBe("Modules");
+        await page.FillAsync("[data-testid=module-name]", "Orders");
+
+        // wide: the rail again, the menu gone, the page and what was typed kept
+        await page.SetViewportSizeAsync(900, 700);
+        await rail.WaitForAsync();
+        (await rail.BoundingBoxAsync())!.X.ShouldBe(0);
+        (await menu.IsVisibleAsync()).ShouldBeFalse();
+        (await page.InputValueAsync("[data-testid=module-name]")).ShouldBe("Orders");
+        await page.SetViewportSizeAsync(300, 700);
+        await menu.WaitForAsync();
+        (await page.InputValueAsync("[data-testid=module-name]")).ShouldBe("Orders");
+
+        // keyboard: Enter opens the menu on its first page, the arrow goes to the next
+        await menu.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.Locator(".mud-menu-item").First.WaitForAsync();
+        (await page.Locator(".mud-menu-item").AllInnerTextsAsync()).Select(t => t.Trim()).ShouldBe(Components.MainLayout.Pages.Select(p => p.Text));
+        await page.WaitForFunctionAsync("() => document.activeElement?.textContent.trim() === 'Overview'");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("() => document.activeElement?.textContent.trim() === 'Assistant'");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("() => document.activeElement?.textContent.trim() === 'Update'");
+        await page.Keyboard.PressAsync("Enter");
+        await page.WaitForFunctionAsync("() => location.pathname === '/update'");
+        await page.WaitForFunctionAsync("() => document.querySelector('[data-testid=nav-top] button').textContent.trim() === 'Update'");
+
+        // no page scrolls sideways at 300px (tables scroll inside their own box)
+        foreach (var path in new[] { "/", "/assistant", "/update", "/modules", "/entities", "/migrations", "/texts", "/options", "/permissions", "/database", "/run", "/docs" })
+        {
+            await page.GotoAsync(fixture.Ide.Origin + path);
+            await E2E.Tests.Browser.InteractiveAsync(page);
+            (await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth && document.querySelector('.ide-page').scrollWidth <= document.querySelector('.ide-page').clientWidth"))
+                .ShouldBeTrue(path);
+        }
+
+        await page.Context.CloseAsync();
+    }
 }
 
 /// <summary>Writes and messages: each test has its own app and host (one host per solution and IDE).</summary>

@@ -14,7 +14,19 @@ internal static class McpCommand
     public static IReadOnlyList<string> Tools { get; } = typeof(CoworkeeMcpTools).GetMethods()
         .Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>().ToList();
 
-    public static string Help => $"Tools: {string.Join(", ", Tools)}.{Environment.NewLine}{Environment.NewLine}" + Registration;
+    /// <summary>The tools that write nothing: all that <c>coworkee mcp --read-only</c> offers.</summary>
+    public static IReadOnlyList<string> ReadOnlyTools { get; } = typeof(CoworkeeMcpTools).GetMethods()
+        .Select(m => m.GetCustomAttribute<McpServerToolAttribute>()).Where(a => a is { ReadOnly: true }).Select(a => a!.Name).OfType<string>().ToList();
+
+    public const string ReadOnlyFlag = Spec.Assistant.AssistantInstructions.ReadOnlyFlag;
+
+    private static readonly Option<bool> ReadOnly = new(ReadOnlyFlag)
+    {
+        Description = "Offer only the tools that change nothing (for a client that may not change the app).",
+    };
+
+    public static string Help => $"Tools: {string.Join(", ", Tools)}.{Environment.NewLine}With {ReadOnlyFlag} only: {string.Join(", ", ReadOnlyTools)}."
+        + $"{Environment.NewLine}{Environment.NewLine}" + Registration;
 
     private const string Registration = """
         Claude Code:
@@ -29,9 +41,9 @@ internal static class McpCommand
         Docs: https://framework.coworkee.de/getting-started/mcp/
         """;
 
-    public static Command Create() => new Command("mcp", Description).Handle(async (_, cancellationToken) =>
+    public static Command Create() => new Command("mcp", Description) { ReadOnly }.Handle(async (result, cancellationToken) =>
     {
-        await McpServerHost.Build(McpServerHost.RunSelfAsync).RunAsync(cancellationToken);
+        await McpServerHost.Build(McpServerHost.RunSelfAsync, readOnly: result.GetValue(ReadOnly)).RunAsync(cancellationToken);
         return 0;
     });
 }

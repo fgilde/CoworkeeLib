@@ -14,5 +14,11 @@ public partial class SignInPreviewDialog
     /// <summary>The design as JSON, like the app configuration section stores it.</summary>
     [Parameter, EditorRequired] public string Design { get; set; } = string.Empty;
 
-    private string Src => "/bff/sign-in-preview?design=" + Uri.EscapeDataString(Design);
+    /// <summary>The page: login (empty), register, forgot or external.</summary>
+    [Parameter] public string? Page { get; set; }
+
+    /// <summary>light or dark; empty shows the page as the design sets it.</summary>
+    [Parameter] public string? Mode { get; set; }
+
+    private string Src => SignInLivePreview.Address(Design, Page, Mode);
 }

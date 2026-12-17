@@ -34,23 +34,45 @@ public class AuthApp : DatabaseFixture
     public const string SpaUrl = "http://spa.test";
     public const string RabbitMqClientId = "test-rabbitmq";
     public const string RabbitMqUrl = "http://rabbitmq.test";
+    public const string PdfToolsClientId = "test-pdftools";
+    public const string PdfToolsRedirectUri = "https://pdf.test/oauth2/callback";
+
+    /// <summary>A client with Permission and SystemAdministratorsOnly: both must hold.</summary>
+    public const string AdminPdfToolsClientId = "test-admin-pdftools";
 
     public WebApplication App { get; private set; } = null!;
 
     public CapturingMailSender Mails { get; } = new();
+
+    /// <summary>The warnings and errors the app logged.</summary>
+    public WarningLog Warnings { get; } = new();
 
     public CapturingDocumentStore Documents { get; } = new();
 
     /// <summary>Answers the captcha providers' verify calls; <see cref="SetupAsync"/> puts back the default answer (solved).</summary>
     public CaptchaStub CaptchaHttp { get; } = new();
 
+    /// <summary>Answers the auth server's requests for a design's own font file (SignInOwnFont); <see cref="SetupAsync"/> puts back the default answer (a woff2 file).</summary>
+    public CaptchaStub FontHttp { get; } = new() { Respond = Woff2 };
+
+    public static HttpResponseMessage Woff2() => new(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent([.. "wOF2font"u8]) };
+
     /// <summary>The app's clock; tests move it ahead, <see cref="SetupAsync"/> puts it back.</summary>
     public ShiftedClock Clock { get; } = new();
 
     protected override string[] SchemasToExclude => ["hangfire"];
 
+    /// <summary>Configuration of a variant of the app, over the defaults.</summary>
+    protected virtual IReadOnlyDictionary<string, string?> MoreSettings => new Dictionary<string, string?>();
+
     /// <summary>The documents of the registration go to the real files store (CoworkeeFileRegistrationDocumentsModule) instead of <see cref="Documents"/>.</summary>
     protected virtual bool FileStore => false;
+
+    /// <summary>The sign-in templates TestFrame and Ghost are registered (an app without templates serves no static files).</summary>
+    protected virtual bool Templates => true;
+
+    /// <summary>The auth host loads CoworkeeTextsModule and language files of the app (<see cref="TestAppTexts"/>), like the template's infrastructure module.</summary>
+    protected virtual bool AppTexts => false;
 
     /// <summary>The blob storage of <see cref="FileStore"/>.</summary>
     public string BlobRoot { get; } = Path.Combine(Path.GetTempPath(), $"coworkee-auth-blobs-{Guid.NewGuid():N}");
@@ -86,6 +108,19 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Auth:Clients:1:RedirectUris:0"] = ToolRedirectUri,
             ["Coworkee:Auth:Clients:1:ShowInLauncher"] = "false",
             ["Coworkee:Auth:Clients:1:SystemAdministratorsOnly"] = "true",
+            // what UseStirlingPdf configures: a sign-in proxy for the users with the permission of the PDF tools, which exist while the app host lists them
+            ["Coworkee:Auth:Clients:4:ClientId"] = PdfToolsClientId,
+            ["Coworkee:Auth:Clients:4:ClientSecret"] = "pdf-secret",
+            ["Coworkee:Auth:Clients:4:RedirectUris:0"] = PdfToolsRedirectUri,
+            ["Coworkee:Auth:Clients:4:ShowInLauncher"] = "false",
+            ["Coworkee:Auth:Clients:4:Permission"] = Coworkee.Contracts.Pdf.PdfToolsPermissions.Use,
+            ["Coworkee:Services:stirlingpdf-signin:Url"] = "https://pdf.test",
+            ["Coworkee:Auth:Clients:5:ClientId"] = AdminPdfToolsClientId,
+            ["Coworkee:Auth:Clients:5:ClientSecret"] = "admin-pdf-secret",
+            ["Coworkee:Auth:Clients:5:RedirectUris:0"] = PdfToolsRedirectUri,
+            ["Coworkee:Auth:Clients:5:ShowInLauncher"] = "false",
+            ["Coworkee:Auth:Clients:5:SystemAdministratorsOnly"] = "true",
+            ["Coworkee:Auth:Clients:5:Permission"] = Coworkee.Contracts.Pdf.PdfToolsPermissions.Use,
             // what AddSpaClient configures: a public client at the app's address, an alias of the api scope and its origin in the CORS policy
             ["Coworkee:Auth:Clients:2:ClientId"] = SpaClientId,
             ["Coworkee:Auth:Clients:2:RedirectUris:0"] = SpaUrl,
@@ -131,12 +166,28 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Registration:Documents:1:Name"] = "Certificate",
             ["Coworkee:Registration:Documents:1:Required"] = "false",
         });
+        builder.Configuration.AddInMemoryCollection(MoreSettings);
         // changes made in the app (the sign-in design) reach the options like in a real deployment
         builder.Configuration.AddCoworkeeDatabaseConfiguration("test", TimeSpan.FromHours(1));
         builder.Services.AddSingleton<TimeProvider>(Clock);
+        // a sign-in template with its view in this assembly (Pages/_DesignTestFrame.cshtml, wwwroot/test-frame.css) and one whose view is missing
+        builder.WebHost.UseWebRoot(Path.Combine(AppContext.BaseDirectory, "wwwroot"));
+        builder.Services.AddRazorPages().AddApplicationPart(typeof(AuthApp).Assembly);
+        if (Templates)
+        {
+            builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo
+                | Coworkee.Contracts.Theming.SignInBlocks.LanguageSwitch);
+            builder.Services.AddSignInTemplate("Ghost", "Ghost");
+        }
+
+        builder.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Warnings);
         if (FileStore)
         {
             builder.AddCoworkee<TestAuthWithFilesModule>();
+        }
+        else if (AppTexts)
+        {
+            builder.AddCoworkee<TestAuthWithTextsModule>();
         }
         else
         {
@@ -160,6 +211,9 @@ public class AuthApp : DatabaseFixture
             builder.Services.AddSingleton<Coworkee.Application.Registration.IRegistrationDocumentStore>(Documents);
         }
         builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
+        builder.Services.AddHttpClient(SignInOwnFont.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => FontHttp);
+        // the sign-in providers' discovery documents come from here: a challenge redirects without the network
+        builder.Services.ConfigureAll<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(oidc => oidc.BackchannelHttpHandler = new DiscoveryStub());
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -182,14 +236,25 @@ public class AuthApp : DatabaseFixture
                 Coworkee.AspNetCore.Http.ResultHttpExtensions.ToHttpResult(dispatcher.SendAsync(new Clients.GetClients(), ct)))
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
 
-        // stands in for the provider's callback: signs the browser into the external cookie like the OIDC handler does
-        App.MapGet("/test/external", (HttpContext context, string sub, string email, string? given) => context.SignInAsync(IdentityConstants.ExternalScheme,
+        // stands in for the provider's callback: signs the browser into the external cookie like the OIDC handler does; test=1 answers a provider test
+        App.MapGet("/test/external", (HttpContext context, string sub, string email, string? given, string? family, string? xsrf, string? provider, bool test = false) => context.SignInAsync(IdentityConstants.ExternalScheme,
             new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, sub), new Claim(ClaimTypes.Email, email), new Claim("email_verified", "true"),
                 .. given is null ? Array.Empty<Claim>() : [new Claim(ClaimTypes.GivenName, given)],
-            ], "keycloak")),
-            new AuthenticationProperties(new Dictionary<string, string?> { ["LoginProvider"] = "keycloak" })));
+                .. family is null ? Array.Empty<Claim>() : [new Claim(ClaimTypes.Surname, family)],
+            ], provider ?? "keycloak")),
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [test ? "coworkee.test-scheme" : "LoginProvider"] = provider ?? "keycloak", ["XsrfId"] = xsrf,
+            })));
+
+        // whether the browser still holds an external sign-in
+        App.MapGet("/test/has-external", async (HttpContext context) => (await context.AuthenticateAsync(IdentityConstants.ExternalScheme)).Succeeded);
+
+        // the user the application cookie names
+        App.MapGet("/test/whoami", async (HttpContext context) =>
+            (await context.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Principal?.FindFirst(ClaimTypes.Email)?.Value ?? "nobody");
 
         await App.StartAsync();
     }
@@ -213,9 +278,17 @@ public class AuthApp : DatabaseFixture
         Mails.Sent.Clear();
         Documents.Saved.Clear();
         CaptchaHttp.Reset();
+        FontHttp.Reset();
+        FontHttp.Respond = Woff2;
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
+        // the clients of the content security policy (origins, logos) are read again from the emptied table
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveAsync("coworkee:auth-clients");
         App.Services.GetRequiredService<Coworkee.Identity.Setup.SystemStateCache>().Reset();
         await App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(CancellationToken.None);
+        // the reset emptied the table: the providers of the configuration are written again, and the merged list is read anew
+        await App.Services.GetRequiredService<External.SignInProviderSync>().SyncAsync(CancellationToken.None);
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync(External.ExternalSchemes.CacheTag);
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync(Coworkee.Identity.Users.Fields.UserFieldCatalog.CacheTag);
         var response = await Browser().PostAsJsonAsync("/api/v1/setup/complete",
             new CompleteSetupRequest("token", "Acme", "admin@acme.test", "Admin#12345", "Ada", "Admin"));
         response.EnsureSuccessStatusCode();
@@ -237,10 +310,20 @@ public class AuthApp : DatabaseFixture
             .Where(u => u.Email == email).Select(u => u.LastLoginAt).SingleAsync();
     }
 
-    public Task SetSettingAsync(string name, string value) => InDbAsync(db =>
+    public Task SetSettingAsync(string name, string value) => InDbAsync(async db =>
     {
-        db.Add(new Coworkee.Settings.SettingValue { Name = name, Scope = Coworkee.Contracts.Settings.SettingScope.Global, Value = value });
-        return db.SaveChangesAsync();
+        var stored = await db.Set<Coworkee.Settings.SettingValue>()
+            .SingleOrDefaultAsync(s => s.Name == name && s.Scope == Coworkee.Contracts.Settings.SettingScope.Global && s.ScopeKey == null);
+        if (stored is null)
+        {
+            db.Add(new Coworkee.Settings.SettingValue { Name = name, Scope = Coworkee.Contracts.Settings.SettingScope.Global, Value = value });
+        }
+        else
+        {
+            stored.Value = value;
+        }
+
+        return await db.SaveChangesAsync();
     });
 
     public async Task<T> InDbAsync<T>(Func<AuthTestDbContext, Task<T>> action)
@@ -270,10 +353,36 @@ public sealed class AuthAppWithFiles : AuthApp
     protected override bool FileStore => true;
 }
 
+/// <summary>An app as before sign-in templates: none registered (its web root still exists).</summary>
+public sealed class AuthAppWithoutTemplates : AuthApp
+{
+    protected override bool Templates => false;
+}
+
 [DependsOn(typeof(TestAuthModule), typeof(Coworkee.Files.CoworkeeFileRegistrationDocumentsModule))]
 public sealed class TestAuthWithFilesModule : CoworkeeModule;
 
-[DependsOn(typeof(CoworkeeAuthServerModule), typeof(Coworkee.Notifications.CoworkeeNotificationsModule))]
+/// <summary>An auth host whose app registers its texts where both hosts load them.</summary>
+public sealed class AuthAppWithTexts : AuthApp
+{
+    protected override bool AppTexts => true;
+}
+
+[DependsOn(typeof(TestAuthModule), typeof(Coworkee.Localization.CoworkeeTextsModule))]
+public sealed class TestAuthWithTextsModule : CoworkeeModule
+{
+    public override void ConfigureServices(ModuleServiceContext context) =>
+        context.Services.AddSingleton<Coworkee.Localization.Resources.ILocalizationResourceContributor, TestAppTexts>();
+}
+
+/// <summary>Language files of an app: labels of its user fields.</summary>
+public sealed class TestAppTexts : Coworkee.Localization.Resources.ILocalizationResourceContributor
+{
+    public void Define(Coworkee.Localization.Resources.LocalizationResourceContext context) => context
+        .Add("de", new Dictionary<string, string> { ["Company"] = "Firma", ["I agree to the [terms]."] = "Ich stimme den [Bedingungen] zu.", ["Enter your company."] = "Geben Sie Ihre Firma an." });
+}
+
+[DependsOn(typeof(CoworkeeAuthServerModule), typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule), typeof(Coworkee.Notifications.CoworkeeNotificationsModule))]
 public sealed class TestAuthModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context) =>
@@ -317,6 +426,39 @@ public sealed class CaptchaStub : HttpMessageHandler
     {
         Requests.Enqueue((request.RequestUri!, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
         return Respond();
+    }
+}
+
+public sealed class WarningLog : Microsoft.Extensions.Logging.ILoggerProvider, Microsoft.Extensions.Logging.ILogger
+{
+    public System.Collections.Concurrent.ConcurrentQueue<string> Messages { get; } = new();
+
+    public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => this;
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning;
+
+    public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    {
+        if (IsEnabled(logLevel))
+        {
+            Messages.Enqueue(formatter(state, exception));
+        }
+    }
+
+    public void Dispose()
+    {
+    }
+}
+
+/// <summary>Answers every provider's discovery document: the issuer is the requested authority, sign-in goes to its /authorize.</summary>
+public sealed class DiscoveryStub : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var issuer = request.RequestUri!.GetLeftPart(UriPartial.Path).Replace("/.well-known/openid-configuration", string.Empty, StringComparison.Ordinal);
+        return Task.FromResult(CaptchaStub.Answer(new { issuer, authorization_endpoint = issuer + "/authorize" }));
     }
 }
 

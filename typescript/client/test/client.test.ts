@@ -51,6 +51,61 @@ test('the typed client sends the CSRF header and unwrap returns the data', async
   assert.equal(calls[0].headers.get('X-CSRF'), '1');
 });
 
+test('the OpenAPI document names the sign-in provider endpoints', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers'].get);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers'].post);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/{id}'].put);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/{id}'].delete);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/{id}/label'].put);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/order'].put);
+  assert.equal(document.components.schemas.SignInProviderDto.properties.clientSecret, undefined);
+
+  const calls: Call[] = [];
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json({ scheme: 'google', buttonLabel: 'Google' }), calls) });
+  const provider = unwrap(await api.PUT('/api/v1/identity/sign-in-providers/{id}/label', { params: { path: { id: '7d9b4a52-1f7e-4c55-9a43-0f1d1c2b3a4e' } }, body: { buttonLabel: 'Google' } }));
+
+  assert.equal(provider.buttonLabel, 'Google');
+  assert.equal(calls[0].url, 'https://app.test/api/v1/identity/sign-in-providers/7d9b4a52-1f7e-4c55-9a43-0f1d1c2b3a4e/label');
+  assert.equal(calls[0].method, 'PUT');
+});
+
+test('the OpenAPI document names the user field endpoints', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/identity/user-fields'].get);
+  assert.ok(document.paths['/api/v1/identity/user-fields'].post);
+  assert.ok(document.paths['/api/v1/identity/user-fields/admin'].get);
+  assert.ok(document.paths['/api/v1/identity/user-fields/order'].put);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}'].put);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/override'].delete);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/archive'].post);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/restore'].post);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/values'].delete);
+  assert.ok(document.components.schemas.UserDto.properties.properties);
+
+  const calls: Call[] = [];
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json([{ key: 'company', label: 'Company', type: 'Text' }]), calls) });
+  const fields = unwrap(await api.GET('/api/v1/identity/user-fields'));
+
+  assert.equal(fields[0].key, 'company');
+  assert.equal(calls[0].url, 'https://app.test/api/v1/identity/user-fields');
+});
+
+test('the OpenAPI document names the sign-in templates endpoint', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/themes/sign-in-templates'].get);
+  assert.ok(document.components.schemas.SignInBlocks.enum.includes('LanguageSwitch'));
+
+  const calls: Call[] = [];
+  const template = { name: 'Harbor', displayName: 'Harbor', description: null, thumbnailUrl: null, baseLayout: 'Card', supports: ['Font', 'CardLogo'] };
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json([template]), calls) });
+  const templates = unwrap(await api.GET('/api/v1/themes/sign-in-templates'));
+
+  assert.equal(templates[0].baseLayout, 'Card');
+  assert.deepEqual(templates[0].supports, ['Font', 'CardLogo']);
+  assert.equal(calls[0].url, 'https://app.test/api/v1/themes/sign-in-templates');
+});
+
 test('the OpenAPI document names the environment endpoints', async () => {
   const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
   assert.ok(document.paths['/api/v1/admin/environment'].get);

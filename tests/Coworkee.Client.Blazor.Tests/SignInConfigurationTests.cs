@@ -49,12 +49,28 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public void The_tab_bar_fits_one_row_at_1400_px()
+    {
+        var page = RenderPage();
+
+        var style = page.WaitForElement("style").TextContent;
+        style.ShouldContain("--cw-signin-tab-width: 96px");
+        style.ShouldContain("@media (max-width: 1500px)");
+
+        // the icon-only buttons of the save bar give up the minimum width of a text button: German tab names fit next to the bar with unsaved changes
+        style.ShouldContain(".cw-signin-actions .mud-button-root { min-width: 0; }");
+        page.WaitForElement("[data-testid='sign-in-tabs']");
+        page.Markup.ShouldContain("--cw-signin-tab-width, 96px");
+        page.FindAll("[data-testid='sign-in-save-bar'] .cw-signin-action-text").ShouldNotBeEmpty();
+    }
+
+    [Fact]
     public void Arranges_the_settings_by_topic_in_tabs_with_the_registration_and_the_design_of_the_app_configuration()
     {
         var page = RenderPage();
 
-        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Security", "Registration", "Appearance", "Texts"]));
-        page.Find("[data-testid='sign-in-login-mode-toggle'] [data-mode='Both']");
+        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Registration", "Security", "Appearance", "Texts"], ignoreOrder: false));
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-list'] [data-method='password']"));
         Labels(page).ShouldContain("Passkeys");
 
         Open(page, "Security");
@@ -97,14 +113,15 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
     }
 
     [Fact]
-    public void Without_an_external_provider_there_is_no_method_to_choose()
+    public void Without_providers_the_password_row_shows_with_the_add_button()
     {
         Definitions(loginMode: false);
 
         var page = RenderPage();
 
-        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-no-provider']"));
-        page.FindAll("[data-testid='sign-in-login-mode-toggle']").ShouldBeEmpty();
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-list'] [data-method='password']"));
+        page.FindAll("[data-testid='sign-in-methods-list'] [data-method]").Count.ShouldBe(1);
+        page.Find("[data-testid='sign-in-provider-add']").TextContent.ShouldContain("Add sign-in provider");
         Labels(page).ShouldContain("Passkeys");
     }
 
@@ -112,14 +129,17 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
     public void A_mode_the_host_fixes_shows_selected_and_read_only_with_a_hint()
     {
         Definitions(fixedMode: nameof(LoginMode.External));
+        Providers(new SignInMethodsDto(false, ["keycloak", "github"], false, nameof(LoginMode.External)));
 
         var page = RenderPage();
 
-        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-login-mode-fixed']").TextContent
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-fixed']").TextContent
             .ShouldContain("The host fixes External in its configuration; the stored value applies once it no longer does."));
-        var toggle = page.FindComponent<MudToggleGroup<string>>().Instance;
-        toggle.Disabled.ShouldBeTrue();
-        toggle.Value.ShouldBe(nameof(LoginMode.External));
+        var switches = page.FindAll("[data-testid='sign-in-methods-list'] [data-method] input[type='checkbox']");
+        switches.Count.ShouldBe(3);
+        switches.ShouldAllBe(s => s.HasAttribute("disabled"));
+        MethodSwitch(page, "password").HasAttribute("checked").ShouldBeFalse();
+        MethodSwitch(page, "keycloak").HasAttribute("checked").ShouldBeTrue();
     }
 
     [Fact]
@@ -141,17 +161,18 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
     }
 
     [Fact]
-    public async Task A_login_mode_and_a_switch_are_saved_as_their_settings()
+    public async Task Method_switches_and_passkeys_are_saved_as_their_settings()
     {
+        Providers();
         var page = RenderPage();
-        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-login-mode-toggle']"));
+        page.WaitForAssertion(() => MethodSwitch(page, "github"));
 
-        await page.InvokeAsync(() => page.FindComponent<MudToggleGroup<string>>().Instance.ValueChanged.InvokeAsync(nameof(LoginMode.Internal)));
+        MethodSwitch(page, "github").Change(false);
         Input(page, "Passkeys").Change(false);
         await page.Find("[data-testid='sign-in-save']").ClickAsync(new());
 
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(c =>
-            c.Count == 2 && c[AuthSettings.LoginMode] == nameof(LoginMode.Internal) && c[AuthSettings.PasskeysEnabled] == "false"), Arg.Any<CancellationToken>());
+            c.Count == 2 && c[AuthSettings.SignInMethods] == "password,keycloak" && c[AuthSettings.PasskeysEnabled] == "false"), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -339,7 +360,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
         var page = RenderPage();
 
-        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Security", "Registration"]));
+        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Registration", "Security"]));
     }
 
     [Fact]
@@ -349,7 +370,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
         var page = RenderPage();
 
-        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Security", "Registration"]));
+        page.WaitForAssertion(() => Tabs(page).ShouldBe(["Methods", "Registration", "Security"]));
         Api.DidNotReceive().GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>());
     }
 
@@ -434,9 +455,11 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
         entry.HostOnly.ShouldBeTrue();
     }
 
+    private IRenderedComponent<MudPopoverProvider> _popovers = null!;
+
     private IRenderedComponent<SignInConfiguration> RenderPage(bool system = true)
     {
-        Render<MudPopoverProvider>();
+        _popovers = Render<MudPopoverProvider>();
         return Render<SignInConfiguration>(p => p.AddCascadingValue(Task.FromResult(new AuthenticationState(
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(SystemTenant.ClaimType, system ? "true" : "false")], "test"))))));
     }
@@ -445,7 +468,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
     private static void Open(IRenderedComponent<SignInConfiguration> page, string tab) => page.FindAll(".mud-tab").First(t => t.TextContent.Trim() == tab).Click();
 
-    private void Definitions(bool loginMode = true, string? fixedMode = null)
+    private void Definitions(bool loginMode = true, string? fixedMode = null, string? fixedMethods = null)
     {
         List<SettingDefinitionDto> security =
         [
@@ -454,13 +477,19 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
             new(AuthSettings.MaxSessionsPerUser, "Sessions per user", null, SettingType.Int, "0", Both, null),
             new("Account.ActiveRole", "Act within one role", null, SettingType.Bool, "true", Global, null),
         ];
+        List<SettingDefinitionDto> signIn =
+        [
+            new(AuthSettings.SignInMethods, "Sign-in methods", null, SettingType.String, null, Global, null, FixedValue: fixedMethods),
+            new(AuthSettings.SkipToSingleProvider, "Go straight to the only sign-in provider", null, SettingType.Bool, "false", Global, null),
+        ];
         if (loginMode)
         {
-            security.Insert(0, new(AuthSettings.LoginMode, "Sign-in methods", null, SettingType.Choice, "Both", Global, Enum.GetNames<LoginMode>(), FixedValue: fixedMode));
+            signIn.Insert(0, new(AuthSettings.LoginMode, "Login mode", null, SettingType.Choice, "Both", Global, Enum.GetNames<LoginMode>(), FixedValue: fixedMode));
         }
 
         Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
         [
+            new SettingGroupDto("SignIn", "Sign-in methods", signIn),
             new SettingGroupDto("Security", "Sign-in security", security),
             new SettingGroupDto("Account", "Accounts", [new("Account.AllowRegistration", "Allow self registration", null, SettingType.Bool, "false", Global, null)]),
             new SettingGroupDto("Cache", "Cache", [new("Cache.Minutes", "Cache minutes", null, SettingType.Int, "5", Global, null)]),

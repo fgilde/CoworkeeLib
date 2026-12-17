@@ -1,0 +1,37 @@
+<body data-account="/Account/" class="layout-stack" style="--tilt:6deg" data-text-show="Show password" data-text-hide="Hide password" data-text-caps="Caps Lock is on" data-text-last="Last used" data-text-passkey-failed="The passkey did not work. Try again or use another way to sign in.">
+  <div class="stack flipped" data-design="stack">
+  <span class="stack-card back-2" aria-hidden="true"></span>
+  <span class="stack-card back-1" aria-hidden="true"></span>
+  <main class="panel">
+    <a class="brand" href="/" data-testid="brand">
+    <span>Coworkee</span>
+</a>
+
+    <h1>Create an account</h1>
+  <ol class="steps" aria-label="Steps">
+      <li class="current" aria-current="step">Account</li>
+      <li>Personal data</li>
+      <li>Documents</li>
+  </ol>
+  <form method="post" enctype="multipart/form-data" data-step="account" action="/Account/Register">
+    <input type="hidden" name="Step" value="account" />
+    <input type="hidden" name="State" value="X" />
+    <label for="email">Email</label>
+<input id="email" type="email" autocomplete="email" required autofocus data-val="true" data-val-required="The Email field is required." name="Input.Email" value="" />
+<label for="password">Password</label>
+<input id="password" type="password" autocomplete="new-password" required data-val="true" data-val-required="The Password field is required." name="Input.Password" />
+<p class="hint" data-password-rules>At least 8 characters, a digit, a lowercase letter, an uppercase letter, a special character.</p>
+
+<label for="confirm">Repeat password</label>
+<input id="confirm" type="password" autocomplete="new-password" required data-val="true" data-val-required="The ConfirmPassword field is required." name="Input.ConfirmPassword" />
+
+    <div class="actions">
+      <button type="submit" name="nav" value="next">Next</button>
+    </div>
+    <div class="links"><a href="/Account/Login">Back to sign in</a></div>
+  <input name="__RequestVerificationToken" type="hidden" value="X" /></form>
+
+  </main>
+</div>
+
+</body>

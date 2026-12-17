@@ -22,7 +22,7 @@ public sealed class OptionDependencyTests
     public void Options_that_only_make_sense_with_another_one_say_so()
     {
         OptionCatalog.All.Where(o => o.DependsOn is not null).Select(o => o.Id)
-            .ShouldBe(["airworksPackages", "airworksLauncher", "calls", "backup", "elsa", "elsaStudio", "alerts", "extraction", "searchEngine", "aiProvider", "aiModel", "aiEndpoint", "redisCommander", "redisInsight", "ocr", "kibana", "openWebUI", "signInMedia", "signInMediaSide", "signInPanelFill", "signInBackgroundDim", "signInSurface", "signInAnimation", "signInTilt", "signInLogoSize", "deployResourceGroupPrefix", "deployLocation", "deployBranches", "deployTeardown"]);
+            .ShouldBe(["airworksPackages", "airworksLauncher", "calls", "backup", "elsa", "elsaStudio", "alerts", "extraction", "searchEngine", "aiProvider", "aiModel", "aiEndpoint", "redisCommander", "redisInsight", "ocr", "kibana", "openWebUI", "signInMedia", "signInMediaSide", "signInPanelFill", "signInBackgroundDim", "signInSurface", "signInAnimation", "signInTilt", "signInLogoSize", "signInProviderButtons", "deployResourceGroupPrefix", "deployLocation", "deployBranches", "deployTeardown"]);
         foreach (var option in OptionCatalog.All.Where(o => o.DependsOn is not null))
         {
             var parent = OptionCatalog.Find(option.DependsOn!.Option).ShouldNotBeNull(option.Id);

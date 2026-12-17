@@ -9,7 +9,7 @@ Die Anmeldung läuft auf einem eigenen Host, einem OpenID-Connect-Server auf Bas
 
 Eine neue Installation bekommt Mandant, Administrator und Rollen entweder per Seed aus dem Migrationsdienst (so macht es das Template) oder fragt sie beim ersten Start in einem Einrichtungsassistenten ab. Sharemee startet auf diese Weise.
 
-![Rolleneditor mit der Berechtigungsmatrix, nach Modulen gruppiert](../assets/screenshots/role-permissions.png){ .shot loading=lazy }
+![Rollenseite: Name und Beschreibung direkt bearbeitbar, darunter die Berechtigungsmatrix nach Modulen gruppiert](../assets/screenshots/role-permissions.webp){ .shot loading=lazy }
 
 ## Wer was darf
 
@@ -209,7 +209,7 @@ Workflow-Genehmiger, Mail an eine Gruppe, Ressourcenberechtigungen, Gruppenrolle
 
 Jeder OpenID-Connect-Anbieter kann Benutzer anmelden, jeder bekommt einen Abschnitt unter `Coworkee:Auth:External:Providers`. Mit einem bestehenden Konto verknüpft wird eine externe Anmeldung nur, wenn der Anbieter die E-Mail-Adresse als bestätigt meldet (oder mit `TrustEmail` konfiguriert ist). In der Entwicklung startet `options.UseKeycloak()` im Aspire-App-Host ein Keycloak mit einem Realm, der dieselben Benutzer und Passwörter hat wie die Anwendung.
 
-Ob man sich per Passwort, über einen Anbieter oder auf beiden Wegen anmeldet, regelt die Einstellung `Auth.LoginMode`, auch im laufenden Betrieb. Die Selbstregistrierung (aus, solange `Account.AllowRegistration` nicht gesetzt ist; neue Konten landen immer im System-Mandanten, einen Schalter je Mandant gibt es nicht) kann eine Freischaltung durch einen Administrator verlangen, dazu eine bestätigte Adresse, erlaubte Adressmuster und hochgeladene Dokumente. Auch die Passwortregeln sind Einstellungen, bis hin zu einem Verlauf von 24 Passwörtern, und jedes Passwortfeld nennt die gerade geltenden Regeln.
+Ob man sich per Passwort, über [Anmeldeanbieter](../security/sign-in-providers.md) (Google, Microsoft, Entra ID, Apple, GitHub und weitere, auch von Administratoren zur Laufzeit hinzugefügt) oder auf beiden Wegen anmeldet, regelt die Einstellung `Auth.SignInMethods`, auch im laufenden Betrieb. Die Selbstregistrierung (aus, solange `Account.AllowRegistration` nicht gesetzt ist; neue Konten landen immer im System-Mandanten, einen Schalter je Mandant gibt es nicht) kann eine Freischaltung durch einen Administrator verlangen, dazu eine bestätigte Adresse, erlaubte Adressmuster und hochgeladene Dokumente. Auch die Passwortregeln sind Einstellungen, bis hin zu einem Verlauf von 24 Passwörtern, und jedes Passwortfeld nennt die gerade geltenden Regeln.
 
 [Passkeys](../security/passkeys.md) (WebAuthn) melden ohne Passwort an und überspringen die Zwei-Schritt-Verifizierung; Benutzer verwalten bis zu 20 auf der Kontoseite, Administratoren können alle eines Benutzers entfernen, und `Account.Passkeys.Enabled` schaltet sie ab. Single-Page-Apps anderer Origins melden sich als öffentliche Clients mit PKCE an (`app.AddSpaClient(...)` im [AppHost](../hosting/aspire.md#single-page-apps)) und rufen die API unter der CORS-Policy von `Coworkee:Cors:Origins` auf ([CORS](../security/clients.md#aufrufe-von-anderen-origins-cors)).
 

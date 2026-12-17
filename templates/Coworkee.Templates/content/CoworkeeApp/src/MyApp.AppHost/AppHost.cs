@@ -40,6 +40,9 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (signInBackground != "")
     options.SignIn.BackgroundUrl = "COWORKEE_SIGNIN_BACKGROUND";
 #endif
+#if (signInBackgroundVideo != "")
+    options.SignIn.BackgroundVideoUrl = "COWORKEE_SIGNIN_VIDEO";
+#endif
 #if (loadingScreen != "Animated")
     options.SignIn.LoadingScreen = Coworkee.Contracts.Theming.LoadingScreenBackground.COWORKEE_LOADING_SCREEN;
 #endif
@@ -139,6 +142,10 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     // system tenant sign in at the auth server (LOGIN.md)
     options.UseUptimeKuma();
 #endif
+#if (stirlingPdf)
+    // the PDF tools (Stirling-PDF): users with the permission PdfTools.Use sign in at the auth server and find them in the navigation (LOGIN.md)
+    options.UseStirlingPdf();
+#endif
 #if (midway)
     // Midway, the debugging proxy: administrators of the system tenant sign in at the auth server; the setting "Route outgoing requests through Midway"
     // sends the services' outgoing calls through it (off by default), and the webhook dialog offers its capture listener as a test target
@@ -147,6 +154,38 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (keycloak)
     // the same users and passwords as the app's seed (LOGIN.md)
     options.UseKeycloak(keycloak => keycloak.Users.AddRange(DemoUsers.All.Select(u => new KeycloakUser(u.Email, u.FirstName, u.LastName ?? "COWORKEE_APP_TITLE") { Password = u.Password, Roles = u.IsAdmin ? ["Administrator", .. u.Roles ?? []] : u.Roles ?? [] })));
+#endif
+#if (signInAny)
+    // sign-in providers: register an app at each provider with the callback https://<auth server>/signin-<scheme>, then set its parameters in the
+    // user secrets (Parameters:<scheme>-client-id, Parameters:<scheme>-client-secret); a provider without them stays off, in a deployment as well (fill them there)
+    options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.COWORKEE_SIGNIN_PROVIDER_BUTTONS;
+#endif
+#if (signInGoogle)
+    options.UseGoogleSignIn();
+#endif
+#if (signInMicrosoft)
+    options.UseMicrosoftSignIn();
+#endif
+#if (signInEntraId)
+    options.UseEntraIdSignIn();
+#endif
+#if (signInApple)
+    options.UseAppleSignIn();
+#endif
+#if (signInLinkedIn)
+    options.UseLinkedInSignIn();
+#endif
+#if (signInAuth0)
+    options.UseAuth0SignIn();
+#endif
+#if (signInGitHub)
+    options.UseGitHubSignIn();
+#endif
+#if (signInSpotify)
+    options.UseSpotifySignIn();
+#endif
+#if (signInDiscord)
+    options.UseDiscordSignIn();
 #endif
 });
 #if (storage == "azureBlob")

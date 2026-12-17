@@ -1,0 +1,13 @@
+@* A sign-in template as the docs describe it: the shared frame (_Layout), the brand partial (logo, card logo, language switch) and the page in a panel *@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
+@{
+  Layout = "_Layout";
+  ViewData["Design"] = "TestFrame";
+  var brand = await BrandingProvider.GetAsync(Context.RequestAborted);
+}
+<link rel="stylesheet" href="/test-frame.css" />
+<div class="frame panel" data-testid="test-frame">
+  <partial name="_Brand" model="brand" />
+  @RenderBody()
+</div>

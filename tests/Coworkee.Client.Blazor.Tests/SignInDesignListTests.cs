@@ -3,6 +3,7 @@ using Bunit;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Pages.Admin;
 using Coworkee.Client.Blazor.Theming;
+using Coworkee.Contracts.Realtime;
 using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Theming;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,6 +55,14 @@ public sealed class SignInDesignListTests : ClientTestBase
         list.FindAll("[data-testid='sign-in-design-delete']").ShouldBeEmpty();
         // the default design keeps the loading screen
         list.FindComponents<MudSelect<LoadingScreenBackground>>().ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void The_add_button_keeps_its_label_on_one_line_beside_a_long_description()
+    {
+        var list = RenderList(Design());
+
+        list.Find("[data-testid='sign-in-design-add-group']").GetAttribute("style").ShouldBe("flex: none; white-space: nowrap");
     }
 
     [Fact]
@@ -224,11 +233,183 @@ public sealed class SignInDesignListTests : ClientTestBase
         SignInDesign.KeyOf(ThemeMapper.ToRequest("Plain", new CoworkeeTheme()).Options).ShouldBeNull();
     }
 
-    private IRenderedComponent<SignInDesignList> RenderList(SignInDesign design)
+    [Fact]
+    public async Task The_active_design_is_marked_and_another_becomes_active_from_its_menu()
     {
-        Render<MudPopoverProvider>();
-        return Render<SignInDesignList>(p => p.Add(l => l.Design, design).Add(l => l.Changed, () => _changes++));
+        var design = Design();
+        design.ActiveDesign = "night";
+        var list = RenderList(design);
+
+        list.FindAll("[data-testid='sign-in-design-active']").ShouldHaveSingleItem();
+        Tiles(list)[1].QuerySelector("[data-testid='sign-in-design-active']").ShouldNotBeNull();
+        Tiles(list)[1].TextContent.ShouldContain("Active");
+
+        await OpenMenuAsync(list, 0);
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='sign-in-design-activate']").ClickAsync(new()));
+
+        design.ActiveDesign.ShouldBeNull();
+        _changes.ShouldBe(1);
+        list.WaitForAssertion(() => Tiles(list)[0].QuerySelector("[data-testid='sign-in-design-active']").ShouldNotBeNull());
+        Tiles(list)[1].QuerySelector("[data-testid='sign-in-design-active']").ShouldBeNull();
     }
+
+    // a theme whose design is gone shows the active design, not the default one
+    [Fact]
+    public async Task Deleting_names_the_active_design_the_themes_show_instead()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var design = Design();
+        design.Designs.Add(new NamedSignInDesign { Key = "dawn", Name = "Dawn", Layout = SignInLayouts.Split });
+        design.ActiveDesign = "dawn";
+        var list = RenderList(design);
+        list.WaitForAssertion(() => Tiles(list)[1].TextContent.ShouldContain("Used by Night"));
+        await list.InvokeAsync(() => Tiles(list)[1].ClickAsync(new()));
+
+        var deleting = list.InvokeAsync(() => list.Find("[data-testid='sign-in-design-delete']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Night use this design and show the active design (Dawn) once it is deleted (after saving)."));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync(new()));
+        await deleting;
+    }
+
+    [Fact]
+    public async Task The_theme_editor_follows_designs_saved_elsewhere()
+    {
+        var design = Design();
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(new AppConfigurationValuesDto(SignInDesign.Section,
+            JsonSerializer.SerializeToElement(design, JsonSerializerOptions.Web), JsonSerializer.SerializeToElement(new SignInDesign(), JsonSerializerOptions.Web), []));
+        var popovers = Render<MudPopoverProvider>();
+        var select = Render<SignInDesignSelect>(p => p.Add(s => s.Value, "gone"));
+        select.WaitForElement("[data-testid='theme-sign-in-design']").MouseDown();
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim()).ShouldContain("gone (not found, default design)"));
+        design.ActiveDesign = "night";
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(new AppConfigurationValuesDto(SignInDesign.Section,
+            JsonSerializer.SerializeToElement(design, JsonSerializerOptions.Web), JsonSerializer.SerializeToElement(new SignInDesign(), JsonSerializerOptions.Web), []));
+
+        await select.InvokeAsync(() => Services.GetRequiredService<FakeRealtimeConnection>().Push(Coworkee.Client.Blazor.Components.AppConfigurationChanges.Topic, RealtimeEventTypes.EntityChanged,
+            new EntityChangedPayload("ConfigurationEntry", SignInDesign.Section + ":ActiveDesign", EntityChangedPayload.Updated, ["Value"])));
+
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())
+            .ShouldBe(["Active design (Night)", "Night", "gone (not found, active design Night)"]));
+    }
+
+    [Fact]
+    public async Task Deleting_the_active_design_clears_the_choice()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var design = Design();
+        design.ActiveDesign = "night";
+        var list = RenderList(design);
+
+        await OpenMenuAsync(list, 1);
+        var deleting = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='sign-in-design-menu-delete']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("It is the active design; the default design shows instead."));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
+        await deleting;
+
+        design.ShouldSatisfyAllConditions(d => d.Designs.ShouldBeEmpty(), d => d.ActiveDesign.ShouldBeNull());
+        list.WaitForAssertion(() => Tiles(list).ShouldHaveSingleItem().QuerySelector("[data-testid='sign-in-design-active']").ShouldNotBeNull());
+    }
+
+    [Fact]
+    public void Themes_without_a_choice_count_for_the_active_design()
+    {
+        var design = Design();
+        design.ActiveDesign = "night";
+        var list = RenderList(design);
+
+        // Ocean names none, Old names a design that is gone: both show the active design
+        list.WaitForAssertion(() => Tiles(list)[1].TextContent.ShouldContain("Used by Night, Ocean, Old"));
+        Tiles(list)[0].TextContent.ShouldContain("No theme uses it");
+    }
+
+    [Fact]
+    public async Task A_new_design_can_start_from_a_template()
+    {
+        var design = Design();
+        var list = RenderList(design, [Frame]);
+
+        await list.InvokeAsync(() => list.Find("[data-testid='sign-in-design-add-menu'] button").ClickAsync(new()));
+        var entries = _popovers.FindAll("[data-testid='sign-in-design-add-from']");
+        entries.Select(e => e.TextContent.Trim()).ShouldBe(["Blank card", "Frame"]);
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='sign-in-design-add-from'][data-template='Frame']").ClickAsync(new()));
+
+        design.Designs[^1].ShouldSatisfyAllConditions(d => d.Layout.ShouldBe("Frame"), d => d.Name.ShouldBe("Frame"));
+        _changes.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Template_tiles_show_their_thumbnail()
+    {
+        var design = Design();
+        design.Designs.Add(new NamedSignInDesign { Key = "framed", Name = "Framed", Layout = "Frame" });
+        design.Designs.Add(new NamedSignInDesign { Key = "plain", Name = "Plain", Layout = "Plain" });
+        var list = RenderList(design, [Frame, Frame with { Name = "Plain", DisplayName = "Plain frame", ThumbnailUrl = null, BaseLayout = SignInLayouts.Split }]);
+
+        Tiles(list)[2].QuerySelector("img")!.GetAttribute("src").ShouldBe("https://auth.test/frame.png");
+        Tiles(list)[2].TextContent.ShouldContain("Frame");
+        // without a picture the tile shows its base layout, marked as a template
+        Tiles(list)[3].QuerySelector("[data-thumb]")!.GetAttribute("data-thumb").ShouldBe(SignInLayouts.Split);
+        Tiles(list)[3].TextContent.ShouldContain("Plain frame");
+        Tiles(list)[3].TextContent.ShouldContain("Template");
+    }
+
+    [Fact]
+    public void A_tile_whose_template_is_gone_is_marked()
+    {
+        var design = Design();
+        design.Designs.Add(new NamedSignInDesign { Key = "harbor", Name = "Harbor", Layout = "Harbor" });
+        design.Designs.Add(new NamedSignInDesign { Key = "framed", Name = "Framed", Layout = "Frame" });
+        var list = RenderList(design, [Frame]);
+
+        Tiles(list)[2].QuerySelector("[data-testid='sign-in-design-template-missing']")!.TextContent.ShouldContain("Template missing");
+        Tiles(list)[3].QuerySelector("[data-testid='sign-in-design-template-missing']").ShouldBeNull();
+        Tiles(list)[1].QuerySelector("[data-testid='sign-in-design-template-missing']").ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Renaming_happens_in_a_dialog_from_the_menu()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var design = Design();
+        var list = RenderList(design);
+
+        await OpenMenuAsync(list, 1);
+        var renaming = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='sign-in-design-rename']").ClickAsync(new()));
+        dialogs.WaitForElement("input").Input("Midnight");
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Save").ClickAsync(new()));
+        await renaming;
+
+        design.Designs[0].ShouldSatisfyAllConditions(d => d.Name.ShouldBe("Midnight"), d => d.Key.ShouldBe("night"));
+        list.WaitForAssertion(() => Tiles(list)[1].TextContent.ShouldContain("Midnight"));
+    }
+
+    [Fact]
+    public void The_theme_editor_names_the_active_design()
+    {
+        var design = Design();
+        design.ActiveDesign = "night";
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(new AppConfigurationValuesDto(SignInDesign.Section,
+            JsonSerializer.SerializeToElement(design, JsonSerializerOptions.Web), JsonSerializer.SerializeToElement(new SignInDesign(), JsonSerializerOptions.Web), []));
+        var popovers = Render<MudPopoverProvider>();
+        var select = Render<SignInDesignSelect>();
+
+        select.WaitForElement("[data-testid='theme-sign-in-design']").MouseDown();
+
+        popovers.WaitForElements(".mud-list-item").Select(i => i.TextContent.Trim()).ShouldBe(["Active design (Night)", "Night"]);
+    }
+
+    private static readonly SignInTemplateDto Frame = new("Frame", "Frame", "A frame of our brand", "https://auth.test/frame.png", SignInLayouts.Card, SignInBlockSets.WithBrand);
+
+    private IRenderedComponent<MudPopoverProvider> _popovers = null!;
+
+    private IRenderedComponent<SignInDesignList> RenderList(SignInDesign design, IReadOnlyList<SignInTemplateDto>? templates = null)
+    {
+        _popovers = Render<MudPopoverProvider>();
+        return Render<SignInDesignList>(p => p.Add(l => l.Design, design).Add(l => l.Templates, templates ?? []).Add(l => l.Changed, () => _changes++));
+    }
+
+    private static Task OpenMenuAsync(IRenderedComponent<SignInDesignList> list, int tile) =>
+        list.InvokeAsync(() => list.FindAll("[data-testid='sign-in-design-menu'] button")[tile].ClickAsync(new()));
 
     private static List<AngleSharp.Dom.IElement> Tiles(IRenderedComponent<SignInDesignList> list) => [.. list.FindAll("[data-testid='sign-in-design-tile']")];
 }

@@ -1,3 +1,5 @@
+using Coworkee.Contracts.Configuration;
+
 namespace Coworkee.Cli.Spec;
 
 public static class OptionCatalog
@@ -209,6 +211,10 @@ public static class OptionCatalog
             "When users and the team should see at a glance whether the app is up, with the uptime history and an alert when a service goes down.",
             ["Monitors for every service and tool, kept in step on every start", "A public status page without sign-in", "Alerts through mail, chat, webhooks and many more services"],
             ["Two more containers (Uptime Kuma, oauth2-proxy)", "No sign-in per user: every administrator works as Kuma's only user", "On Azure the uptime history starts anew with every restart (SQLite in the container)"], InfoUrl: "https://uptime.kuma.pet/"),
+        new("stirlingPdf", Infrastructure, "PDF tools (Stirling-PDF)", "Stirling-PDF next to the app: PDF tools for the users in the browser (merge, split, compress, convert, OCR, sign and more). Users with the permission PdfTools.Use sign in at the app's auth server through oauth2-proxy and find the entry PDF tools in the navigation; Stirling's own login, analytics and update check are off. PDF templates keep rendering with Gotenberg.", OptionKind.Bool, "false",
+            "When users should edit PDF files themselves (merge, split, compress, OCR, sign) without installing software or uploading them to an online service.",
+            ["Over 50 PDF tools in the browser, OCR included", "Same sign-in as the app, for users with the permission PdfTools.Use", "Self-hosted: the files never leave your servers, nothing is stored"],
+            ["Two more containers (Stirling-PDF, oauth2-proxy), Stirling needs about 2 GB of memory", "No sign-in per user inside Stirling: everyone works as its only user", "Deployed only with the auth server"], InfoUrl: "https://www.stirlingpdf.com/"),
         new("aspireUI", Infrastructure, "AspireUI", "AspireUI, a web UI to host and try more apps and stacks next to the app, in the app host. Its apps show up on the admin page Services. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant.", OptionKind.Bool, "false",
             "When the app should be tried next to other apps or stacks (a second service, a database tool, a sample), or the Services page should list them.",
             ["Start and stop more apps and stacks from one web UI", "The hosted apps show up on the admin page Services", "Same sign-in as the app"],
@@ -234,6 +240,18 @@ public static class OptionCatalog
         new("logo", Branding, "Logo", "Logo file (svg, png, ...); the CLI copies it into the web client. It shows in the app bar, the browser tab and on the sign-in pages.", OptionKind.File, "coworkee-icon.svg",
             "Always for a real app.", ["One file for app, tab and sign-in"], ["SVG scales best"]),
 
+        new("signInProviders", SignIn, "Sign-in providers", "Buttons for sign-in providers on the sign-in page; each needs an app registered at the provider, whose client id and secret go into the user secrets or the deployment parameters ({scheme}-client-id, {scheme}-client-secret). Keycloak is its own option.", OptionKind.Multi, null,
+            "When users should sign in with accounts they already have.", ["No new password to remember", "Administrators add, switch off and order providers later on the sign-in providers page"],
+            ["Each provider needs an app registered at the provider", "Apple, GitHub, Spotify and Discord add the package Coworkee.Auth.OAuth"],
+            [Provider("google", ExternalProviderType.Google, "Google accounts."),
+             Provider("microsoft", ExternalProviderType.Microsoft, "Microsoft accounts: personal, work and school."),
+             Provider("entraid", ExternalProviderType.EntraId, "Work and school accounts of one Entra ID directory (parameter {scheme}-tenant-id)."),
+             Provider("apple", ExternalProviderType.Apple, "Sign in with Apple (parameters {scheme}-team-id, {scheme}-key-id and {scheme}-private-key instead of a secret)."),
+             Provider("linkedin", ExternalProviderType.LinkedIn, "LinkedIn accounts."),
+             Provider("auth0", ExternalProviderType.Auth0, "The users of one Auth0 tenant (parameter {scheme}-domain)."),
+             Provider("github", ExternalProviderType.GitHub, "GitHub accounts."),
+             Provider("spotify", ExternalProviderType.Spotify, "Spotify accounts."),
+             Provider("discord", ExternalProviderType.Discord, "Discord accounts.")]),
         new("signInLayout", SignIn, "Sign-in layout", "Layout of the sign-in pages. Glass and Aurora of older specs become Card with a glass surface or the drifting animation.", OptionKind.Choice, "Slide",
             "Split or Poster for a full-page image, Spotlight over a large background, Card, Stack or Minimal for a calm look.", ["Changeable later on the Themes page"], ["None"],
             [new("Card", "A centered card."), new("Split", "Image or video on one side, the form on the other."), new("Slide", "A colored panel next to the form."),
@@ -267,6 +285,24 @@ public static class OptionCatalog
         new("signInLogoSize", SignIn, "Sign-in logo size", "Size of the logo above the form.", OptionKind.Choice, "Medium",
             "Large when the logo is the brand.", ["The logo carries the page"], ["None"],
             [new("Small", "A small logo."), new("Medium", "A medium logo."), new("Large", "A large logo.")], TemplateSymbol: false, DependsOn: new("signInLayout", SignInLayoutOptions.With(o => o.LogoSize))),
+        new("signInBackgroundVideo", SignIn, "Sign-in background video", "Video over the sign-in page background, muted and looping: a local file (copied into the web client) or an http(s) address. The background image is its first frame for visitors who ask for less motion.", OptionKind.File, null,
+            "For a moving brand film behind the form.", ["Works with every layout"], ["Large videos slow the first sign-in"]),
+        new("signInFieldStyle", SignIn, "Sign-in field style", "Where the labels of the sign-in fields stand.", OptionKind.Choice, "Stacked",
+            "Floating or Inline for a compact form.", ["Changeable later on the sign-in page"], ["None"],
+            [new("Stacked", "The label above the field."), new("Floating", "The label small inside the top of the field."), new("Inline", "The label beside the field, filled fields without border.")],
+            TemplateSymbol: false),
+        new("signInFont", SignIn, "Sign-in font", "Font of the sign-in pages: the theme's or one of the fonts that come with them (no request to a font service).", OptionKind.Choice, "System",
+            "When the sign-in pages should carry the brand's type.", ["Changeable later on the sign-in page"], ["None"],
+            [new("System", "The theme's font."), .. Coworkee.Contracts.Theming.SignInFontFamilies.All.Select(f => new OptionChoice(f, "A font that comes with the sign-in pages."))], TemplateSymbol: false),
+        new("signInCorners", SignIn, "Sign-in corners", "Corners of the card, the fields and the buttons of the sign-in pages.", OptionKind.Choice, "Round",
+            "Square for a strict look, Soft in between.", ["Changeable later on the sign-in page"], ["None"],
+            [new("Round", "The theme's radius."), new("Soft", "Slightly rounded."), new("Square", "No rounding.")], TemplateSymbol: false),
+        new("signInLanguageSwitch", SignIn, "Sign-in language switch", "A choice of the app's languages on the sign-in pages.", OptionKind.Choice, "Hidden",
+            "When visitors speak different languages.", ["Visitors pick their language before they sign in"], ["None"],
+            [new("Hidden", "No choice; the browser's language."), new("Globe", "A globe with a menu."), new("List", "A row of links.")], TemplateSymbol: false),
+        new("signInProviderButtons", SignIn, "Sign-in provider buttons", "How the buttons of the sign-in providers look.", OptionKind.Choice, "IconAndText",
+            "IconOnly for many providers in one row.", ["Changeable later on the sign-in page"], ["None"],
+            [new("IconAndText", "The provider's logo and name."), new("IconOnly", "The logo only."), new("Text", "The name only.")], DependsOn: new("signInProviders")),
         new("loadingScreen", SignIn, "Loading screen", "Background of the app's loading screen while the WebAssembly app loads.", OptionKind.Choice, "Animated",
             "SignInMedia to greet with the sign-in image or video already while loading.", ["Changeable later on the Themes page"], ["None"],
             [new("Animated", "Soft moving shapes in the theme's colours."), new("SignInMedia", "The image or video of the sign-in pages."), new("Plain", "The theme's background colour only.")]),
@@ -318,6 +354,9 @@ public static class OptionCatalog
             "When people should start without installing anything.", ["Same tools for everyone", "Runs in GitHub Codespaces"], ["The container image is large"], InfoUrl: "https://containers.dev/"),
     ];
 
+    // a sign-in provider with the how-to of its brand: where to register the app
+    private static OptionChoice Provider(string value, ExternalProviderType type, string description) => new(value, description, ExternalProviderBrands.For(type).HowToUrl);
+
     /// <summary>What a <see cref="OptionKind.Multi"/> option offers while it lists nothing: English and German, Swagger UI.</summary>
     public static IReadOnlyList<string> Unlisted(string id) => id switch
     {
@@ -330,7 +369,7 @@ public static class OptionCatalog
 
     /// <summary>
     /// The preset Everything of Studio and <c>coworkee new --everything</c>: every switch of the catalog on, so an option added later is in it too (not
-    /// git and deployTeardown, actions of the CLI rather than parts of the app), every API reference UI, RabbitMQ, Azure Blob storage and Ollama.
+    /// git and deployTeardown, actions of the CLI rather than parts of the app), every API reference UI and sign-in provider, RabbitMQ, Azure Blob storage and Ollama.
     /// </summary>
     public static IReadOnlyDictionary<string, string> Everything =>
         new Dictionary<string, string>(All.Where(o => o.Kind == OptionKind.Bool && o.Id is not ("git" or "deployTeardown")).Select(o => KeyValuePair.Create(o.Id, "true")))
@@ -339,6 +378,7 @@ public static class OptionCatalog
             ["storage"] = "azureBlob",
             ["aiProvider"] = "ollama",
             ["apiDocs"] = string.Join(',', Find("apiDocs")!.Choices!.Select(c => c.Value)),
+            ["signInProviders"] = string.Join(',', Find("signInProviders")!.Choices!.Select(c => c.Value)),
         };
 
     /// <summary>The dependency that keeps the option from mattering (its own, or one of the option it depends on), or null when it matters.</summary>
@@ -353,4 +393,19 @@ public static class OptionCatalog
     public static bool IsActive(CliOption option, Func<string, string?> value) => Unmet(option, value) is null;
 
     public static bool IsActive(CliOption option, IReadOnlyDictionary<string, string?> values) => IsActive(option, id => values[id]);
+
+    /// <summary>
+    /// The description of the option in template.json, translated with <paramref name="translate"/>: <c>dotnet new --help</c> shows nothing else,
+    /// so an option that works only with another one names its flag there ("Needs --chat.").
+    /// </summary>
+    public static string TemplateDescription(CliOption option, Func<string, string>? translate = null)
+    {
+        translate ??= text => text;
+        return option.DependsOn is { } need
+            ? $"{translate(option.Description)} {string.Format(System.Globalization.CultureInfo.InvariantCulture, translate("Needs {0}"), Needed(need))}."
+            : translate(option.Description);
+    }
+
+    private static string Needed(OptionDependency need) =>
+        Find(need.Option)!.Flag + (need.Values.Length > 0 ? " " + string.Join('|', need.Values) : string.Empty) + (need.Or is { } other ? " | " + Needed(other) : string.Empty);
 }

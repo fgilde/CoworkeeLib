@@ -29,7 +29,7 @@ POST /api/v1/identity/users/{id}/passkeys/reset
 
 Die globale Einstellung `Account.Passkeys.Enabled` (Gruppe *Anmeldesicherheit*, Standard an) blendet Button, Autofill, Kontoseite und den Eintrag in der App aus; die Handler antworten mit `404`. Gespeicherte Passkeys bleiben erhalten und funktionieren wieder, sobald die Einstellung wieder an ist.
 
-Im Login-Modus *External* (nur der externe Provider, z. B. Keycloak, meldet an) sind Passkeys ebenfalls aus: Der Provider hat eigene.
+Passkeys folgen dem Passwort: Ist das Passwort keine [Anmeldemethode](sign-in-providers.md#anmeldemethoden) (nur Anmeldeanbieter wie Keycloak oder Google melden an), sind Passkeys ebenfalls aus; die Anbieter haben eigene.
 
 ## Konfiguration
 

@@ -42,7 +42,9 @@ public sealed class ThemeApp : DatabaseFixture
         builder.Configuration["Coworkee:Keycloak:AppName"] = "Acme App";
         builder.Configuration["Coworkee:Keycloak:BaseUrl"] = "https://web.test";
         builder.Configuration.AddCoworkeeDatabaseConfiguration("test", TimeSpan.FromHours(1));
+        builder.Configuration["Coworkee:Account:PublicAuthUrl"] = "https://auth.test";
         builder.AddCoworkee<TestThemeModule>();
+        builder.Services.AddSignInTemplate("Realtime", "Realtime", thumbnail: "/_content/App/realtime.png");
         builder.Services.AddTestAuthentication();
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())

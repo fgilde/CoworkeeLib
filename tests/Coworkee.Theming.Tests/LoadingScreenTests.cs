@@ -79,4 +79,71 @@ public sealed class LoadingScreenTests(ThemeApp app) : IAsyncLifetime
             await admin.DeleteAsync($"/api/v1/configuration/{SignInDesign.Section}", Ct);
         }
     }
+
+    [Fact]
+    public async Task The_loading_screen_shows_the_media_of_the_active_design()
+    {
+        var admin = app.As(_setup.AdminUserId, _setup.TenantId);
+        try
+        {
+            var design = new SignInDesign
+            {
+                MediaUrl = "https://web.test/default.jpg", LoadingScreen = LoadingScreenBackground.SignInMedia, ActiveDesign = "night",
+                Designs = [new NamedSignInDesign { Key = "night", Name = "Night", MediaUrl = "https://web.test/night.jpg" }],
+            };
+            (await admin.PutAsJsonAsync($"/api/v1/configuration/{SignInDesign.Section}", design, Ct)).EnsureSuccessStatusCode();
+
+            LoadingScreenDto? screen = null;
+            for (var attempt = 0; attempt < 50 && screen?.Background != LoadingScreenBackground.SignInMedia; attempt++)
+            {
+                await Task.Delay(100, Ct);
+                screen = await app.Anonymous().GetFromJsonAsync<LoadingScreenDto>("/api/v1/themes/loading-screen", Ct);
+            }
+
+            screen!.MediaUrl.ShouldBe("https://web.test/night.jpg");
+        }
+        finally
+        {
+            await admin.DeleteAsync($"/api/v1/configuration/{SignInDesign.Section}", Ct);
+        }
+    }
+
+    [Fact]
+    public async Task The_loading_screen_shows_the_media_of_the_design_the_chosen_theme_names()
+    {
+        var admin = app.As(_setup.AdminUserId, _setup.TenantId);
+        var palette = System.Text.Json.JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["Primary"] = "#123456" });
+        var options = System.Text.Json.JsonSerializer.SerializeToElement(new Dictionary<string, string> { [SignInDesign.ThemeOption] = "dawn" });
+        var created = await admin.PostAsJsonAsync("/api/v1/themes", new ThemeRequest("Dawn theme", palette, palette, null, null, null, null, Options: options, IsPublished: true), Ct);
+        created.EnsureSuccessStatusCode();
+        var dawnTheme = (await created.Content.ReadFromJsonAsync<ThemeDto>(Ct))!;
+        try
+        {
+            var design = new SignInDesign
+            {
+                MediaUrl = "https://web.test/default.jpg", LoadingScreen = LoadingScreenBackground.SignInMedia, ActiveDesign = "night",
+                Designs =
+                [
+                    new NamedSignInDesign { Key = "night", Name = "Night", MediaUrl = "https://web.test/night.jpg" },
+                    new NamedSignInDesign { Key = "dawn", Name = "Dawn", MediaUrl = "https://web.test/dawn.jpg" },
+                ],
+            };
+            (await admin.PutAsJsonAsync($"/api/v1/configuration/{SignInDesign.Section}", design, Ct)).EnsureSuccessStatusCode();
+
+            LoadingScreenDto? screen = null;
+            for (var attempt = 0; attempt < 50 && screen?.MediaUrl != "https://web.test/dawn.jpg"; attempt++)
+            {
+                await Task.Delay(100, Ct);
+                screen = await admin.GetFromJsonAsync<LoadingScreenDto>($"/api/v1/themes/loading-screen?themeId={dawnTheme.Id}", Ct);
+            }
+
+            screen!.MediaUrl.ShouldBe("https://web.test/dawn.jpg");
+            (await app.Anonymous().GetFromJsonAsync<LoadingScreenDto>("/api/v1/themes/loading-screen", Ct))!.MediaUrl.ShouldBe("https://web.test/night.jpg");
+        }
+        finally
+        {
+            await admin.DeleteAsync($"/api/v1/configuration/{SignInDesign.Section}", Ct);
+            await admin.DeleteAsync($"/api/v1/themes/{dawnTheme.Id}", Ct);
+        }
+    }
 }

@@ -1,0 +1,19 @@
+@page
+@model Coworkee.AuthServer.Pages.Account.TestProviderModel
+@{ ViewData["Title"] = T("Test sign-in"); }
+<h1>@T("Test sign-in")</h1>
+@if (Model.Error is { } error)
+{
+  <p class="error" role="alert">@error</p>
+}
+else
+{
+  <p class="hint">@T("{0} sent this. Nobody was signed in and nothing was saved.", Model.Provider)</p>
+  <dl>
+    <dt>@T("Subject")</dt><dd>@Model.Subject</dd>
+    <dt>@T("Email")</dt><dd>@Model.Email</dd>
+    <dt>@T("Email status")</dt><dd>@(Model.EmailVerified ? T("verified") : T("not verified"))</dd>
+    <dt>@T("First name")</dt><dd>@Model.GivenName</dd>
+    <dt>@T("Last name")</dt><dd>@Model.FamilyName</dd>
+  </dl>
+}

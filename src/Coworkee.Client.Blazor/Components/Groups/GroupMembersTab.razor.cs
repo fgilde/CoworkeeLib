@@ -62,7 +62,7 @@ public partial class GroupMembersTab
 
     private async Task AddAsync()
     {
-        if (await GroupAddMembersDialog.PickAsync(Dialogs, L["Add members to {0}", Group.Name], Group.Id) is { Count: > 0 } ids)
+        if (await Users.AddUsersDialog.PickAsync(Dialogs, L["Add members to {0}", Group.Name], $"not Groups/any(m: m/GroupId eq {Group.Id})") is { Count: > 0 } ids)
         {
             await RunAsync(() => Api.AddGroupMembersAsync(Group.Id, ids));
         }

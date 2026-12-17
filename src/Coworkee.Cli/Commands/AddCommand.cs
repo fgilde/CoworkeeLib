@@ -32,17 +32,34 @@ internal static class AddCommand
     private static async Task<int> RunAsync(ParseResult result, bool remove, CancellationToken cancellationToken)
     {
         var solution = Solution.Find(Environment.CurrentDirectory);
-        var (current, inferred) = AppState.Read(solution);
+        var current = Current(solution, result.GetValue(DryRun));
+        var words = result.GetValue(Changes) ?? [];
+        var file = result.GetValue(SpecFile);
+        var target = file is null ? OptionChanges.Apply(current, words, remove) : Target(solution, NewCommand.ReadSpec(file.FullName));
+        var migration = file is null ? OptionChanges.MigrationName(words, remove) : "AppUpdate";
+        return await RunAsync(solution, current, target, migration,
+            new ApplyOptions(result.GetValue(DryRun), remove, result.GetValue(TemplateSource), Migration: !result.GetValue(NoMigration), SpecFolder: file?.DirectoryName), cancellationToken);
+    }
+
+    /// <summary>The app's spec; a stale app.json is corrected from the files and written back at once (not on a dry run), also when nothing else changes.</summary>
+    internal static AppSpec Current(Solution solution, bool dryRun)
+    {
+        var (current, inferred) = ExistingApp.Read(solution.Root, out var corrected);
         if (inferred)
         {
             Console.WriteLine("No .coworkee/app.json: the options were read from the app's files.");
         }
 
-        var words = result.GetValue(Changes) ?? [];
-        var file = result.GetValue(SpecFile);
-        var target = file is null ? OptionChanges.Apply(current, words, remove) : Target(solution, NewCommand.ReadSpec(file.FullName));
-        var migration = file is null ? OptionChanges.MigrationName(words, remove) : "AppUpdate";
-        return await RunAsync(solution, current, target, migration, new ApplyOptions(result.GetValue(DryRun), remove, result.GetValue(TemplateSource), Migration: !result.GetValue(NoMigration)), cancellationToken);
+        if (corrected.Count > 0)
+        {
+            Console.WriteLine($"warn  .coworkee/app.json is out of date; the app's packages show otherwise for: {string.Join(", ", corrected)}. Their values are taken from the files.");
+            if (!dryRun)
+            {
+                AppState.Write(solution.Root, current);
+            }
+        }
+
+        return current;
     }
 
     public static async Task<int> RunAsync(Solution solution, AppSpec current, AppSpec target, string migration, ApplyOptions options, CancellationToken cancellationToken)
@@ -59,7 +76,21 @@ internal static class AddCommand
 
         var additions = Additions(solution, target);
         var before = SpecOptions.Resolve(current);
-        var changed = SpecOptions.Resolve(target).Where(v => before[v.Key] != v.Value).Select(v => $"{v.Key}: {before[v.Key] ?? "-"} -> {v.Value ?? "-"}").ToList();
+        // a new logo or sign-in media of a spec comes from the spec's folder into the web client, like with coworkee new
+        var targetValues = SpecOptions.Resolve(target);
+        var files = options.SpecFolder is null ? [] : OptionCatalog.All
+            .Where(o => o.Kind == OptionKind.File && targetValues[o.Id] is { } value && value != o.Default && !SpecValidator.IsWebAddress(value)
+                && Assets.TemplateValue(o.Id, value) != before[o.Id])
+            .Select(o => o.Id).ToHashSet();
+        // before anything changes: a file that may not be served, or one that would replace a different file of the app
+        if (files.Count > 0)
+        {
+            Assets.Check(new NewSettings(target, options.SpecFolder!, solution.Root, null), targetValues, files.Contains, replace: false);
+        }
+
+        // files compare as the template gets them: logo.svg, /media/welcome.mp4
+        var after = targetValues.ToDictionary(v => v.Key, v => v.Value is null ? null : Assets.TemplateValue(v.Key, v.Value));
+        var changed = after.Where(v => before[v.Key] != v.Value).Select(v => $"{v.Key}: {before[v.Key] ?? "-"} -> {v.Value ?? "-"}").ToList();
         if (changed.Count == 0 && additions.Count == 0)
         {
             Console.WriteLine("Nothing to change: the app has these options already.");
@@ -77,7 +108,6 @@ internal static class AddCommand
         }
 
         ApplyResult? applied = null;
-        var after = SpecOptions.Resolve(target);
         // options the template knows nothing of (git, the deploy workflow) need no template run
         if (changed.Count > 0 && after.Where(v => before[v.Key] != v.Value).All(v => OptionCatalog.Find(v.Key) is { TemplateSymbol: false }))
         {
@@ -106,6 +136,11 @@ internal static class AddCommand
         {
             Console.WriteLine("Skipped: the files above conflict with your changes, so nothing was removed. Take the option out by hand.");
             return 1;
+        }
+
+        if (files.Count > 0)
+        {
+            Assets.Copy(new NewSettings(target, options.SpecFolder!, solution.Root, null), targetValues, files.Contains, replace: false);
         }
 
         await GenerateAsync(solution, target, additions, migration, options, cancellationToken);

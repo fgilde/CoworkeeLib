@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coworkee.Studio.ViewModels"
+             xmlns:a="using:Coworkee.Cli.Spec.Assistant"
+             xmlns:l="using:Coworkee.Studio.Localization"
+             x:Class="Coworkee.Studio.Views.AssistantView"
+             x:DataType="vm:AssistantViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.question">
+      <Setter Property="Background" Value="{DynamicResource PrimarySoft}" />
+      <Setter Property="CornerRadius" Value="14,14,4,14" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="36,0,0,0" />
+    </Style>
+    <Style Selector="Border.action">
+      <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border BorderBrush="{DynamicResource Lines}" BorderThickness="1,0,0,0" Background="{DynamicResource Surface}">
+    <DockPanel>
+      <!-- head -->
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="18,14,10,0">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <PathIcon Data="{StaticResource Icon.Robot}" Foreground="{DynamicResource Primary}" />
+          <TextBlock Classes="h2" Text="{l:L Assistant}" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="icon" Command="{Binding NewConversationCommand}" ToolTip.Tip="{l:L 'New conversation'}" IsVisible="{Binding HasMessages}"
+                AutomationProperties.Name="{l:L 'New conversation'}" x:Name="NewConversation">
+          <PathIcon Classes="small" Data="{StaticResource Icon.Plus}" />
+        </Button>
+        <Button Grid.Column="2" Classes="icon" Command="{Binding ToggleCommand}" ToolTip.Tip="{l:L Close}" AutomationProperties.Name="{l:L Close}">
+          <PathIcon Classes="small" Data="{StaticResource Icon.Close}" />
+        </Button>
+      </Grid>
+
+      <!-- no tool on this machine: how to get one -->
+      <ScrollViewer IsVisible="{Binding NoTools}" Padding="18,12,18,18" x:Name="NoTools">
+        <StackPanel Spacing="12">
+          <Border Classes="banner info">
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="{l:L 'The assistant uses an AI coding tool installed on this computer. None was found. Install one, sign in to it once in a terminal, then look again.'}" />
+          </Border>
+          <ItemsControl ItemsSource="{Binding Known}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="a:AssistantTool">
+                <Button Classes="link" Content="{Binding Name}" Margin="0,0,0,6"
+                        Command="{Binding $parent[UserControl].((vm:AssistantViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding InstallUrl}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Command="{Binding RefreshCommand}" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Restart}" />
+              <TextBlock Text="{l:L 'Look again'}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- the tool, its quota and what it works on -->
+      <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="18,10,18,8" IsVisible="{Binding HasTools}">
+        <ComboBox ItemsSource="{Binding Installed}" SelectedItem="{Binding Tool}" IsVisible="{Binding HasChoice}" IsEnabled="{Binding IsIdle}"
+                  HorizontalAlignment="Stretch" AutomationProperties.Name="{l:L 'AI coding tool'}" x:Name="ToolChoice">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="a:InstalledTool">
+              <TextBlock Text="{Binding Tool.Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding QuotaNote}" />
+        <TextBlock Classes="caption" TextTrimming="CharacterEllipsis" Text="{Binding ContextText}" ToolTip.Tip="{Binding ContextText}" />
+      </StackPanel>
+
+      <!-- composer -->
+      <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Lines}" BorderThickness="0,1,0,0" Padding="14,10" IsVisible="{Binding HasTools}">
+        <StackPanel Spacing="8">
+          <TextBox x:Name="PromptBox" Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="180"
+                   Watermark="{l:L 'Ask, or tell what to change (Ctrl+Enter sends)'}" IsEnabled="{Binding IsIdle}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <ToggleSwitch IsChecked="{Binding AllowChanges}" IsEnabled="{Binding IsIdle}" IsVisible="{Binding HasApp}" x:Name="AllowChanges"
+                          OnContent="{l:L 'May change the app'}" OffContent="{l:L 'May change the app'}"
+                          ToolTip.Tip="{l:L 'Off: the tool only reads files and uses the Coworkee tools that change nothing (docs, options, spec checks). On: it may also edit files, run dotnet and coworkee commands and use every Coworkee tool (modules, entities, migrations, packages).'}" />
+            <Button Grid.Column="1" Classes="primary" Command="{Binding SendCommand}" IsVisible="{Binding IsIdle}" x:Name="Send">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Classes="small" Data="{StaticResource Icon.ArrowRight}" />
+                <TextBlock Text="{l:L Send}" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" x:Name="Stop">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Classes="small" Data="{StaticResource Icon.Stop}" />
+                <TextBlock Text="{l:L Cancel}" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- the last turn changed the app while the wizard holds changes of its own -->
+      <Border DockPanel.Dock="Bottom" Classes="banner warn" Margin="14,0,14,10" IsVisible="{Binding HasPendingReload}" x:Name="PendingReload">
+        <StackPanel Spacing="8">
+          <TextBlock TextWrapping="Wrap" Text="{l:L 'The assistant changed the app. Read it again? The changes in the wizard that are not applied yet are lost then.'}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Command="{Binding ReloadAppCommand}" Content="{l:L 'Read the app again'}" />
+            <Button Classes="primary" Command="{Binding KeepChangesCommand}" Content="{l:L 'Keep my changes'}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- the conversation -->
+      <ScrollViewer x:Name="Conversation" Padding="18,4,18,12" IsVisible="{Binding HasTools}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !HasMessages}"
+                     Text="{l:L 'For example: Which modules does the app have? Add a module Sales with an entity Order. Turn on the chat.'}" />
+          <ItemsControl ItemsSource="{Binding Messages}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="14" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AssistantMessage">
+                <Panel>
+                  <Border Classes="question" IsVisible="{Binding IsUser}">
+                    <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                  </Border>
+                  <StackPanel Spacing="8" IsVisible="{Binding IsAnswer}">
+                    <ItemsControl ItemsSource="{Binding Actions}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Spacing="4" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AssistantAction">
+                          <Border Classes="action" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <PathIcon Classes="small" Data="{StaticResource Icon.Lightning}" Foreground="{DynamicResource Secondary}" />
+                              <TextBlock Classes="mono" FontSize="12" Text="{Binding Name}" VerticalAlignment="Center" />
+                              <TextBlock Classes="caption" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" TextTrimming="CharacterEllipsis" MaxWidth="260" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="caption" Text="{l:L 'Thinking…'}" IsVisible="{Binding IsThinking}" />
+                    <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="21" />
+                    <Border Classes="banner warn" IsVisible="{Binding HasError}">
+                      <SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12.5" />
+                    </Border>
+                    <Border Classes="banner ok" IsVisible="{Binding Applied}">
+                      <TextBlock Text="{l:L 'The wizard took over this spec.'}" FontSize="12.5" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

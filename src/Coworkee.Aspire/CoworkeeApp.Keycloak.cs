@@ -1,5 +1,6 @@
 using Aspire.Hosting.ApplicationModel;
 using Coworkee.Aspire.Settings;
+using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Theming;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,6 +86,7 @@ public sealed partial class CoworkeeApp
             .OnResourceReady((keycloak, ready, cancellationToken) => ReconcileRealmAsync(keycloak, ready.Services, options, cancellationToken));
 
         auth.WaitFor(Keycloak)
+            .WithSetting(s => s.Coworkee.Auth.External.Providers[Provider].Type, nameof(ExternalProviderType.Keycloak))
             .WithSetting(s => s.Coworkee.Auth.External.Mode, options.LoginMode.ToString())
             .WithSetting(s => s.Coworkee.Auth.External.Providers[Provider].DisplayName, options.DisplayName)
             // the endpoint as each target resolves it, like the migrations reach it: http://keycloak:8080 in Docker Compose and Kubernetes,

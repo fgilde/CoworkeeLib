@@ -13,7 +13,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Coworkee.Identity.Users;
 
 internal sealed class CreateUserHandler(
-    UserManager<User> users, CoworkeeDbContext db, ICurrentUser currentUser, AccountGuard guard, AdminReach reach, IPermissionChecker permissions)
+    UserManager<User> users, CoworkeeDbContext db, ICurrentUser currentUser, AccountGuard guard, AdminReach reach, IPermissionChecker permissions,
+    Fields.UserFieldValidation fields)
     : IHandler<CreateUser, Result<UserDto>>
 {
     private static readonly Error UnknownGroup = Error.Validation(nameof(CreateUserRequest.GroupIds), "Unknown group.");
@@ -38,6 +39,7 @@ internal sealed class CreateUserHandler(
             LastName = request.LastName,
             MustChangePassword = request.MustChangePassword,
             IsActive = request.IsActive,
+            Properties = await fields.ApplyAsync(null, request.Properties, UserFieldEditor.Admin, cancellationToken),
         };
 
         if ((await CreateAsync(user, request.Password, request.RoleIds, request.GroupIds, cancellationToken)).Error is { } error)

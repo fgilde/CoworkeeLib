@@ -6,6 +6,10 @@ using ModelContextProtocol.Server;
 
 namespace Coworkee.Cli.Mcp;
 
+/// <summary>
+/// The tools of <c>coworkee mcp</c>. Each states <c>ReadOnly</c>: true only when it writes nothing (no file, no app, no package), and only those
+/// are offered by <c>coworkee mcp --read-only</c>; a tool without it fails a test.
+/// </summary>
 [McpServerToolType]
 internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
 {
@@ -40,7 +44,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         }
     }
 
-    [McpServerTool(Name = "create_app", Destructive = false, OpenWorld = true, Title = "Create a Coworkee app")]
+    [McpServerTool(Name = "create_app", ReadOnly = false, Destructive = false, OpenWorld = true, Title = "Create a Coworkee app")]
     [Description("Creates a Coworkee app with coworkee new: from a spec (see get_spec_schema), or from a name and options. Installs the template, generates the modules of the spec, restores and adds the needed migration. Takes minutes.")]
     public async Task<string> CreateAppAsync(
         [Description("Folder in which the app folder is created; relative logo and media files of the spec are resolved against it.")] string directory,
@@ -86,7 +90,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         }
     }
 
-    [McpServerTool(Name = "add_module", Title = "Add a feature module")]
+    [McpServerTool(Name = "add_module", ReadOnly = false, Title = "Add a feature module")]
     [Description("Adds a feature module with its first entity to the app in the folder: table, permissions, OData set, endpoints, validation and a Blazor page. Add a migration afterwards.")]
     public async Task<string> AddModuleAsync(
         [Description("A folder of the app (the .slnx is searched upwards).")] string directory,
@@ -100,7 +104,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["module", "add", module, .. entity is null ? [] : new[] { "--entity", entity }, .. Feature(properties, clientEntity, mapping, enums, codegen)], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "add_entity", Title = "Add an entity")]
+    [McpServerTool(Name = "add_entity", ReadOnly = false, Title = "Add an entity")]
     [Description("Adds an entity to a module created with add_module: table, permissions, OData set, endpoints, validation and a Blazor page. Add a migration afterwards.")]
     public async Task<string> AddEntityAsync(
         [Description("A folder of the app.")] string directory,
@@ -117,7 +121,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
 
     private const string Strict = " Changes only code in the shape the CLI generates; what it does not find in that shape is listed as not changed, and nothing changes when a place is found more than once. Use dryRun first; add a migration afterwards (add_migration).";
 
-    [McpServerTool(Name = "remove_module", Destructive = true, Title = "Remove a feature module")]
+    [McpServerTool(Name = "remove_module", ReadOnly = false, Destructive = true, Title = "Remove a feature module")]
     [Description("Removes a module created with add_module: its project, contracts and pages, its lines in the solution, the database module and the web client, and its permissions in the demo roles. Refused while another project references it; code that still uses it is listed." + Strict)]
     public async Task<string> RemoveModuleAsync(
         [Description("A folder of the app.")] string directory,
@@ -126,7 +130,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["module", "remove", module, .. DryRun(dryRun)], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "remove_entity", Destructive = true, Title = "Remove an entity")]
+    [McpServerTool(Name = "remove_entity", ReadOnly = false, Destructive = true, Title = "Remove an entity")]
     [Description("Removes an entity created with add_module or add_entity: its files, its lines in the module class and the web client, and its permissions in the demo roles. Refused while another entity references it; code that still uses it is listed." + Strict)]
     public async Task<string> RemoveEntityAsync(
         [Description("A folder of the app.")] string directory,
@@ -136,7 +140,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["entity", "remove", module, entity, .. DryRun(dryRun)], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "add_property", Title = "Add a property to an entity")]
+    [McpServerTool(Name = "add_property", ReadOnly = false, Title = "Add a property to an entity")]
     [Description("Adds a property to a generated entity in every file the CLI wrote for it (entity, table mapping, DTO, request, handler, validator, mapping, page, search)." + Strict)]
     public async Task<string> AddPropertyAsync(
         [Description("A folder of the app.")] string directory,
@@ -148,7 +152,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["entity", "property", "add", module, entity, property, .. Enums(enums), .. DryRun(dryRun)], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "change_property", Title = "Change a property of an entity")]
+    [McpServerTool(Name = "change_property", ReadOnly = false, Title = "Change a property of an entity")]
     [Description("Changes a property of a generated entity (type, required, length, unique, label, ...) in every file the CLI wrote for it; the property keeps its name and place." + Strict)]
     public async Task<string> ChangePropertyAsync(
         [Description("A folder of the app.")] string directory,
@@ -160,7 +164,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["entity", "property", "change", module, entity, property, .. Enums(enums), .. DryRun(dryRun)], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "remove_property", Destructive = true, Title = "Remove a property from an entity")]
+    [McpServerTool(Name = "remove_property", ReadOnly = false, Destructive = true, Title = "Remove a property from an entity")]
     [Description("Removes a property of a generated entity from every file the CLI wrote for it." + Strict)]
     public async Task<string> RemovePropertyAsync(
         [Description("A folder of the app.")] string directory,
@@ -171,12 +175,12 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["entity", "property", "remove", module, entity, name, .. DryRun(dryRun)], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "add_migration", Title = "Add a migration")]
+    [McpServerTool(Name = "add_migration", ReadOnly = false, Title = "Add a migration")]
     [Description("Adds an EF Core migration to the infrastructure project, e.g. after add_module or add_entity.")]
     public async Task<string> AddMigrationAsync([Description("A folder of the app.")] string directory, [Description("Migration name, e.g. AddSales.")] string name, CancellationToken cancellationToken = default) =>
         (await run(["migrations", "add", name], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "add_seed", Title = "Add a seed contributor")]
+    [McpServerTool(Name = "add_seed", ReadOnly = false, Title = "Add a seed contributor")]
     [Description("Writes a seed contributor class: data every database needs (reference data, tags, settings), checked and written on every migrations run. Into the migrations project, or into a module so the api also runs it for tenants set up later. Only generates code; the migrations run it.")]
     public async Task<string> AddSeedAsync(
         [Description("A folder of the app.")] string directory,
@@ -193,7 +197,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
             .. environment is null ? [] : new[] { "--" + environment.ToLowerInvariant() },
         ], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "add_option", OpenWorld = true, Title = "Turn options of an existing app on or off")]
+    [McpServerTool(Name = "add_option", ReadOnly = false, OpenWorld = true, Title = "Turn options of an existing app on or off")]
     [Description("Turns options of an existing app on (or off with remove): modules like reports or chat, infrastructure like redis or keycloak, eventBus rabbitMq, languages fr,it, ai openAI. Merges the template's changes into the app's files (conflicts become .rej files, listed in the answer) and adds a migration when the model changed. Use dryRun first to see the plan.")]
     public async Task<string> AddOptionAsync(
         [Description("A folder of the app.")] string directory,
@@ -203,7 +207,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run([remove ? "remove" : "add", .. options, .. dryRun ? new[] { "--dry-run" } : []], directory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "import_entities", Title = "Import entities")]
+    [McpServerTool(Name = "import_entities", ReadOnly = false, Title = "Import entities")]
     [Description("Imports entities from an existing database (tables, columns, keys, foreign keys as references), an OpenAPI document (components.schemas) or a CSV file (header and sample rows) into a module of the app, or into a spec file. Reports what was skipped. Use dryRun to see the spec first; add a migration afterwards.")]
     public async Task<string> ImportEntitiesAsync(
         [Description("A folder of the app (or, with specOut, any folder).")] string directory,
@@ -232,7 +236,7 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
     public async Task<string> RunDoctorAsync([Description("Folder whose global.json sets the SDK (optional).")] string? directory = null, CancellationToken cancellationToken = default) =>
         (await run(["doctor"], directory ?? Environment.CurrentDirectory, cancellationToken)).ToString();
 
-    [McpServerTool(Name = "update_packages", Title = "Update the Coworkee packages")]
+    [McpServerTool(Name = "update_packages", ReadOnly = false, Title = "Update the Coworkee packages")]
     [Description("Sets the Coworkee package version of the app, by default the newest on nuget.org.")]
     public async Task<string> UpdatePackagesAsync(
         [Description("A folder of the app.")] string directory,

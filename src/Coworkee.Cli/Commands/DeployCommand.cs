@@ -122,7 +122,7 @@ internal static class DeployCommand
 
     public static string[] PublishArgs(Solution solution, string target, string output, IReadOnlyDictionary<string, bool>? tools = null) =>
     [
-        "dotnet", "run", "--project", solution.Project("AppHost"), "--no-launch-profile", "--",
+        "dotnet", "run", "--project", solution.Project("AppHost"), "--no-launch-profile", "-p:_AspireSuppressCliRunHook=true", "--",
         "--operation", "publish", "--step", "publish", "--output-path", output, "--environment", "Production", $"--Coworkee:Deploy:Target={target}",
         .. (tools ?? new Dictionary<string, bool>()).Select(t => $"--Coworkee:Deploy:Tools:{t.Key}={(t.Value ? "true" : "false")}"),
     ];

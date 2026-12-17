@@ -10,6 +10,9 @@
     <CoworkeePackage Include="Coworkee.Infrastructure" />
     <CoworkeePackage Include="Coworkee.Identity" />
     <CoworkeePackage Include="Coworkee.AuthServer" />
+    <!--#if (signInOAuth) -->
+    <CoworkeePackage Include="Coworkee.Auth.OAuth" />
+    <!--#endif -->
     <CoworkeePackage Include="Coworkee.Mailing" />
     <!--#if (auditing) -->
     <CoworkeePackage Include="Coworkee.Auditing" />

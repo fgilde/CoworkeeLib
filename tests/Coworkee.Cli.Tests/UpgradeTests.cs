@@ -361,5 +361,55 @@ public sealed class UpgradeTests
             .ShouldBe(["src/Shop.Web.Client/Menu.cs", "src/Shop.Web.Client/ShopFooter.cs", "tests/Shop.Tests/PageTests.cs"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_58_asks_for_the_sign_in_providers_migration_and_points_at_hand_built_setting_writers_and_own_login_pages()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("tests/Shop.Tests/SettingsTests.cs"), "var writer = new SettingWriter(db, definitions, protector);");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Login.cshtml"), "@foreach (var (scheme, name) in Model.Providers) { }");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Register.cshtml.cs"), "Input = ExternalSignIn.Prefill(login, returnUrl);");
+        File.WriteAllText(folder.File("src/Shop.Api/Program.cs"), "app.Run();");
+
+        var rule = UpgradeRules.Between("0.1.57", "0.1.58").ShouldHaveSingleItem();
+
+        rule.NeedsMigration.ShouldBeTrue();
+        rule.Breaking!.ShouldContain(b => b.Contains("cw.SignInProviders"));
+        rule.Breaking!.ShouldContain(b => b.Contains("/api/v1/identity/sign-in-providers"));
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["tests/Shop.Tests/SettingsTests.cs", "src/Shop.Auth/Pages/Account/Login.cshtml", "src/Shop.Auth/Pages/Account/Register.cshtml.cs"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void Update_to_0_1_58_names_the_user_fields_migration_and_points_at_own_registration_steps()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/_RegisterProfile.cshtml"), "<input asp-for=\"Input.FirstName\" />");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Login.cshtml"), "<input asp-for=\"Input.Email\" />");
+
+        var rule = UpgradeRules.Between("0.1.57", "0.1.58").ShouldHaveSingleItem();
+
+        rule.NeedsMigration.ShouldBeTrue();
+        rule.Breaking!.ShouldContain(b => b.Contains("cw.UserFields") && b.Contains("Users.Properties"));
+        rule.Breaking!.ShouldContain(b => b.Contains("/api/v1/identity/user-fields"));
+        rule.Breaking!.ShouldContain(b => b.Contains("yyyy-MM-dd"));
+        rule.Manual!.Where(m => m.Text.Contains("_UserFields")).SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Auth/Pages/Account/_RegisterProfile.cshtml"]);
+    }
+
+    [Fact]
+    public void Update_to_0_1_58_points_at_calls_of_the_changed_registration_helpers()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Register.cshtml.cs"), "var steps = RegistrationSteps.For(options, hasRoles);");
+        File.WriteAllText(folder.File("tests/Shop.Tests/RegistrationTests.cs"), "AccountRegistration.NeedsCompletion(options, false, \"Ada\", null).ShouldBeTrue();");
+        File.WriteAllText(folder.File("src/Shop.Auth/Other.cs"), "var title = RegistrationSteps.Title(step);");
+
+        var rule = UpgradeRules.Between("0.1.57", "0.1.58").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("AccountRegistration.NeedsCompletion") && b.Contains("RegistrationSteps.For"));
+        rule.Manual!.Where(m => m.Text.Contains("RegistrationSteps.For")).SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File).Order(StringComparer.Ordinal)
+            .ShouldBe(["src/Shop.Auth/Pages/Account/Register.cshtml.cs", "tests/Shop.Tests/RegistrationTests.cs"]);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }

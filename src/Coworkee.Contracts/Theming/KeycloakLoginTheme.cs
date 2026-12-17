@@ -51,12 +51,23 @@ public static partial class KeycloakLoginTheme
             throw new ArgumentException($"'{name}' is no valid theme name.", nameof(name));
         }
 
+        if (content.Fonts.FirstOrDefault(f => !FontFile().IsMatch(f.FileName)) is { } bad)
+        {
+            throw new ArgumentException($"'{bad.FileName}' is no valid font file name.", nameof(content));
+        }
+
         var login = Path.Combine(themesDirectory, name, "login");
         var images = Path.Combine(login, "resources", "img");
+        var fonts = Path.Combine(login, "resources", "fonts");
         // a raster logo is a file next to the styles; an SVG is embedded in them, so Keycloak never serves it as a document of its own origin
         string? file = null;
         string? logoAddress;
-        if (ThemeLogo.TryRead(content.Logo, out var bytes, out var contentType))
+        if (WebAddress(content.Design.LogoUrl) is { } designLogo)
+        {
+            // the design's own logo wins over the theme's
+            logoAddress = designLogo;
+        }
+        else if (ThemeLogo.TryRead(content.Logo, out var bytes, out var contentType))
         {
             if (ThemeLogo.IsSvg(contentType))
             {
@@ -74,6 +85,11 @@ public static partial class KeycloakLoginTheme
             logoAddress = WebAddress(content.LogoUrl);
         }
 
+        foreach (var font in content.Fonts)
+        {
+            Save(Path.Combine(fonts, font.FileName), font.Bytes);
+        }
+
         Save(Path.Combine(login, "theme.properties"), Properties);
         Save(Path.Combine(login, "resources", "css", "coworkee.css"), Css(content, logoAddress));
         Save(Path.Combine(login, "resources", "js", "coworkee.js"), Script(content));
@@ -83,6 +99,14 @@ public static partial class KeycloakLoginTheme
         foreach (var extension in Extensions.Values.Where(e => Directory.Exists(images) && $"logo.{e}" != file))
         {
             File.Delete(Path.Combine(images, $"logo.{extension}"));
+        }
+
+        foreach (var old in Directory.Exists(fonts) ? Directory.GetFiles(fonts) : [])
+        {
+            if (!content.Fonts.Any(f => f.FileName == Path.GetFileName(old)))
+            {
+                File.Delete(old);
+            }
         }
 
         foreach (var directory in Directory.EnumerateDirectories(Path.Combine(themesDirectory, name), "*", SearchOption.AllDirectories).Prepend(Path.Combine(themesDirectory, name)).Prepend(themesDirectory))
@@ -128,7 +152,46 @@ public static partial class KeycloakLoginTheme
             css.Append("#kc-header-wrapper::before{content:\"\";width:100%;height:4rem;background:url(\"").Append(logoAddress).Append("\") no-repeat center/contain}\n");
         }
 
+        Blocks(css, content);
         return css.ToString();
+    }
+
+    // the sign-in blocks Keycloak can show; each one only when set, so a design without them writes the styles of before. Field style, language
+    // switch, logo and provider placement and a font address are not mapped: keycloak.v2's markup has no place for them
+    private static void Blocks(StringBuilder css, KeycloakLoginThemeContent content)
+    {
+        var design = content.Design;
+        if (SignInFontFamilies.Canonical(design.Font) is { } font)
+        {
+            css.Append(content.FontFaces).Append('\n');
+            // PatternFly's own stack behind the font (a variable that names itself would be invalid)
+            const string Fallback = "RedHatText,\"Overpass\",overpass,helvetica,arial,sans-serif";
+            css.Append($":root{{--pf-v5-global--FontFamily--text:\"{font}\",{Fallback};--pf-v5-global--FontFamily--heading:\"{font}\",{Fallback}}}\n");
+        }
+
+        if (design.Corners is SignInCorners.Soft or SignInCorners.Square)
+        {
+            var radius = design.Corners == SignInCorners.Soft ? "4px" : "0";
+            css.Append($":root{{--pf-v5-global--BorderRadius--sm:{radius};--pf-v5-global--BorderRadius--lg:{radius}}}\n");
+        }
+
+        if (SignInAccent.IsValid(design.Accent))
+        {
+            var accent = design.Accent!.ToLowerInvariant();
+            css.Append($":root,:root.pf-v5-theme-dark{{--cw-primary:{accent};--cw-on-primary:{SignInAccent.ContrastText(accent)}}}\n");
+            // links stay readable on the dark card; buttons keep the accent
+            var link = SignInAccent.ReadableOnDark(accent);
+            css.Append($":root.pf-v5-theme-dark{{--pf-v5-global--link--Color:{link};--pf-v5-global--link--Color--hover:{link}}}\n");
+        }
+
+        if (WebAddress(design.CardLogoUrl) is { } cardLogo)
+        {
+            css.Append("#kc-header-wrapper::after{content:\"\";width:100%;height:2.5rem;background:url(\"").Append(cardLogo).Append("\") no-repeat center/contain}\n");
+            if (WebAddress(design.CardLogoDarkUrl) is { } darkLogo)
+            {
+                css.Append(":root.pf-v5-theme-dark #kc-header-wrapper::after{background-image:url(\"").Append(darkLogo).Append("\")}\n");
+            }
+        }
     }
 
     // the former layouts Glass and Aurora as the card they became; an app's own layout name is unknown here and falls back to the default
@@ -187,7 +250,9 @@ public static partial class KeycloakLoginTheme
         var options = SignInLayoutOptions.For(layout);
         var side = design.MediaSide ?? (layout is SignInLayouts.Slide or SignInLayouts.Spotlight ? SignInMediaSide.Right : SignInMediaSide.Left);
         var media = options.PanelBackground is null ? null : WebAddress(design.MediaUrl);
-        var background = WebAddress(design.BackgroundUrl);
+        // a background video plays over the background image as its poster
+        var video = WebAddress(design.BackgroundVideoUrl);
+        var background = video ?? WebAddress(design.BackgroundUrl);
         var config = new JsonObject
         {
             ["layout"] = layout.ToLowerInvariant(),
@@ -195,7 +260,7 @@ public static partial class KeycloakLoginTheme
             ["media"] = media,
             ["video"] = IsVideo(media),
             ["background"] = background,
-            ["backgroundVideo"] = IsVideo(background),
+            ["backgroundVideo"] = video is not null || IsVideo(background),
             ["backgroundDim"] = options.Dim ? Math.Clamp(design.BackgroundDim ?? 0, 0, 90) : 0,
             ["fill"] = background is null && SignInFills.Checked(design.PageFill) is not null,
             ["fillAnimated"] = background is null && SignInFills.IsAnimated(design.PageFill),
@@ -208,7 +273,13 @@ public static partial class KeycloakLoginTheme
             ["subtitle"] = Texts(design.Texts.Subtitle, design.Texts.Subtitles),
             ["notice"] = Texts(design.Texts.Notice, design.Texts.Notices),
         };
-        return $"var coworkee = {config.ToJsonString()};\n{StaticScript}";
+        if (video is null)
+        {
+            return $"var coworkee = {config.ToJsonString()};\n{StaticScript}";
+        }
+
+        config["poster"] = WebAddress(design.BackgroundUrl);
+        return $"var coworkee = {config.ToJsonString()};\n{StaticScript}{PosterScript}";
     }
 
     // culture to text, "" for every language; the script sets them as text, never as markup
@@ -522,6 +593,20 @@ public static partial class KeycloakLoginTheme
         })();
 
         """;
+
+    // after the script's own DOMContentLoaded handler, which created the background video
+    private const string PosterScript = """
+        document.addEventListener("DOMContentLoaded", function () {
+          var clip = document.querySelector(".cw-background video");
+          if (clip && coworkee.poster) {
+            clip.poster = coworkee.poster;
+          }
+        });
+
+        """;
+
+    [GeneratedRegex(@"^[a-z0-9-]+\.woff2\z")]
+    private static partial Regex FontFile();
 
     [GeneratedRegex(@"^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgb|rgba|hsl|hsla)\(\s*[0-9.]+%?\s*(,\s*[0-9.]+%?\s*){2,3}\)|transparent)$")]
     private static partial Regex Color();

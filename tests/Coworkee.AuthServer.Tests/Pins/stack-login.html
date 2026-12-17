@@ -1,0 +1,38 @@
+<body data-account="/Account/" class="layout-stack" style="--tilt:6deg" data-text-show="Show password" data-text-hide="Hide password" data-text-caps="Caps Lock is on" data-text-last="Last used" data-text-passkey-failed="The passkey did not work. Try again or use another way to sign in.">
+  <div class="stack" data-design="stack">
+  <span class="stack-card back-2" aria-hidden="true"></span>
+  <span class="stack-card back-1" aria-hidden="true"></span>
+  <main class="panel">
+    <a class="brand" href="/" data-testid="brand">
+    <span>Coworkee</span>
+</a>
+
+    <h1>Sign in</h1>
+  <form method="post" class="external" action="/Account/Login?handler=External">
+      <button type="submit" name="provider" value="keycloak" data-provider="keycloak">Sign in with Keycloak</button>
+      <button type="submit" name="provider" value="trusted" data-provider="trusted">Sign in with trusted</button>
+  <input name="__RequestVerificationToken" type="hidden" value="X" /></form>
+  <p class="divider">or with your password</p>
+<form method="post" data-sign-in="password">
+  <label for="email">Email or user name</label>
+  <input id="email" type="text" autocomplete="username webauthn" required autofocus data-val="true" data-val-required="The Email field is required." name="Input.Email" value="" />
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required data-val="true" data-val-required="The Password field is required." name="Input.Password" />
+  <label class="check"><input type="checkbox" data-val="true" data-val-required="The RememberMe field is required." id="Input_RememberMe" name="Input.RememberMe" value="true" /> Stay signed in</label>
+  <button type="submit">Sign in</button>
+  <div class="links">
+    <a href="/Account/ForgotPassword">Forgot password?</a>
+      <a href="/Account/Register">Create an account</a>
+  </div>
+<input name="__RequestVerificationToken" type="hidden" value="X" /><input name="Input.RememberMe" type="hidden" value="false" /></form>
+  <form method="post" class="passkey" data-passkey="sign-in" data-options="/Account/Login?handler=PasskeyOptions" hidden action="/Account/Login?handler=Passkey">
+    <input type="hidden" name="credential" />
+    <button type="button" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm-7 9v-1.5C2 15.5 5.1 13 9 13c1.2 0 2.3.2 3.3.6A5.9 5.9 0 0 0 11 17.4V20H2Zm16.5-9a3.5 3.5 0 0 1 1 6.86V19l-1 1-1-1v-1l.75-.75-.75-.75v-.64A3.5 3.5 0 0 1 18.5 11Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>
+Sign in with a passkey</button>
+    <p class="error" role="alert" hidden></p>
+  <input name="__RequestVerificationToken" type="hidden" value="X" /></form>
+
+  </main>
+</div>
+
+</body>

@@ -5,7 +5,6 @@ using Coworkee.Auditing.History;
 using Coworkee.AuthServer;
 using Coworkee.Core.Modularity;
 using Coworkee.Localization;
-using Coworkee.Localization.Resources;
 using Coworkee.Mailing;
 #if (notifications)
 using Coworkee.Notifications;
@@ -95,7 +94,6 @@ public sealed class MyAppDatabaseModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
-        context.Services.AddSingleton<ILocalizationResourceContributor, MyAppTexts>();
 #if (webhooks)
         // every entity of the app's modules (and every set watched with AddRealtimeWatch) can send webhook events; administrators of the system tenant
         // tune delivery and network protection under Webhooks > Settings, the values here are the defaults

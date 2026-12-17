@@ -40,6 +40,8 @@ public sealed class CoworkeeThemingModule : CoworkeeModule, IWebModule
         }
 
         services.Configure<KeycloakThemeOptions>(context.Configuration.GetSection(KeycloakThemeOptions.Section));
+        // the auth server's address for the thumbnails of the sign-in templates
+        services.AddOptions<AccountOptions>().BindConfiguration(AccountOptions.Section);
         services.AddSingleton<KeycloakThemeSync>();
         services.AddHostedService(provider => provider.GetRequiredService<KeycloakThemeSync>());
         services.AddScoped<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, KeycloakThemeInterceptor>();
@@ -70,5 +72,6 @@ public sealed class CoworkeeThemingModule : CoworkeeModule, IWebModule
         managed.MapPost("/{id:guid}/default", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new SetDefaultTheme(id), ct).ToHttpResult());
         managed.MapGet("/keycloak", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetKeycloakThemeStatus(), ct).ToHttpResult());
         managed.MapPost("/keycloak/apply", (IDispatcher d, CancellationToken ct) => d.SendAsync(new ApplyKeycloakTheme(), ct).ToHttpResult());
+        managed.MapGet("/sign-in-templates", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetSignInTemplates(), ct).ToHttpResult());
     }
 }

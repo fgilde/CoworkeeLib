@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -27,11 +28,45 @@ public static class ExistingApp
     }
 
     /// <summary>The stored spec of the app in <paramref name="root"/>, or the one read from its files.</summary>
-    public static (AppSpec Spec, bool Inferred) Read(string root)
+    public static (AppSpec Spec, bool Inferred) Read(string root) => Read(root, out _);
+
+    /// <summary>
+    /// The stored spec of the app in <paramref name="root"/>, or the one read from its files. Where <c>.coworkee/app.json</c> contradicts what the files
+    /// show for sure (a module's package is referenced or not), the files win: <paramref name="corrected"/> names those options. An app.json goes stale
+    /// when options are wired by hand, and a stale one would make coworkee add merge against the wrong template output.
+    /// </summary>
+    public static (AppSpec Spec, bool Inferred) Read(string root, out IReadOnlyList<string> corrected)
     {
+        corrected = [];
         var file = StatePath(root);
-        return File.Exists(file) ? (SpecJson.Read(File.ReadAllText(file)), false) : (Infer(root), true);
+        if (!File.Exists(file))
+        {
+            return (Infer(root), true);
+        }
+
+        var spec = SpecJson.Read(File.ReadAllText(file));
+        var stored = SpecOptions.Resolve(spec);
+        var files = SpecOptions.Resolve(Infer(root));
+        var changed = new List<string>();
+        foreach (var option in OptionCatalog.All.Where(o => IsCertain(o, files) && stored[o.Id] != files[o.Id]))
+        {
+            spec.Options[option.Id] = option.Kind == OptionKind.Bool ? JsonValue.Create(files[option.Id] == "true") : JsonValue.Create(files[option.Id]);
+            changed.Add(option.Id);
+        }
+
+        corrected = changed;
+        return (spec, false);
     }
+
+    // a module's package reference, the event bus and search packages; the samples bring the extended attributes anyway, so their package says nothing then
+    private static bool IsCertain(CliOption option, IReadOnlyDictionary<string, string?> files) => option.Id switch
+    {
+        "eventBus" or "clientEntities" or "elasticsearch" => true,
+        "searchEngine" => files["elasticsearch"] == "true",
+        "extendedAttributes" => files["samples"] != "true",
+        "elsaStudio" or "backup" => false,
+        _ => option is { Group: OptionCatalog.Modules, Kind: OptionKind.Bool, Package: not null },
+    };
 
     public static AppSpec Infer(string root)
     {
@@ -42,10 +77,14 @@ public static class ExistingApp
         var infrastructure = Text(Path.Combine(src, $"{name}.Infrastructure", $"{name}InfrastructureModule.cs"));
         var seed = Text(Path.Combine(src, $"{name}.Migrations", "DemoSeed.cs"));
         var apiSettings = Text(Path.Combine(src, $"{name}.Api", "appsettings.json"));
+        var design = Design(Text(Path.Combine(src, $"{name}.Auth", "appsettings.json")));
         var deployWorkflow = Text(Path.Combine(root, DeployWorkflowSettings.RelativePath));
-        var projects = Directory.Exists(src)
-            ? string.Concat(Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories).Select(File.ReadAllText))
-            : string.Empty;
+        // a package referenced in a Directory.Build.props or .targets (of the root or under src) counts like one in a project
+        var projects = string.Concat((Directory.Exists(src)
+                ? Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories).Concat(Directory.EnumerateFiles(src, "Directory.Build.*", SearchOption.AllDirectories))
+                : [])
+            .Concat(new[] { "Directory.Build.props", "Directory.Build.targets" }.Select(f => Path.Combine(root, f)).Where(File.Exists))
+            .Select(File.ReadAllText));
 
         var values = new Dictionary<string, string?>
         {
@@ -78,6 +117,7 @@ public static class ExistingApp
             ["n8n"] = Flag(appHost.Contains("options.UseN8n(", StringComparison.Ordinal)),
             ["midway"] = Flag(appHost.Contains("options.UseMidway(", StringComparison.Ordinal)),
             ["uptimeKuma"] = Flag(appHost.Contains("options.UseUptimeKuma(", StringComparison.Ordinal)),
+            ["stirlingPdf"] = Flag(appHost.Contains("options.UseStirlingPdf(", StringComparison.Ordinal)),
             ["database"] = appHost.Contains("options.UseSqlServer();", StringComparison.Ordinal) ? "sqlServer" : appHost.Contains("options.UseSqlite();", StringComparison.Ordinal) ? "sqlite" : "postgres",
             ["title"] = Match(appHost, @"options\.DisplayName = ""([^""]*)"";"),
             ["logo"] = Match(appHost, @"options\.LogoUrl = ""/([^""]*)"";"),
@@ -86,9 +126,16 @@ public static class ExistingApp
             ["aiEndpoint"] = Match(appHost, @"aiEndpoint = ""([^""]*)"";"),
             ["translationProvider"] = appHost.Contains("UseLibreTranslate(", StringComparison.Ordinal) ? "libreTranslate" : Match(appHost, @"UseTranslation\(""(\w+)"""),
             ["translationSource"] = Match(appHost, @"options\.TranslationSource = ""([^""]*)"";"),
+            ["signInProviders"] = SignInProviders(appHost),
             ["signInLayout"] = Match(appHost, @"options\.SignIn\.Layout = ""(\w+)"";"),
             ["signInMediaSide"] = Match(appHost, @"SignInMediaSide\.(\w+);"),
             ["signInMedia"] = Match(appHost, @"options\.SignIn\.MediaUrl = ""([^""]*)"";"),
+            ["signInBackgroundVideo"] = Match(appHost, @"options\.SignIn\.BackgroundVideoUrl = ""([^""]*)"";"),
+            ["signInProviderButtons"] = Match(appHost, @"ProviderButtons\.(\w+);"),
+            ["signInFieldStyle"] = design("FieldStyle"),
+            ["signInFont"] = design("Font"),
+            ["signInCorners"] = design("Corners"),
+            ["signInLanguageSwitch"] = design("LanguageSwitch"),
             ["loadingScreen"] = Match(appHost, @"LoadingScreenBackground\.(\w+);"),
             ["primaryColor"] = Match(infrastructure, @"\[""Primary""\] = ""(#\w+)"""),
             ["secondaryColor"] = Match(infrastructure, @"\[""Secondary""\] = ""(#\w+)"""),
@@ -137,6 +184,29 @@ public static class ExistingApp
     }
 
     private static string Flag(bool value) => value ? "true" : "false";
+
+    // Coworkee:Auth:Design of the auth server's appsettings.json, where the CLI writes the sign-in options the app host does not set
+    private static Func<string, string?> Design(string settings)
+    {
+        JsonNode? root = null;
+        try
+        {
+            root = settings.Length > 0 ? JsonNode.Parse(settings, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) : null;
+        }
+        catch (JsonException)
+        {
+        }
+
+        return key => root?["Coworkee"]?["Auth"]?["Design"]?[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    }
+
+    // options.UseGoogleSignIn(), ... in the order of the catalog
+    private static string? SignInProviders(string appHost)
+    {
+        var used = Regex.Matches(appHost, @"options\.Use(\w+)SignIn\(").Select(m => m.Groups[1].Value.ToLowerInvariant()).ToHashSet();
+        var providers = OptionCatalog.Find("signInProviders")!.Choices!.Select(c => c.Value).Where(used.Contains).ToList();
+        return providers.Count > 0 ? string.Join(',', providers) : null;
+    }
 
     private static bool Has(string projects, string package) => projects.Contains($"Include=\"{package}\"", StringComparison.Ordinal);
 

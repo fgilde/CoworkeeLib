@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Nodes;
 
 namespace Coworkee.Identity.Users;
 
@@ -18,4 +19,5 @@ public sealed record UserImportRow(
     string? Country = null,
     bool IsActive = true,
     string? Groups = null,
-    string? Roles = null);
+    string? Roles = null,
+    JsonObject? Properties = null);

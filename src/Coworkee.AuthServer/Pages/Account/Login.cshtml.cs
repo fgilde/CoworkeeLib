@@ -18,7 +18,8 @@ namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class LoginModel(
     SignInManager<User> signIn, UserManager<User> users, CoworkeeDbContext db, ISettingProvider settings,
-    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha) : PageModel
+    IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha,
+    External.ExternalSchemes schemes, External.SignInMethodResolver methods) : PageModel
 {
     [BindProperty]
     public LoginInput Input { get; set; } = new();
@@ -27,9 +28,15 @@ public sealed class LoginModel(
 
     public bool AllowRegistration { get; private set; }
 
-    public LoginMode Mode { get; private set; } = LoginMode.Internal;
+    /// <summary>The sign-in methods the page offers.</summary>
+    public External.SignInMethodSet Methods { get; private set; } = new(true, [], false);
 
-    public bool ShowsPasswordForm => Mode != LoginMode.External;
+    /// <summary>The providers of <see cref="Methods"/>, in their order.</summary>
+    public IReadOnlyList<External.EffectiveProvider> OfferedProviders { get; private set; } = [];
+
+    public LoginMode Mode => Methods.Mode;
+
+    public bool ShowsPasswordForm => Methods.Password;
 
     public bool ShowsPasskeys { get; private set; }
 
@@ -38,32 +45,28 @@ public sealed class LoginModel(
 
     public bool AllowUserName => options.Value.Login.AllowUserName;
 
-    public IReadOnlyList<(string Scheme, string DisplayName)> Providers =>
-        [.. options.Value.External.Providers.Select(p => (p.Key, p.Value.DisplayName ?? p.Key))];
+    public IReadOnlyList<(string Scheme, string DisplayName)> Providers => [.. OfferedProviders.Select(p => (p.Scheme, p.Options.DisplayName ?? p.Scheme))];
 
     public async Task<IActionResult> OnPostExternalAsync(string provider, string? returnUrl)
     {
-        Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
-        if (Mode == LoginMode.Internal || !options.Value.External.Providers.ContainsKey(provider))
-        {
-            return NotFound();
-        }
-
-        var callback = Url.Page("./ExternalLogin", "Callback", new { returnUrl });
-        var properties = signIn.ConfigureExternalAuthenticationProperties(provider, callback);
-        if (AuthSessions.AsksForFreshSignIn(returnUrl))
-        {
-            AskForFreshSignIn(properties);
-        }
-
-        return new ChallengeResult(provider, properties);
+        await ResolveAsync();
+        return OfferedProviders.FirstOrDefault(p => string.Equals(p.Scheme, provider, StringComparison.OrdinalIgnoreCase)) is { } offered
+            ? ChallengeProvider(offered.Scheme, returnUrl)
+            : NotFound();
     }
 
-    public async Task OnGetAsync(string? returnUrl)
+    public async Task<IActionResult> OnGetAsync(string? returnUrl)
     {
-        Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
+        await ResolveAsync();
+        // the only method is a provider: straight there, unless the admin's preview shows the page or the visitor comes back from it (direct=0)
+        if (OfferedProviders is [var only] && !Methods.Password && !SignInPreview.IsPreview(HttpContext) && Request.Query["direct"] != "0"
+            && await settings.GetAsync<bool>(AuthSettings.SkipToSingleProvider, HttpContext.RequestAborted))
+        {
+            return ChallengeProvider(only.Scheme, returnUrl);
+        }
+
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled && ShowsPasswordForm;
-        ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
+        ShowsPasskeys = await Passkeys.EnabledAsync(Methods, settings, HttpContext.RequestAborted);
         Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
 
         // the authorization request carries the client's login_hint (the address entered in setup, for example)
@@ -72,6 +75,8 @@ public sealed class LoginModel(
         {
             Input.Email = email;
         }
+
+        return Page();
     }
 
     /// <summary>A fresh proof-of-work puzzle for a page whose puzzle has expired (auth.js); 404 for another captcha or none.</summary>
@@ -158,11 +163,41 @@ public sealed class LoginModel(
 
     private async Task<bool> PrepareAsync()
     {
-        Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
+        await ResolveAsync();
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled;
-        ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
+        ShowsPasskeys = await Passkeys.EnabledAsync(Methods, settings, HttpContext.RequestAborted);
         Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
         return ShowsPasswordForm;
+    }
+
+    private async Task ResolveAsync()
+    {
+        Methods = await methods.ResolveAsync(HttpContext.RequestAborted);
+        OfferedProviders = [.. Methods.Schemes.Select(schemes.Find).OfType<External.EffectiveProvider>()];
+        if (SignInPreview.ExternalOnly(HttpContext))
+        {
+            // the admin's preview of a sign-in by providers only: the configured ones, else two samples so the buttons' style shows
+            Methods = Methods with { Password = false };
+            OfferedProviders = OfferedProviders.Count > 0 ? OfferedProviders : SampleProviders;
+        }
+    }
+
+    private static readonly IReadOnlyList<External.EffectiveProvider> SampleProviders =
+    [
+        new("google", new ExternalProviderOptions { Type = ExternalProviderType.Google, DisplayName = "Google" }, Contracts.Identity.SignInProviderSource.Code),
+        new("microsoft", new ExternalProviderOptions { Type = ExternalProviderType.Microsoft, DisplayName = "Microsoft" }, Contracts.Identity.SignInProviderSource.Code),
+    ];
+
+    private ChallengeResult ChallengeProvider(string scheme, string? returnUrl)
+    {
+        var callback = Url.Page("./ExternalLogin", "Callback", new { returnUrl });
+        var properties = signIn.ConfigureExternalAuthenticationProperties(scheme, callback);
+        if (AuthSessions.AsksForFreshSignIn(returnUrl))
+        {
+            AskForFreshSignIn(properties);
+        }
+
+        return new ChallengeResult(scheme, properties);
     }
 
     private bool MaySignIn(User user) => user.IsActive && Wildcards.Allows(options.Value.Login.AllowedEmails, user.Email);
@@ -211,10 +246,7 @@ public sealed class LoginModel(
 
         if (result.IsLockedOut)
         {
-            // failed attempts lock for minutes; an administrator's lock lasts days or has no end
-            ErrorMessage = user.LockoutEnd is { } end && end - DateTimeOffset.UtcNow > TimeSpan.FromDays(1)
-                ? T("This account is locked. Please contact an administrator.")
-                : T("Too many attempts. Try again later.");
+            ErrorMessage = LockedOutMessage(user);
             return Page();
         }
 
@@ -241,6 +273,12 @@ public sealed class LoginModel(
 
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/");
     }
+
+    /// <summary>Failed attempts lock for minutes; an administrator's lock lasts days or has no end.</summary>
+    internal static string LockedOutMessage(User user) =>
+        user.LockoutEnd is { } end && end - DateTimeOffset.UtcNow > TimeSpan.FromDays(1)
+            ? T("This account is locked. Please contact an administrator.")
+            : T("Too many attempts. Try again later.");
 
     /// <summary>Why a sign-in failed, for the security log.</summary>
     internal static string? SignInFailure(SignInResult result) =>

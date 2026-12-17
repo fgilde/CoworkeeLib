@@ -122,6 +122,20 @@ public sealed partial class MainWindow : Window
             }
         };
         main.LanguageChanged += () => Content = new MainView();
+        // a running assistant ends with its children (coworkee mcp) and removes its temp files before the window goes
+        var stopped = false;
+        Closing += async (_, e) =>
+        {
+            if (stopped || !main.Assistant.IsRunning)
+            {
+                return;
+            }
+
+            e.Cancel = true;
+            stopped = true;
+            await main.Assistant.StopAsync(TimeSpan.FromSeconds(3));
+            Close();
+        };
 
         KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Right, KeyModifiers.Alt), Command = main.NextCommand });
         KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Left, KeyModifiers.Alt), Command = main.BackCommand });

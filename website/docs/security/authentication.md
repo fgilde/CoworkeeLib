@@ -21,7 +21,7 @@ sequenceDiagram
 
 | Host | Package | Job |
 |---|---|---|
-| Auth | `Coworkee.AuthServer` | OpenIddict server, sign-in, registration, password reset, two factor, account page, external providers |
+| Auth | `Coworkee.AuthServer` | OpenIddict server, sign-in, registration, password reset, two factor, account page, [sign-in providers](sign-in-providers.md) |
 | Web | `Coworkee.Bff` | keeps tokens on the server, gives the browser a cookie, forwards `/api`, `/odata`, `/openapi`, the API docs (`/api-docs`, `/swagger`, `/scalar`, `/redoc`), `/mcp` and the prefixes of `Coworkee:Bff:ForwardedPrefixes` (`AddWeb` adds `/hubs` and `/admin/jobs`) |
 | API | `Coworkee.AspNetCore` | validates bearer tokens (`AddCoworkeeApiAuthentication`) |
 
@@ -71,11 +71,11 @@ Outside development, configure `SigningCertificate` and `EncryptionCertificate`:
 | `DevelopmentCertificates` | `false` | uses the per-machine development certificates outside Development |
 | `Design`, `AllowDesignChanges` | | the [sign-in pages](sign-in-pages.md#configuration) |
 | `Passkeys` | | the [passkey options](passkeys.md#configuration) |
-| `External`, `Login` | | external providers below and the [sign-in rules](registration.md#sign-in-rules) |
+| `External`, `Login` | | the [sign-in providers](sign-in-providers.md) and the [sign-in rules](registration.md#sign-in-rules) |
 
 ## External login with Keycloak
 
-Any OpenID Connect provider can sign users in. Each one is a section under `Coworkee:Auth:External:Providers`:
+Any OpenID Connect provider can sign users in, and so can Google, Microsoft, Entra ID, Apple, LinkedIn, Auth0, GitHub, Spotify and Discord: [Sign-in providers](sign-in-providers.md) describes every type, the helpers in code, the Aspire methods and the admin page where administrators add providers at runtime. Each provider of the configuration is a section under `Coworkee:Auth:External:Providers`:
 
 ```json
 "Coworkee": {
@@ -85,6 +85,7 @@ Any OpenID Connect provider can sign users in. Each one is a section under `Cowo
       "AutoProvision": true,
       "Providers": {
         "keycloak": {
+          "Type": "Keycloak",
           "DisplayName": "Keycloak",
           "Authority": "https://keycloak.example.com/realms/myapp",
           "ClientId": "myapp-auth",
@@ -98,17 +99,18 @@ Any OpenID Connect provider can sign users in. Each one is a section under `Cowo
 
 | Setting | Meaning |
 |---|---|
-| `Mode` | `Internal` password only, `External` providers only, `Both` (default) |
+| `Type` | `OpenIdConnect` (default), `Keycloak`, `Microsoft`, `EntraId`, `Google`, `Apple`, `LinkedIn`, `Auth0`, `GitHub`, `Spotify`, `Discord`, see [Sign-in providers](sign-in-providers.md#types) |
+| `Mode` | `Internal` password only, `External` providers only, `Both` (default); the sign-in methods while the setting `Auth.SignInMethods` is unset ([sign-in methods](sign-in-providers.md#sign-in-methods)) |
 | `AutoProvision` | create a user on the first external sign-in when no account has the email |
 | `Scopes` | defaults to `openid profile email` |
 | `RequireHttpsMetadata` | `false` only for a local Keycloak on http |
 | `TrustEmail` | take the provider's addresses as verified without `email_verified` (a provider you run yourself) |
 | `BrowserUrl` | the address browsers sign in at when the auth server reaches the provider under another one (a container address as `Authority`) |
-| `ModeOverride` | under `External`: wins over the setting `Auth.LoginMode`, the operator's way back when nobody can sign in ([sign-in methods at runtime](registration.md#sign-in-methods-at-runtime)) |
+| `ModeOverride` | under `External`: wins over the settings `Auth.SignInMethods` and `Auth.LoginMode`, the operator's way back when nobody can sign in ([sign-in methods at runtime](registration.md#sign-in-methods-at-runtime)) |
 
-On sign-in the auth server looks for the user in this order: the linked external login, then an account with the same email, then a new account. Linking by email requires the provider to mark the address as verified (`email_verified`) or to be configured with `TrustEmail`, otherwise the sign-in is refused. New users follow the [registration settings](registration.md) and start without roles.
+On sign-in the auth server looks for the user in this order: the linked external login, then an account with the same email, then a new account. Linking by email requires the provider to vouch for the address (`email_verified` for OpenID Connect providers; each type's rule is in the [table of types](sign-in-providers.md#types)) or to be configured with `TrustEmail`, otherwise the sign-in is refused. New users follow the [registration settings](registration.md) and start without roles.
 
-Locally, `options.UseKeycloak()` in the app host starts Keycloak with a realm for the app and configures all of this.
+Locally, `options.UseKeycloak()` in the app host starts Keycloak with a realm for the app and configures all of this, the provider of the type `Keycloak` included.
 
 ![Keycloak sign-in page for the realm of the app](../assets/screenshots/keycloak.png){ .shot }
 

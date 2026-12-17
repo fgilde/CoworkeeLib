@@ -26,6 +26,9 @@ public sealed class UserForm
 
     public string? Country { get; set; }
 
+    /// <summary>The values of the app's user fields as JSON text (<see cref="UserFieldValues"/>).</summary>
+    public string? Properties { get; set; }
+
     public bool IsActive { get; set; }
 
     public bool EmailConfirmed { get; set; }
@@ -43,6 +46,7 @@ public sealed class UserForm
         ZipCode = user.Address?.ZipCode,
         City = user.Address?.City,
         Country = user.Address?.Country,
+        Properties = user.Properties?.ToJsonString(),
         IsActive = user.IsActive,
         EmailConfirmed = user.EmailConfirmed,
         MustChangePassword = user.MustChangePassword,
@@ -50,5 +54,6 @@ public sealed class UserForm
 
     public UpdateUserRequest ToRequest() => new(
         FirstName, LastName, IsActive, MustChangePassword, UserName, PhoneNumber ?? string.Empty,
-        new PostalAddress(Street, ZipCode, City, Country), EmailConfirmed);
+        new PostalAddress(Street, ZipCode, City, Country), EmailConfirmed,
+        Properties is null ? null : UserFieldValues.Parse(Properties));
 }

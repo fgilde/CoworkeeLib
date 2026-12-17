@@ -1,0 +1,10 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="add-users">
+    <DialogContent>
+        <CoworkeeUserSelection AllowAllMatching="false" Filter="@Filter" @bind-SelectedIds="_ids" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_ids.Count == 0" OnClick="() => Dialog.Close(DialogResult.Ok(_ids))"
+                   data-testid="add-users-ok">@L["Add ({0})", _ids.Count]</MudButton>
+    </DialogActions>
+</MudDialog>

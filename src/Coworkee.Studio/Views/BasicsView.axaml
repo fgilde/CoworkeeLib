@@ -11,7 +11,9 @@
         <Border Classes="card">
           <StackPanel Spacing="8">
             <TextBlock Classes="h3" Text="{l:L 'App name'}" />
-            <TextBox Classes="large" Text="{Binding Name}" PlaceholderText="Shop" x:Name="NameBox" />
+            <TextBox Classes="large" Text="{Binding Name}" PlaceholderText="Shop" x:Name="NameBox" IsReadOnly="{Binding Main.IsExistingApp}" />
+            <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding Main.IsExistingApp}"
+                       Text="{l:L 'The name of an existing app stays as it is: it is the prefix of every project and namespace.'}" />
             <TextBlock Classes="error" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
               <PathIcon Classes="small" Data="{StaticResource Icon.Code}" Foreground="{DynamicResource Secondary}" />
@@ -33,8 +35,8 @@
           <StackPanel Spacing="8">
             <TextBlock Classes="h3" Text="{l:L 'Location'}" />
             <Grid ColumnDefinitions="*,Auto">
-              <TextBox Text="{Binding Location}" />
-              <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseLocationCommand}">
+              <TextBox Text="{Binding Location}" IsReadOnly="{Binding Main.IsExistingApp}" />
+              <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseLocationCommand}" IsVisible="{Binding !Main.IsExistingApp}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <PathIcon Classes="small" Data="{StaticResource Icon.Folder}" />
                   <TextBlock Text="{l:L 'Browse'}" />
@@ -45,8 +47,16 @@
               <PathIcon Classes="small" Data="{StaticResource Icon.ArrowRight}" Foreground="{DynamicResource Primary}" />
               <TextBlock Classes="mono caption" Text="{Binding Output}" VerticalAlignment="Center" />
             </StackPanel>
-            <Border Classes="banner warn" IsVisible="{Binding OutputExists}">
-              <TextBlock TextWrapping="Wrap" FontSize="12.5" Text="{l:L 'The folder exists and is not empty. The template refuses to overwrite files; pick another name or folder.'}" />
+            <Border Classes="banner warn" IsVisible="{Binding ShowOutputExists}">
+              <StackPanel Spacing="8">
+                <TextBlock TextWrapping="Wrap" FontSize="12.5" Text="{l:L 'The folder exists and is not empty. The template refuses to overwrite files; pick another name or folder.'}" />
+                <Button IsVisible="{Binding OutputHoldsApp}" Command="{Binding OpenExistingCommand}" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Classes="small" Data="{StaticResource Icon.Folder}" />
+                    <TextBlock Text="{l:L 'Open this app to change it'}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
             </Border>
           </StackPanel>
         </Border>

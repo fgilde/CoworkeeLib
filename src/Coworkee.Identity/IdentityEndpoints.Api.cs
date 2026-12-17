@@ -24,6 +24,7 @@ internal static partial class IdentityEndpoints
         MapPrivacy(api);
         MapApiKeys(api);
         MapSessions(api);
+        MapUserFields(api);
     }
 
     private static void MapUsers(RouteGroupBuilder api)

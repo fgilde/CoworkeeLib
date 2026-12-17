@@ -5,6 +5,7 @@
     <Project Path="src/Coworkee.Aspire/Coworkee.Aspire.csproj" />
     <Project Path="src/Coworkee.AspNetCore/Coworkee.AspNetCore.csproj" />
     <Project Path="src/Coworkee.Auditing/Coworkee.Auditing.csproj" />
+    <Project Path="src/Coworkee.Auth.OAuth/Coworkee.Auth.OAuth.csproj" />
     <Project Path="src/Coworkee.AuthServer/Coworkee.AuthServer.csproj" />
     <Project Path="src/Coworkee.BackgroundJobs/Coworkee.BackgroundJobs.csproj" />
     <Project Path="src/Coworkee.Bff/Coworkee.Bff.csproj" />

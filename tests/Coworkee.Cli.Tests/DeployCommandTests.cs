@@ -63,7 +63,7 @@ public sealed class DeployCommandTests
         DeployCommand.OutputFolder(solution, "k8s", "out").ShouldBe(Path.GetFullPath("out"));
         DeployCommand.PublishArgs(solution, "k8s", output).ShouldBe(
         [
-            "dotnet", "run", "--project", appHost, "--no-launch-profile", "--",
+            "dotnet", "run", "--project", appHost, "--no-launch-profile", "-p:_AspireSuppressCliRunHook=true", "--",
             "--operation", "publish", "--step", "publish", "--output-path", output, "--environment", "Production", "--Coworkee:Deploy:Target=k8s",
         ]);
         DeployCommand.BuildImageArgs(solution, "shop-api")[..3].ShouldBe(["dotnet", "publish", api]);
@@ -86,8 +86,9 @@ public sealed class DeployCommandTests
         DeployCommand.Tools.ShouldContain("signoz"); // --without signoz is accepted
         // the tools of Coworkee.Aspire's CoworkeeTools.All
         DeployCommand.Tools.ShouldBe(["keycloak", "mailpit", "libretranslate", "grafana", "signoz", "webdatastudio", "ollama", "aspireui", "kibana", "openwebui", "elsastudio",
-            "rediscommander", "redisinsight", "rabbitmq", "prometheus", "n8n", "midway", "uptimekuma"]);
+            "rediscommander", "redisinsight", "rabbitmq", "prometheus", "n8n", "midway", "uptimekuma", "stirlingpdf"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["uptimekuma"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:uptimekuma=false"]);
+        DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["stirlingpdf"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:stirlingpdf=false"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["midway"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:midway=false"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["n8n"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:n8n=false"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["rediscommander", "redisinsight", "rabbitmq", "prometheus"], []))[^4..]

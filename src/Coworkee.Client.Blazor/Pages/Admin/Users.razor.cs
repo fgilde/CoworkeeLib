@@ -23,9 +23,20 @@ public partial class Users
     private bool _canImpersonate;
     private bool _canViewSessions;
 
+    // the server exports one column per user field of the app; the table asks for them under their labels
+    private IReadOnlyList<(string Field, string? Header)> _fieldColumns = [];
+    private IReadOnlyList<UserFieldDefinition> _fields = [];
+
+    // the fields an administrator chose as columns: the app's fields as text, built-ins (phone, address) as their own columns
+    private IEnumerable<UserFieldDefinition> AppColumns => _fields.Where(f => f.AdminColumn && f.Source != UserFieldSource.BuiltIn);
+
+    private bool BuiltInColumn(string key) => _fields.Any(f => f.AdminColumn && f.Key == key && f.Source == UserFieldSource.BuiltIn);
+
     [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
+
+    [Inject] private IUserFieldApi UserFields { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -50,7 +61,20 @@ public partial class Users
         _canImpersonate = await MayAsync(IdentityPermissions.Users.Impersonate);
         _canViewSessions = await MayAsync(IdentityPermissions.Sessions.View);
         await Snackbar.RunAsync(async () => _roles = await Api.GetRolesAsync());
+        await LoadFieldsAsync();
     }
+
+    // also when an administrator changed the fields elsewhere (realtime)
+    private Task LoadFieldsAsync() => Snackbar.RunAsync(async () =>
+    {
+        _fields = await UserFields.GetAsync();
+        _fieldColumns = [.. _fields.Where(f => f.Source != UserFieldSource.BuiltIn).Select(f => (f.Key, (string?)L[UserFieldValues.PlainLabel(f.Label)]))];
+    });
+
+    private string Cell(UserRow user, UserFieldDefinition field) =>
+        user.Values[field.Key] is { } value ? UserFieldValues.Display(field, value, System.Globalization.CultureInfo.CurrentCulture, text => L[text]) : string.Empty;
+
+    private string Header(string key, string label) => _fields.FirstOrDefault(f => f.Key == key) is { } field ? L[UserFieldValues.PlainLabel(field.Label)] : L[label];
 
     private async Task<bool> MayAsync(string permission) => (await Authorization.AuthorizeAsync(_user, Security.PermissionPolicy.For(permission))).Succeeded;
 
@@ -69,7 +93,7 @@ public partial class Users
         // the groups the administrator reaches come lazily from the searchable tree
         var groupPicker = await Permissions.HasAsync(IdentityPermissions.Groups.ManageMembers);
 
-        if (await Dialogs.ShowEditAsync(L["New user"], new NewUserForm(), SaveAsync, meta => NewUserMeta.Apply(meta, L, _roles, groupPicker)))
+        if (await Dialogs.ShowEditAsync(L["New user"], new NewUserForm(), SaveAsync, meta => NewUserMeta.Apply(meta, L, _roles, groupPicker, _fields)))
         {
             Snackbar.Add(L["User created"], Severity.Success);
             await _table.ReloadAsync();

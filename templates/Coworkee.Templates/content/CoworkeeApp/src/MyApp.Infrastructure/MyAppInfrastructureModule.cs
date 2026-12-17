@@ -4,13 +4,20 @@ using Coworkee.Identity;
 using Coworkee.Application.Setup;
 using Coworkee.Identity.Setup;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.Localization;
+using Coworkee.Localization.Resources;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MyApp.Application;
 
 namespace MyApp.Infrastructure;
 
-[DependsOn(typeof(MyAppApplicationModule), typeof(CoworkeeIdentityModule))]
+#if (signInOAuth)
+// Apple, GitHub, Spotify and Discord sign-in: the auth server signs in with them, the api's sign-in providers page offers them
+[DependsOn(typeof(MyAppApplicationModule), typeof(CoworkeeIdentityModule), typeof(CoworkeeTextsModule), typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule))]
+#else
+[DependsOn(typeof(MyAppApplicationModule), typeof(CoworkeeIdentityModule), typeof(CoworkeeTextsModule))]
+#endif
 public sealed class MyAppInfrastructureModule : CoworkeeModule
 {
     public const string ConnectionStringName = "myapp";
@@ -27,6 +34,8 @@ public sealed class MyAppInfrastructureModule : CoworkeeModule
     {
         context.Services.AddCoworkeeDbContext<MyAppDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), ConnectionStringName));
+        // the app's language files, for the api and the auth server (labels of user fields, the languages of the sign-in pages)
+        context.Services.AddSingleton<ILocalizationResourceContributor, MyAppTexts>();
         context.Services.AddHealthChecks().AddDbContextCheck<MyAppDbContext>("database");
         context.Services.Configure<SetupGateOptions>(options => options.AllowedPrefixes.Add("/api/v1/system"));
         context.Services.PostConfigure<Coworkee.Contracts.Configuration.BackgroundJobOptions>(options => options.ConnectionStringName = ConnectionStringName);

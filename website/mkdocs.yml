@@ -90,6 +90,7 @@ plugins:
             Command line: Kommandozeile
             Manual setup: Manuelle Einrichtung
             MCP server of the CLI: MCP-Server der CLI
+            Assistant: KI-Assistent
             IDE extensions: IDE-Erweiterungen
             Solution structure: Aufbau der Solution
             Your first feature: Das erste Feature
@@ -119,8 +120,10 @@ plugins:
             Security: Sicherheit
             Permissions: Berechtigungen
             Authentication and Keycloak: Anmeldung und Keycloak
+            Sign-in providers: Anmeldeanbieter
             Clients, sessions and password rules: Clients, Sitzungen und Passwortregeln
             Registration and sign-in rules: Registrierung und Anmelderegeln
+            User fields: Benutzerfelder
             Sign-in pages and designs: Anmeldeseiten und Designs
             Privacy and personal data: Datenschutz und personenbezogene Daten
             Rate limiting: Rate Limiting
@@ -170,6 +173,7 @@ plugins:
             Deployment: Deployment
             Scaling out with Redis: Skalieren mit Redis
             Grafana and WebDataStudio: Grafana und WebDataStudio
+            PDF tools (Stirling-PDF): PDF-Werkzeuge (Stirling-PDF)
             Testing: Tests
             Reference: Referenz
             Packages and namespaces: Pakete und Namespaces
@@ -229,6 +233,7 @@ nav:
       - Manual setup: getting-started/manual-setup.md
       - Starter specs: getting-started/gallery.md
       - MCP server of the CLI: getting-started/mcp.md
+      - Assistant: getting-started/assistant.md
   - Guides:
       - Building on an existing database: guides/existing-database.md
   - Fundamentals:
@@ -254,9 +259,11 @@ nav:
   - Security:
       - Permissions: security/permissions.md
       - Authentication and Keycloak: security/authentication.md
+      - Sign-in providers: security/sign-in-providers.md
       - Passkeys: security/passkeys.md
       - Clients, sessions and password rules: security/clients.md
       - Registration and sign-in rules: security/registration.md
+      - User fields: security/user-fields.md
       - Sign-in pages and designs: security/sign-in-pages.md
       - Captcha: security/captcha.md
       - API keys: security/api-keys.md
@@ -311,6 +318,7 @@ nav:
       - n8n: hosting/n8n.md
       - Midway: hosting/midway.md
       - Uptime Kuma: hosting/uptime-kuma.md
+      - PDF tools (Stirling-PDF): hosting/stirling-pdf.md
   - Testing: testing.md
   - Reference:
       - Packages and namespaces: reference/packages.md

@@ -13,8 +13,15 @@ internal sealed class AiSettingDefinitions : ISettingDefinitionContributor
         context.Group("Ai", "AI assistant", page: "/admin/ai-settings")
             .Add(AiSettings.Enabled, "Assistant enabled", SettingType.Bool, Scopes, "false")
             .Add(AiSettings.Display, "Assistant display", SettingType.Choice, Scopes, AssistantDisplay.BottomRight, visibleToClient: true, choices: AssistantDisplay.All,
+                // the labels of the header configuration page
+                choiceLabels: new Dictionary<string, string>
+                {
+                    [AssistantDisplay.BottomRight] = "Floating, bottom right", [AssistantDisplay.BottomLeft] = "Floating, bottom left", [AssistantDisplay.AppBar] = "App bar button",
+                    [AssistantDisplay.Navigation] = "Navigation entry", [AssistantDisplay.Off] = "Only Ctrl+I",
+                },
                 description: "Where users find the assistant: a floating button, the app bar, the navigation, or only Ctrl+I.")
-            .Add(AiSettings.Provider, "Provider", SettingType.Choice, Scopes, AiProviders.Anthropic, choices: [.. AiProviders.All])
+            .Add(AiSettings.Provider, "Provider", SettingType.Choice, Scopes, AiProviders.Anthropic, choices: [.. AiProviders.All],
+                choiceLabels: AiProviderCatalog.All.ToDictionary(p => p.Id, p => p.Name))
             .Add(AiSettings.Model, "Model", SettingType.String, Scopes, description: "Empty: the provider's default. Azure OpenAI: the deployment name.")
             .Add(AiSettings.Endpoint, "Endpoint", SettingType.String, Scopes,
                 description: "Empty: the provider's address. Azure OpenAI resource, Ollama or LM Studio address, or the base address of an OpenAI compatible server.")

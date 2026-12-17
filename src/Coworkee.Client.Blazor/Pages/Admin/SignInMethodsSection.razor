@@ -1,0 +1,153 @@
+@using Coworkee.Contracts.Configuration
+@using Coworkee.Contracts.Identity
+@using Coworkee.Contracts.Realtime
+@using Coworkee.Contracts.Settings
+
+<RealtimeSubscription Topic="@RealtimeTopics.Type("SignInProvider")" OnEvent="_ => LoadAsync()" />
+<RealtimeSubscription Topic="@SettingTopics.Global" OnEvent="_ => LoadAsync()" />
+
+<style>
+    .cw-signin-methods { border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); overflow: hidden; }
+    .cw-signin-method { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 4px; min-height: 60px; background: var(--mud-palette-surface);
+                        border-top: 1px solid var(--mud-palette-lines-default); }
+    .cw-signin-methods > .cw-signin-method:first-child { border-top: 0; }
+    .cw-signin-method-drag { width: 20px; flex: none; color: var(--mud-palette-text-disabled); cursor: grab; }
+    .cw-signin-method-spacer { width: 20px; flex: none; }
+    /* brand marks in their colors on a light tile, so dark marks stay visible in dark mode */
+    .cw-signin-method-tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #fff; border: 1px solid var(--mud-palette-lines-default); }
+    .cw-signin-method-text { flex: 1 1 auto; min-width: 0; }
+    .cw-signin-method-text .mud-typography { overflow-wrap: anywhere; }
+    .cw-signin-method .mud-switch { margin: 0; flex: none; }
+    .cw-signin-recommended { font-size: .75rem; opacity: .8; }
+    .cw-signin-methods-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .cw-signin-methods-head > div { flex: 1 1 260px; min-width: 0; }
+</style>
+
+<MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-login-mode">
+    <div class="cw-signin-methods-head mb-3">
+        <MudIcon Icon="@Icons.Material.Outlined.Login" Color="Color.Primary" Class="mt-1" />
+        <div>
+            <MudText Typo="Typo.h6">@L["How users sign in"]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Switch the password and each sign-in provider on or off; drag the providers into the order of their buttons. Changes to the switches apply when you save."]</MudText>
+        </div>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => OpenDialogAsync(null)" data-testid="sign-in-provider-add">
+            @L["Add sign-in provider"]
+        </MudButton>
+    </div>
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" data-testid="sign-in-providers-error">@_error</MudAlert>
+    }
+    else if (_data is not { } data)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+        @if (FixedMode is { } fixedMode)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Outlined.Lock" Class="mb-3" data-testid="sign-in-methods-fixed">
+                @L["The host fixes {0} in its configuration; the stored value applies once it no longer does.", L.Find(fixedMode) ?? fixedMode]
+            </MudAlert>
+        }
+        @if (data.Methods.PasswordForced)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-testid="sign-in-methods-forced">@L["None of the chosen methods works, so the password stays on."]</MudAlert>
+        }
+        var (password, schemes) = Selection;
+        var on = (password ? 1 : 0) + schemes.Count;
+        <div class="cw-signin-methods" data-testid="sign-in-methods-list">
+            <div class="cw-signin-method" data-method="@SignInMethodKeys.Password">
+                <span class="cw-signin-method-spacer"></span>
+                <span class="cw-signin-method-tile"><MudIcon Icon="@Icons.Material.Outlined.Password" Color="Color.Primary" /></span>
+                <div class="cw-signin-method-text">
+                    <MudText Typo="Typo.body1">@L["Password"]</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Email or user name and password"]</MudText>
+                </div>
+                <MudSwitch T="bool" Value="password" ValueChanged="v => ToggleAsync(SignInMethodKeys.Password, v)" Color="Color.Primary" aria-label="@L["Password"]"
+                           Disabled="@(Locked || (password && on == 1))" />
+            </div>
+            @if (data.Providers.Count > 0)
+            {
+                @* a new list (loaded, reordered) builds a new container: its drop zone keeps the order it showed otherwise *@
+                <MudDropContainer @key="data.Providers" T="SignInProviderDto" Items="data.Providers" ItemsSelector="@((_, _) => true)" ItemDropped="DroppedAsync" ItemDisabled="_ => _reordering">
+                    <ChildContent>
+                        <MudDropZone T="SignInProviderDto" Identifier="providers" AllowReorder="true" />
+                    </ChildContent>
+                    <ItemRenderer>
+                        @{
+                            var brand = ExternalProviderBrands.For(context.Type);
+                            var code = context.Source == SignInProviderSource.Code;
+                            var offered = schemes.Contains(context.Scheme, StringComparer.OrdinalIgnoreCase);
+                        }
+                        <div class="cw-signin-method" data-method="@context.Scheme">
+                            <MudTooltip Text="@L["Drag to reorder"]">
+                                <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="cw-signin-method-drag" />
+                            </MudTooltip>
+                            <span class="cw-signin-method-tile"><MudIcon Icon="@brand.IconSvg" Style="@($"color: {brand.Color}")" data-testid="sign-in-method-icon" /></span>
+                            <div class="cw-signin-method-text">
+                                <div class="d-flex align-center flex-wrap gap-2">
+                                    <MudText Typo="Typo.body1">@context.DisplayName</MudText>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@(code ? Icons.Material.Outlined.Lock : null)" Class="ma-0" data-source="@context.Source">
+                                        @L[code ? "From code" : "Added here"]
+                                    </MudChip>
+                                    @if (!Offerable(context))
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning" Class="ma-0">@L["Needs the package Coworkee.Auth.OAuth on the auth server"]</MudChip>
+                                    }
+                                </div>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@brand.Name · @Label(context)</MudText>
+                            </div>
+                            <MudSwitch T="bool" Value="offered" ValueChanged="v => ToggleAsync(context.Scheme, v)" Color="Color.Primary" aria-label="@context.DisplayName"
+                                       Disabled="@(Locked || !Offerable(context) || (offered && on == 1))" />
+                            <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["Actions"]"
+                                     data-testid="sign-in-provider-menu">
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => OpenDialogAsync(context)" data-testid="sign-in-provider-edit">@L["Edit"]</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" OnClick="() => MoveAsync(context, Index(context) - 1)" Disabled="@(_reordering || Index(context) == 0)"
+                                             data-testid="sign-in-provider-up">@L["Move up"]</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" OnClick="() => MoveAsync(context, Index(context) + 1)"
+                                             Disabled="@(_reordering || Index(context) == data.Providers.Count - 1)" data-testid="sign-in-provider-down">@L["Move down"]</MudMenuItem>
+                                @if (data.AuthUrl is not null)
+                                {
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.FactCheck" OnClick="() => TestAsync(context)" data-testid="sign-in-provider-test">@L["Test"]</MudMenuItem>
+                                }
+                                @if (!code)
+                                {
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.Delete" IconColor="Color.Error" OnClick="() => DeleteAsync(context)" data-testid="sign-in-provider-delete">
+                                        @L["Delete"]
+                                    </MudMenuItem>
+                                }
+                            </MudMenu>
+                        </div>
+                    </ItemRenderer>
+                </MudDropContainer>
+            }
+        </div>
+        @if (Settings.Definition(AuthSettings.SkipToSingleProvider) is not null && !password && schemes.Count == 1)
+        {
+            <div class="d-flex align-start gap-3 mt-3" data-testid="sign-in-skip">
+                <MudIcon Icon="@Icons.Material.Outlined.FastForward" Color="Color.Primary" Class="mt-2" />
+                <SettingField Model="Settings" Name="@AuthSettings.SkipToSingleProvider" Changed="Changed" />
+            </div>
+        }
+    }
+    @if (Settings.Definition(AuthSettings.PasskeysEnabled) is not null)
+    {
+        <MudDivider Class="my-4" />
+        <div class="d-flex align-start gap-3" data-testid="sign-in-passkeys">
+            <MudIcon Icon="@Icons.Material.Outlined.Fingerprint" Color="Color.Primary" Class="mt-2" />
+            <SettingField Model="Settings" Name="@AuthSettings.PasskeysEnabled" Changed="Changed" />
+        </div>
+    }
+</MudPaper>
+
+@if (Design is not null)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Icon="@Icons.Material.Outlined.SmartButton" data-testid="sign-in-provider-buttons-hint">
+        <div class="d-flex flex-wrap align-center gap-2">
+            <span class="flex-grow-1">@L["The style of the provider buttons belongs to the design."]</span>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" OnClick="() => OpenAppearance.InvokeAsync()"
+                       data-testid="sign-in-methods-buttons-link">@L["Change in Appearance"]</MudButton>
+        </div>
+    </MudAlert>
+}

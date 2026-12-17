@@ -52,6 +52,21 @@ public sealed class BrandingSpec
     [Description("Small, Medium or Large: the logo above the form (Minimal).")]
     public string? SignInLogoSize { get; set; }
 
+    [Description("Video over the sign-in page background (muted, looping): a file relative to the spec file (copied into the web client) or an http(s) address.")]
+    public string? SignInBackgroundVideo { get; set; }
+
+    [Description("Stacked, Floating or Inline: where the labels of the sign-in fields stand.")]
+    public string? SignInFieldStyle { get; set; }
+
+    [Description("System or a font that comes with the sign-in pages: Inter, Montserrat, Roboto, Open Sans, Lato, Poppins, Source Sans 3 or Nunito.")]
+    public string? SignInFont { get; set; }
+
+    [Description("Round, Soft or Square: corners of the card, the fields and the buttons.")]
+    public string? SignInCorners { get; set; }
+
+    [Description("Hidden, Globe or List: a choice of the app's languages on the sign-in pages.")]
+    public string? SignInLanguageSwitch { get; set; }
+
     [Description("Background of the loading screen: Animated, SignInMedia or Plain.")]
     public string? LoadingScreen { get; set; }
 
@@ -61,8 +76,12 @@ public sealed class BrandingSpec
         ("signInLayout", SignInLayout), ("signInMedia", SignInMedia), ("signInMediaSide", SignInMediaSide), ("loadingScreen", LoadingScreen),
         ("signInPanelFill", SignInStyle.Format(SignInPanelFill)), ("signInBackground", SignInBackground), ("signInPageFill", SignInStyle.Format(SignInPageFill)),
         ("signInBackgroundDim", Number(SignInBackgroundDim)), ("signInSurface", SignInSurface), ("signInAnimation", SignInAnimation),
-        ("signInTilt", Number(SignInTilt)), ("signInLogoSize", SignInLogoSize),
+        ("signInTilt", Number(SignInTilt)), ("signInLogoSize", SignInLogoSize), ("signInBackgroundVideo", SignInBackgroundVideo), ("signInFieldStyle", SignInFieldStyle),
+        ("signInFont", SignInFont), ("signInCorners", SignInCorners), ("signInLanguageSwitch", SignInLanguageSwitch),
     ];
+
+    /// <summary>The options the branding carries; the other options of the groups Branding and Sign-in go into the spec's options.</summary>
+    public static IReadOnlyList<string> Ids { get; } = [.. new BrandingSpec().Values().Select(v => v.Id)];
 
     /// <summary>Whether nothing is set.</summary>
     public bool IsEmpty() => Values().All(v => v.Value is null);

@@ -1,10 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MyApp.AppHost/MyApp.AppHost.csproj" DefaultStartup="true" />
 <!--#if (airworks) -->
     <Project Path="src/MyApp.AirWorks/MyApp.AirWorks.csproj" />
 <!--#endif -->
     <Project Path="src/MyApp.Api/MyApp.Api.csproj" />
-    <Project Path="src/MyApp.AppHost/MyApp.AppHost.csproj" />
     <Project Path="src/MyApp.Application/MyApp.Application.csproj" />
     <Project Path="src/MyApp.Auth/MyApp.Auth.csproj" />
 <!--#if (samples) -->

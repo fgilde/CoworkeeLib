@@ -395,6 +395,192 @@ public sealed class CoworkeeAppTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_block_of_the_sign_in_design_reaches_auth_server_and_api()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.SignIn.FieldStyle = Coworkee.Contracts.Theming.SignInFieldStyle.Inline;
+            o.SignIn.Font = "Montserrat";
+            o.SignIn.FontUrl = "https://fonts.test/brand.woff2";
+            o.SignIn.Corners = Coworkee.Contracts.Theming.SignInCorners.Square;
+            o.SignIn.Accent = "#002c61";
+            o.SignIn.LanguageSwitch = Coworkee.Contracts.Theming.SignInLanguageSwitch.Globe;
+            o.SignIn.LogoPlacement = Coworkee.Contracts.Theming.SignInLogoPlacement.PageTopLeft;
+            o.SignIn.ProviderPlacement = Coworkee.Contracts.Theming.SignInProviderPlacement.Below;
+            o.SignIn.BackgroundVideoUrl = "https://cdn.test/bg.mp4";
+            o.SignIn.LogoUrl = "https://cdn.test/logo.svg";
+            o.SignIn.CardLogoUrl = "https://cdn.test/word.svg";
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+        app.AddWeb<FakeProjects.Web>();
+
+        foreach (var settings in new[] { await Environment(auth.Resource), await Environment(api.Resource) })
+        {
+            settings["Coworkee__Auth__Design__FieldStyle"].ShouldBe("Inline");
+            settings["Coworkee__Auth__Design__Font"].ShouldBe("Montserrat");
+            settings["Coworkee__Auth__Design__FontUrl"].ShouldBe("https://fonts.test/brand.woff2");
+            settings["Coworkee__Auth__Design__Corners"].ShouldBe("Square");
+            settings["Coworkee__Auth__Design__Accent"].ShouldBe("#002c61");
+            settings["Coworkee__Auth__Design__LanguageSwitch"].ShouldBe("Globe");
+            settings["Coworkee__Auth__Design__LogoPlacement"].ShouldBe("PageTopLeft");
+            settings["Coworkee__Auth__Design__ProviderPlacement"].ShouldBe("Below");
+            settings["Coworkee__Auth__Design__BackgroundVideoUrl"].ShouldBe("https://cdn.test/bg.mp4");
+            settings["Coworkee__Auth__Design__LogoUrl"].ShouldBe("https://cdn.test/logo.svg");
+            settings["Coworkee__Auth__Design__CardLogoUrl"].ShouldBe("https://cdn.test/word.svg");
+        }
+    }
+
+    [Fact]
+    public async Task Named_designs_and_the_active_one_reach_both()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.SignIn.Designs.Add(new Coworkee.Contracts.Theming.NamedSignInDesign { Key = "realtime", Name = "Realtime", Layout = "Card", Accent = "#002c61" });
+            o.SignIn.ActiveDesign = "realtime";
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+
+        foreach (var settings in new[] { await Environment(auth.Resource), await Environment(api.Resource) })
+        {
+            settings["Coworkee__Auth__Design__Designs__0__Key"].ShouldBe("realtime");
+            settings["Coworkee__Auth__Design__Designs__0__Name"].ShouldBe("Realtime");
+            settings["Coworkee__Auth__Design__Designs__0__Layout"].ShouldBe("Card");
+            settings["Coworkee__Auth__Design__Designs__0__Accent"].ShouldBe("#002c61");
+            settings["Coworkee__Auth__Design__ActiveDesign"].ShouldBe("realtime");
+            settings.Keys.ShouldNotContain("Coworkee__Auth__Design__Layout");
+        }
+    }
+
+    [Fact]
+    public async Task The_app_name_and_texts_of_the_sign_in_design_reach_the_auth_server_and_api()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.SignIn.ShowAppName = false;
+            o.SignIn.Texts.Title = "Welcome";
+            o.SignIn.Texts.Titles["de"] = "Willkommen";
+            o.SignIn.Texts.Notice = "Maintenance";
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+
+        foreach (var settings in new[] { await Environment(auth.Resource), await Environment(api.Resource) })
+        {
+            settings["Coworkee__Auth__Design__ShowAppName"].ShouldBe("false");
+            settings["Coworkee__Auth__Design__Texts__Title"].ShouldBe("Welcome");
+            settings["Coworkee__Auth__Design__Texts__Titles__de"].ShouldBe("Willkommen");
+            settings["Coworkee__Auth__Design__Texts__Notice"].ShouldBe("Maintenance");
+            settings.Keys.ShouldNotContain("Coworkee__Auth__Design__Texts__Subtitle");
+        }
+    }
+
+    [Fact]
+    public async Task An_untouched_sign_in_design_writes_neither_app_name_nor_texts()
+    {
+        var app = DistributedApplication.CreateBuilder().AddCoworkeeApp("demo");
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+
+        (await Environment(auth.Resource)).Keys.ShouldNotContain(k => k.StartsWith("Coworkee__Auth__Design__ShowAppName") || k.StartsWith("Coworkee__Auth__Design__Texts"));
+    }
+
+    [Fact]
+    public async Task Every_property_of_a_sign_in_look_reaches_the_auth_server_for_the_default_and_named_designs()
+    {
+        // a property added to SignInLook but forgotten in WithLook fails here
+        static void Fill(Coworkee.Contracts.Theming.SignInLook look)
+        {
+            foreach (var p in typeof(Coworkee.Contracts.Theming.SignInLook).GetProperties().Where(p => p.CanWrite))
+            {
+                var type = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
+                object value = type == typeof(string) ? "x" : type == typeof(int) ? 5
+                    : type.IsEnum ? Enum.GetValues(type).Cast<object>().Last()
+                    : type == typeof(Coworkee.Contracts.Theming.SignInFill) ? new Coworkee.Contracts.Theming.SignInFill { Color = "#101820" }
+                    : throw new NotSupportedException($"Teach this test {type} ({p.Name})");
+                p.SetValue(look, value);
+            }
+        }
+
+        var named = new Coworkee.Contracts.Theming.NamedSignInDesign { Key = "k", Name = "K" };
+        Fill(named);
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            Fill(o.SignIn);
+            o.SignIn.Designs.Add(named);
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var keys = (await Environment(auth.Resource)).Keys.ToList();
+
+        foreach (var prefix in new[] { "Coworkee__Auth__Design__", "Coworkee__Auth__Design__Designs__0__" })
+        {
+            foreach (var p in typeof(Coworkee.Contracts.Theming.SignInLook).GetProperties().Where(p => p.CanWrite))
+            {
+                keys.ShouldContain(k => k == prefix + p.Name || k.StartsWith(prefix + p.Name + "__"), $"{prefix}{p.Name} is not written");
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Design_paths_are_taken_on_the_web_app()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.SignIn.Designs.Add(new Coworkee.Contracts.Theming.NamedSignInDesign
+        {
+            Key = "realtime", Name = "Realtime",
+            BackgroundVideoUrl = "/sign-in/realtime/bg.mp4", LogoUrl = "/sign-in/realtime/logo.svg", CardLogoUrl = "/sign-in/realtime/word.svg",
+        }));
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+        app.AddWeb<FakeProjects.Web>();
+
+        foreach (var settings in new[] { await Environment(auth.Resource), await Environment(api.Resource) })
+        {
+            settings["Coworkee__Auth__Design__Designs__0__BackgroundVideoUrl"].ShouldBe("{demo-web.bindings.https.url}/sign-in/realtime/bg.mp4");
+            settings["Coworkee__Auth__Design__Designs__0__LogoUrl"].ShouldBe("{demo-web.bindings.https.url}/sign-in/realtime/logo.svg");
+            settings["Coworkee__Auth__Design__Designs__0__CardLogoUrl"].ShouldBe("{demo-web.bindings.https.url}/sign-in/realtime/word.svg");
+        }
+    }
+
+    [Fact]
+    public async Task Provider_button_blocks_reach_the_auth_server_and_the_api()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;
+            o.SignIn.ProviderButtonColors = Coworkee.Contracts.Theming.ProviderButtonColors.Brand;
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+        app.AddWeb<FakeProjects.Web>();
+
+        foreach (var resource in new[] { auth.Resource, api.Resource })
+        {
+            var settings = await Environment(resource);
+            settings["Coworkee__Auth__Design__ProviderButtons"].ShouldBe("IconAndText");
+            settings["Coworkee__Auth__Design__ProviderButtonColors"].ShouldBe("Brand");
+        }
+    }
+
+    [Fact]
     public async Task The_layout_options_and_fills_of_the_sign_in_design_reach_the_auth_server()
     {
         var builder = DistributedApplication.CreateBuilder();

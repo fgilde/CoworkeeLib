@@ -444,6 +444,9 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public Task<KeycloakThemeStatusDto> ApplyKeycloakThemeAsync(CancellationToken cancellationToken = default) =>
         SendAsync<KeycloakThemeStatusDto>(HttpMethod.Post, $"{Themes}/keycloak/apply", null, cancellationToken);
 
+    public async Task<IReadOnlyList<SignInTemplateDto>> GetSignInTemplatesAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<List<SignInTemplateDto>>($"{Themes}/sign-in-templates", cancellationToken);
+
     public Task<PagedResult<AuditEntryDto>> GetAuditAsync(AuditQuery query, CancellationToken cancellationToken = default)
     {
         var parameters = new List<string> { $"page={query.Page}", $"pageSize={query.PageSize}" };

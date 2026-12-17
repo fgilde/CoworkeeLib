@@ -43,6 +43,8 @@ public partial class UserDetail
 
     [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
 
+    [Inject] private IUserFieldApi UserFields { get; set; } = null!;
+
     private List<UserDetailTab> _tabs = [];
     private MudTabs? _tabHost;
     private IDisposable? _assistant;
@@ -52,6 +54,7 @@ public partial class UserDetail
     private UserForm _form = new();
     private ObjectEditMeta<UserForm>? _meta;
     private string? _language;
+    private IReadOnlyList<UserFieldDefinition> _fields = [];
     private bool _canManage;
     private bool _busy;
     private bool _mayImpersonate;
@@ -100,8 +103,16 @@ public partial class UserDetail
     {
         _user = await Api.GetUserDetailAsync(Id);
         _language = (await Api.GetUserLanguageAsync(Id))?.Culture;
+        _fields = await UserFields.GetAsync();
         _form = UserForm.From(_user, _language);
-        _meta = _form.ObjectEditMeta(meta => UserFormMeta.Apply(meta, L, !_canManage));
+        _meta = _form.ObjectEditMeta(meta => UserFormMeta.Apply(meta, L, !_canManage, _fields));
+    }
+
+    // an administrator changed the fields: the form shows the new ones and keeps what was typed
+    private async Task ReloadFieldsAsync()
+    {
+        await Snackbar.RunAsync(async () => _fields = await UserFields.GetAsync());
+        _meta = _form.ObjectEditMeta(meta => UserFormMeta.Apply(meta, L, !_canManage, _fields));
     }
 
     private static string DisplayName(UserDetailDto user) =>

@@ -24,4 +24,16 @@ public static class AuthAssets
         context.Response.Headers.CacheControl = "public, max-age=86400";
         return Results.Stream(stream, contentType);
     }
+
+    /// <summary>A bundled font file (<see cref="Theming.SignInFonts"/>) under fonts/; its name changes with its content, so browsers keep it for a year.</summary>
+    internal static IResult ServeFont(string file, HttpContext context)
+    {
+        if (Theming.SignInFonts.Open(file) is not { } stream)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        return Results.Stream(stream, "font/woff2");
+    }
 }

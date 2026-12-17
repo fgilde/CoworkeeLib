@@ -341,6 +341,9 @@ public interface ICoworkeeApi
     /// <summary>Writes the Keycloak login theme now.</summary>
     Task<KeycloakThemeStatusDto> ApplyKeycloakThemeAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The sign-in templates the app registered in code (AddSignInTemplate), for the design editor.</summary>
+    Task<IReadOnlyList<SignInTemplateDto>> GetSignInTemplatesAsync(CancellationToken cancellationToken = default);
+
     Task<PagedResult<AuditEntryDto>> GetAuditAsync(AuditQuery query, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<EntityVersionDto>> GetVersionsAsync(string type, Guid id, CancellationToken cancellationToken = default);

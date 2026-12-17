@@ -1,0 +1,40 @@
+@page
+@model Coworkee.AuthServer.Pages.Account.AcceptConsentsModel
+@using Coworkee.Contracts.Identity
+@{ ViewData["Title"] = T("Please accept the updated terms"); }
+<h1>@T("Please accept the updated terms")</h1>
+<p class="hint">@T("We changed what you agreed to. Accept to continue, or sign out.")</p>
+<form method="post">
+  <input type="hidden" asp-for="ReturnUrl" />
+  @for (var i = 0; i < Model.Pending.Count; i++)
+  {
+    var field = Model.Pending[i];
+    var label = Model.Text(field.Label);
+    var (before, link, after) = UserFieldValues.SplitLink(label);
+    <label class="check consent" for="consent-@field.Key">
+      <input id="consent-@field.Key" type="checkbox" name="Accepted" value="@field.Key" checked="@Model.Accepted.Contains(field.Key)" required autofocus="@(i == 0)" />
+      @if (field.Link is { Length: > 0 } href && link is not null)
+      {
+        <span>@before<a href="@href" target="_blank" rel="noopener">@link</a>@after</span>
+      }
+      else if (field.Link is { Length: > 0 } read)
+      {
+        <span>@label <a href="@read" target="_blank" rel="noopener">@T("Read")</a></span>
+      }
+      else
+      {
+        <span>@UserFieldValues.PlainLabel(label)</span>
+      }
+    </label>
+  }
+  @foreach (var error in Model.Errors)
+  {
+    <p class="error" role="alert">@error</p>
+  }
+  <div class="actions">
+    <button type="submit">@T("Accept and continue")</button>
+  </div>
+</form>
+<form method="post" asp-page="Logout" class="actions">
+  <button type="submit" class="secondary">@T("Sign out")</button>
+</form>

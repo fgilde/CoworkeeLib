@@ -43,6 +43,14 @@ public sealed partial class MainViewModel : ObservableObject
         Apps = new MyAppsViewModel(this);
         Gallery = new GalleryViewModel(this);
         Extensions = new ExtensionsViewModel(this, Processes.RunAsync, SharedHttp, IdeFolders.ForCurrentOs());
+        Assistant = new AssistantViewModel(this);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Page) or nameof(ExistingApp))
+            {
+                Assistant.ContextChanged();
+            }
+        };
         Steps = [Welcome, Basics, Branding, SignIn, Architecture, Languages, Entities, Users, Review, Generate];
         Current = Welcome;
         _loading = false;
@@ -89,6 +97,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public GalleryViewModel Gallery { get; }
 
+    /// <summary>The assistant panel: an installed AI coding tool with coworkee mcp.</summary>
+    public AssistantViewModel Assistant { get; }
+
     /// <summary>The IDE extensions page; tests put one with fake installs in.</summary>
     public ExtensionsViewModel Extensions { get; set; }
 
@@ -129,6 +140,15 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string? ExistingApp { get; set; }
 
     public bool IsExistingApp => ExistingApp is not null;
+
+    partial void OnExistingAppChanged(string? value) => SpecChanged();
+
+    // the existing app as it was opened (or created): the changes on Review are the difference to it
+    private AppSpec? _opened;
+
+    /// <summary>Options whose value in the app's .coworkee/app.json was out of date: the wizard took them from the app's packages.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Corrected { get; set; } = [];
 
     [ObservableProperty]
     public partial bool IsHelpOpen { get; set; }
@@ -275,6 +295,8 @@ public sealed partial class MainViewModel : ObservableObject
         Load(new AppSpec(), null);
         SpecPath = null;
         ExistingApp = null;
+        _opened = null;
+        Corrected = [];
         AiApiKey = null;
         foreach (var step in Steps)
         {
@@ -312,6 +334,8 @@ public sealed partial class MainViewModel : ObservableObject
             Load(SpecJson.Read(File.ReadAllText(full)), full);
             SpecPath = full;
             ExistingApp = null;
+            _opened = null;
+            Corrected = [];
             Settings.AddRecent(full);
             SaveSettings();
             Welcome.Refresh();
@@ -369,14 +393,17 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var (spec, inferred) = Coworkee.Cli.Spec.ExistingApp.Read(root);
+        var (spec, inferred) = Coworkee.Cli.Spec.ExistingApp.Read(root, out var corrected);
         spec.Output = null;
-        Load(spec, null);
+        // logo and sign-in media of an app are files in the wwwroot of its web client (/media/... for media)
+        Load(spec, null, Path.Combine(root, "src", spec.Name + ".Web.Client", "wwwroot"));
         Apps.Opened(root, spec);
         Welcome.Refresh();
         Basics.Location = Path.GetDirectoryName(root) ?? root;
         SpecPath = null;
         ExistingApp = root;
+        MarkOpened();
+        Corrected = [.. corrected.Select(id => L.Get(OptionCatalog.Find(id)!.Title))];
         Status = L.Format(inferred ? "Read the options of {0} from its files" : "Opened {0}", spec.Name);
         foreach (var step in Steps.Take(Steps.Count - 1))
         {
@@ -464,6 +491,15 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void ToggleHelp() => IsHelpOpen = !IsHelpOpen;
 
+    // help and assistant share the right side
+    partial void OnIsHelpOpenChanged(bool value)
+    {
+        if (value)
+        {
+            Assistant.IsOpen = false;
+        }
+    }
+
     [RelayCommand]
     public async Task CopyAsync(string? text)
     {
@@ -507,6 +543,47 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The wizard's state is the app's state now (opened, created or changed): <see cref="Changes"/> starts empty.</summary>
+    public void MarkOpened()
+    {
+        _opened = ToSpec();
+        Corrected = [];
+        SpecChanged();
+    }
+
+    /// <summary>The wizard holds an existing app with changes that are not in the app yet (any field, not only what coworkee add applies).</summary>
+    public bool HasUnsavedChanges => _opened is not null && SpecJson.Write(ToSpec()) != SpecJson.Write(_opened);
+
+    /// <summary>
+    /// What coworkee add would change in the existing app: every option whose value differs from the opened app, and the new entities.
+    /// Empty while the wizard designs a new app.
+    /// </summary>
+    public IReadOnlyList<string> Changes()
+    {
+        if (_opened is null)
+        {
+            return [];
+        }
+
+        var spec = ToSpec();
+        var before = SpecOptions.Resolve(_opened);
+        var after = SpecOptions.Resolve(spec);
+        var known = _opened.Modules.SelectMany(m => m.Entities).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return
+        [
+            .. OptionCatalog.All.Where(o => before[o.Id] != after[o.Id]).Select(o => $"{L.Get(o.Title)}: {Shown(o, before[o.Id])} → {Shown(o, after[o.Id])}"),
+            .. spec.Modules.SelectMany(m => m.Entities.Where(e => !known.Contains(e.Name)).Select(e => L.Format("New entity {0}", $"{m.Name}.{e.Name}"))),
+        ];
+    }
+
+    private static string Shown(CliOption option, string? value) => value switch
+    {
+        null or "" => "-",
+        _ when option.Kind == OptionKind.Bool => L.Get(value == "true" ? "On" : "Off"),
+        _ when option.Kind == OptionKind.File => Path.GetFileName(value),
+        _ => value,
+    };
+
     /// <summary>The spec of everything entered; with <paramref name="relativeTo"/> paths below that folder become relative, like in a saved spec.</summary>
     public AppSpec ToSpec(string? relativeTo = null)
     {
@@ -524,7 +601,8 @@ public sealed partial class MainViewModel : ObservableObject
         // a saved spec keeps the output folder only below its own folder; the Studio passes it as -o anyway
         var output = Relative(Basics.Output);
         var spec = new AppSpec { Name = Basics.Name.Trim(), Output = relativeTo is not null && output is not null && Path.IsPathRooted(output) ? null : output };
-        foreach (var option in Options.Values.Where(o => o.Option.Group is not (OptionCatalog.Branding or OptionCatalog.SignIn) && o.Id != "title" && o.IsRelevant))
+        // the branding carries the look; the sign-in providers and their buttons are options like the others
+        foreach (var option in Options.Values.Where(o => !BrandingSpec.Ids.Contains(o.Id) && o.Id != "title" && o.IsRelevant))
         {
             if (option is { IsChanged: true, Value: not null })
             {
@@ -551,6 +629,11 @@ public sealed partial class MainViewModel : ObservableObject
             SignInAnimation = Changed("signInAnimation"),
             SignInTilt = Number(Changed("signInTilt")),
             SignInLogoSize = Changed("signInLogoSize"),
+            SignInBackgroundVideo = Relative(Changed("signInBackgroundVideo")),
+            SignInFieldStyle = Changed("signInFieldStyle"),
+            SignInFont = Changed("signInFont"),
+            SignInCorners = Changed("signInCorners"),
+            SignInLanguageSwitch = Changed("signInLanguageSwitch"),
         };
         spec.Branding = branding.IsEmpty() ? null : branding;
         spec.Modules = Entities.ToSpec();
@@ -570,8 +653,11 @@ public sealed partial class MainViewModel : ObservableObject
             .ToDictionary(o => o.Id, o => spec.Options.TryGetValue(o.Id, out var set) ? set : o.Kind == OptionKind.Bool ? (JsonNode?)JsonValue.Create(values[o.Id] == "true") : JsonValue.Create(values[o.Id]));
     }
 
-    /// <summary>Takes over a spec; relative paths are resolved against the folder of <paramref name="specFile"/>.</summary>
-    public void Load(AppSpec spec, string? specFile)
+    /// <summary>
+    /// Takes over a spec; relative paths are resolved against the folder of <paramref name="specFile"/>,
+    /// files of the options (logo, media) against <paramref name="fileFolder"/> when given.
+    /// </summary>
+    public void Load(AppSpec spec, string? specFile, string? fileFolder = null)
     {
         _loading = true;
         var folder = specFile is null ? Environment.CurrentDirectory : Path.GetDirectoryName(Path.GetFullPath(specFile))!;
@@ -580,7 +666,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var value = values[option.Id];
             option.Value = option.Option.Kind == OptionKind.File && value is not null && value != option.Option.Default && !SpecValidator.IsWebAddress(value)
-                ? Path.GetFullPath(Path.Combine(folder, value))
+                ? Path.GetFullPath(fileFolder is null ? Path.Combine(folder, value) : Path.Combine(fileFolder, value.TrimStart('/')))
                 : value;
         }
 
@@ -628,7 +714,11 @@ public sealed partial class MainViewModel : ObservableObject
         var spec = ToSpec();
         spec.Output = null;
         var trusted = Options.Values.Where(o => o.Option.Kind == OptionKind.File && o.IsChanged && o.Value is not null).Select(o => o.Value!).ToList();
-        return SpecValidator.Validate(spec, Environment.CurrentDirectory, trusted);
+        var errors = SpecValidator.Validate(spec, Environment.CurrentDirectory, trusted);
+        // coworkee new refuses a folder with files; an app there is changed with Open existing app instead
+        return !IsExistingApp && Basics.OutputExists
+            ? [.. errors, L.Format("name: the folder {0} exists and is not empty; pick another name or folder, or open the app there.", Basics.Output!)]
+            : errors;
     }
 
     public void SaveSettings()

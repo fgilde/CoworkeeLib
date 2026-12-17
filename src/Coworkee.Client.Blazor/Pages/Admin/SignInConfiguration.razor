@@ -10,6 +10,10 @@
 
 <style>
     .cw-signin-section { display: grid; gap: 16px; padding: 16px; }
+    @@media (min-width: 1280px) {
+        .cw-signin-texts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+        .cw-signin-texts-preview { position: sticky; top: 72px; }
+    }
     .cw-signin-card { padding: 16px 20px; }
     .cw-signin-card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
     .cw-signin-card-head > .mud-icon-root { margin-top: 4px; color: var(--mud-palette-primary); flex: none; }
@@ -22,6 +26,14 @@
     .cw-captcha-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .cw-captcha-head > div { flex: 1 1 260px; min-width: 0; }
     .cw-captcha-providers code { font-size: .8125rem; overflow-wrap: anywhere; }
+    /* six tabs and the save bar in one row up to 1500 px: tighter tabs, the bar's buttons as icons (names stay for screen readers) */
+    .cw-signin-tabs { --cw-signin-tab-width: 96px; }
+    .cw-signin-tabs .mud-tabs-tabbar .mud-tab { padding-inline: 10px; }
+    @@media (max-width: 1500px) {
+        .cw-signin-actions .cw-signin-action-text { display: none; }
+        /* icon-only buttons as wide as their icon: with the 64 px of a text button the bar with unsaved changes pushes longer tab names (German) into scrolling at 1400 px */
+        .cw-signin-actions .mud-button-root { min-width: 0; }
+    }
     @@media (max-width: 599.98px) {
         .cw-signin-section { padding: 8px; gap: 12px; }
         .cw-signin-card { padding: 12px; }
@@ -44,9 +56,14 @@
 else
 {
     <StickyMergeTabs>
-        <MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 160px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
+        <MudTabs @bind-ActivePanelIndex:get="_tab" @bind-ActivePanelIndex:set="SetTab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 96px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
             <Header>
                 <div class="cw-signin-actions" data-testid="sign-in-save-bar">
+                    @if (_design is not null)
+                    {
+                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Preview" OnClick="PreviewAsync" Size="Density.Size" data-testid="sign-in-preview-page-button"
+                                   aria-label="@L["Preview"]"><span class="cw-signin-action-text">@L["Preview"]</span></MudButton>
+                    }
                     @if (Dirty)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Edit" data-testid="sign-in-dirty">
@@ -70,48 +87,130 @@ else
                 {
                     <MudTabPanel Text="@L["Methods"]" Icon="@Icons.Material.Outlined.Login" data-testid="sign-in-tab-methods">
                         <div class="cw-signin-section" data-testid="sign-in-methods">
-                            <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-login-mode">
+                            <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" OpenAppearance="OpenAppearance" />
+                        </div>
+                    </MudTabPanel>
+                }
+                @if (HasRegistration)
+                {
+                    <MudTabPanel Text="@L["Registration"]" Icon="@Icons.Material.Outlined.PersonAdd" data-testid="sign-in-tab-registration">
+                        <div class="cw-signin-section" data-testid="sign-in-registration">
+                            <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-self-registration">
                                 <div class="cw-signin-card-head">
-                                    <MudIcon Icon="@Icons.Material.Outlined.Login" />
+                                    <MudIcon Icon="@Icons.Material.Outlined.HowToReg" />
                                     <div>
-                                        <MudText Typo="Typo.h6">@L["How users sign in"]</MudText>
-                                        @if (_settings.Definition(AuthSettings.LoginMode) is { Description: { } description })
-                                        {
-                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L[description]</MudText>
-                                        }
+                                        <MudText Typo="Typo.h6">@L["Self registration"]</MudText>
+                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Whether people create their own accounts on the sign-in page and what happens before they can sign in."]</MudText>
                                     </div>
                                 </div>
-                                @if (_settings.Definition(AuthSettings.LoginMode) is { } mode)
-                                {
-                                    <MudToggleGroup T="string" Value="LoginMode" ValueChanged="SetLoginMode" Color="Color.Primary" Disabled="@(!_settings.Editable(mode.Name))"
-                                                    Style="max-width: 640px" data-testid="sign-in-login-mode-toggle">
-                                        @foreach (var (value, label, icon) in LoginModes)
-                                        {
-                                            <MudToggleItem Value="value">
-                                                <span class="d-flex align-center gap-2" data-mode="@value"><MudIcon Icon="@icon" Size="Size.Small" />@L[label]</span>
-                                            </MudToggleItem>
-                                        }
-                                    </MudToggleGroup>
-                                    @if (mode.FixedValue is { } fixedMode)
+                                <div class="cw-signin-grid">
+                                    <SettingField Model="_settings" Name="@AllowRegistration" Changed="Changed" />
+                                    <SettingField Model="_settings" Name="@RegistrationRequiresActivation" Changed="Changed" />
+                                    <SettingField Model="_settings" Name="@RegistrationRequiresEmailConfirmation" Changed="Changed" />
+                                    @if (_registration is { } registration && Shows(nameof(RegistrationOptions.RequireAddress)))
                                     {
-                                        <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Outlined.Lock" Class="mt-3" data-testid="sign-in-login-mode-fixed">
-                                            @L["The host fixes {0} in its configuration; the stored value applies once it no longer does.", L.Find(fixedMode) ?? fixedMode]
-                                        </MudAlert>
+                                        <div class="cw-setting-field" data-option="requireAddress">
+                                            <MudSwitch T="bool" @bind-Value="registration.RequireAddress" @bind-Value:after="Changed" Label="@L["Ask for the address"]" Color="Color.Primary"
+                                                       Disabled="@Locked(nameof(RegistrationOptions.RequireAddress))" Class="ma-0" />
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block cw-setting-hint">
+                                                @Hint(nameof(RegistrationOptions.RequireAddress), L["Adds street, zip code, city and country to the registration."])
+                                            </MudText>
+                                        </div>
                                     }
-                                }
-                                else
-                                {
-                                    <MudAlert Severity="Severity.Info" Dense="true" data-testid="sign-in-no-provider">@L["Users sign in with their password: no external provider (e.g. Keycloak) is configured, so there is no method to choose."]</MudAlert>
-                                }
-                                @if (_settings.Definition(AuthSettings.PasskeysEnabled) is not null)
-                                {
-                                    <MudDivider Class="my-4" />
-                                    <div class="d-flex align-start gap-3" data-testid="sign-in-passkeys">
-                                        <MudIcon Icon="@Icons.Material.Outlined.Fingerprint" Color="Color.Primary" Class="mt-2" />
-                                        <SettingField Model="_settings" Name="@AuthSettings.PasskeysEnabled" Changed="Changed" />
-                                    </div>
-                                }
+                                </div>
                             </MudPaper>
+                            @if (_registration is { } options)
+                            {
+                                @if (Shows(nameof(RegistrationOptions.NameEntry)))
+                                {
+                                    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-name-entry">
+                                        <div class="cw-signin-card-head">
+                                            <MudIcon Icon="@Icons.Material.Outlined.Badge" />
+                                            <div>
+                                                <MudText Typo="Typo.h6">@L["Name"]</MudText>
+                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                                    @Hint(nameof(RegistrationOptions.NameEntry), L["How the registration asks for the name: two fields, or one split at its first blank."])
+                                                </MudText>
+                                            </div>
+                                        </div>
+                                        <MudToggleGroup T="NameEntry" Value="options.NameEntry" ValueChanged="SetNameEntry" Color="Color.Primary" Outlined="true" Delimiters="true"
+                                                        Size="Size.Small" Disabled="@Locked(nameof(RegistrationOptions.NameEntry))" data-testid="sign-in-name-entry-toggle">
+                                            <MudToggleItem Value="NameEntry.Separate" Text="@L["First and last name"]" />
+                                            <MudToggleItem Value="NameEntry.Single" Text="@L["Full name"]" />
+                                        </MudToggleGroup>
+                                    </MudPaper>
+                                }
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-user-fields">
+                                    <div class="cw-signin-card-head">
+                                        <MudIcon Icon="@Icons.Material.Outlined.DynamicForm" />
+                                        <div>
+                                            <MudText Typo="Typo.h6">@L["User fields"]</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                                @L["What the registration asks besides email and password, what users see on their profile and which consents they give."]
+                                            </MudText>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" Href="@Links.Href("/admin/user-fields")"
+                                                   data-testid="sign-in-edit-user-fields">@L["Edit user fields"]</MudButton>
+                                    </div>
+                                </MudPaper>
+                                @if (Shows(nameof(RegistrationOptions.AllowedEmails)))
+                                {
+                                    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-allowed-emails">
+                                        <div class="cw-signin-card-head">
+                                            <MudIcon Icon="@Icons.Material.Outlined.AlternateEmail" />
+                                            <div>
+                                                <MudText Typo="Typo.h6">@L["Allowed emails"]</MudText>
+                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                                    @Hint(nameof(RegistrationOptions.AllowedEmails), L["Patterns like *@example.com an address must match to register; empty allows every address."])
+                                                </MudText>
+                                            </div>
+                                        </div>
+                                        <MudExTagField T="string" Values="options.AllowedEmails" ValuesChanged="SetAllowedEmails" Delimiters="EmailDelimiters" CommitOnBlur="true"
+                                                       Placeholder="@EmailPattern" Variant="Variant.Outlined" Margin="Density.Margin" Disabled="@Locked(nameof(RegistrationOptions.AllowedEmails))"
+                                                       data-testid="sign-in-allowed-emails-input" />
+                                    </MudPaper>
+                                }
+                                @if (Shows(nameof(RegistrationOptions.Documents)))
+                                {
+                                    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-documents">
+                                        <div class="cw-signin-card-head">
+                                            <MudIcon Icon="@Icons.Material.Outlined.UploadFile" />
+                                            <div>
+                                                <MudText Typo="Typo.h6">@L["Documents at registration"]</MudText>
+                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                                    @Hint(nameof(RegistrationOptions.Documents), L["New users upload these documents when they register, e.g. a passport or a trade licence. Here you only say what is asked for; you upload nothing yourself."])
+                                                </MudText>
+                                            </div>
+                                        </div>
+                                        @if (!_documentsAvailable)
+                                        {
+                                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" data-testid="sign-in-documents-unavailable">
+                                                @L["Uploading documents needs the Files module (or a document store of the app); without it the registration asks for none."]
+                                            </MudAlert>
+                                        }
+                                        <MudSwitch T="bool" @bind-Value="options.RequireDocuments" @bind-Value:after="Changed" Label="@L["Ask new users for documents"]" Color="Color.Primary"
+                                                   Disabled="@(!DocumentsEditable || Locked(nameof(RegistrationOptions.RequireDocuments)))" Class="ma-0" data-testid="sign-in-require-documents" />
+                                        @if (options.RequireDocuments)
+                                        {
+                                            @* the rules of what new users upload: one line each, added and edited in a dialog (SettingsItemMeta, CoworkeeEditors) *@
+                                            <div class="mt-3" data-testid="sign-in-documents-list">
+                                                <MudExCollectionEditor T="RegistrationDocumentSlot" Items="options.Documents" ItemsChanged="DocumentsChanged" ItemToStringFunc="Rule" LocalizerPattern=""
+                                                                       ItemIcon="@Icons.Material.Outlined.Description" ReadOnly="@(!DocumentsEditable)" Virtualize="false"
+                                                                       FilterMode="PropertyFilterMode.Disabled" ShowClearButton="false" Variant="Variant.Outlined"
+                                                                       DialogOptions="DocumentDialog" TextAdd="@L["Request a document"]" TextEdit="@L["Edit {0}"]" />
+                                            </div>
+                                            @if (options.Documents.Count == 0)
+                                            {
+                                                <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2" data-testid="sign-in-documents-none">
+                                                    @L["Nothing is requested yet, so the registration skips this step. Request a document new users have to upload."]
+                                                </MudAlert>
+                                            }
+                                        }
+                                    </MudPaper>
+                                }
+                            }
                         </div>
                     </MudTabPanel>
                 }
@@ -189,95 +288,6 @@ else
                                         }
                                     </div>
                                 </MudPaper>
-                            }
-                        </div>
-                    </MudTabPanel>
-                }
-                @if (HasRegistration)
-                {
-                    <MudTabPanel Text="@L["Registration"]" Icon="@Icons.Material.Outlined.PersonAdd" data-testid="sign-in-tab-registration">
-                        <div class="cw-signin-section" data-testid="sign-in-registration">
-                            <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-self-registration">
-                                <div class="cw-signin-card-head">
-                                    <MudIcon Icon="@Icons.Material.Outlined.HowToReg" />
-                                    <div>
-                                        <MudText Typo="Typo.h6">@L["Self registration"]</MudText>
-                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Whether people create their own accounts on the sign-in page and what happens before they can sign in."]</MudText>
-                                    </div>
-                                </div>
-                                <div class="cw-signin-grid">
-                                    <SettingField Model="_settings" Name="@AllowRegistration" Changed="Changed" />
-                                    <SettingField Model="_settings" Name="@RegistrationRequiresActivation" Changed="Changed" />
-                                    <SettingField Model="_settings" Name="@RegistrationRequiresEmailConfirmation" Changed="Changed" />
-                                    @if (_registration is { } registration && Shows(nameof(RegistrationOptions.RequireAddress)))
-                                    {
-                                        <div class="cw-setting-field" data-option="requireAddress">
-                                            <MudSwitch T="bool" @bind-Value="registration.RequireAddress" @bind-Value:after="Changed" Label="@L["Ask for the address"]" Color="Color.Primary"
-                                                       Disabled="@Locked(nameof(RegistrationOptions.RequireAddress))" Class="ma-0" />
-                                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block cw-setting-hint">
-                                                @Hint(nameof(RegistrationOptions.RequireAddress), L["Adds street, zip code, city and country to the registration."])
-                                            </MudText>
-                                        </div>
-                                    }
-                                </div>
-                            </MudPaper>
-                            @if (_registration is { } options)
-                            {
-                                @if (Shows(nameof(RegistrationOptions.AllowedEmails)))
-                                {
-                                    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-allowed-emails">
-                                        <div class="cw-signin-card-head">
-                                            <MudIcon Icon="@Icons.Material.Outlined.AlternateEmail" />
-                                            <div>
-                                                <MudText Typo="Typo.h6">@L["Allowed emails"]</MudText>
-                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                                                    @Hint(nameof(RegistrationOptions.AllowedEmails), L["Patterns like *@example.com an address must match to register; empty allows every address."])
-                                                </MudText>
-                                            </div>
-                                        </div>
-                                        <MudExTagField T="string" Values="options.AllowedEmails" ValuesChanged="SetAllowedEmails" Delimiters="EmailDelimiters" CommitOnBlur="true"
-                                                       Placeholder="@EmailPattern" Variant="Variant.Outlined" Margin="Density.Margin" Disabled="@Locked(nameof(RegistrationOptions.AllowedEmails))"
-                                                       data-testid="sign-in-allowed-emails-input" />
-                                    </MudPaper>
-                                }
-                                @if (Shows(nameof(RegistrationOptions.Documents)))
-                                {
-                                    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-documents">
-                                        <div class="cw-signin-card-head">
-                                            <MudIcon Icon="@Icons.Material.Outlined.UploadFile" />
-                                            <div>
-                                                <MudText Typo="Typo.h6">@L["Documents at registration"]</MudText>
-                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                                                    @Hint(nameof(RegistrationOptions.Documents), L["New users upload these documents when they register, e.g. a passport or a trade licence. Here you only say what is asked for; you upload nothing yourself."])
-                                                </MudText>
-                                            </div>
-                                        </div>
-                                        @if (!_documentsAvailable)
-                                        {
-                                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" data-testid="sign-in-documents-unavailable">
-                                                @L["Uploading documents needs the Files module (or a document store of the app); without it the registration asks for none."]
-                                            </MudAlert>
-                                        }
-                                        <MudSwitch T="bool" @bind-Value="options.RequireDocuments" @bind-Value:after="Changed" Label="@L["Ask new users for documents"]" Color="Color.Primary"
-                                                   Disabled="@(!DocumentsEditable || Locked(nameof(RegistrationOptions.RequireDocuments)))" Class="ma-0" data-testid="sign-in-require-documents" />
-                                        @if (options.RequireDocuments)
-                                        {
-                                            @* the rules of what new users upload: one line each, added and edited in a dialog (SettingsItemMeta, CoworkeeEditors) *@
-                                            <div class="mt-3" data-testid="sign-in-documents-list">
-                                                <MudExCollectionEditor T="RegistrationDocumentSlot" Items="options.Documents" ItemsChanged="DocumentsChanged" ItemToStringFunc="Rule" LocalizerPattern=""
-                                                                       ItemIcon="@Icons.Material.Outlined.Description" ReadOnly="@(!DocumentsEditable)" Virtualize="false"
-                                                                       FilterMode="PropertyFilterMode.Disabled" ShowClearButton="false" Variant="Variant.Outlined"
-                                                                       DialogOptions="DocumentDialog" TextAdd="@L["Request a document"]" TextEdit="@L["Edit {0}"]" />
-                                            </div>
-                                            @if (options.Documents.Count == 0)
-                                            {
-                                                <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2" data-testid="sign-in-documents-none">
-                                                    @L["Nothing is requested yet, so the registration skips this step. Request a document new users have to upload."]
-                                                </MudAlert>
-                                            }
-                                        }
-                                    </MudPaper>
-                                }
                             }
                         </div>
                     </MudTabPanel>
@@ -383,7 +393,7 @@ else
                 {
                     <MudTabPanel Text="@L["Appearance"]" Icon="@Icons.Material.Outlined.Palette" data-testid="sign-in-tab-appearance">
                         <div class="cw-signin-section" data-testid="sign-in-appearance">
-                            <SignInDesignList Design="design" Changed="Changed">
+                            <SignInDesignList Design="design" Templates="Templates" InitialKey="@_openDesign" ExpandedSection="@_openSection" RegistrationOpen="RegistrationOpen" Changed="Changed">
                                 <Actions>
                                     <MudButton StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetDesignAsync" data-testid="sign-in-reset">@L["Restore defaults"]</MudButton>
                                 </Actions>
@@ -393,7 +403,7 @@ else
                         </div>
                     </MudTabPanel>
                     <MudTabPanel Text="@L["Texts"]" Icon="@Icons.Material.Outlined.TextFields" data-testid="sign-in-tab-texts">
-                        <div class="cw-signin-section" data-testid="sign-in-texts">
+                        <div class="cw-signin-section cw-signin-texts" data-testid="sign-in-texts">
                             <MudPaper Outlined="true" Class="cw-signin-card">
                                 <div class="cw-signin-card-head">
                                     <MudIcon Icon="@Icons.Material.Outlined.Translate" />
@@ -424,6 +434,9 @@ else
                                                   Variant="Variant.Outlined" Margin="Density.Margin" data-testid="sign-in-text-notice" />
                                 </MudStack>
                             </MudPaper>
+                            <div class="cw-signin-texts-preview">
+                                <SignInLivePreview Design="design.With(design.For(null))" RegistrationOpen="RegistrationOpen" />
+                            </div>
                         </div>
                     </MudTabPanel>
                 }

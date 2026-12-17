@@ -21,7 +21,12 @@ internal sealed class LocalizationSettingDefinitions : ISettingDefinitionContrib
                 description: "The language the app starts in. A tenant overrides the system, a user overrides both; empty inherits.");
         context.Group("Translation", "Translation")
             .Add(LocalizationSettings.TranslationProvider, "Translation service", SettingType.Choice, Global, TranslationProviders.Azure, choices: TranslationProviders.All,
-                description: "Translates the texts a language lacks. libreTranslate: free, self-hosted, no account. myMemory: free public service, 5,000 characters a day (50,000 with an email). deepL, azure, google: an API key. ai: the model of the AI assistant.")
+                choiceLabels: new Dictionary<string, string>
+                {
+                    [TranslationProviders.None] = "None", [TranslationProviders.LibreTranslate] = "LibreTranslate", [TranslationProviders.MyMemory] = "MyMemory",
+                    [TranslationProviders.DeepL] = "DeepL", [TranslationProviders.Azure] = "Azure Translator", [TranslationProviders.Google] = "Google Translate", [TranslationProviders.Ai] = "AI",
+                },
+                description: "Translates the texts a language lacks. LibreTranslate: free, self-hosted, no account. MyMemory: free public service, 5,000 characters a day (50,000 with an email). DeepL, Azure Translator, Google Translate: an API key. AI: the model of the AI assistant.")
             .Add(LocalizationSettings.TranslatorKey, "Translation API key", SettingType.Secret, Global,
                 description: "Key of the translation service (Azure, DeepL, Google; optional for LibreTranslate).", enabledWhen: keyProviders)
             .Add(LocalizationSettings.TranslatorRegion, "Azure region", SettingType.String, Global,

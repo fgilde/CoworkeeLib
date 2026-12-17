@@ -1,6 +1,37 @@
 @using Coworkee.Client.Blazor.Components.Editors
+@using Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections
+@using MudBlazor.Extensions.Components
 @if (Value is not null)
 {
+    <style>
+        .cw-signin-section-title { display: flex; align-items: center; gap: 10px; }
+        .cw-signin-section-title .mud-icon-root { color: var(--mud-palette-primary); }
+        .cw-signin-section-body { display: grid; gap: 16px; padding-bottom: 8px; min-width: 0; }
+        .cw-signin-section-row { display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
+        .cw-signin-layouts { display: flex; flex-wrap: wrap; gap: 12px; }
+        .cw-signin-layout { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; cursor: pointer; background: none; color: inherit; font: inherit;
+            border-radius: var(--mud-default-borderradius); border: 2px solid var(--mud-palette-lines-default); max-width: 152px; }
+        .cw-signin-layout.selected { border-color: var(--mud-palette-primary); }
+        .cw-signin-layout img { display: block; width: 128px; height: 80px; object-fit: cover; border-radius: 4px; border: 1px solid var(--mud-palette-lines-default); }
+        .cw-signin-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+        .cw-signin-choice { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 88px; padding: 8px 10px 6px; cursor: pointer; font: inherit; color: inherit;
+            background: var(--mud-palette-surface); border: 2px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); transition: border-color .15s; }
+        .cw-signin-choice:hover { border-color: color-mix(in srgb, var(--mud-palette-primary) 50%, var(--mud-palette-lines-default)); }
+        .cw-signin-layout:focus-visible, .cw-signin-choice:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+        .cw-signin-choice.selected { border-color: var(--mud-palette-primary); background: color-mix(in srgb, var(--mud-palette-primary) 8%, var(--mud-palette-surface)); }
+        .cw-signin-choice:disabled { cursor: default; opacity: .6; }
+        .cw-signin-choice-picture { display: grid; place-items: center; width: 64px; height: 40px; }
+        .cw-signin-choice-label { font-size: .8125rem; line-height: 1.2; text-align: center; }
+        .cw-signin-font-sample { font-size: 1.5rem; font-weight: 600; color: var(--mud-palette-text-secondary); }
+        .cw-signin-editor { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+        .cw-signin-editor-preview.off { display: none; }
+        @@media (min-width: 1280px) {
+            .cw-signin-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+            .cw-signin-editor-preview, .cw-signin-editor-preview.off { display: block; position: sticky; top: 72px; }
+            .cw-signin-preview-switch { display: none; }
+        }
+        @@media (prefers-reduced-motion: reduce) { .cw-signin-choice { transition: none; } }
+    </style>
     <MudCard Outlined="true" Class="mb-4" data-testid="sign-in-design">
         <MudCardHeader>
             <CardHeaderContent>
@@ -9,108 +40,318 @@
             </CardHeaderContent>
         </MudCardHeader>
         <MudCardContent>
-            <div class="d-flex flex-wrap gap-3 mb-4" role="radiogroup" aria-label="@L["Layout"]">
-                @foreach (var layout in Options.SignInLayouts)
+            <MudSwitch T="bool" @bind-Value="_showPreview" Color="Color.Primary" Label="@L["Show preview"]" Class="cw-signin-preview-switch" data-testid="sign-in-preview-switch" />
+            <div class="cw-signin-editor">
+            <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
+                <MudExpansionPanel Expanded="true" KeepContentAlive="true" data-testid="sign-in-section-layout">
+                    <TitleContent>@SectionTitle(Icons.Material.Outlined.Dashboard, L["Layout"])</TitleContent>
+                    <ChildContent>
+                        <div class="cw-signin-section-body">
+                            <div class="cw-signin-layouts" role="radiogroup" aria-label="@L["Layout"]">
+                                @* one tab stop for the group (the chosen tile, else the first), the arrows move within it *@
+                                @for (var i = 0; i < Options.SignInLayouts.Count; i++)
+                                {
+                                    var index = i;
+                                    var layout = Options.SignInLayouts[index];
+                                    var selected = IsSelected(layout);
+                                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="cw-signin-layout @(selected ? "selected" : null)"
+                                            tabindex="@LayoutTabIndex(index)" @ref="_layoutButtons[index]" @onkeydown="e => LayoutKeyAsync(e, index)"
+                                            @onclick="() => ChooseAsync(layout)" data-testid="sign-in-layout" data-layout="@(layout)">
+                                        <SignInLayoutThumb Layout="@(layout)" MediaSide="Value.MediaSide" PageFill="Value.PageFill" PanelFill="Value.PanelFill" Tilt="Value.Tilt" />
+                                        <MudText Typo="Typo.body2">@L[layout]</MudText>
+                                    </button>
+                                }
+                                @for (var i = 0; i < Templates.Count; i++)
+                                {
+                                    var index = Options.SignInLayouts.Count + i;
+                                    var template = Templates[i];
+                                    var selected = IsSelected(template.Name);
+                                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="cw-signin-layout @(selected ? "selected" : null)" title="@template.Description"
+                                            tabindex="@LayoutTabIndex(index)" @ref="_layoutButtons[index]" @onkeydown="e => LayoutKeyAsync(e, index)"
+                                            @onclick="() => ChooseAsync(template.Name)" data-testid="sign-in-layout" data-layout="@template.Name" data-template="true">
+                                        @if (template.ThumbnailUrl is { Length: > 0 } thumbnail)
+                                        {
+                                            <img src="@thumbnail" alt="" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <SignInLayoutThumb Layout="@template.BaseLayout" MediaSide="Value.MediaSide" PageFill="Value.PageFill" PanelFill="Value.PanelFill" Tilt="Value.Tilt" />
+                                        }
+                                        <MudText Typo="Typo.body2">@template.DisplayName</MudText>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Template"]</MudText>
+                                    </button>
+                                }
+                            </div>
+                            @if (MissingTemplate is { } missing)
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true" data-testid="sign-in-template-missing">
+                                    @L["Uses the template {0}, which the app no longer registers; the pages show the default layout.", missing]
+                                </MudAlert>
+                            }
+                            @if (Template?.Description is { Length: > 0 } description)
+                            {
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="sign-in-template-description">@description</MudText>
+                            }
+                            @if (Template is null && LayoutOptions.MediaSide is { } sideLabel)
+                            {
+                                <div class="cw-signin-section-row">
+                                    <MudSelect T="SignInMediaSide?" @bind-Value="Value.MediaSide" @bind-Value:after="NotifyAsync" Label="@L[sideLabel]" Clearable="true" Margin="Density.Margin"
+                                               Variant="Variant.Outlined" data-testid="sign-in-side">
+                                        <MudSelectItem T="SignInMediaSide?" Value="SignInMediaSide.Left">@L["Left"]</MudSelectItem>
+                                        <MudSelectItem T="SignInMediaSide?" Value="SignInMediaSide.Right">@L["Right"]</MudSelectItem>
+                                    </MudSelect>
+                                </div>
+                            }
+                        </div>
+                    </ChildContent>
+                </MudExpansionPanel>
+                @if (Shows(SignInBlocks.PageBackground | SignInBlocks.BackgroundVideo | SignInBlocks.Dim | SignInBlocks.Animation))
                 {
-                    var selected = IsSelected(layout);
-                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" style="@TileStyle(selected)"
-                            @onclick="() => ChooseAsync(layout)" data-testid="sign-in-layout" data-layout="@(layout)">
-                        <SignInLayoutThumb Layout="@(layout)" MediaSide="Value.MediaSide" PageFill="Value.PageFill" PanelFill="Value.PanelFill" Tilt="Value.Tilt" />
-                        <MudText Typo="Typo.body2" Class="mt-1">@L[layout]</MudText>
-                    </button>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-background">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.Wallpaper, L["Background"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                @if (Shows(SignInBlocks.PageBackground))
+                                {
+                                    <FillEditor Label="@L[LayoutOptions.PageBackground ?? "Page background"]" Url="@Value.BackgroundUrl" UrlChanged="SetBackgroundUrlAsync"
+                                                Fill="Value.PageFill" FillChanged="SetPageFillAsync" />
+                                }
+                                @if (Shows(SignInBlocks.BackgroundVideo))
+                                {
+                                    @FileField(L["Background video"], Value.BackgroundVideoUrl, SetBackgroundVideoAsync, "video/*",
+                                        L["Plays over the page background; the image above is its first frame and shows when the visitor asks for less motion."], "sign-in-background-video")
+                                }
+                                <div class="cw-signin-section-row">
+                                    @if (Shows(SignInBlocks.Dim))
+                                    {
+                                        <MudSlider T="int" Value="Value.BackgroundDim ?? 0" ValueChanged="SetDimAsync" Min="0" Max="90" Step="5" Color="Color.Primary" data-testid="sign-in-background-dim">
+                                            @L["Darken background"]: @(Value.BackgroundDim ?? 0) %
+                                        </MudSlider>
+                                    }
+                                    @if (Shows(SignInBlocks.Animation))
+                                    {
+                                        <MudSwitch T="bool" Value="Value.Animation == SignInAnimation.Aurora" ValueChanged="SetAuroraAsync" Color="Color.Primary"
+                                                   Label="@L["Aurora (drifting color fields)"]" data-testid="sign-in-aurora" />
+                                    }
+                                </div>
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-            </div>
-            <MudGrid Spacing="2">
-                <MudItem xs="12" md="@(LayoutOptions.PanelBackground is null && !ShowsLoadingMedia ? 12 : 6)">
-                    <FillEditor Label="@L[LayoutOptions.PageBackground ?? "Page background"]" Url="@Value.BackgroundUrl" UrlChanged="SetBackgroundUrlAsync"
-                                Fill="Value.PageFill" FillChanged="SetPageFillAsync" />
-                </MudItem>
-                @if (LayoutOptions.PanelBackground is { } panel)
+                @if (Shows(SignInBlocks.Panel | SignInBlocks.Tilt))
                 {
-                    <MudItem xs="12" md="6">
-                        <FillEditor Label="@L[panel]" Url="@Value.MediaUrl" UrlChanged="SetMediaUrlAsync" Fill="Value.PanelFill" FillChanged="SetPanelFillAsync" />
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-panel">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.VerticalSplit, L[LayoutOptions.PanelBackground ?? "Panel"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                @if (Shows(SignInBlocks.Panel))
+                                {
+                                    <FillEditor Label="@L[LayoutOptions.PanelBackground ?? "Panel"]" Url="@Value.MediaUrl" UrlChanged="SetMediaUrlAsync" Fill="Value.PanelFill" FillChanged="SetPanelFillAsync" />
+                                }
+                                @if (Shows(SignInBlocks.Tilt))
+                                {
+                                    <MudSlider T="int" Value="Value.Tilt ?? SignInLayoutOptions.DefaultTilt" ValueChanged="SetTiltAsync" Min="0" Max="SignInLayoutOptions.MaxTilt" Step="1"
+                                               Color="Color.Primary" data-testid="sign-in-tilt">@L["Tilt of the cards"]: @(Value.Tilt ?? SignInLayoutOptions.DefaultTilt)°</MudSlider>
+                                }
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-                else if (ShowsLoadingMedia)
+                @if (Shows(SignInBlocks.Logo | SignInBlocks.CardLogo | SignInBlocks.LogoSize))
                 {
-                    @* the loading screen shows the media even when the layout does not *@
-                    <MudItem xs="12" md="6">
-                        <MudTextField T="string" @bind-Value="Value.MediaUrl" @bind-Value:after="NotifyAsync" Label="@L["Image or video of the loading screen"]" Clearable="true"
-                                      Margin="Density.Margin" Variant="Variant.Outlined" Adornment="@(_canPickFiles ? Adornment.End : Adornment.None)"
-                                      AdornmentIcon="@Icons.Material.Outlined.FolderOpen" AdornmentAriaLabel="@L["Choose from files"]" OnAdornmentClick="ChooseMediaAsync" data-testid="sign-in-media" />
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-logo">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.Image, L["Logo"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                @if (Shows(SignInBlocks.Logo))
+                                {
+                                    @FileField(L["Logo"], Value.LogoUrl, SetLogoAsync, "image/*", L["Instead of the theme's logo, on these pages only."], "sign-in-logo")
+                                    <SignInChoiceTiles T="SignInLogoPlacement" Label="@L["Logo position"]" Value="Value.LogoPlacement" ValueChanged="SetLogoPlacementAsync" TestId="sign-in-logo-placement"
+                                                       Choices="@([(SignInLogoPlacement.Card, L["Above the form"]), (SignInLogoPlacement.PageTopLeft, L["Top left of the page"])])" />
+                                }
+                                @if (Shows(SignInBlocks.CardLogo))
+                                {
+                                    @FileField(L["Card logo"], Value.CardLogoUrl, SetCardLogoAsync, "image/*", L["A second logo or wordmark inside the form, above the title."], "sign-in-card-logo")
+                                    @if (Value.CardLogoUrl is not null || Value.CardLogoDarkUrl is not null)
+                                    {
+                                        @FileField(L["Card logo for dark mode"], Value.CardLogoDarkUrl, SetCardLogoDarkAsync, "image/*",
+                                            L["Shown in dark mode instead of the card logo; empty shows the card logo in both modes."], "sign-in-card-logo-dark")
+                                    }
+                                }
+                                @if (Shows(SignInBlocks.LogoSize))
+                                {
+                                    <div>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Logo size"]</MudText>
+                                        <MudToggleGroup T="SignInLogoSize" Value="Value.LogoSize ?? SignInLogoSize.Medium" ValueChanged="SetLogoSizeAsync" Color="Color.Primary" Size="Size.Small"
+                                                        Outlined="true" Delimiters="true" data-testid="sign-in-logo-size">
+                                            <MudToggleItem Value="SignInLogoSize.Small" Text="@L["Small"]" />
+                                            <MudToggleItem Value="SignInLogoSize.Medium" Text="@L["Medium"]" />
+                                            <MudToggleItem Value="SignInLogoSize.Large" Text="@L["Large"]" />
+                                        </MudToggleGroup>
+                                    </div>
+                                }
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-                @if (LayoutOptions.MediaSide is { } sideLabel)
+                @if (Shows(SignInBlocks.Surface | SignInBlocks.Corners))
                 {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudSelect T="SignInMediaSide?" @bind-Value="Value.MediaSide" @bind-Value:after="NotifyAsync" Label="@L[sideLabel]" Clearable="true" Margin="Density.Margin"
-                                   Variant="Variant.Outlined" data-testid="sign-in-side">
-                            <MudSelectItem T="SignInMediaSide?" Value="SignInMediaSide.Left">@L["Left"]</MudSelectItem>
-                            <MudSelectItem T="SignInMediaSide?" Value="SignInMediaSide.Right">@L["Right"]</MudSelectItem>
-                        </MudSelect>
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-card">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.CropPortrait, L["Card"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                @if (Shows(SignInBlocks.Surface))
+                                {
+                                    <div>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Surface"]</MudText>
+                                        <MudToggleGroup T="SignInSurface" Value="Value.Surface ?? SignInSurface.Solid" ValueChanged="SetSurfaceAsync" Color="Color.Primary" Size="Size.Small"
+                                                        Outlined="true" Delimiters="true" data-testid="sign-in-surface">
+                                            <MudToggleItem Value="SignInSurface.Solid" Text="@L["Solid"]" />
+                                            <MudToggleItem Value="SignInSurface.Glass" Text="@L["Glass"]" />
+                                        </MudToggleGroup>
+                                    </div>
+                                }
+                                @if (Shows(SignInBlocks.Corners))
+                                {
+                                    <SignInChoiceTiles T="SignInCorners" Label="@L["Corners"]" Value="Value.Corners" ValueChanged="SetCornersAsync" TestId="sign-in-corners"
+                                                       HelperText="@L["Of the card, the fields and the buttons."]"
+                                                       Choices="@([(SignInCorners.Round, L["Round"]), (SignInCorners.Soft, L["Soft"]), (SignInCorners.Square, L["Square"])])" />
+                                }
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-                @if (LayoutOptions.Surface)
+                @if (Shows(SignInBlocks.Font | SignInBlocks.FieldStyle))
                 {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Surface"]</MudText>
-                        <MudToggleGroup T="SignInSurface" Value="Value.Surface ?? SignInSurface.Solid" ValueChanged="SetSurfaceAsync" Color="Color.Primary" Size="Size.Small" Outlined="true"
-                                        Delimiters="true" data-testid="sign-in-surface">
-                            <MudToggleItem Value="SignInSurface.Solid" Text="@L["Solid"]" />
-                            <MudToggleItem Value="SignInSurface.Glass" Text="@L["Glass"]" />
-                        </MudToggleGroup>
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-text">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.TextFields, L["Text and fields"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                @if (Shows(SignInBlocks.Font))
+                                {
+                                    <SignInFontPicker Value="Value" Changed="NotifyAsync" CanPickFiles="_canPickFiles" Choose="ChooseFileAsync" />
+                                }
+                                @if (Shows(SignInBlocks.FieldStyle))
+                                {
+                                    <SignInChoiceTiles T="SignInFieldStyle" Label="@L["Field labels"]" Value="Value.FieldStyle" ValueChanged="SetFieldStyleAsync" TestId="sign-in-field-style"
+                                                       Choices="@([(SignInFieldStyle.Stacked, L["Above the field"]), (SignInFieldStyle.Floating, L["Inside the field"]), (SignInFieldStyle.Inline, L["Beside the field"])])" />
+                                }
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-                @if (LayoutOptions.Animation)
+                @if (Shows(SignInBlocks.Accent))
                 {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudSwitch T="bool" Value="Value.Animation == SignInAnimation.Aurora" ValueChanged="SetAuroraAsync" Color="Color.Primary" Label="@L["Aurora (drifting color fields)"]"
-                                   data-testid="sign-in-aurora" />
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-color">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.ColorLens, L["Accent color"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                <MudSwitch T="bool" Value="OwnAccent" ValueChanged="SetOwnAccentAsync" Color="Color.Primary" Label="@L["Own accent color"]" data-testid="sign-in-accent-on" />
+                                @if (OwnAccent)
+                                {
+                                    <div class="cw-signin-section-row">
+                                        <MudExColorEdit ValueString="@Value.Accent" ValueStringChanged="SetAccentAsync" Label="@L["Accent color"]" ForceSelectOfMudColor="true"
+                                                        ShowCssColorVariables="false" PreviewMode="ColorPreviewMode.Icon" Variant="Variant.Outlined" Margin="Density.Margin"
+                                                        Error="@(_accentError is not null)" ErrorText="@_accentError" data-testid="sign-in-accent" />
+                                    </div>
+                                }
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Buttons and links take this color in light and dark mode instead of the theme's; the text on it turns white or black, whichever reads better. Check both modes in the preview."]</MudText>
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-                @if (LayoutOptions.Dim)
+                @if (Shows(SignInBlocks.ProviderButtons))
                 {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudSlider T="int" Value="Value.BackgroundDim ?? 0" ValueChanged="SetDimAsync" Min="0" Max="90" Step="5" Color="Color.Primary" data-testid="sign-in-background-dim">
-                            @L["Darken background"]: @(Value.BackgroundDim ?? 0) %
-                        </MudSlider>
-                    </MudItem>
+                    <MudExpansionPanel Expanded="@(ExpandedSection == "buttons")" KeepContentAlive="true" data-testid="sign-in-section-buttons">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.SmartButton, L["Buttons of the sign-in providers"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                <div class="cw-signin-section-row">
+                                    <div>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Content"]</MudText>
+                                        <MudToggleGroup T="string" Value="@(Value.ProviderButtons?.ToString() ?? string.Empty)" ValueChanged="SetButtonsAsync" Color="Color.Primary" Size="Size.Small"
+                                                        Outlined="true" Delimiters="true" Vertical="true" data-testid="sign-in-provider-buttons-content">
+                                            <MudToggleItem Value="@string.Empty" data-provider-buttons="">@L["As today"]</MudToggleItem>
+                                            <MudToggleItem Value="@nameof(ProviderButtons.IconAndText)" data-provider-buttons="@nameof(ProviderButtons.IconAndText)">
+                                                @L["Icon and text"] <span class="cw-signin-recommended">(@L["recommended"])</span>
+                                            </MudToggleItem>
+                                            <MudToggleItem Value="@nameof(ProviderButtons.IconOnly)" data-provider-buttons="@nameof(ProviderButtons.IconOnly)">@L["Icon only"]</MudToggleItem>
+                                            <MudToggleItem Value="@nameof(ProviderButtons.Text)" data-provider-buttons="@nameof(ProviderButtons.Text)">@L["Text only"]</MudToggleItem>
+                                        </MudToggleGroup>
+                                    </div>
+                                    <div>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Colors"]</MudText>
+                                        <MudToggleGroup T="string" Value="@(Value.ProviderButtonColors?.ToString() ?? string.Empty)" ValueChanged="SetButtonColorsAsync" Color="Color.Primary"
+                                                        Size="Size.Small" Outlined="true" Delimiters="true" Vertical="true" data-testid="sign-in-provider-buttons-colors">
+                                            <MudToggleItem Value="@string.Empty" data-provider-button-colors="">@L["As today"]</MudToggleItem>
+                                            <MudToggleItem Value="@nameof(ProviderButtonColors.Neutral)" data-provider-button-colors="@nameof(ProviderButtonColors.Neutral)">@L["Neutral"]</MudToggleItem>
+                                            <MudToggleItem Value="@nameof(ProviderButtonColors.Brand)" data-provider-button-colors="@nameof(ProviderButtonColors.Brand)">@L["Brand colors"]</MudToggleItem>
+                                        </MudToggleGroup>
+                                    </div>
+                                </div>
+                                <SignInChoiceTiles T="SignInProviderPlacement" Label="@L["Position"]" Value="Value.ProviderPlacement" ValueChanged="SetProviderPlacementAsync"
+                                                   TestId="sign-in-provider-placement"
+                                                   Choices="@([(SignInProviderPlacement.Above, L["Above the password form"]), (SignInProviderPlacement.Below, L["Below the password form"])])" />
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-                @if (LayoutOptions.Tilt)
+                @if (Shows(SignInBlocks.LanguageSwitch))
                 {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudSlider T="int" Value="Value.Tilt ?? SignInLayoutOptions.DefaultTilt" ValueChanged="SetTiltAsync" Min="0" Max="SignInLayoutOptions.MaxTilt" Step="1" Color="Color.Primary"
-                                   data-testid="sign-in-tilt">@L["Tilt of the cards"]: @(Value.Tilt ?? SignInLayoutOptions.DefaultTilt)°</MudSlider>
-                    </MudItem>
-                }
-                @if (LayoutOptions.LogoSize)
-                {
-                    <MudItem xs="12" sm="6" md="4">
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Logo size"]</MudText>
-                        <MudToggleGroup T="SignInLogoSize" Value="Value.LogoSize ?? SignInLogoSize.Medium" ValueChanged="SetLogoSizeAsync" Color="Color.Primary" Size="Size.Small"
-                                        Outlined="true" Delimiters="true" data-testid="sign-in-logo-size">
-                            <MudToggleItem Value="SignInLogoSize.Small" Text="@L["Small"]" />
-                            <MudToggleItem Value="SignInLogoSize.Medium" Text="@L["Medium"]" />
-                            <MudToggleItem Value="SignInLogoSize.Large" Text="@L["Large"]" />
-                        </MudToggleGroup>
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-language">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.Translate, L["Language"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                <SignInChoiceTiles T="SignInLanguageSwitch" Label="@L["Choice of language"]" Value="Value.LanguageSwitch" ValueChanged="SetLanguageSwitchAsync"
+                                                   TestId="sign-in-language-switch" HelperText="@L["The enabled languages of the app, each in its own language."]"
+                                                   Choices="@([(SignInLanguageSwitch.Hidden, L["None"]), (SignInLanguageSwitch.Globe, L["Globe with a menu"]), (SignInLanguageSwitch.List, L["Row of links"])])" />
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
                 @if (Value is SignInDesign)
                 {
-                    <MudItem xs="12" sm="8">
-                        <MudSelect T="LoadingScreenBackground" @bind-Value="LoadingScreen" @bind-Value:after="NotifyAsync" Label="@L["Loading screen"]" Margin="Density.Margin" Variant="Variant.Outlined"
-                                   HelperText="@L["Shown while the app loads, in the colours and with the logo of the default theme."]" data-testid="loading-screen">
-                            <MudSelectItem T="LoadingScreenBackground" Value="LoadingScreenBackground.Animated">@L["Animated background"]</MudSelectItem>
-                            <MudSelectItem T="LoadingScreenBackground" Value="LoadingScreenBackground.SignInMedia">@L["Image or video of the sign-in page"]</MudSelectItem>
-                            <MudSelectItem T="LoadingScreenBackground" Value="LoadingScreenBackground.Plain">@L["Plain background"]</MudSelectItem>
-                        </MudSelect>
-                    </MudItem>
+                    <MudExpansionPanel KeepContentAlive="true" data-testid="sign-in-section-loading">
+                        <TitleContent>@SectionTitle(Icons.Material.Outlined.HourglassTop, L["Loading screen"])</TitleContent>
+                        <ChildContent>
+                            <div class="cw-signin-section-body">
+                                <MudSelect T="LoadingScreenBackground" @bind-Value="LoadingScreen" @bind-Value:after="NotifyAsync" Label="@L["Loading screen"]" Margin="Density.Margin"
+                                           Variant="Variant.Outlined" HelperText="@L["Shown while the app loads, in the colours and with the logo of the default theme."]" data-testid="loading-screen">
+                                    <MudSelectItem T="LoadingScreenBackground" Value="LoadingScreenBackground.Animated">@L["Animated background"]</MudSelectItem>
+                                    <MudSelectItem T="LoadingScreenBackground" Value="LoadingScreenBackground.SignInMedia">@L["Image or video of the sign-in page"]</MudSelectItem>
+                                    <MudSelectItem T="LoadingScreenBackground" Value="LoadingScreenBackground.Plain">@L["Plain background"]</MudSelectItem>
+                                </MudSelect>
+                                @if (ShowsLoadingMedia && !Shows(SignInBlocks.Panel))
+                                {
+                                    @* the loading screen shows the media even when the layout does not *@
+                                    <MudTextField T="string" @bind-Value="Value.MediaUrl" @bind-Value:after="NotifyAsync" Label="@L["Image or video of the loading screen"]" Clearable="true"
+                                                  Margin="Density.Margin" Variant="Variant.Outlined" Adornment="@(_canPickFiles ? Adornment.End : Adornment.None)"
+                                                  AdornmentIcon="@Icons.Material.Outlined.FolderOpen" AdornmentAriaLabel="@L["Choose from files"]" OnAdornmentClick="ChooseMediaAsync"
+                                                  data-testid="sign-in-media" />
+                                }
+                            </div>
+                        </ChildContent>
+                    </MudExpansionPanel>
                 }
-            </MudGrid>
+            </MudExpansionPanels>
+            <div class="cw-signin-editor-preview @(_showPreview ? null : "off")">
+                <SignInLivePreview Design="Shown" RegistrationOpen="RegistrationOpen" />
+            </div>
+            </div>
         </MudCardContent>
         <MudCardActions>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Preview" OnClick="PreviewAsync" data-testid="sign-in-preview">@L["Preview"]</MudButton>
             @Actions
         </MudCardActions>
     </MudCard>
+}
+
+@code {
+    private static RenderFragment SectionTitle(string icon, string text) =>
+        @<div class="cw-signin-section-title"><MudIcon Icon="@icon" Size="Size.Small" /><MudText Typo="Typo.subtitle1">@text</MudText></div>;
+
+    private RenderFragment FileField(string label, string? value, Func<string?, Task> changed, string accept, string help, string testId) =>
+        @<MudTextField T="string" Value="value" ValueChanged="changed" Label="@label" Clearable="true" Margin="Density.Margin" Variant="Variant.Outlined" HelperText="@help"
+                       Adornment="@(_canPickFiles ? Adornment.End : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.FolderOpen"
+                       AdornmentAriaLabel="@($"{L["Choose from files"]}: {label}")" OnAdornmentClick="() => PickAsync(accept, changed)" data-testid="@testId" />;
 }

@@ -17,7 +17,7 @@ export const datePresets = ['Today', 'Last7Days', 'Last30Days', 'Last90Days', 'T
 export { humanize };
 
 /** A value in the widget's number format. */
-export function formatNumber(value: unknown, format: string | undefined, culture: string, currency?: string): string {
+export function formatNumber(value: unknown, format: string | null | undefined, culture: string, currency?: string): string {
   const number = Number(value ?? 0);
   if (Number.isNaN(number)) return String(value ?? '');
   switch (format) {

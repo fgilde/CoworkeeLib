@@ -165,6 +165,11 @@ public sealed partial class AuthClientSeeder(IServiceScopeFactory scopes, IOptio
             descriptor.Properties[AuthEndpoints.SystemAdministratorsOnlyProperty] = JsonSerializer.SerializeToElement(true);
         }
 
+        if (client.Permission is { Length: > 0 } permission)
+        {
+            descriptor.Properties[AuthEndpoints.PermissionProperty] = JsonSerializer.SerializeToElement(permission);
+        }
+
         if (client.AllowImpersonation)
         {
             descriptor.Properties[AuthImpersonation.AllowedProperty] = JsonSerializer.SerializeToElement(true);

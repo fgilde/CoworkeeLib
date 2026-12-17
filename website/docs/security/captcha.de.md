@@ -131,7 +131,7 @@ public async Task<IActionResult> OnGetChallengeAsync()
 }
 ```
 
-**Was das Captcha überspringt.** Passkeys und externe Anbieter (Keycloak, Google, Microsoft, ...) melden ohne Captcha an, ebenso der Abschluss einer Registrierung über einen externen Anbieter: Der Anbieter hat die Person schon geprüft, und dieser Weg lässt sich nicht fälschen.
+**Was das Captcha überspringt.** Passkeys und [Anmeldeanbieter](sign-in-providers.md) (Keycloak, Google, Microsoft, ...) melden ohne Captcha an, ebenso der Abschluss einer Registrierung über einen Anmeldeanbieter: Der Anbieter hat die Person schon geprüft, und dieser Weg lässt sich nicht fälschen.
 
 ## Bei Web-Komponenten
 

@@ -138,7 +138,7 @@ public sealed class GroupsPageTests : ClientTestBase
     [Fact]
     public async Task Selecting_a_node_shows_its_tabs()
     {
-        _odata.With("Groups", Row(Hamburg));
+        _odata.With("Groups", Row(Hamburg), Row(Customer));
         var page = RenderPage();
         page.WaitForElement($"[data-group-node='{Customer.Id}']");
         await Expander(page, Customer).ClickAsync(new());
@@ -148,6 +148,8 @@ public sealed class GroupsPageTests : ClientTestBase
 
         page.WaitForAssertion(() => Tabs(page).ShouldBe(["General", "Members", "Roles"], ignoreOrder: false));
         page.Find("[data-testid='group-title']").TextContent.ShouldContain("Hamburg");
+        // the parent path, not the name of the property that holds it
+        page.WaitForAssertion(() => page.Find("input[data-testid='group-parent']").GetAttribute("value").ShouldBe("Customer A"));
     }
 
     [Fact]
@@ -398,13 +400,13 @@ public sealed class GroupsPageTests : ClientTestBase
 
         var adding = page.Find("[data-testid='create']").ClickAsync(new());
         dialogs.WaitForElement("[data-testid='choose-bob@acme.test']");
-        dialogs.Find("[data-testid='group-add-members-ok']").HasAttribute("disabled").ShouldBeTrue();
+        dialogs.Find("[data-testid='add-users-ok']").HasAttribute("disabled").ShouldBeTrue();
         dialogs.FindAll("[data-testid='selection-all']").ShouldBeEmpty();
         // the fake ignores the filter that leaves out members: Ada (the member) is listed here too, Bob and Cy are not members
         dialogs.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
         dialogs.Find("input[data-testid='choose-cy@acme.test'], [data-testid='choose-cy@acme.test'] input").Change(true);
-        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='group-add-members-ok']").TextContent.Trim().ShouldBe("Add (2)"));
-        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='group-add-members-ok']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='add-users-ok']").TextContent.Trim().ShouldBe("Add (2)"));
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='add-users-ok']").ClickAsync(new()));
         await adding;
 
         await Api.Received(1).AddGroupMembersAsync(Supplier.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { bob.Id, cy.Id })), Arg.Any<CancellationToken>());

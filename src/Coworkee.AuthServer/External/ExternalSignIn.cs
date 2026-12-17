@@ -4,6 +4,7 @@ using Coworkee.Contracts.Configuration;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
+using Coworkee.Identity.Users.Fields;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
 using Microsoft.AspNetCore.Identity;
@@ -19,7 +20,7 @@ namespace Coworkee.AuthServer.External;
 /// </summary>
 public sealed class ExternalSignIn(
     UserManager<User> users, CoworkeeDbContext db, ITenantDirectory tenants, ISettingProvider settings, AccountRegistration registration,
-    IOptions<AuthServerOptions> options, IOptions<RegistrationOptions> registrationOptions)
+    ExternalSchemes schemes, IOptions<AuthServerOptions> options, IOptionsMonitor<RegistrationOptions> registrationOptions, UserFieldCatalog fields)
 {
     public const string CompletionRequired = "external.completion_required";
 
@@ -31,6 +32,8 @@ public sealed class ExternalSignIn(
             return Allowed(linked);
         }
 
+        // the provider's type and trust come from the schemes in force
+        await schemes.GetAsync(cancellationToken);
         // linking by address trusts the provider only when it vouches for the address or is configured as trusted
         if (Email(login) is not { Length: > 0 } email || !Verified(login))
         {
@@ -70,7 +73,7 @@ public sealed class ExternalSignIn(
     }
 
     /// <summary>What the provider tells about a new user, for the completion step.</summary>
-    public static RegistrationInput Prefill(ExternalLoginInfo login, string? returnUrl) => new()
+    public RegistrationInput Prefill(ExternalLoginInfo login, string? returnUrl) => new()
     {
         Email = Email(login)!,
         FirstName = login.Principal.FindFirstValue(ClaimTypes.GivenName),
@@ -79,16 +82,17 @@ public sealed class ExternalSignIn(
         ReturnUrl = returnUrl,
     };
 
-    private static string? Email(ExternalLoginInfo login) => login.Principal.FindFirstValue(ClaimTypes.Email) ?? login.Principal.FindFirstValue("email");
+    // a provider not in force (unknown, switched off) vouches for nothing: no address, nothing verified
+    private string? Email(ExternalLoginInfo login) =>
+        schemes.Find(login.LoginProvider) is { } provider ? ExternalProviderPresets.Email(provider.Options.Type, login.Principal) : null;
 
     private bool Verified(ExternalLoginInfo login) =>
-        string.Equals(login.Principal.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase)
-        || (options.Value.External.Providers.TryGetValue(login.LoginProvider, out var provider) && provider.TrustEmail);
+        schemes.Find(login.LoginProvider) is { } provider && (ExternalProviderPresets.EmailVerified(provider.Options.Type, login.Principal) || provider.Options.TrustEmail);
 
     private async Task<Result<User>> CreateAsync(ExternalLoginInfo login, string email, CancellationToken cancellationToken)
     {
         var policy = await RegistrationPolicy.LoadAsync(settings, cancellationToken);
-        if (!options.Value.External.AutoProvision || !policy.Enabled || !Wildcards.Allows(registrationOptions.Value.AllowedEmails, email)
+        if (!options.Value.External.AutoProvision || !policy.Enabled || !Wildcards.Allows(registrationOptions.CurrentValue.AllowedEmails, email)
             || await tenants.GetSystemTenantIdAsync(cancellationToken) is not { } tenantId)
         {
             return Error.Forbidden("external.unknown_user", T("There is no account for {0}.", email));
@@ -103,7 +107,9 @@ public sealed class ExternalSignIn(
             FirstName = login.Principal.FindFirstValue(ClaimTypes.GivenName),
             LastName = login.Principal.FindFirstValue(ClaimTypes.Surname),
         };
-        if (AccountRegistration.NeedsCompletion(registrationOptions.Value, (await registration.SelectableRolesAsync(tenantId, cancellationToken)).Count > 0, user.FirstName, user.LastName))
+        var registrationFields = await RegistrationFields.LoadAsync(fields, registrationOptions.CurrentValue, cancellationToken);
+        if (AccountRegistration.NeedsCompletion(registrationOptions.CurrentValue, registrationFields, (await registration.SelectableRolesAsync(tenantId, cancellationToken)).Count > 0,
+            Prefill(login, null)))
         {
             return Error.Forbidden(CompletionRequired, T("Complete your account first."));
         }

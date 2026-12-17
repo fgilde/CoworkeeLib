@@ -12,7 +12,7 @@
             <PathIcon Classes="large" Data="{StaticResource Icon.CheckCircle}" Foreground="{DynamicResource Success}" />
             <StackPanel Grid.Column="1" Margin="12,0,0,0">
               <TextBlock Classes="h3" Text="{l:L 'The spec is valid'}" />
-              <TextBlock Classes="caption" Text="{l:L 'Checked with the same rules the CLI uses. Create the app or save the spec for later.'}" />
+              <TextBlock Classes="caption" Text="{Binding ValidText}" TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
         </Border>
@@ -29,6 +29,46 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- an existing app: what the wizard took from its files, what coworkee add changes, what stays as it is -->
+        <Border Classes="banner warn" IsVisible="{Binding HasCorrected}" Padding="16,12">
+          <StackPanel Spacing="4">
+            <TextBlock FontWeight="SemiBold" Text="{l:L 'The .coworkee/app.json of the app was out of date'}" />
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:L 'Its packages show otherwise for these options; the wizard shows what the packages say, and coworkee add stores it:'}" />
+            <TextBlock TextWrapping="Wrap" FontSize="13" Text="{Binding CorrectedText}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" IsVisible="{Binding Main.IsExistingApp}">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource Icon.SwapHorizontal}" Foreground="{DynamicResource Primary}" />
+              <TextBlock Classes="h3" Text="{l:L 'Changes to the app'}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Changes}" IsVisible="{Binding HasChanges}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="mono" Text="{Binding}" Margin="0,2" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="banner warn" IsVisible="{Binding Main.Generate.HasConflicts}">
+              <StackPanel Spacing="6">
+                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{l:L 'Some changes did not merge into your files. Merge each .rej file into the file next to it, then delete it:'}" />
+                <ItemsControl ItemsSource="{Binding Main.Generate.Conflicts}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Classes="mono caption" Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+            <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding HasNoChanges}"
+                       Text="{l:L 'No changes yet: switch modules and options on or off, pick languages, branding or the sign-in design, or add modules and entities on the pages before.'}" />
+            <TextBlock Classes="caption" TextWrapping="Wrap"
+                       Text="{l:L 'coworkee add merges the changes of the template into your files and generates the new modules and entities; files with your own changes get a .rej file where the merge fails. Name and folder, users and roles and the entities the app has stay as they are.'}" />
           </StackPanel>
         </Border>
 
@@ -54,7 +94,8 @@
               <PathIcon Data="{StaticResource Icon.Console}" Foreground="{DynamicResource Secondary}" />
               <TextBlock Classes="h3" Text="{l:L 'The same with the CLI'}" />
             </StackPanel>
-            <TextBlock Classes="caption" Text="{l:L 'With the spec: everything, including modules and entities.'}" />
+            <TextBlock Classes="caption" Text="{l:L 'With the spec: everything, including modules and entities.'}" IsVisible="{Binding !Main.IsExistingApp}" />
+            <TextBlock Classes="caption" Text="{l:L 'In the folder of the app, with the spec saved there: the same changes.'}" IsVisible="{Binding Main.IsExistingApp}" />
             <Border Classes="code">
               <Grid ColumnDefinitions="*,Auto">
                 <SelectableTextBlock Text="{Binding SpecCommand}" VerticalAlignment="Center" />
@@ -63,8 +104,8 @@
                 </Button>
               </Grid>
             </Border>
-            <TextBlock Classes="caption" Text="{l:L 'Switches only: the same app without modules and entities.'}" />
-            <Border Classes="code">
+            <TextBlock Classes="caption" Text="{l:L 'Switches only: the same app without modules and entities.'}" IsVisible="{Binding !Main.IsExistingApp}" />
+            <Border Classes="code" IsVisible="{Binding !Main.IsExistingApp}">
               <Grid ColumnDefinitions="*,Auto">
                 <SelectableTextBlock Text="{Binding FlagsCommand}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" Classes="icon" Foreground="{DynamicResource CodeText}" Command="{Binding Main.CopyCommand}" CommandParameter="{Binding FlagsCommand}" ToolTip.Tip="{l:L Copy}">

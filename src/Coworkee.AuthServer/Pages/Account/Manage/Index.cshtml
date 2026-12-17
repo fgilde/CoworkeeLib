@@ -9,5 +9,9 @@
   {
     <a asp-page="Passkeys">@T("Passkeys")</a>
   }
+  @if (Model.ShowsLinkedAccounts)
+  {
+    <a asp-page="LinkedAccounts">@T("Linked accounts")</a>
+  }
   <a asp-page="Applications">@T("Authorized applications")</a>
 </div>

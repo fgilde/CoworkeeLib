@@ -59,11 +59,21 @@ The host listens on `127.0.0.1` on a free port and prints one JSON line, `{"url"
 
 ## The pages
 
-The bar on the left switches between the pages; long operations (update, migrations, database, run) stream their output into a log panel at the bottom and keep their buttons disabled while they run. A failure shows the CLI's message, never an empty pane.
+The bar on the left switches between the pages. In a narrow tool window (below 600 pixels, the usual width when docked at the side) a menu on top takes its place: it shows the current page and lists the same pages, also with the keyboard (Enter opens it, the arrow keys choose). Resizing switches between the two and keeps the page you are on; long operations (update, migrations, database, run) stream their output into a log panel at the bottom and keep their buttons disabled while they run. A failure shows the CLI's message, never an empty pane.
 
 ### Overview
 
 App name and folder, its Coworkee version and whether a newer one is out, the modules with their entity counts, the migrations, the options that differ from the defaults and a button for `coworkee doctor`.
+
+### Assistant
+
+![The Assistant page of the tool window: the answer with the tool calls it made](../assets/screenshots/ide-assistant-light.webp)
+
+In a narrow tool window the page shrinks to the chat under the page menu:
+
+![The Assistant page in a narrow tool window](../assets/screenshots/ide-assistant-narrow-dark.webp){ width=360 }
+
+A chat with an AI coding tool installed on this computer (Claude Code, OpenAI Codex CLI or Gemini CLI), in the solution's folder and connected to `coworkee mcp`; it runs on your own account and quota of that tool. The answer streams in with its tool calls; **Cancel** stops the run, **New conversation** starts over, and the conversation stays while you open other pages. **May change the app** (files and Coworkee commands) is off by default. Projects the run added or changed are reloaded in the IDE. See [Assistant](assistant.md).
 
 ### Update
 
@@ -93,7 +103,7 @@ All keys of `Localization/<culture>.json` as a grid, one column per language. Mi
 
 ### Options
 
-The [options](cli.md#options) of the app as switches and fields with their descriptions; a change runs `coworkee add` or `coworkee remove` with a dry run first.
+The [options](cli.md#options) of the app as switches and fields with their descriptions; a change runs `coworkee add` or `coworkee remove` with a dry run first. When the app's `.coworkee/app.json` is out of date (options wired by hand), the page shows what the app's packages say and names those options in a note; `coworkee add` stores the corrected state.
 
 ![Options](../assets/screenshots/ide-options-dark.webp)
 

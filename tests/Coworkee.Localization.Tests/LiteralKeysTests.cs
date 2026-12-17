@@ -22,6 +22,18 @@ public sealed partial class LiteralKeysTests
         allowed.Except(missing, StringComparer.Ordinal).ShouldBeEmpty("these texts exist now: remove them from UntranslatedKeys.txt");
     }
 
+    // the choices of Auth.LoginMode are the enum names; the settings page looks each up at runtime (SettingsModel.ChoiceLabel), no L["..."] names them
+    [Fact]
+    public void Choices_of_the_login_mode_setting_exist_in_every_language_file()
+    {
+        var dir = Path.Combine(Source, "Coworkee.Localization", "Localization");
+        foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
+        {
+            var known = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file))!;
+            Enum.GetNames<Contracts.Configuration.LoginMode>().Where(c => !known.ContainsKey(c)).ShouldBeEmpty(Path.GetFileName(file));
+        }
+    }
+
     // the title of every library set (ODataEntityOptions.DisplayName, else the set's name in words) shows on the import and export page, in the webhook
     // events, the document templates and in documents: each has a German text
     [Fact]

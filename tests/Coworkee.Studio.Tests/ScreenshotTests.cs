@@ -11,7 +11,7 @@ public sealed class ScreenshotTests
     public static TheoryData<string, bool, string> Pages()
     {
         var data = new TheoryData<string, bool, string>();
-        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow" })
+        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow", "assistant", "assistant-none", "pdf-tools" })
         {
             data.Add(page, false, "en");
             data.Add(page, true, "en");
@@ -179,6 +179,12 @@ public sealed class ScreenshotTests
             main.Architecture.Filter = "redis";
         }
 
+        if (page == "pdf-tools")
+        {
+            main.Option("stirlingPdf").IsOn = true;
+            main.Architecture.Filter = "stirling";
+        }
+
         if (page == "help")
         {
             main.ShowHelp("2");
@@ -193,10 +199,35 @@ public sealed class ScreenshotTests
             ai.ApiKey = "sk-or-example";
         }
 
+        if (page is "assistant" or "assistant-none")
+        {
+            // a recorded answer, no real AI tool
+            var assistant = main.Assistant;
+            assistant.Dispatch = action => action();
+            assistant.DesignFolder = Path.Combine(folder.Path, "design");
+            assistant.Detect = () => page == "assistant" ? [new Coworkee.Cli.Spec.Assistant.InstalledTool(Coworkee.Cli.Spec.Assistant.AssistantTool.Claude, "claude")] : [];
+            assistant.Run = (_, _, onEvent, _) =>
+            {
+                onEvent(new(Coworkee.Cli.Spec.Assistant.AssistantEventKind.Action, "list_options", "Modules"));
+                onEvent(new(Coworkee.Cli.Spec.Assistant.AssistantEventKind.Action, "search_docs", "chat"));
+                onEvent(new(Coworkee.Cli.Spec.Assistant.AssistantEventKind.Text,
+                    language == "de"
+                        ? "Der Chat ist ein Bibliotheksmodul: Kanäle, Direktnachrichten und Dateien, live über SignalR. Er braucht keine weitere Infrastruktur. Soll ich ihn einschalten?"
+                        : "Chat is a library module: channels, direct messages and files, live over SignalR. It needs no further infrastructure. Shall I turn it on?"));
+                return Task.FromResult(0);
+            };
+            assistant.IsOpen = true;
+            if (page == "assistant")
+            {
+                assistant.Prompt = language == "de" ? "Was bringt das Chat-Modul?" : "What does the chat module bring?";
+                assistant.SendCommand.Execute(null);
+            }
+        }
+
         StepViewModel step = page switch
         {
             "welcome" or "overview" or "deploy" => main.Welcome,
-            "basics" => main.Basics,
+            "basics" or "assistant" or "assistant-none" => main.Basics,
             "branding" => main.Branding,
             "signin" => main.SignIn,
             "architecture" or "ai" => main.Architecture,
@@ -221,6 +252,31 @@ public sealed class ScreenshotTests
         {
             Directory.CreateDirectory(Folder);
             frame.Save(Path.Combine(Folder, $"studio-{page}-{(dark ? "dark" : "light")}{(language == "en" ? string.Empty : "-" + language)}.png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        }
+    });
+
+    /// <summary>The open assistant panel sits beside the wizard: the page must stay readable at usual window widths.</summary>
+    [Theory]
+    [InlineData("basics", 1280)]
+    [InlineData("basics", 1400)]
+    [InlineData("architecture", 1280)]
+    [InlineData("architecture", 1400)]
+    [InlineData("architecture", 1600)]
+    public Task Renders_the_wizard_with_the_assistant_open(string page, int width) => TestApp.Ui(() =>
+    {
+        using var folder = new TempFolder();
+        var main = Scenario.Shop(folder, OperatingSystem.IsWindows() ? @"C:\work" : "/home/me/work");
+        Localization.L.Use("en");
+        main.Assistant.Dispatch = action => action();
+        main.Assistant.DesignFolder = Path.Combine(folder.Path, "design");
+        main.Assistant.Detect = () => [new Coworkee.Cli.Spec.Assistant.InstalledTool(Coworkee.Cli.Spec.Assistant.AssistantTool.Claude, "claude")];
+        main.Assistant.IsOpen = true;
+        var frame = Render.Step(main, page == "basics" ? main.Basics : main.Architecture, false, null, width);
+        frame.PixelSize.Width.ShouldBe(width);
+        if (Folder is not null)
+        {
+            Directory.CreateDirectory(Folder);
+            frame.Save(Path.Combine(Folder, $"open-{page}-{width}.png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
         }
     });
 

@@ -4,7 +4,11 @@
 
 ```csharp
 [DependsOn(typeof(CoworkeeLocalizationModule))]
-public sealed class MyAppDatabaseModule : CoworkeeModule
+public sealed class MyAppDatabaseModule : CoworkeeModule;
+
+// loaded by the api and the auth server
+[DependsOn(typeof(CoworkeeTextsModule))]
+public sealed class MyAppInfrastructureModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context) =>
         context.Services.AddSingleton<ILocalizationResourceContributor, MyAppTexts>();
@@ -15,6 +19,8 @@ internal sealed class MyAppTexts : ILocalizationResourceContributor
     public void Define(LocalizationResourceContext context) => context.AddEmbeddedJson(typeof(MyAppTexts).Assembly);
 }
 ```
+
+`CoworkeeTextsModule` is the part of the module that hosts without the localization api need: the texts of every `ILocalizationResourceContributor` for server-side texts (`ITextTranslator`) and the languages the app offers (`IOfferedLanguages`, the enabled ones of the Languages page). Register the app's texts in a module both hosts load, as the template does in its infrastructure module: the auth server then shows the labels of the app's [user fields](../security/user-fields.md) in the visitor's language and its [language switch](../security/sign-in-pages.md#language-switch) offers the app's languages. `CoworkeeLocalizationModule` depends on it.
 
 Keys are the English texts. A module embeds `Localization/{culture}.json`:
 

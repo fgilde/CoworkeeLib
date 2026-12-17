@@ -1,3 +1,5 @@
+using Coworkee.Cli.Spec;
+
 namespace Coworkee.Ide;
 
 /// <summary>

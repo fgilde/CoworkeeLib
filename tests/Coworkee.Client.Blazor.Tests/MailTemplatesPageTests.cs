@@ -156,10 +156,10 @@ public sealed class MailTemplatesPageTests : ClientTestBase
             new MailTemplateSummaryDto("Identity.Welcome", "Welcome", ["de", "en", "fr"], ["de", "fr"], false, null, ["de", "en"])]);
         var page = RenderPage();
 
-        page.WaitForElement("[data-testid='language-Identity.Welcome-fr'] + .mud-chip-close-button");
-        page.FindAll("[data-testid='language-Identity.Welcome-de'] + .mud-chip-close-button").ShouldBeEmpty();
+        page.WaitForElement("[data-testid='language-Identity.Welcome-fr'] .mud-chip-close-button");
+        page.FindAll("[data-testid='language-Identity.Welcome-de'] .mud-chip-close-button").ShouldBeEmpty();
 
-        var removing = page.Find("[data-testid='language-Identity.Welcome-fr'] + .mud-chip-close-button").ClickAsync(new());
+        var removing = page.Find("[data-testid='language-Identity.Welcome-fr'] .mud-chip-close-button").ClickAsync(new());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == "Remove"));
         await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Remove").ClickAsync(new()));
         await removing;

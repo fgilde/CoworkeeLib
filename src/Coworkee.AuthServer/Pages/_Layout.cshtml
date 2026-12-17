@@ -1,7 +1,8 @@
 @inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
 @{
   var brand = await BrandingProvider.GetAsync(Context.RequestAborted);
-  var mode = await BrandingProvider.ModeAsync(Context.RequestAborted);
+  // the admin's preview may fix light or dark
+  var mode = Coworkee.AuthServer.SignInPreview.Mode(Context) ?? await BrandingProvider.ModeAsync(Context.RequestAborted);
 }
 <!doctype html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-mode="@mode">
@@ -16,6 +17,10 @@
   @if (brand.Css is { Length: > 0 } css)
   {
     <style>@Html.Raw(css)</style>
+  }
+  @if (brand.FontCss is { } fonts)
+  {
+    <style>@Html.Raw(fonts)</style>
   }
   <script src="@Coworkee.AuthServer.AuthAssets.Url("auth.js")" defer></script>
   <script src="@Coworkee.AuthServer.AuthAssets.Url("passkey.js")" defer></script>
@@ -39,12 +44,30 @@
           <img src="@background" alt="" />
         }
       }
+      @if (brand.Design.BackgroundVideoUrl is { } video)
+      {
+        @* plays over its poster (the file above) or the fill; for a visitor who asks for less motion the browser loads no source (older browsers: auth.css hides it, auth.js stops it) *@
+        <video class="background-video" autoplay muted loop playsinline aria-hidden="true" data-testid="design-background-video"><source src="@video" media="(prefers-reduced-motion: no-preference)" /></video>
+      }
     </div>
   }
   @if (brand.Aurora)
   {
     @* blurred fields of the fill's or the theme's colors that drift above background 1 *@
     <div class="aurora" aria-hidden="true" data-testid="design-aurora"><span></span><span></span><span></span></div>
+  }
+  @if (brand.Design.LogoPlacement == Coworkee.Contracts.Theming.SignInLogoPlacement.PageTopLeft)
+  {
+    <a class="brand page-brand" href="/" aria-label="@brand.AppName" data-testid="page-brand">
+      @if (brand.LogoUrl is { } logo)
+      {
+        <img src="@logo" alt="" />
+      }
+      @if (brand.Design.ShowAppName)
+      {
+        <span>@brand.AppName</span>
+      }
+    </a>
   }
   @RenderBody()
 </body>

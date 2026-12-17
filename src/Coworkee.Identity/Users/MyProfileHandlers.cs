@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Results;
@@ -9,11 +10,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Identity.Users;
 
-internal sealed class MyProfileHandlers(CoworkeeDbContext db, ICurrentUser currentUser, Profile.UserChanges changes)
+internal sealed class MyProfileHandlers(
+    CoworkeeDbContext db, ICurrentUser currentUser, Profile.UserChanges changes, Fields.UserFieldCatalog catalog, Fields.UserFieldValidation fields)
     : IHandler<GetMyProfile, Result<ProfileDto>>, IHandler<UpdateMyProfile, Result<ProfileDto>>
 {
     public async Task<Result<ProfileDto>> HandleAsync(GetMyProfile query, CancellationToken cancellationToken) =>
-        await MeAsync(cancellationToken) is { } user ? await MapAsync(db, user, cancellationToken) : UserErrors.NotFound;
+        await MeAsync(cancellationToken) is { } user ? await MapAsync(db, catalog, user, cancellationToken) : UserErrors.NotFound;
 
     public async Task<Result<ProfileDto>> HandleAsync(UpdateMyProfile command, CancellationToken cancellationToken)
     {
@@ -22,16 +24,23 @@ internal sealed class MyProfileHandlers(CoworkeeDbContext db, ICurrentUser curre
             return UserErrors.NotFound;
         }
 
-        user.FirstName = Clean(command.Profile.FirstName);
-        user.LastName = Clean(command.Profile.LastName);
-        user.PhoneNumber = Clean(command.Profile.PhoneNumber);
-        user.Street = Clean(command.Profile.Address?.Street);
-        user.ZipCode = Clean(command.Profile.Address?.ZipCode);
-        user.City = Clean(command.Profile.Address?.City);
-        user.Country = Clean(command.Profile.Address?.Country);
+        // a built-in the user may not change keeps its value (the validator refused a different one)
+        var set = await catalog.GetAsync(cancellationToken);
+        string? Value(string key, string? stored, string? requested) =>
+            set.Find(key) is { Profile: not UserFieldProfile.Editable } ? stored : Clean(requested);
+
+        var profile = command.Profile;
+        user.FirstName = Value(BuiltInUserFields.FirstName, user.FirstName, profile.FirstName);
+        user.LastName = Value(BuiltInUserFields.LastName, user.LastName, profile.LastName);
+        user.PhoneNumber = Value(BuiltInUserFields.PhoneNumber, user.PhoneNumber, profile.PhoneNumber);
+        user.Street = Value(BuiltInUserFields.Street, user.Street, profile.Address?.Street);
+        user.ZipCode = Value(BuiltInUserFields.ZipCode, user.ZipCode, profile.Address?.ZipCode);
+        user.City = Value(BuiltInUserFields.City, user.City, profile.Address?.City);
+        user.Country = Value(BuiltInUserFields.Country, user.Country, profile.Address?.Country);
+        user.Properties = await fields.ApplyAsync(user.Properties, profile.Properties, UserFieldEditor.Self, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await changes.NotifyAsync(user, cancellationToken);
-        return await MapAsync(db, user, cancellationToken);
+        return await MapAsync(db, catalog, user, cancellationToken);
     }
 
     private Task<User?> MeAsync(CancellationToken cancellationToken) =>
@@ -39,9 +48,24 @@ internal sealed class MyProfileHandlers(CoworkeeDbContext db, ICurrentUser curre
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    internal static async Task<ProfileDto> MapAsync(CoworkeeDbContext db, User user, CancellationToken cancellationToken) =>
+    internal static async Task<ProfileDto> MapAsync(CoworkeeDbContext db, Fields.UserFieldCatalog catalog, User user, CancellationToken cancellationToken) =>
         new(user.Email!, user.FirstName, user.LastName, user.PhoneNumber, user.AvatarUrl, Address(user), user.PasswordHash is not null,
-            await PasskeyCountAsync(db, user.Id, cancellationToken));
+            await PasskeyCountAsync(db, user.Id, cancellationToken), Visible(await catalog.GetAsync(cancellationToken), user.Properties));
+
+    // the values of the fields the profile shows; unknown keys and hidden fields stay on the server
+    private static JsonObject? Visible(Fields.UserFieldSet set, string? stored)
+    {
+        var values = new JsonObject();
+        foreach (var (key, value) in UserFieldValues.Parse(stored))
+        {
+            if (!BuiltInUserFields.IsBuiltIn(key) && set.Find(key) is { Profile: not UserFieldProfile.Hidden } field)
+            {
+                values[field.Key] = value?.DeepClone();
+            }
+        }
+
+        return values.Count == 0 ? null : values;
+    }
 
     internal static Task<int> PasskeyCountAsync(CoworkeeDbContext db, Guid userId, CancellationToken cancellationToken) =>
         db.Set<IdentityUserPasskey<Guid>>().CountAsync(p => p.UserId == userId, cancellationToken);

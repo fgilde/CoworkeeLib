@@ -21,7 +21,7 @@ sequenceDiagram
 
 | Host | Paket | Aufgabe |
 |---|---|---|
-| Auth | `Coworkee.AuthServer` | OpenIddict-Server, Anmeldung, Registrierung, Passwort zurücksetzen, Bestätigung in zwei Schritten (2FA), Kontoseite, externe Anbieter |
+| Auth | `Coworkee.AuthServer` | OpenIddict-Server, Anmeldung, Registrierung, Passwort zurücksetzen, Bestätigung in zwei Schritten (2FA), Kontoseite, [Anmeldeanbieter](sign-in-providers.md) |
 | Web | `Coworkee.Bff` | hält die Tokens auf dem Server, gibt dem Browser ein Cookie, leitet `/api`, `/odata`, `/openapi`, die API-Doku (`/api-docs`, `/swagger`, `/scalar`, `/redoc`), `/mcp` und die Präfixe aus `Coworkee:Bff:ForwardedPrefixes` weiter (`AddWeb` ergänzt `/hubs` und `/admin/jobs`) |
 | API | `Coworkee.AspNetCore` | prüft Bearer-Tokens (`AddCoworkeeApiAuthentication`) |
 
@@ -71,11 +71,11 @@ Außerhalb der Entwicklung konfigurierst du `SigningCertificate` und `Encryption
 | `DevelopmentCertificates` | `false` | nutzt die Entwicklungszertifikate des Rechners auch außerhalb von Development |
 | `Design`, `AllowDesignChanges` | | die [Anmeldeseiten](sign-in-pages.md#konfiguration) |
 | `Passkeys` | | die [Passkey-Optionen](passkeys.md#konfiguration) |
-| `External`, `Login` | | externe Anbieter unten und die [Anmelderegeln](registration.md#anmelderegeln) |
+| `External`, `Login` | | die [Anmeldeanbieter](sign-in-providers.md) und die [Anmelderegeln](registration.md#anmelderegeln) |
 
 ## Externer Login mit Keycloak
 
-Jeder OpenID-Connect-Anbieter kann Benutzer anmelden. Jeder ist ein Abschnitt unter `Coworkee:Auth:External:Providers`:
+Jeder OpenID-Connect-Anbieter kann Benutzer anmelden, ebenso Google, Microsoft, Entra ID, Apple, LinkedIn, Auth0, GitHub, Spotify und Discord: [Anmeldeanbieter](sign-in-providers.md) beschreibt jeden Typ, die Hilfsmethoden im Code, die Aspire-Methoden und die Admin-Seite, auf der Administratoren Anbieter zur Laufzeit hinzufügen. Jeder Anbieter der Konfiguration ist ein Abschnitt unter `Coworkee:Auth:External:Providers`:
 
 ```json
 "Coworkee": {
@@ -85,6 +85,7 @@ Jeder OpenID-Connect-Anbieter kann Benutzer anmelden. Jeder ist ein Abschnitt un
       "AutoProvision": true,
       "Providers": {
         "keycloak": {
+          "Type": "Keycloak",
           "DisplayName": "Keycloak",
           "Authority": "https://keycloak.example.com/realms/myapp",
           "ClientId": "myapp-auth",
@@ -98,17 +99,18 @@ Jeder OpenID-Connect-Anbieter kann Benutzer anmelden. Jeder ist ein Abschnitt un
 
 | Einstellung | Bedeutung |
 |---|---|
-| `Mode` | `Internal` nur Passwort, `External` nur Anbieter, `Both` (Standard) |
+| `Type` | `OpenIdConnect` (Standard), `Keycloak`, `Microsoft`, `EntraId`, `Google`, `Apple`, `LinkedIn`, `Auth0`, `GitHub`, `Spotify`, `Discord`, siehe [Anmeldeanbieter](sign-in-providers.md#typen) |
+| `Mode` | `Internal` nur Passwort, `External` nur Anbieter, `Both` (Standard); die Anmeldemethoden, solange die Einstellung `Auth.SignInMethods` nicht gesetzt ist ([Anmeldemethoden](sign-in-providers.md#anmeldemethoden)) |
 | `AutoProvision` | legt beim ersten externen Login ein Konto an, wenn keines die E-Mail hat |
 | `Scopes` | Standard `openid profile email` |
 | `RequireHttpsMetadata` | `false` nur für ein lokales Keycloak über http |
 | `TrustEmail` | die Adressen des Anbieters gelten ohne `email_verified` als bestätigt (ein Anbieter, den du selbst betreibst) |
 | `BrowserUrl` | die Adresse, unter der Browser sich anmelden, wenn der Auth-Server den Anbieter unter einer anderen erreicht (eine Container-Adresse als `Authority`) |
-| `ModeOverride` | unter `External`: gewinnt gegen die Einstellung `Auth.LoginMode`, der Weg zurück für den Betrieb, wenn sich niemand mehr anmelden kann ([Anmeldemethoden zur Laufzeit](registration.md#anmeldemethoden-zur-laufzeit)) |
+| `ModeOverride` | unter `External`: gewinnt gegen die Einstellungen `Auth.SignInMethods` und `Auth.LoginMode`, der Weg zurück für den Betrieb, wenn sich niemand mehr anmelden kann ([Anmeldemethoden zur Laufzeit](registration.md#anmeldemethoden-zur-laufzeit)) |
 
-Bei der Anmeldung sucht der Auth-Server den Benutzer in dieser Reihenfolge: über den verknüpften externen Login, dann über ein Konto mit derselben E-Mail, dann legt er ein neues an. Die Verknüpfung über die E-Mail setzt voraus, dass der Anbieter die Adresse als bestätigt meldet (`email_verified`) oder mit `TrustEmail` konfiguriert ist, sonst wird die Anmeldung abgelehnt. Neue Benutzer folgen den [Registrierungseinstellungen](registration.md) und starten ohne Rollen.
+Bei der Anmeldung sucht der Auth-Server den Benutzer in dieser Reihenfolge: über den verknüpften externen Login, dann über ein Konto mit derselben E-Mail, dann legt er ein neues an. Die Verknüpfung über die E-Mail setzt voraus, dass der Anbieter für die Adresse bürgt (`email_verified` bei OpenID-Connect-Anbietern; die Regel jedes Typs steht in der [Tabelle der Typen](sign-in-providers.md#typen)) oder mit `TrustEmail` konfiguriert ist, sonst wird die Anmeldung abgelehnt. Neue Benutzer folgen den [Registrierungseinstellungen](registration.md) und starten ohne Rollen.
 
-Lokal startet `options.UseKeycloak()` im AppHost ein Keycloak mit einem Realm für die App und konfiguriert all das.
+Lokal startet `options.UseKeycloak()` im AppHost ein Keycloak mit einem Realm für die App und konfiguriert all das, samt dem Anbieter vom Typ `Keycloak`.
 
 ![Keycloak-Anmeldeseite für den Realm der App](../assets/screenshots/keycloak.png){ .shot }
 

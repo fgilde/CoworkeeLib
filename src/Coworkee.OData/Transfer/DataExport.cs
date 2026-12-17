@@ -19,7 +19,8 @@ namespace Coworkee.OData.Transfer;
 
 /// <summary>
 /// The rows of a set as its list shows them ($filter, $search, $orderby), with the chosen columns and their headers (<c>columns=Name:Product,Price</c>, see
-/// <see cref="ExportColumns"/>), as Excel, CSV or JSON; <see cref="ODataComputedProperty.Exported"/> computed properties follow the entity's own columns.
+/// <see cref="ExportColumns"/>), as Excel, CSV or JSON; <see cref="ODataComputedProperty.Exported"/> computed properties follow the entity's own columns,
+/// then the <see cref="IODataDynamicColumns"/> of the entity in place of the properties they replace.
 /// <c>route=rt/odata</c> reads the names of that OData route (<see cref="ODataRouteProfile"/>), <c>fileName</c> names the file.
 /// Larger exports than <see cref="CoworkeeODataOptions.BackgroundExportRows"/> run as a job.
 /// </summary>
@@ -127,14 +128,21 @@ public static class DataExport
         var edm = (IEdmStructuredType)model.FindDeclaredType(typeof(TEntity).FullName);
         // documents for people (PDF, Word, HTML) name the columns like the import does, in the reader's language
         var translate = writer is null ? null : ReadableValues.Translator(services);
+        var replaced = ODataDynamicColumns.Replaced(services, typeof(TEntity));
+        var regular = Columns<TEntity>(model, denied).Where(p => !replaced.Contains(p.Property.Name)).ToList();
+        // a user who may not read the property behind the dynamic columns gets none of them
+        var dynamic = replaced.Any(denied.Contains) ? []
+            : ODataDynamicColumns.Without(services, await ODataDynamicColumns.ForAsync(services, typeof(TEntity), cancellationToken),
+                [.. regular.Select(p => p.Name), .. computed.Select(c => Named(c.Name))], typeof(TEntity));
         List<Column> all =
         [
-            .. Columns<TEntity>(model, denied).Select(p => new Column(p.Name, p.Name, row => p.Property.GetValue(row.Entity))
+            .. regular.Select(p => new Column(p.Name, p.Name, row => p.Property.GetValue(row.Entity))
             {
                 Label = translate?.Invoke(ReadableValues.Label(p.Property, typeof(TEntity))) ?? p.Name,
                 Money = writer is not null && ReadableValues.IsMoney(services, typeof(TEntity), p.Property),
             }),
             .. computed.Select((c, i) => new Column(Named(c.Name), Named(c.Name), row => row.Computed[i]) { Label = translate?.Invoke(EnumLabels.Humanize(c.Name)) ?? c.Name }),
+            .. dynamic.Select(d => new Column(d.Name, d.Name, row => d.Export(row.Entity)) { Label = translate?.Invoke(d.Label) ?? d.Label }),
         ];
         var columns = wanted.Count == 0
             ? all
@@ -235,6 +243,7 @@ public static class DataExport
         null => null,
         DateTime date => date.ToString("o", CultureInfo.InvariantCulture),
         DateTimeOffset date => date.ToString("o", CultureInfo.InvariantCulture),
+        DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString(),
     };

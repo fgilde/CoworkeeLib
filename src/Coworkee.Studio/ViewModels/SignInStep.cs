@@ -35,6 +35,14 @@ public sealed partial class SignInStep : StepViewModel
 
     public static IReadOnlyList<string> LogoSizes { get; } = ["Small", "Medium", "Large"];
 
+    public static IReadOnlyList<string> FieldStyles { get; } = Values("signInFieldStyle");
+
+    public static IReadOnlyList<string> Corners { get; } = Values("signInCorners");
+
+    public static IReadOnlyList<string> LanguageSwitches { get; } = Values("signInLanguageSwitch");
+
+    public static IReadOnlyList<string> Fonts { get; } = Values("signInFont");
+
     public IReadOnlyList<LayoutCardViewModel> Layouts { get; }
 
     /// <summary>Background 1: the page, or the form side of Split and Poster.</summary>
@@ -81,6 +89,30 @@ public sealed partial class SignInStep : StepViewModel
     {
         get => Main.Option("signInLogoSize").Value ?? "Medium";
         set => Main.Option("signInLogoSize").Value = value;
+    }
+
+    public string FieldStyle
+    {
+        get => Main.Option("signInFieldStyle").Value ?? "Stacked";
+        set => Main.Option("signInFieldStyle").Value = value;
+    }
+
+    public string Corner
+    {
+        get => Main.Option("signInCorners").Value ?? "Round";
+        set => Main.Option("signInCorners").Value = value;
+    }
+
+    public string LanguageSwitch
+    {
+        get => Main.Option("signInLanguageSwitch").Value ?? "Hidden";
+        set => Main.Option("signInLanguageSwitch").Value = value;
+    }
+
+    public string Font
+    {
+        get => Main.Option("signInFont").Value ?? "System";
+        set => Main.Option("signInFont").Value = value;
     }
 
     public int Dim
@@ -156,4 +188,6 @@ public sealed partial class SignInStep : StepViewModel
         Panel.Refresh();
         OnPropertyChanged(string.Empty);
     }
+
+    private static IReadOnlyList<string> Values(string option) => [.. OptionCatalog.Find(option)!.Choices!.Select(c => c.Value)];
 }

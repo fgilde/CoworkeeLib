@@ -57,7 +57,7 @@ internal sealed class PermissionChecker(
         return await cache.GetOrCreateInScopeAsync(
             services,
             new ImpersonatedUser(userId, tenantId),
-            $"coworkee:permissions:{tenantId}:{userId}:{(narrow ? "active" : "all")}",
+            PermissionCache.UserKey(tenantId, userId, narrow),
             (scope, ct) => Own(scope).LoadAsync(userId, tenantId, narrow, ct),
             tags: [PermissionCache.Tag],
             cancellationToken: cancellationToken);

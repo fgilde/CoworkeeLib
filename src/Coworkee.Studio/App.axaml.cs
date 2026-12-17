@@ -35,6 +35,7 @@ public sealed class App : Application
             {
                 started?.Generate.App.Stop();
                 started?.Apps.StopAll();
+                started?.Assistant.Stop();
             };
             window.Opened += async (_, _) => started = await window.StartAsync(() =>
             {

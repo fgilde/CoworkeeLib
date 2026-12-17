@@ -14,7 +14,8 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.OData` | API | `Coworkee.OData`, `.DataFilters` | `CoworkeeODataModule`, `AddODataEntity`, `AddODataImport`, `IODataEntityFilter<T>`, `IGroupRowSource<T>` |
 | `Coworkee.ResponseFilters` | API | `Coworkee.ResponseFilters` | `AddCoworkeeResponseFilters`, `UnlessGranted`, `WhenGranted` |
 | `Coworkee.Identity` | API, auth, migrations | `Coworkee.Identity`, `.Setup`, `.Domain` | `CoworkeeIdentityModule`, `AddCoworkeeIdentitySeed`, `SeedRole`, `SeedUser` |
-| `Coworkee.AuthServer`, `Coworkee.Account` | auth host | `Coworkee.AuthServer` | `CoworkeeAuthServerModule`, external providers |
+| `Coworkee.AuthServer`, `Coworkee.Account` | auth host | `Coworkee.AuthServer` | `CoworkeeAuthServerModule`, sign-in providers |
+| `Coworkee.Auth.OAuth` | infrastructure (API and auth host) | `Coworkee.Auth.OAuth` | `CoworkeeAuthOAuthModule`: Apple, GitHub, Spotify and Discord as [sign-in providers](../security/sign-in-providers.md#the-package-coworkeeauthoauth) |
 | `Coworkee.Bff` | web host | `Coworkee.Bff` | `AddCoworkeeBff`, `MapCoworkeeBff` |
 | `Coworkee.Settings` | API | `Coworkee.Settings` | `ISettingDefinitionContributor`, `ISettingProvider`, `AddCoworkeeSettings`, `AddCoworkeeAppConfiguration`, `MidwayRouting` (`.Midway`) |
 | `Coworkee.Mailing` | API | `Coworkee.Mailing` | `IMailTemplateContributor`, `IMailSender` |
@@ -27,7 +28,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Theming` | API | `Coworkee.Theming` | theme store, built-in themes |
 | `Coworkee.Features` | API | `Coworkee.Features` | features, editions, tenant administration |
 | `Coworkee.Ai` | API | `Coworkee.Ai` | `AddAiTool<TRequest>`, MCP server |
-| `Coworkee.Localization` | API | `Coworkee.Localization.Resources` | `CoworkeeLocalizationModule`, `ILocalizationResourceContributor`, `AddEmbeddedJson` |
+| `Coworkee.Localization` | API | `Coworkee.Localization.Resources` | `CoworkeeLocalizationModule`, `CoworkeeTextsModule` (texts and offered languages for the auth host too), `ILocalizationResourceContributor`, `AddEmbeddedJson` |
 | `Coworkee.Backup` | API | `Coworkee.Backup` | `CoworkeeBackupModule` |
 | `Coworkee.Retention` | API | `Coworkee.Retention` | `CoworkeeRetentionModule` |
 | `Coworkee.Chat` | API | `Coworkee.Chat` | `CoworkeeChatModule`, `ChatEvents` |

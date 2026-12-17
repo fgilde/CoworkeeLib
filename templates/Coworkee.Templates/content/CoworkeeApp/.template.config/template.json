@@ -1,6 +1,5 @@
 {
   "$schema": "http://json.schemastore.org/template",
-  "author": "fgilde",
   "classifications": [
     "Web",
     "Blazor",
@@ -24,70 +23,187 @@
   "symbols": {
     "samples": {
       "type": "parameter",
+      "displayName": "Sample modules",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Include the Catalog and Documents sample modules."
+      "description": "Catalog (products, brands, dashboard) and Documents modules with their pages, tests and demo data."
     },
     "keycloak": {
       "type": "parameter",
+      "displayName": "Keycloak",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Add a Keycloak container as external sign-in."
+      "description": "Keycloak container as external sign-in, with a realm for the app."
+    },
+    "signInProviders": {
+      "type": "parameter",
+      "displayName": "Sign-in providers",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Buttons for sign-in providers on the sign-in page; each needs an app registered at the provider, whose client id and secret go into the user secrets or the deployment parameters ({scheme}-client-id, {scheme}-client-secret). Keycloak is its own option."
+    },
+    "signInGoogle": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*google\\s*(,|$)"
+      }
+    },
+    "signInMicrosoft": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*microsoft\\s*(,|$)"
+      }
+    },
+    "signInEntraId": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*entraid\\s*(,|$)"
+      }
+    },
+    "signInApple": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*apple\\s*(,|$)"
+      }
+    },
+    "signInLinkedIn": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*linkedin\\s*(,|$)"
+      }
+    },
+    "signInAuth0": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*auth0\\s*(,|$)"
+      }
+    },
+    "signInGitHub": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*github\\s*(,|$)"
+      }
+    },
+    "signInSpotify": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*spotify\\s*(,|$)"
+      }
+    },
+    "signInDiscord": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*discord\\s*(,|$)"
+      }
+    },
+    "signInOAuth": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*(github|spotify|discord|apple)\\s*(,|$)"
+      }
+    },
+    "signInAny": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "\\S"
+      }
     },
     "tests": {
       "type": "parameter",
+      "displayName": "Test projects",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Include the test projects."
+      "description": "API, migration, app host and page tests."
     },
     "title": {
       "type": "parameter",
+      "displayName": "Title",
       "datatype": "string",
-      "description": "Display title of the app (default: the name)."
+      "description": "Display title in the browser, the app bar, the sign-in pages and the Aspire dashboard (default: the name)."
     },
     "auditing": {
       "type": "parameter",
+      "displayName": "Audit log",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Audit log, security log and request log pages (Coworkee.Auditing)."
+      "description": "Pages for the audit trail, entity history and restore, the security log and the request log of the API. The trail and the security log are always written."
     },
     "notifications": {
       "type": "parameter",
+      "displayName": "Notifications",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "In-app notifications with mail digests (Coworkee.Notifications)."
+      "description": "In-app notifications with mail digests."
     },
     "pwa": {
       "type": "parameter",
+      "displayName": "Installable app",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Installable app (web manifest, service worker, offline page); with notifications also Web Push to the users' devices."
+      "description": "Web manifest, service worker and offline page: the app installs on phones and desktops and opens without the browser bar. With notifications users switch on Web Push per device."
     },
     "apiDocs": {
       "type": "parameter",
+      "displayName": "API reference UIs",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Reference UIs of the API docs, comma separated (swagger,scalar,redoc; Coworkee:OpenApi:Uis of the api); empty offers Swagger UI.",
+      "description": "The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI.",
       "replaces": "COWORKEE_API_UIS"
     },
     "apiDocsDefault": {
       "type": "parameter",
+      "displayName": "Default API reference",
       "datatype": "string",
       "defaultValue": "",
-      "description": "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi): swagger, scalar or redoc, one of --apiDocs; empty takes the first of them.",
+      "description": "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs, empty takes the first of them.",
       "replaces": "COWORKEE_DEFAULT_API_UI"
     },
     "chat": {
       "type": "parameter",
+      "displayName": "Chat",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Direct and group chat (Coworkee.Chat)."
+      "description": "Direct and group chat with realtime delivery."
     },
     "calls": {
       "type": "parameter",
+      "displayName": "Chat calls",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Audio and video calls in the chat over the open-source LiveKit server the app hosts itself (a container locally and on Docker Compose, an Azure Container Instance on Azure); needs --chat."
+      "description": "Audio and video calls and screen sharing from any chat over the open-source LiveKit server the app hosts itself: ring with accept and decline, join a running call, missed and ended calls in the chat. A container locally and on Docker Compose, an Azure Container Instance on Azure. Needs --chat."
     },
     "withCalls": {
       "type": "computed",
@@ -95,51 +211,59 @@
     },
     "reports": {
       "type": "parameter",
+      "displayName": "Reports",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Reports and dashboards over the OData entity sets (Coworkee.Reporting)."
+      "description": "Dashboards over the OData entity sets with charts, KPIs, tables and filters, aggregated on the server."
     },
     "ai": {
       "type": "parameter",
+      "displayName": "AI assistant",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "AI assistant, MCP endpoint and tool call audit (Coworkee.Ai)."
+      "description": "Assistant page, MCP endpoint and tool call audit; every permitted command becomes a tool (provider and key in the settings)."
     },
     "backup": {
       "type": "parameter",
+      "displayName": "Database backups",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Database backups from the admin pages (Coworkee.Backup)."
+      "description": "Backups and restore of the database from the admin pages. Needs --database postgres|sqlServer."
     },
     "files": {
       "type": "parameter",
+      "displayName": "Files",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Folders and files of the tenant with preview (Coworkee.Files)."
+      "description": "Folders and files of the tenant with preview, upload and per-folder permissions."
     },
     "features": {
       "type": "parameter",
+      "displayName": "Features and editions",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Features, editions and tenant administration (Coworkee.Features)."
+      "description": "Features switched per tenant, editions and the tenant administration of the host."
     },
     "social": {
       "type": "parameter",
+      "displayName": "Comments, tags, ratings and reactions",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Comments, tags, ratings and reactions for entities (Coworkee.Social)."
+      "description": "Comments, tags and star ratings for any entity, opted in per entity type."
     },
     "workflows": {
       "type": "parameter",
+      "displayName": "Workflows and approvals",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "States, transitions and approvals for entities (Coworkee.Workflows); with the samples, products go through an approval."
+      "description": "States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."
     },
     "elsa": {
       "type": "parameter",
+      "displayName": "Elsa workflows",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Elsa Workflows 3 in the api (Coworkee.Workflows.Elsa); needs --workflows."
+      "description": "Elsa Workflows 3 in the api: its tables in the app's database, its api under /api/elsa for the permission Workflows.Elsa.Manage, activities and triggers for Coworkee workflows. Elsa Studio runs as its own app. Needs --workflows."
     },
     "withElsa": {
       "type": "computed",
@@ -147,9 +271,10 @@
     },
     "elsaStudio": {
       "type": "parameter",
+      "displayName": "Workflow designer",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Elsa Studio, the visual workflow designer, as an app of its own (MyApp.ElsaStudio) that signs in at the auth server; needs --elsa."
+      "description": "Elsa Studio, the visual designer, as an app of its own in the app host: signs in at the auth server like the web app, lets in users with the permission Workflows.Elsa.Manage and works with the Elsa API of the api. The app's navigation links to it. Needs --elsa."
     },
     "withElsaStudio": {
       "type": "computed",
@@ -157,15 +282,17 @@
     },
     "webhooks": {
       "type": "parameter",
+      "displayName": "Webhooks",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Outgoing webhooks with signed deliveries, retries and a delivery log (Coworkee.Webhooks); every entity sends events, with filters per endpoint and a settings page for the administrators."
+      "description": "Outgoing webhooks: admins register endpoints that get signed events about entity changes, workflow transitions and the app's own events, with retries and a delivery log. Every entity of the app sends events, filters per endpoint and a settings page for the administrators."
     },
     "alerts": {
       "type": "parameter",
+      "displayName": "Rule alerts",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Rule alerts on any entity: overdue, stale or changed rows notify the people who need to know, with open alerts, acknowledgement and history (Coworkee.Alerts); needs --notifications."
+      "description": "Rule alerts: administrators pick an entity and a condition (rows that match a filter, a date that is overdue, no update for days, a field that changed too much) and who hears of it; recipients get notifications in the app and by mail for the rows they may read, open alerts are acknowledged and end by themselves. Needs --notifications."
     },
     "withAlerts": {
       "type": "computed",
@@ -173,9 +300,10 @@
     },
     "extraction": {
       "type": "parameter",
+      "displayName": "Document extraction",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Document extraction: the AI reads fields and line items from PDFs, scans and pictures by a schema, with confidence and the place in the document, stored with corrections; the import wizard takes PDFs (Coworkee.Extraction); needs --ai."
+      "description": "Document extraction: the AI reads fields and line items from PDFs, scans and pictures by a schema (a class of the app, an import target or one it proposes), with a confidence and the quote and page of the document for every value; results are stored next to the document, users correct them, and the import wizard takes PDFs and pictures. A panel shows and corrects them next to the file viewer. Needs --ai."
     },
     "withExtraction": {
       "type": "computed",
@@ -183,27 +311,31 @@
     },
     "cms": {
       "type": "parameter",
+      "displayName": "CMS pages",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Pages administrators write in Markdown or HTML with versions and access rules, shown in navigation, header or footer (Coworkee.Cms)."
+      "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."
     },
     "pdf": {
       "type": "parameter",
+      "displayName": "Document templates",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "PDF templates (code and admin page with live preview) and PDF in table exports, export schedules and mails, rendered by a Gotenberg container the app host adds (Coworkee.Pdf, ConnectionStrings:gotenberg)."
+      "description": "Document templates: every record downloads as PDF, Word or HTML from a template of its data set (a record sheet works for any set out of the box), and the table export, export schedules and the export mails gain PDF, Word and HTML from list templates. Apps add templates in code (invoices, delivery notes); administrators change every template or add their own on an admin page with a live preview on real records, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) for PDF."
     },
     "developerPortal": {
       "type": "parameter",
+      "displayName": "Developer portal",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Developer portal at /developer with SDK downloads generated with Kiota (Coworkee.Developer, Coworkee:OpenApi:Portal of the api)."
+      "description": "A page /developer for the people who build on the app: its address, authentication with API keys, the reference UIs, SDK downloads generated with Kiota (TypeScript, C#, Python, Go) and the OpenAPI documents; the navigation entry API opens it (Coworkee:OpenApi:Portal of the api). With the setting Developer.PortalAccess administrators open it to visitors who are not signed in."
     },
     "widgets": {
       "type": "parameter",
+      "displayName": "Web components",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Web components for any site: MyApp.Widgets (the widgets app) and MyApp.Widgets.Components (the app's widgets), served by the api under /widgets with the loader cw.js (Coworkee.Widgets.Server)."
+      "description": "Widgets of the app as web components for any site: a small Blazor app (<App>.Widgets) with the library widgets (data table, record, sign-in) and the app's own (<App>.Widgets.Components), served by the api with the loader /widgets/cw.js and a manifest. Sites embed them with a publishable key or let visitors sign in through a popup; administrators list the sites that may use them."
     },
     "withCmsWidgets": {
       "type": "computed",
@@ -211,27 +343,31 @@
     },
     "retention": {
       "type": "parameter",
+      "displayName": "Retention",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Days to keep per kind of data, a nightly cleanup and the admin page Retention (Coworkee.Retention)."
+      "description": "Days to keep per kind of data (audit trail, outbox, logs, deleted records and files, tokens), a nightly job that deletes what is older and the admin page Retention to set them and delete now. New apps keep processed messages and tokens 14 days, import and export jobs 30, everything else until set."
     },
     "extendedAttributes": {
       "type": "parameter",
+      "displayName": "Extended attributes",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Free key/value attributes for entities (Coworkee.ExtendedAttributes); the Documents sample brings it anyway."
+      "description": "Free key/value attributes for any entity without schema changes (the Documents sample brings it anyway)."
     },
     "elasticsearch": {
       "type": "parameter",
+      "displayName": "Search",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Full text search index (Coworkee.Search) with the container of the search engine in the app host."
+      "description": "Full text search index; the app host adds the container of the chosen search engine."
     },
     "searchEngine": {
       "type": "parameter",
+      "displayName": "Search engine",
       "datatype": "choice",
       "defaultValue": "elasticsearch",
-      "description": "The engine of the search index (with elasticsearch).",
+      "description": "The engine behind the search index: Elasticsearch, OpenSearch (its open-source fork with the same API) or Meilisearch (light, one small container). Each runs as a container in the app host and deploys with the app. Needs --elasticsearch.",
       "choices": [
         {
           "choice": "elasticsearch",
@@ -249,9 +385,10 @@
     },
     "eventBus": {
       "type": "parameter",
+      "displayName": "Event bus",
       "datatype": "choice",
       "defaultValue": "none",
-      "description": "Integration events between services (Coworkee.EventBus).",
+      "description": "Integration events through the transactional outbox.",
       "choices": [
         {
           "choice": "none",
@@ -269,86 +406,105 @@
     },
     "clientEntities": {
       "type": "parameter",
+      "displayName": "Client entities",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Client entities: the browser keeps copies of OData sets (Coworkee.Client.Blazor.ClientEntities)."
+      "description": "The browser keeps copies of OData sets marked [ClientEntity] and filters them locally. Entities of the spec with clientEntity switch it on."
     },
     "storage": {
       "type": "parameter",
+      "displayName": "Blob storage",
       "datatype": "choice",
       "defaultValue": "fileSystem",
-      "description": "Blob storage provider.",
+      "description": "Where uploaded files and backups go.",
       "choices": [
         {
           "choice": "fileSystem",
+          "displayName": "File system",
           "description": "Folder .data/blobs next to src."
         },
         {
           "choice": "azureBlob",
+          "displayName": "Azure Blob Storage",
           "description": "Azure Blob Storage, Azurite emulator in the app host."
         }
       ]
     },
     "aiProvider": {
       "type": "parameter",
+      "displayName": "AI provider",
       "datatype": "choice",
       "defaultValue": "anthropic",
-      "description": "Model provider of the AI assistant.",
+      "description": "Model provider of the assistant (with the AI assistant); changeable later on the AI page of the app. Needs --ai.",
       "choices": [
         {
           "choice": "anthropic",
+          "displayName": "Anthropic",
           "description": "Claude through the Anthropic API."
         },
         {
           "choice": "openAI",
+          "displayName": "OpenAI",
           "description": "GPT models through the OpenAI API."
         },
         {
           "choice": "azureOpenAI",
+          "displayName": "Azure OpenAI",
           "description": "A deployment of Azure OpenAI."
         },
         {
           "choice": "gemini",
+          "displayName": "Google Gemini",
           "description": "Google Gemini through its OpenAI compatible API."
         },
         {
           "choice": "openRouter",
+          "displayName": "OpenRouter",
           "description": "Many models behind one OpenRouter key."
         },
         {
           "choice": "mistral",
+          "displayName": "Mistral",
           "description": "Mistral models, hosted in the EU."
         },
         {
           "choice": "groq",
+          "displayName": "Groq",
           "description": "Open models on Groq."
         },
         {
           "choice": "deepSeek",
+          "displayName": "DeepSeek",
           "description": "DeepSeek models."
         },
         {
           "choice": "xai",
+          "displayName": "xAI Grok",
           "description": "Grok models of xAI."
         },
         {
           "choice": "together",
+          "displayName": "Together AI",
           "description": "Open models on Together AI."
         },
         {
           "choice": "fireworks",
+          "displayName": "Fireworks AI",
           "description": "Open models on Fireworks AI."
         },
         {
           "choice": "ollama",
+          "displayName": "Ollama",
           "description": "Local models, Ollama container in the app host."
         },
         {
           "choice": "lmStudio",
+          "displayName": "LM Studio",
           "description": "Local models of the LM Studio app on this machine."
         },
         {
           "choice": "openAICompatible",
+          "displayName": "OpenAI compatible",
           "description": "Any endpoint that speaks the OpenAI chat API."
         }
       ],
@@ -356,35 +512,40 @@
     },
     "aiModel": {
       "type": "parameter",
+      "displayName": "AI model",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Model of the AI provider (Azure OpenAI: the deployment name); empty takes the provider's default.",
+      "description": "Model of the AI provider (Azure OpenAI: the deployment name); empty takes the provider's default. The key never goes into the spec: user secrets of the app host, Parameters:ai-apikey. Needs --ai.",
       "replaces": "COWORKEE_AI_MODEL"
     },
     "aiEndpoint": {
       "type": "parameter",
+      "displayName": "AI endpoint",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Base address of the AI provider; empty takes the provider's address.",
+      "description": "Base address of the AI provider, for Azure OpenAI, openAICompatible or a provider behind a proxy; empty takes the provider's address. Needs --ai.",
       "replaces": "COWORKEE_AI_ENDPOINT"
     },
     "redis": {
       "type": "parameter",
+      "displayName": "Redis",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Redis container: SignalR backplane, shared presence, cache invalidation and sign-in sessions across instances."
+      "description": "Redis container in the app host: SignalR backplane, shared presence, cache invalidation and sign-in sessions across instances."
     },
     "antivirus": {
       "type": "parameter",
+      "displayName": "Virus scan",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "ClamAV container, also deployed: every upload is scanned before it is stored (ConnectionStrings:antivirus of the services with Coworkee.Storage)."
+      "description": "A ClamAV container in the app host and in a deployment: every upload (files, attachments, chat files, registration documents) is scanned before it is stored, an infected file is refused with the name of the finding. Without it uploads are stored unscanned."
     },
     "ocr": {
       "type": "parameter",
+      "displayName": "OCR / text extraction",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Apache Tika container with Tesseract, also deployed: document extraction reads the text of PDFs and Office files and recognises scans and pictures (OCR, ConnectionStrings:tika); needs --extraction."
+      "description": "An Apache Tika container with Tesseract in the app host and in a deployment: document extraction reads the text of PDFs and Office files page by page and recognises the text of scans and pictures (English and German by default) before the AI reads it. Without it plain text is read directly and other files go to the AI model as they are. Needs --extraction."
     },
     "withOcr": {
       "type": "computed",
@@ -392,69 +553,87 @@
     },
     "grafana": {
       "type": "parameter",
+      "displayName": "Grafana",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Grafana with Prometheus, Loki, Tempo and an OpenTelemetry collector: metrics, logs, traces and dashboards (development)."
+      "description": "Grafana with Prometheus, Loki, Tempo and an OpenTelemetry collector in the app host: metrics, logs and traces of every service, the app database and ready dashboards. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant."
     },
     "signoz": {
       "type": "parameter",
+      "displayName": "SigNoz",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "SigNoz with ClickHouse and its collector: traces, metrics and logs in one UI with dashboards and alert rules for the services (opt-in, next to Grafana or instead of it; about 1-2 GB of memory)."
+      "description": "SigNoz with ClickHouse and its OpenTelemetry collector in the app host: traces, metrics and logs of every service in one UI, with dashboards (HTTP, .NET runtime, database, logs and traces) and alert rules provisioned on every start. Next to Grafana or instead of it. Sign-in at the app's auth server through oauth2-proxy for administrators of the system tenant (SigNoz's own single sign-on needs its enterprise license)."
     },
     "webDataStudio": {
       "type": "parameter",
+      "displayName": "WebDataStudio",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "WebDataStudio, a database studio in the browser connected to the app database (development)."
+      "description": "WebDataStudio, a database studio in the browser, connected to the app database. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant."
     },
     "redisCommander": {
       "type": "parameter",
+      "displayName": "Redis Commander",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Redis Commander next to the Redis container (with redis), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
+      "description": "Redis Commander next to the Redis container: keys, values and a console in the browser. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status. Needs --redis."
     },
     "redisInsight": {
       "type": "parameter",
+      "displayName": "RedisInsight",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "RedisInsight next to the Redis container (with redis), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
+      "description": "RedisInsight next to the Redis container: Redis' own UI with a key browser, memory analysis, a profiler and a workbench. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status. Needs --redis."
     },
     "kibana": {
       "type": "parameter",
+      "displayName": "Kibana",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Kibana next to the Elasticsearch container, OpenSearch Dashboards next to OpenSearch (with elasticsearch; Meilisearch has its own web interface), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
+      "description": "Kibana next to the Elasticsearch container (OpenSearch Dashboards with OpenSearch), to look into the search indexes. Sign-in at the app's auth server through oauth2-proxy (with Keycloak when it is on); only administrators of the system tenant get in. Meilisearch brings its own web interface instead. Needs --elasticsearch."
     },
     "openWebUI": {
       "type": "parameter",
+      "displayName": "Open WebUI",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Open WebUI next to the Ollama container (with aiProvider ollama): a chat over the local models; the administrator signs in locally or at the auth server."
+      "description": "Open WebUI next to the Ollama container: a chat in the browser over the local models. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant. Needs --ai-provider ollama."
     },
     "aspireUI": {
       "type": "parameter",
+      "displayName": "AspireUI",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "AspireUI, a web UI to host and try more apps and stacks next to the app; administrators of the system tenant sign in at the app's auth server (development)."
+      "description": "AspireUI, a web UI to host and try more apps and stacks next to the app, in the app host. Its apps show up on the admin page Services. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant."
     },
     "n8n": {
       "type": "parameter",
+      "displayName": "n8n",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "n8n workflow automation next to the app: integrations with other systems built in the browser; it knows the app's API and tools, administrators of the system tenant sign in once at the app's auth server; with samples and webhooks a sample workflow describes new products."
+      "description": "n8n workflow automation next to the app: integrations with other systems (ERP, CRM, mail, chat, AI chains) that administrators build and change in the browser without a deployment, with hundreds of connectors. It knows the system: the addresses of api, web app and tools as variables, a credential with an API key of the app, and Ollama and RabbitMQ when the app has them. Administrators of the system tenant sign in once at the app's auth server through oauth2-proxy and work as n8n's owner; webhooks and forms stay open to other systems. With the samples and webhooks a sample workflow gets new products, checks the signature and writes a description back through the API. The app's own business processes belong in Workflows (Elsa)."
     },
     "midway": {
       "type": "parameter",
+      "displayName": "Midway",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Midway, a debugging proxy like Fiddler: it records and changes the outgoing calls of the services (an admin setting, off by default) and captures webhook tests; administrators of the system tenant sign in at the app's auth server."
+      "description": "Midway, a debugging proxy like Fiddler, next to the app: its UI shows every request it passes on with headers and bodies, and rules pause, change, mock, delay or fail them. An administrator switches the setting Route outgoing requests through Midway on to send the outgoing calls of the services (webhook deliveries, external APIs) through it, HTTPS decrypted with a certificate the services trust only for Midway; off by default. Its capture listener answers and records webhook tests. Administrators of the system tenant sign in at the app's auth server through oauth2-proxy; deployed, its listeners stay inside the environment."
     },
     "uptimeKuma": {
       "type": "parameter",
+      "displayName": "Uptime Kuma",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Uptime Kuma next to the app: a monitor for every service and tool and a public status page, set up on every start; administrators of the system tenant sign in at the app's auth server."
+      "description": "Uptime Kuma next to the app: uptime monitoring with a public status page, set up on every start without a click: an HTTP monitor for every service (its health check) and tool of the app host, and the status page /status/{app} that lists them. Alerts by mail, chat or webhook are configured in its UI. Administrators of the system tenant sign in at the app's auth server through oauth2-proxy; the status page is open to everyone."
+    },
+    "stirlingPdf": {
+      "type": "parameter",
+      "displayName": "PDF tools (Stirling-PDF)",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Stirling-PDF next to the app: PDF tools for the users in the browser (merge, split, compress, convert, OCR, sign and more). Users with the permission PdfTools.Use sign in at the app's auth server through oauth2-proxy and find the entry PDF tools in the navigation; Stirling's own login, analytics and update check are off. PDF templates keep rendering with Gotenberg."
     },
     "withN8nSample": {
       "type": "computed",
@@ -462,15 +641,17 @@
     },
     "airworks": {
       "type": "parameter",
+      "displayName": "AirWorks client",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "AirWorks web desktop as a second client next to the Blazor app: same sign-in, same api, apps for settings, files, data and notifications (needs Node.js)."
+      "description": "A second client next to the Blazor app: the AirWorks web desktop (TypeScript) with windows, taskbar and apps for nearly everything the Blazor app offers: settings, files, data, chat, reports with their designer, the assistant and the administration. Same sign-in (and Keycloak), same api, theme and logo of the app; runs in the Aspire app host."
     },
     "airworksPackages": {
       "type": "parameter",
+      "displayName": "AirWorks packages",
       "datatype": "choice",
       "defaultValue": "bundled",
-      "description": "Where the AirWorks client takes @coworkee/client and @coworkee/airworks from: the tarballs inside the template (no npm registry needed for them) or npm in the version of the template.",
+      "description": "Where the AirWorks client takes @coworkee/client and @coworkee/airworks from: the tarballs inside the template (no npm registry needed for them) or npm in the version of the template. Needs --airworks.",
       "choices": [
         { "choice": "bundled", "description": "The tarballs inside the template, in ClientApp/vendor." },
         { "choice": "npm", "description": "npm, the version of this template." }
@@ -478,9 +659,10 @@
     },
     "airworksLauncher": {
       "type": "parameter",
+      "displayName": "AirWorks app launcher",
       "datatype": "choice",
       "defaultValue": "menu",
-      "description": "How the start button of the AirWorks desktop shows the apps (Coworkee:AirWorks:Launcher of the AirWorks host).",
+      "description": "How the start button of the AirWorks desktop shows the apps: the start menu sliding in from the side, or a full-screen grid of large icons over the blurred desktop with search and keyboard navigation. Coworkee:AirWorks:Launcher of the AirWorks host; users can switch it in the desktop settings. Needs --airworks.",
       "choices": [
         { "choice": "menu", "description": "The start menu slides in from the side." },
         { "choice": "overlay", "description": "A full-screen app grid over the blurred desktop." }
@@ -489,9 +671,10 @@
     },
     "database": {
       "type": "parameter",
+      "displayName": "Database",
       "datatype": "choice",
       "defaultValue": "postgres",
-      "description": "Database engine; the shipped migration is made for Postgres, coworkee new adds the one for the others.",
+      "description": "Database engine of the app; the app host starts it and the initial migration is made for it.",
       "choices": [
         {
           "choice": "postgres",
@@ -517,149 +700,182 @@
     },
     "theme": {
       "type": "parameter",
+      "displayName": "Theme",
       "datatype": "choice",
       "defaultValue": "Ocean",
-      "description": "Default theme.",
+      "description": "Default theme of the installation.",
       "choices": [
         {
           "choice": "Ocean",
+          "displayName": "Ocean",
           "description": "Blue, humanist font, rounded."
         },
         {
           "choice": "Coworkee",
+          "displayName": "Coworkee",
           "description": "Warm orange on paper."
         },
         {
           "choice": "Classic",
+          "displayName": "Classic",
           "description": "MudBlazor purple."
         },
         {
           "choice": "Forest",
+          "displayName": "Forest",
           "description": "Green with serif headings."
         },
         {
           "choice": "Midnight",
+          "displayName": "Midnight",
           "description": "Indigo, monospace headings."
         },
         {
           "choice": "Sunset",
+          "displayName": "Sunset",
           "description": "Pink, rounded, roomy."
         },
         {
           "choice": "HighContrast",
+          "displayName": "High Contrast",
           "description": "Black and white, no shadows."
         },
         {
           "choice": "Octo",
+          "displayName": "Octo",
           "description": "Neutral grays and blue, like a code hosting site."
         },
         {
           "choice": "Code",
+          "displayName": "Code",
           "description": "Editor look: compact, dark gray with blue."
         },
         {
           "choice": "Arctic",
+          "displayName": "Arctic",
           "description": "Cool polar blues and frost."
         },
         {
           "choice": "Vampire",
+          "displayName": "Vampire",
           "description": "Purple and pink on a night background."
         },
         {
           "choice": "Solar",
+          "displayName": "Solar",
           "description": "Warm cream and deep teal, serif headings."
         },
         {
           "choice": "Atom",
+          "displayName": "Atom",
           "description": "Soft editor grays, blue and violet."
         },
         {
           "choice": "Paper",
+          "displayName": "Paper",
           "description": "Plain white paper, serif headings, flat."
         },
         {
           "choice": "Aubergine",
+          "displayName": "Aubergine",
           "description": "Aubergine app bar, green accents."
         },
         {
           "choice": "GitHub",
+          "displayName": "GitHub",
           "description": "Dark header with the logo, white pages, blue links, like GitHub."
         },
         {
           "choice": "LinkHub",
+          "displayName": "LinkHub",
           "description": "Link page look: lime and violet, pill buttons, roomy."
         },
         {
           "choice": "Terminal",
+          "displayName": "Terminal",
           "description": "Green on black like a shell, monospace, square, no logo."
         },
         {
           "choice": "Slate",
+          "displayName": "Slate",
           "description": "Dark sidebar with the logo next to light pages, indigo."
         },
         {
           "choice": "Ember",
+          "displayName": "Ember",
           "description": "Amber on charcoal, dark header with the logo."
         },
         {
           "choice": "Mint",
+          "displayName": "Mint",
           "description": "Fresh mint and teal, roomy, the logo in the header."
         }
       ]
     },
     "primaryColor": {
       "type": "parameter",
+      "displayName": "Primary color",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Primary brand color (#rrggbb); with a brand color the app gets its own theme, based on the chosen one, as default.",
+      "description": "Primary brand color #rrggbb. With a brand color the app gets its own theme (named like the title), based on the chosen theme, as default.",
       "replaces": "COWORKEE_PRIMARY"
     },
     "secondaryColor": {
       "type": "parameter",
+      "displayName": "Secondary color",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Secondary brand color (#rrggbb).",
+      "description": "Secondary brand color #rrggbb.",
       "replaces": "COWORKEE_SECONDARY"
     },
     "logo": {
       "type": "parameter",
+      "displayName": "Logo",
       "datatype": "string",
       "defaultValue": "coworkee-icon.svg",
-      "description": "Logo file name in the wwwroot of the web client (copy the file there; coworkee new --logo does).",
+      "description": "Logo file (svg, png, ...); the CLI copies it into the web client. It shows in the app bar, the browser tab and on the sign-in pages.",
       "replaces": "coworkee-icon.svg"
     },
     "signInLayout": {
       "type": "parameter",
+      "displayName": "Sign-in layout",
       "datatype": "choice",
       "defaultValue": "Slide",
-      "description": "Layout of the sign-in pages.",
+      "description": "Layout of the sign-in pages. Glass and Aurora of older specs become Card with a glass surface or the drifting animation.",
       "choices": [
         {
           "choice": "Card",
+          "displayName": "Card",
           "description": "A centered card."
         },
         {
           "choice": "Split",
+          "displayName": "Split",
           "description": "Image or video on one side, the form on the other."
         },
         {
           "choice": "Slide",
+          "displayName": "Slide",
           "description": "A colored panel next to the form."
         },
         {
           "choice": "Spotlight",
+          "displayName": "Spotlight",
           "description": "The background fills the page, the form floats in a tall panel at one side."
         },
         {
           "choice": "Poster",
+          "displayName": "Poster",
           "description": "Big type on one side, a calm form on the other."
         },
         {
           "choice": "Stack",
+          "displayName": "Stack",
           "description": "The form card in front of two tilted cards."
         },
         {
           "choice": "Minimal",
+          "displayName": "Minimal",
           "description": "A large logo and the form straight on the background."
         }
       ],
@@ -667,16 +883,18 @@
     },
     "signInMedia": {
       "type": "parameter",
+      "displayName": "Sign-in media",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Image or video of the sign-in pages: an http(s) address or a path the web app serves (/media/welcome.mp4).",
+      "description": "Image or video of the second background (beside the form, the poster or the cards behind): a local file (copied into the web client) or an http(s) address. Needs --sign-in-layout Split|Slide|Poster|Stack | --loading-screen SignInMedia.",
       "replaces": "COWORKEE_SIGNIN_MEDIA"
     },
     "signInMediaSide": {
       "type": "parameter",
+      "displayName": "Sign-in media side",
       "datatype": "choice",
       "defaultValue": "Left",
-      "description": "Side of the sign-in media.",
+      "description": "Side of the sign-in media, the poster or the floating panel. Needs --sign-in-layout Split|Slide|Spotlight|Poster.",
       "choices": [
         {
           "choice": "Left",
@@ -691,16 +909,48 @@
     },
     "signInBackground": {
       "type": "parameter",
+      "displayName": "Sign-in background",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Image or video behind the whole sign-in page: an http(s) address or a path the web app serves (/media/background.jpg).",
+      "description": "Image or video behind the whole sign-in page (the form side with Split and Poster): a local file (copied into the web client) or an http(s) address.",
       "replaces": "COWORKEE_SIGNIN_BACKGROUND"
+    },
+    "signInBackgroundVideo": {
+      "type": "parameter",
+      "displayName": "Sign-in background video",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Video over the sign-in page background, muted and looping: a local file (copied into the web client) or an http(s) address. The background image is its first frame for visitors who ask for less motion.",
+      "replaces": "COWORKEE_SIGNIN_VIDEO"
+    },
+    "signInProviderButtons": {
+      "type": "parameter",
+      "displayName": "Sign-in provider buttons",
+      "datatype": "choice",
+      "defaultValue": "IconAndText",
+      "description": "How the buttons of the sign-in providers look. Needs --sign-in-providers.",
+      "choices": [
+        {
+          "choice": "IconAndText",
+          "description": "The provider's logo and name."
+        },
+        {
+          "choice": "IconOnly",
+          "description": "The logo only."
+        },
+        {
+          "choice": "Text",
+          "description": "The name only."
+        }
+      ],
+      "replaces": "COWORKEE_SIGNIN_PROVIDER_BUTTONS"
     },
     "loadingScreen": {
       "type": "parameter",
+      "displayName": "Loading screen",
       "datatype": "choice",
       "defaultValue": "Animated",
-      "description": "Background of the app's loading screen.",
+      "description": "Background of the app's loading screen while the WebAssembly app loads.",
       "choices": [
         {
           "choice": "Animated",
@@ -719,15 +969,17 @@
     },
     "languages": {
       "type": "parameter",
+      "displayName": "Languages",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Languages offered from the start, comma separated (en,de,fr); empty offers en and de. The texts of the chosen shipped languages go into the app (Contracts/Localization); languages without shipped texts are machine translated at the first start."
+      "description": "Languages the app offers from the start. 23 languages ship with the library; the others are machine translated at the first start with the translation service. Administrators switch more on later on the Languages page. Empty offers English and German."
     },
     "defaultLanguage": {
       "type": "parameter",
+      "displayName": "Default language",
       "datatype": "choice",
       "defaultValue": "en",
-      "description": "Language of users who chose none.",
+      "description": "Language of users who chose none and whose browser asks for none of the offered ones.",
       "choices": [
         {
           "choice": "en",
@@ -1106,9 +1358,10 @@
     },
     "translationProvider": {
       "type": "parameter",
+      "displayName": "Translation service",
       "datatype": "choice",
       "defaultValue": "libreTranslate",
-      "description": "Translation service for the texts a language lacks; changeable later in the settings (Translation).",
+      "description": "Translates the texts a language lacks: at the first start, when a language is switched on, or on request. Changeable later in the settings (Translation).",
       "choices": [
         {
           "choice": "libreTranslate",
@@ -1143,9 +1396,10 @@
     },
     "translationSource": {
       "type": "parameter",
+      "displayName": "Translation source",
       "datatype": "choice",
       "defaultValue": "en",
-      "description": "Language machine translations start from.",
+      "description": "The language translations start from. Texts are written in English; German starts from the shipped German wording where there is one.",
       "choices": [
         {
           "choice": "en",
@@ -1160,20 +1414,24 @@
     },
     "colorMode": {
       "type": "parameter",
+      "displayName": "Color mode",
       "datatype": "choice",
       "defaultValue": "system",
-      "description": "Default color mode, seeded as system wide setting.",
+      "description": "Light, dark or the system's mode as default of the installation; every user can switch it in the app bar.",
       "choices": [
         {
           "choice": "system",
+          "displayName": "Follow the system",
           "description": "Follow the operating system."
         },
         {
           "choice": "light",
+          "displayName": "Light",
           "description": "Always light."
         },
         {
           "choice": "dark",
+          "displayName": "Dark",
           "description": "Always dark."
         }
       ],
@@ -1181,27 +1439,31 @@
     },
     "registration": {
       "type": "parameter",
+      "displayName": "Self registration",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Allow self registration on the sign-in page (seeded setting Account.AllowRegistration)."
+      "description": "Visitors can register on the sign-in page (setting Account.AllowRegistration, changeable later)."
     },
     "githubActions": {
       "type": "parameter",
+      "displayName": "GitHub Actions",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "GitHub Actions workflow that builds and tests the solution."
+      "description": "A workflow (.github/workflows/ci.yml) that builds the solution and runs its tests on every push and pull request."
     },
     "devcontainer": {
       "type": "parameter",
+      "displayName": "Dev container",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Dev container with the .NET SDK and Docker in Docker."
+      "description": "A .devcontainer with the .NET SDK and Docker in Docker for GitHub Codespaces and VS Code."
     },
     "repository": {
       "type": "parameter",
+      "displayName": "GitHub repository",
       "datatype": "string",
       "defaultValue": "",
-      "description": "GitHub repository of the app as owner/repo; the README gets a QuickRun badge.",
+      "description": "GitHub repository of the app as owner/repo, e.g. acme/shop: the README gets a QuickRun badge that starts the app from there with one click.",
       "replaces": "COWORKEE_REPOSITORY"
     },
     "appTitle": {

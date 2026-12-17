@@ -124,6 +124,14 @@ public sealed class ExternalLoginTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_unknown_provider_never_vouches_for_an_address()
+    {
+        var refused = await FindOrCreateAsync(Login("u-1", "admin@acme.test", verified: true, provider: "unknown"));
+
+        refused.Error!.Code.ShouldBe("external.email_unverified");
+    }
+
+    [Fact]
     public async Task An_account_whose_address_is_not_confirmed_is_not_joined()
     {
         await app.InDbAsync(async db =>

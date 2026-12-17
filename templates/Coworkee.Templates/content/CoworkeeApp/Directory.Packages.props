@@ -13,6 +13,7 @@
     <PackageVersion Include="Coworkee.Contracts" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Identity" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.AuthServer" Version="$(CoworkeeVersion)" />
+    <PackageVersion Include="Coworkee.Auth.OAuth" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Settings" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.BackgroundJobs" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Storage" Version="$(CoworkeeVersion)" />
@@ -64,7 +65,7 @@
     <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.1" />
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
-    <PackageVersion Include="MudBlazor" Version="9.14.0" />
+    <PackageVersion Include="MudBlazor" Version="9.15.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />

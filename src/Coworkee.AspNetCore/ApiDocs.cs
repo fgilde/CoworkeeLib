@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Coworkee.Contracts.ApiDocs;
+using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
@@ -180,6 +182,33 @@ internal static class ApiDocs
 
         return Task.CompletedTask;
     });
+
+    // SignInBlocks travels as a list of block names (SignInBlocksJsonConverter); without this the document says one string
+    public static void DescribeSignInBlocks(OpenApiOptions options)
+    {
+        options.AddSchemaTransformer((schema, context, _) =>
+        {
+            if (context.JsonPropertyInfo is null && schema.Properties is { Count: > 0 })
+            {
+                foreach (var property in context.JsonTypeInfo.Properties.Where(p => p.PropertyType == typeof(SignInBlocks) && schema.Properties.ContainsKey(p.Name)))
+                {
+                    schema.Properties[property.Name] = new OpenApiSchema { Type = JsonSchemaType.Array, Items = schema.Properties[property.Name] };
+                }
+            }
+
+            return Task.CompletedTask;
+        });
+        options.AddDocumentTransformer((document, _, _) =>
+        {
+            if (document.Components?.Schemas?.TryGetValue(nameof(SignInBlocks), out var blocks) == true && blocks is OpenApiSchema names)
+            {
+                names.Type = JsonSchemaType.String;
+                names.Enum = [.. Enum.GetNames<SignInBlocks>().Select(name => (JsonNode)JsonValue.Create(name))];
+            }
+
+            return Task.CompletedTask;
+        });
+    }
 
     // either a token (signed in) or an API key: the reference UIs offer both, the key for visitors of public docs
     public static void AddSecuritySchemes(OpenApiOptions options) => options.AddDocumentTransformer((document, context, _) =>

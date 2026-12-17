@@ -25,6 +25,9 @@ public sealed partial class SettingsModel
     private readonly IReadOnlyDictionary<string, SettingValueDto> _stored;
     private readonly Dictionary<string, string?> _initial = new(StringComparer.Ordinal);
 
+    // text settings whose empty text is a value of its own (SetExactly)
+    private readonly HashSet<string> _exact = new(StringComparer.Ordinal);
+
     private readonly SettingScope _scope;
 
     public SettingsModel(IReadOnlyList<SettingGroupDto> groups, IReadOnlyDictionary<string, SettingValueDto> stored, SettingScope scope = SettingScope.Global)
@@ -55,6 +58,16 @@ public sealed partial class SettingsModel
     public object? Get(string name) => Property(Definition(name)!).GetValue(Value);
 
     public void Set(string name, object? value) => Property(Definition(name)!).SetValue(Value, value);
+
+    /// <summary>
+    /// Sets a text setting to exactly <paramref name="value"/>: unlike <see cref="Set"/>, where an empty text means "not set", <see cref="Changes"/> sends ""
+    /// as a value of its own (e.g. <see cref="Contracts.Configuration.AuthSettings.SignInMethods"/>: every sign-in method).
+    /// </summary>
+    internal void SetExactly(string name, string value)
+    {
+        Set(name, value);
+        _exact.Add(name);
+    }
 
     /// <summary>False while the host fixes the setting or the setting it depends on (EnabledWhen) has none of the values it needs.</summary>
     public bool Editable(string name) =>
@@ -191,6 +204,17 @@ public sealed partial class SettingsModel
         var changes = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var (_, setting) in _settings)
         {
+            if (_exact.Contains(setting.Name))
+            {
+                var exact = Property(setting).GetValue(Value) as string;
+                if (exact != Initial(setting))
+                {
+                    changes[setting.Name] = exact;
+                }
+
+                continue;
+            }
+
             var value = Format(Property(setting).GetValue(Value));
             if (setting.Type == SettingType.Secret ? value is not null : value != _initial[setting.Name])
             {

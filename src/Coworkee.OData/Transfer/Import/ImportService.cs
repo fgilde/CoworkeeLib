@@ -93,7 +93,7 @@ public sealed class ImportService(
         var stale = clock.GetUtcNow() - DraftLifetime;
         await db.Set<DataTransferJob>().Where(j => j.UserId == job.UserId && j.Status == DataTransferStatus.Draft && j.CreatedAt < stale).ExecuteDeleteAsync(cancellationToken);
         db.Add(job);
-        var sheet = Sheet(job, null);
+        var sheet = await SheetAsync(job, null, cancellationToken);
         if (sheet.IsSuccess)
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -105,7 +105,7 @@ public sealed class ImportService(
     public async Task<Result<ImportSheetDto>> SheetAsync(Guid jobId, ImportParseOptions options, CancellationToken cancellationToken)
     {
         var draft = await DraftAsync(jobId, cancellationToken);
-        return draft.IsSuccess ? Sheet(draft.Value, options) : draft.Error!;
+        return draft.IsSuccess ? await SheetAsync(draft.Value, options, cancellationToken) : draft.Error!;
     }
 
     public async Task<Result<ImportPreviewDto>> PreviewAsync(Guid jobId, ImportSettings settings, CancellationToken cancellationToken)
@@ -198,9 +198,9 @@ public sealed class ImportService(
         }
 
         var table = ImportFileReader.Read(read.Value, fileName, new ImportParseOptions(HasHeader: true));
-        var fields = ImportField.Of(import.Value, registry);
+        var fields = await ImportField.OfAsync(services, import.Value, registry, cancellationToken);
         var settings = new ImportSettings([.. table.Headers.Select(h => fields.FirstOrDefault(f => !f.KeyOnly && string.Equals(f.Name, h, StringComparison.OrdinalIgnoreCase))?.Name)]);
-        var planner = new ImportPlanner(services, import.Value, settings, table.Typed, CultureInfo.CurrentCulture, Translate);
+        var planner = new ImportPlanner(services, import.Value, settings, table.Typed, CultureInfo.CurrentCulture, Translate, fields);
         var errors = new List<ImportRowError>();
         for (var i = 0; i < table.Rows.Count; i++)
         {
@@ -282,7 +282,7 @@ public sealed class ImportService(
         registry.Find(import.EntitySet) is { } entity && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, cancellationToken);
 
     private async Task<ImportTargetDto> TargetAsync(ODataImportRegistration import, CancellationToken cancellationToken) =>
-        Target(import) with
+        Target(import, await ImportField.OfAsync(services, import, registry, cancellationToken)) with
         {
             DocumentExtensions = await DocumentExtensionsAsync(cancellationToken) is { Count: > 0 } documents ? documents : null,
             Hint = import.Hint is { } hint && await hint(services, cancellationToken) is { Length: > 0 } text ? Translate(text) : null,
@@ -316,9 +316,8 @@ public sealed class ImportService(
         return true;
     }
 
-    private ImportTargetDto Target(ODataImportRegistration import)
+    private ImportTargetDto Target(ODataImportRegistration import, IReadOnlyList<ImportField> fields)
     {
-        var fields = ImportField.Of(import, registry);
         var entity = registry.Find(import.EntitySet)!.EntityType;
         return new ImportTargetDto(
             import.EntitySet,
@@ -328,7 +327,7 @@ public sealed class ImportService(
             import.Update is null ? [] : [.. fields.Where(f => entity.GetProperty(f.Name) is { } p && ImportField.IsSimple(p.PropertyType)).Select(f => f.Name)]);
     }
 
-    private Result<ImportSheetDto> Sheet(DataTransferJob job, ImportParseOptions? options)
+    private async Task<Result<ImportSheetDto>> SheetAsync(DataTransferJob job, ImportParseOptions? options, CancellationToken cancellationToken)
     {
         ImportTable table;
         try
@@ -340,7 +339,7 @@ public sealed class ImportService(
             return Error.Validation("file", Translate("The file cannot be read: {0}", exception.Message));
         }
 
-        var suggested = ImportColumnMatcher.Suggest(table.Headers, ImportField.Of(registry.FindImport(job.EntitySet)!, registry), Translate);
+        var suggested = ImportColumnMatcher.Suggest(table.Headers, await ImportField.OfAsync(services, registry.FindImport(job.EntitySet)!, registry, cancellationToken), Translate);
         return new ImportSheetDto(
             job.Id,
             job.FileName!,
@@ -370,7 +369,8 @@ public sealed class ImportService(
         }
 
         var table = ImportFileReader.Read(draft.Value.Input!, draft.Value.FileName!, settings.Parse);
-        var planner = new ImportPlanner(services, import.Value, settings, table.Typed, Culture(settings), Translate);
+        var planner = new ImportPlanner(services, import.Value, settings, table.Typed, Culture(settings), Translate,
+            await ImportField.OfAsync(services, import.Value, registry, cancellationToken));
         return planner.Check() is { } problem ? Error.Validation(nameof(settings.Columns), Translate(problem)) : (table, planner);
     }
 

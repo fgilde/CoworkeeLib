@@ -1,0 +1,207 @@
+@using Coworkee.Contracts.Identity
+
+<style>
+    .cw-field-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .cw-field-types .mud-button-root { height: 100%; padding: 10px 8px; text-transform: none; justify-content: flex-start; }
+    .cw-field-types .mud-button-label { flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; }
+    .cw-field-type-hint { font-size: .75rem; line-height: 1.3; opacity: .75; }
+    .cw-field-input { position: relative; }
+    .cw-field-changed { position: absolute; top: 2px; inset-inline-end: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--mud-palette-warning); z-index: 1; }
+    .cw-field-section { display: flex; flex-direction: column; gap: 12px; }
+</style>
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="user-field-dialog">
+    <DialogContent>
+        <MudStack Spacing="5" Class="pt-1">
+            @if (FromCode)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Outlined.Lock" data-testid="user-field-locked">
+                    @L["Set in the code of the app: key, type and what the type allows stay as they are. A dot marks what was changed here."]
+                </MudAlert>
+            }
+
+            <div class="cw-field-section">
+                <MudText Typo="Typo.subtitle1">@L["Basics"]</MudText>
+                @if (Field is null)
+                {
+                    <div class="cw-field-types" role="radiogroup" aria-label="@L["Type"]" data-testid="user-field-types">
+                        @foreach (var type in UserFieldTypes.All)
+                        {
+                            <MudButton Variant="@(type == _type ? Variant.Filled : Variant.Outlined)" Color="@(type == _type ? Color.Primary : Color.Default)" role="radio"
+                                       aria-checked="@(type == _type ? "true" : "false")" OnClick="() => _type = type" data-type="@type">
+                                <MudIcon Icon="@UserFieldTypes.Icon(type)" Size="Size.Small" />
+                                <MudText Typo="Typo.body2">@L[UserFieldTypes.Name(type)]</MudText>
+                                <span class="cw-field-type-hint">@L[UserFieldTypes.Hint(type)]</span>
+                            </MudButton>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex align-center gap-2" data-testid="user-field-type">
+                        <MudIcon Icon="@UserFieldTypes.Icon(_type)" Color="Color.Primary" />
+                        <MudText Typo="Typo.body2">@L[UserFieldTypes.Name(_type)]</MudText>
+                        <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" Class="mud-text-secondary" />
+                    </div>
+                }
+                <div class="cw-field-input" data-field="label">
+                    @Changed(nameof(UserFieldDefinition.Label))
+                    <MudTextField T="string" Value="_label" ValueChanged="SetLabel" Label="@L["Label"]" Variant="Variant.Outlined" Immediate="true" MaxLength="200" Required="true" AutoFocus="Field is not null"
+                                  Error="@(Error(nameof(UserFieldRequest.Label)) is not null)" ErrorText="@Error(nameof(UserFieldRequest.Label))"
+                                  HelperText="@L["Put a part in [brackets] to make it the link of a consent."]" />
+                </div>
+                <div class="cw-field-input" data-field="key">
+                    <MudTextField T="string" Value="_key" ValueChanged="SetKey" Label="@L["Key"]" Variant="Variant.Outlined" Immediate="true" MaxLength="50" Disabled="Field is not null"
+                                  Adornment="@(Field is null ? Adornment.None : Adornment.Start)" AdornmentIcon="@Icons.Material.Outlined.Lock"
+                                  Error="@(KeyError is not null)" ErrorText="@KeyError" Validation="@KeyValidation"
+                                  HelperText="@L["Name of the value in the APIs, exports and imports; it cannot change after saving."]" />
+                </div>
+                <div class="cw-field-input" data-field="description">
+                    @Changed(nameof(UserFieldDefinition.Description))
+                    <MudTextField T="string" @bind-Value="_description" Label="@L["Description"]" Variant="Variant.Outlined" Lines="2" Sizing="InputSizing.Auto" MaxLength="500"
+                                  HelperText="@L["Shown under the input."]" Error="@(Error(nameof(UserFieldRequest.Description)) is not null)"
+                                  ErrorText="@Error(nameof(UserFieldRequest.Description))" />
+                </div>
+                @if (IsText)
+                {
+                    <div class="cw-field-input" data-field="maxLength">
+                        <MudNumericField T="int?" @bind-Value="_maxLength" Label="@L["Maximum length"]" Variant="Variant.Outlined" Min="1" Max="4000" Disabled="FromCode"
+                                         Error="@(Error(nameof(UserFieldRequest.MaxLength)) is not null)" ErrorText="@Error(nameof(UserFieldRequest.MaxLength))" />
+                    </div>
+                }
+                @if (_type == UserFieldType.Number)
+                {
+                    <div class="d-flex gap-3">
+                        <div class="cw-field-input flex-grow-1" data-field="min">
+                            <MudNumericField T="decimal?" @bind-Value="_min" Label="@L["Minimum"]" Variant="Variant.Outlined" Disabled="FromCode"
+                                             Error="@(Error(nameof(UserFieldRequest.Min)) is not null)" ErrorText="@Error(nameof(UserFieldRequest.Min))" />
+                        </div>
+                        <div class="cw-field-input flex-grow-1" data-field="max">
+                            <MudNumericField T="decimal?" @bind-Value="_max" Label="@L["Maximum"]" Variant="Variant.Outlined" Disabled="FromCode" />
+                        </div>
+                    </div>
+                }
+                @if (_type == UserFieldType.Choice)
+                {
+                    <div data-field="choices">
+                        <MudText Typo="Typo.body2" Class="mb-2">@L["Choices"]</MudText>
+                        @foreach (var choice in _choices)
+                        {
+                            <div class="d-flex align-center gap-2 mb-2" data-choice>
+                                <MudTextField T="string" @bind-Value="choice.Value" Label="@L["Value"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="100" Disabled="FromCode"
+                                              Immediate="true" Style="max-width: 160px" />
+                                <MudTextField T="string" @bind-Value="choice.Label" Label="@L["Label"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Disabled="FromCode"
+                                              Immediate="true" />
+                                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove {0}", choice.Label ?? choice.Value ?? string.Empty]"
+                                               Disabled="FromCode" OnClick="() => _choices.Remove(choice)" />
+                            </div>
+                        }
+                        @if (!FromCode)
+                        {
+                            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => _choices.Add(new())" data-testid="user-field-add-choice">
+                                @L["Add choice"]
+                            </MudButton>
+                        }
+                        @if (Error(nameof(UserFieldRequest.Choices)) is { } choicesError)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block">@choicesError</MudText>
+                        }
+                    </div>
+                }
+                @if (_type == UserFieldType.Consent)
+                {
+                    <div class="cw-field-input" data-field="link">
+                        <MudTextField T="string" @bind-Value="_link" Label="@L["Link"]" Variant="Variant.Outlined" Disabled="FromCode" Placeholder="/terms"
+                                      HelperText="@L["The text users accept: an address of this app (/terms) or an absolute https address."]"
+                                      Error="@(Error(nameof(UserFieldRequest.Link)) is not null)" ErrorText="@Error(nameof(UserFieldRequest.Link))" />
+                    </div>
+                    <div class="cw-field-input" data-field="version">
+                        <MudNumericField T="int" @bind-Value="_version" Label="@L["Version"]" Variant="Variant.Outlined" Min="1" Disabled="FromCode"
+                                         HelperText="@L["Raise the version when the text changes: users accept again at their next sign-in."]" />
+                    </div>
+                }
+            </div>
+
+            <div class="cw-field-section">
+                <MudText Typo="Typo.subtitle1">@L["Registration"]</MudText>
+                <div class="cw-field-input" data-field="registration">
+                    @Changed(nameof(UserFieldDefinition.Registration))
+                    <MudToggleGroup T="UserFieldRegistration" @bind-Value="_registration" Color="Color.Primary" Outlined="true" Delimiters="true" Size="Size.Small">
+                        <MudToggleItem Value="UserFieldRegistration.Hidden" Text="@L["Not asked"]" />
+                        <MudToggleItem Value="UserFieldRegistration.Optional" Text="@L["Optional"]" />
+                        <MudToggleItem Value="UserFieldRegistration.Required" Text="@L["Required"]" />
+                    </MudToggleGroup>
+                </div>
+                @if (_registration != UserFieldRegistration.Hidden)
+                {
+                    <div class="cw-field-input" data-field="step">
+                        @Changed(nameof(UserFieldDefinition.Step))
+                        <MudToggleGroup T="UserFieldStep" @bind-Value="_step" Color="Color.Primary" Outlined="true" Delimiters="true" Size="Size.Small">
+                            <MudToggleItem Value="UserFieldStep.Account" Text="@L["Account"]" />
+                            <MudToggleItem Value="UserFieldStep.Profile" Text="@L["Personal data"]" />
+                        </MudToggleGroup>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                            @L["The step of the registration that asks for it; sign-ups with another provider ask on the personal data step."]
+                        </MudText>
+                    </div>
+                }
+                <div class="cw-field-input" data-field="required">
+                    @Changed(nameof(UserFieldDefinition.Required))
+                    <MudSwitch T="bool" @bind-Value="_required" Label="@L["Always required"]" Color="Color.Primary" Class="ma-0" />
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                        @L[_type == UserFieldType.Consent
+                            ? "Users who have not accepted the current version accept it at their next sign-in."
+                            : "Users cannot empty it on their profile."]
+                    </MudText>
+                </div>
+                @if (_type == UserFieldType.Consent && _required)
+                {
+                    <div class="cw-field-input" data-field="askExistingUsers">
+                        @Changed(nameof(UserFieldDefinition.AskExistingUsers))
+                        <MudSwitch T="bool" @bind-Value="_askExistingUsers" Label="@L["Ask existing users"]" Color="Color.Primary" Class="ma-0" />
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                            @L["Off: only the registration asks for it; users who signed up before are not asked, also not after a new version."]
+                        </MudText>
+                    </div>
+                }
+            </div>
+
+            <div class="cw-field-section">
+                <MudText Typo="Typo.subtitle1">@L["Profile"]</MudText>
+                <div class="cw-field-input" data-field="profile">
+                    @Changed(nameof(UserFieldDefinition.Profile))
+                    <MudToggleGroup T="UserFieldProfile" @bind-Value="_profile" Color="Color.Primary" Outlined="true" Delimiters="true" Size="Size.Small">
+                        <MudToggleItem Value="UserFieldProfile.Editable" Text="@L["Editable"]" />
+                        <MudToggleItem Value="UserFieldProfile.ReadOnly" Text="@L["Read only"]" />
+                        <MudToggleItem Value="UserFieldProfile.Hidden" Text="@L["Hidden"]" />
+                    </MudToggleGroup>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">@L["What users do with it on their profile; administrators always see and edit it."]</MudText>
+                </div>
+            </div>
+
+            <div class="cw-field-section">
+                <MudText Typo="Typo.subtitle1">@L["Administration"]</MudText>
+                <div class="cw-field-input" data-field="adminColumn">
+                    @Changed(nameof(UserFieldDefinition.AdminColumn))
+                    <MudSwitch T="bool" @bind-Value="_adminColumn" Label="@L["Column in the user table"]" Color="Color.Primary" Class="ma-0" />
+                </div>
+                <div class="cw-field-input" data-field="claim">
+                    @Changed(nameof(UserFieldDefinition.Claim))
+                    <MudTextField T="string" @bind-Value="_claim" Label="@L["Claim"]" Variant="Variant.Outlined" MaxLength="50" Immediate="true"
+                                  HelperText="@L["Name of the claim in the tokens; empty adds none."]"
+                                  Error="@(Error(nameof(UserFieldRequest.Claim)) is not null)" ErrorText="@Error(nameof(UserFieldRequest.Claim))" />
+                </div>
+            </div>
+
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="user-field-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="user-field-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="!CanSave"
+                   data-testid="user-field-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

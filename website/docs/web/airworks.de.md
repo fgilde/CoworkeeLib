@@ -26,7 +26,7 @@ Die [Demo-App](https://github.com/fgilde/Coworkee/tree/master) hat einen solchen
 `Shop.AirWorks` ist ein kleiner ASP.NET-Core-Host mit [Coworkee.Bff](../security/clients.md), genau wie der Web-Host der Blazor-App:
 
 - `AddAirWorks` registriert ihn als zweiten Client am Auth-Server (`shop-airworks`, Redirect `/signin-oidc`, Scope `shop_api`) und richtet sein BFF auf die erste API aus.
-- Die Anmeldung geht zum Auth-Server, der sein eigenes Formular und Keycloak anbietet, wie es der [Anmeldemodus](../security/authentication.md) vorgibt. Benutzer, Rollen und Berechtigungen sind die der Blazor-App.
+- Die Anmeldung geht zum Auth-Server, der das Passwort und die Anmeldeanbieter anbietet, die seine [Anmeldemethoden](../security/sign-in-providers.md#anmeldemethoden) nennen. Benutzer, Rollen und Berechtigungen sind die der Blazor-App.
 - Die Tokens bleiben auf dem Server. Der Browser hält ein Sitzungs-Cookie namens `shop-airworks` (Browser senden Cookies an jeden Port von `localhost`, deshalb brauchen die beiden Clients verschiedene Namen) und schickt bei jeder Änderung `X-CSRF: 1` mit.
 - `/api`, `/odata`, `/hubs`, `/openapi` und die API-Doku (`/api-docs`, `/swagger`, `/scalar`, `/redoc`) werden mit dem Access-Token an die API weitergeleitet; so läuft auch der Realtime-Hub über dieselbe Sitzung.
 
@@ -136,7 +136,7 @@ Bildschirme, die in Blazor tief sind (Datentabellen mit Facetten und QueryBuilde
 
 `embedOr(options, fallback)` nimmt die Seite der Web-App, solange die BFF die Web-App kennt, und sonst die App `fallback`; so sind der Theme- und der Mail-Vorlagen-Editor von `adminApps` gebaut. Elsa Studio ist ein eigener Host, der sich von anderen Origins nicht einrahmen lässt; seine App öffnet deshalb nur einen Browser-Tab.
 
-Ohne Sitzung am Auth-Server zeigt das Fenster dessen Anmeldeseite nur, wenn der Auth-Server dem AirWorks-Origin das Einrahmen erlaubt: `Coworkee:Auth:FrameAncestors` (etwa `["https://desk.example.com"]`) setzt diese Origins statt `'none'` in `frame-ancestors` der Kontoseiten. Ohne deine Einstellung bleibt es aus, denn eine einrahmbare Seite kann die einrahmende Seite überdecken (Clickjacking); trag nur den AirWorks-Origin deines eigenen Deployments ein. Es klappt nur, wenn AirWorks, Web-App und Auth-Server auf derselben Site liegen (eine Domain mit Subdomains, oder localhost): Browser schicken die Anmelde-Cookies nicht an einen Frame einer anderen Site. Externe Anbieter wie Google lassen sich nicht einrahmen; ihre Knöpfe brauchen den Browser-Tab.
+Ohne Sitzung am Auth-Server zeigt das Fenster dessen Anmeldeseite nur, wenn der Auth-Server dem AirWorks-Origin das Einrahmen erlaubt: `Coworkee:Auth:FrameAncestors` (etwa `["https://desk.example.com"]`) setzt diese Origins statt `'none'` in `frame-ancestors` der Kontoseiten. Ohne deine Einstellung bleibt es aus, denn eine einrahmbare Seite kann die einrahmende Seite überdecken (Clickjacking); trag nur den AirWorks-Origin deines eigenen Deployments ein. Es klappt nur, wenn AirWorks, Web-App und Auth-Server auf derselben Site liegen (eine Domain mit Subdomains, oder localhost): Browser schicken die Anmelde-Cookies nicht an einen Frame einer anderen Site. Anmeldeanbieter wie Google lassen sich nicht einrahmen; ihre Knöpfe brauchen den Browser-Tab.
 
 ### App-Starter
 

@@ -194,6 +194,33 @@ public sealed class SpecTests
     }
 
     [Fact]
+    public void Assets_never_replace_a_different_file_of_the_same_name()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("a/hero.jpg"), "first");
+        File.WriteAllText(folder.File("b/hero.jpg"), "second");
+        var output = Path.Combine(folder.Path, "out");
+        var media = Path.Combine(output, "src/Shop.Web.Client/wwwroot/media/hero.jpg");
+        AppSpec Spec(string background) => new()
+        {
+            Name = "Shop", Branding = new BrandingSpec { SignInLayout = "Split", SignInMedia = "a/hero.jpg", SignInBackground = background },
+        };
+
+        // two files of one name in one run
+        Should.Throw<CliException>(() => Assets.Copy(new NewSettings(Spec("b/hero.jpg"), folder.Path, output, null), SpecOptions.Resolve(Spec("b/hero.jpg"))))
+            .Message.ShouldContain("wwwroot/media/hero.jpg");
+        File.Exists(media).ShouldBeFalse();
+        Assets.Copy(new NewSettings(Spec("a/hero.jpg"), folder.Path, output, null), SpecOptions.Resolve(Spec("a/hero.jpg")));
+        File.ReadAllText(media).ShouldBe("first");
+
+        // coworkee add: the app's own file of that name stays, the same file passes
+        var added = new AppSpec { Name = "Shop", Branding = new BrandingSpec { SignInLayout = "Split", SignInMedia = "b/hero.jpg" } };
+        Should.Throw<CliException>(() => Assets.Check(new NewSettings(added, folder.Path, output, null), SpecOptions.Resolve(added), replace: false));
+        File.ReadAllText(media).ShouldBe("first");
+        Assets.Copy(new NewSettings(Spec("a/hero.jpg"), folder.Path, output, null), SpecOptions.Resolve(Spec("a/hero.jpg")), replace: false);
+    }
+
+    [Fact]
     public void Web_addresses_need_no_file_but_a_given_logo_does_even_with_the_default_name()
     {
         SpecValidator.Validate(new AppSpec { Name = "Shop", Branding = new BrandingSpec { SignInMedia = "https://cdn.test/a.mp4" } }, Path.GetTempPath()).ShouldBeEmpty();

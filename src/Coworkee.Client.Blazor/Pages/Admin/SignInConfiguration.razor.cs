@@ -36,7 +36,7 @@ public partial class SignInConfiguration
     private const string RegistrationRequiresActivation = "Account.RegistrationRequiresActivation";
     private const string RegistrationRequiresEmailConfirmation = "Account.RegistrationRequiresEmailConfirmation";
 
-    private static readonly IReadOnlySet<string> SettingGroups = new HashSet<string>(StringComparer.Ordinal) { "Security", "Account", "Captcha" };
+    private static readonly IReadOnlySet<string> SettingGroups = new HashSet<string>(StringComparer.Ordinal) { "SignIn", "Security", "Account", "Captcha" };
 
     // the provider configurations are a setting of the group as well, but only their dialog changes them
     private static readonly IReadOnlySet<string> HiddenSettings = new HashSet<string>(StringComparer.Ordinal) { CaptchaSettings.Providers };
@@ -62,15 +62,8 @@ public partial class SignInConfiguration
 
     // what the page arranges itself; any other setting of the two groups (an app's own, the active role) shows under More settings
     private static readonly HashSet<string> Arranged =
-        [AuthSettings.LoginMode, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
+        [AuthSettings.LoginMode, AuthSettings.SignInMethods, AuthSettings.SkipToSingleProvider, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
             CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.Widgets, CaptchaSettings.FailOpen];
-
-    private static readonly (string Value, string Label, string Icon)[] LoginModes =
-    [
-        (nameof(Contracts.Configuration.LoginMode.Internal), "Password", Icons.Material.Outlined.Password),
-        (nameof(Contracts.Configuration.LoginMode.External), "External provider", Icons.Material.Outlined.Key),
-        (nameof(Contracts.Configuration.LoginMode.Both), "Both", Icons.Material.Outlined.JoinInner),
-    ];
 
     private IReadOnlyDictionary<string, string> SessionModes => new Dictionary<string, string>
     {
@@ -88,6 +81,10 @@ public partial class SignInConfiguration
     private bool _saving;
     private bool _documentsAvailable;
     private int _tab;
+
+    // what the tab Appearance opens with when the tab Methods sends the admin there
+    private string? _openDesign;
+    private string? _openSection;
     private string _language = string.Empty;
 
     private IReadOnlyList<SettingGroupDto> _groups = [];
@@ -103,6 +100,9 @@ public partial class SignInConfiguration
 
     private SignInDesign? _design;
     private string? _designSaved;
+    // the templates the app registered in code: they change only with a deployment, so the page loads them once
+    private IReadOnlyList<SignInTemplateDto>? _loadedTemplates;
+    private IReadOnlyList<SignInTemplateDto> Templates => _loadedTemplates ?? [];
 
     // null while the API refuses them (outside the system tenant)
     private IReadOnlyList<CaptchaProviderDto>? _providers;
@@ -123,6 +123,8 @@ public partial class SignInConfiguration
     [Inject] private IDialogService Dialogs { get; set; } = null!;
 
     [Inject] private IEnumerable<ClientAppConfiguration> Registrations { get; set; } = null!;
+
+    [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
 
     [Inject] private CoworkeeClientOptions Options { get; set; } = null!;
 
@@ -147,7 +149,7 @@ public partial class SignInConfiguration
 
     private bool Dirty => _settings?.Changes().Count > 0 || RegistrationDirty || DesignDirty;
 
-    private bool HasMethods => _system || Any([AuthSettings.LoginMode, AuthSettings.PasskeysEnabled]);
+    private bool HasMethods => _system;
 
     private bool HasSecurity => Any(PasswordRules) || Any(LockoutSettings) || Any(SessionSettings) || Others.Count > 0;
 
@@ -158,8 +160,6 @@ public partial class SignInConfiguration
     private bool FailOpen => _settings?.Definition(CaptchaSettings.FailOpen) is not null && _settings.Get(CaptchaSettings.FailOpen) is true;
 
     private IReadOnlyList<SettingDefinitionDto> Others => _settings is null ? [] : [.. _settings.Definitions.Where(d => !Arranged.Contains(d.Name))];
-
-    private string? LoginMode => _settings?.Definition(AuthSettings.LoginMode) is { } mode ? mode.FixedValue ?? _settings.Get(mode.Name) as string : null;
 
     // a registration store needs the Files module (or the app's own): its permissions tell whether it is there
     private bool DocumentsEditable => _documentsAvailable && !Locked(nameof(RegistrationOptions.Documents));
@@ -172,6 +172,36 @@ public partial class SignInConfiguration
         await LoadDesignAsync();
         await LoadProvidersAsync();
         _documentsAvailable = _registration is not null && await FilesAvailableAsync();
+    }
+
+    // the previews say so when visitors may not register (they show the page all the same)
+    private bool RegistrationOpen => _settings?.Definition(AllowRegistration) is not null && _settings.Get(AllowRegistration) is true;
+
+    // the real sign-in page with the active design as it is now, saved or not; without the list of designs, so the address stays short
+    private Task PreviewAsync() => Dialogs.ShowExAsync<SignInPreviewDialog>(L["Sign-in page"],
+        new DialogParameters<SignInPreviewDialog> { { d => d.Design, Json(_design!.With(_design.For(null))) } },
+        Coworkee.Client.Blazor.Dialogs.CoworkeeDialogOptions.For(Coworkee.Client.Blazor.Dialogs.DialogPart.Fullscreen));
+
+    // the tab Appearance comes after Methods, Registration, Security and Captcha, each there or not
+    private int AppearanceTab => (HasMethods ? 1 : 0) + (HasRegistration ? 1 : 0) + (HasSecurity ? 1 : 0) + (HasCaptcha ? 1 : 0);
+
+    // the provider buttons are styled per design: open the active one with its section Buttons
+    private void OpenAppearance()
+    {
+        _openDesign = _design?.Active?.Key;
+        _openSection = "buttons";
+        _tab = AppearanceTab;
+    }
+
+    // the next visit of Appearance opens as usual (the default design, the layout section)
+    private void SetTab(int tab)
+    {
+        if (tab != AppearanceTab)
+        {
+            (_openDesign, _openSection) = (null, null);
+        }
+
+        _tab = tab;
     }
 
     private bool Any(IEnumerable<string> names) => _settings is not null && names.Any(n => _settings.Definition(n) is not null);
@@ -285,6 +315,19 @@ public partial class SignInConfiguration
         {
             // outside the system organisation or while the API refuses changes the appearance stays away
             _design = null;
+            return;
+        }
+
+        if (_loadedTemplates is null)
+        {
+            try
+            {
+                _loadedTemplates = await Api.GetSignInTemplatesAsync();
+            }
+            catch (ApiException)
+            {
+                _loadedTemplates = [];
+            }
         }
     }
 
@@ -340,12 +383,10 @@ public partial class SignInConfiguration
 
     private string Hint(string property, string text) => Locked(property) ? $"{text} {L["Set in the configuration"]}" : text;
 
-    private void SetLoginMode(string? mode)
+    private void SetNameEntry(NameEntry entry)
     {
-        if (mode is not null)
-        {
-            _settings!.Set(AuthSettings.LoginMode, mode);
-        }
+        _registration!.NameEntry = entry;
+        Changed();
     }
 
     private void SetAllowedEmails(List<string>? emails) => _registration!.AllowedEmails = [.. emails ?? []];

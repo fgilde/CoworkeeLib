@@ -1,5 +1,11 @@
 @model Coworkee.AuthServer.Pages.Account.RegisterModel
-@{ var input = Model.Input; }
+@using Coworkee.Contracts.Identity
+@{
+  var input = Model.Input;
+  var asked = Model.Fields.Asked;
+  var address = asked.Where(f => f.Key is BuiltInUserFields.Street or BuiltInUserFields.ZipCode or BuiltInUserFields.City or BuiltInUserFields.Country).ToList();
+  var values = Model.Fields.Values(input);
+}
 <dl class="summary">
   <dt>@T("Email")</dt><dd>@input.Email</dd>
   <dt>@T("Name")</dt><dd>@input.FirstName @input.LastName</dd>
@@ -7,9 +13,20 @@
   {
     <dt>@T("Phone")</dt><dd>@phone</dd>
   }
-  @if (Model.Options.RequireAddress)
+  @if (address.Count == 4)
   {
-    <dt>@T("Address")</dt><dd>@input.Street, @input.ZipCode @input.City, @input.Country</dd>
+    <dt>@T("Address")</dt><dd>@input.Street, @input.ZipCode @input.City, @Model.Display(address.Single(f => f.Key == BuiltInUserFields.Country), values[BuiltInUserFields.Country])</dd>
+  }
+  else
+  {
+    @foreach (var field in address.Where(f => values[f.Key] is not null))
+    {
+      <dt>@Model.Text(field.Label)</dt><dd>@Model.Display(field, values[field.Key])</dd>
+    }
+  }
+  @foreach (var field in asked.Where(f => !BuiltInUserFields.IsBuiltIn(f.Key) && values[f.Key] is not null))
+  {
+    <dt>@UserFieldValues.PlainLabel(Model.Text(field.Label))</dt><dd>@Model.Display(field, values[field.Key])</dd>
   }
   @if (Model.Roles.Count > 0)
   {

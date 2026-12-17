@@ -24,10 +24,12 @@ public sealed class AccountRegistration(UserManager<User> users, CoworkeeDbConte
             .OrderBy(r => r.Name).ToListAsync(cancellationToken);
     }
 
-    /// <summary>Whether an external sign-up lacks what the registration asks for and goes through the completion step first.</summary>
-    public static bool NeedsCompletion(RegistrationOptions options, bool hasRoles, string? firstName, string? lastName) =>
-        options.RequireAddress || hasRoles || (options.RequireDocuments && options.Documents.Count > 0)
-        || string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName);
+    /// <summary>
+    /// Whether an external sign-up lacks what the registration asks for and goes through the completion step first: a role to pick, documents, or a required
+    /// field the provider did not fill (<paramref name="prefill"/>). Without fields of the app that is today's rule: first and last name, the address with RequireAddress.
+    /// </summary>
+    public static bool NeedsCompletion(RegistrationOptions options, RegistrationFields fields, bool hasRoles, RegistrationInput prefill) =>
+        hasRoles || (options.RequireDocuments && options.Documents.Count > 0) || fields.RequiredMissing(prefill).Count > 0;
 
     /// <summary>Runs as the new user (CurrentUserScope); activation and email confirmation follow <paramref name="policy"/>.</summary>
     public Task<IdentityResult> CreateAsync(User user, string? password, RegistrationPolicy policy)

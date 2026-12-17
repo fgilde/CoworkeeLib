@@ -5,6 +5,7 @@
 @implements IDisposable
 
 <PageTitle>@(_user?.Email ?? "User")</PageTitle>
+<RealtimeSubscription Topic="@Coworkee.Contracts.Settings.SettingTopics.Global" OnEvent="_ => ReloadFieldsAsync()" />
 <EntityWatch EntityType="User" EntityId="Id" ReturnHref="@Links.Href("/admin/users")" />
 <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Links.Href("/admin/users")" Class="mb-2">@L["Users"]</MudButton>
 

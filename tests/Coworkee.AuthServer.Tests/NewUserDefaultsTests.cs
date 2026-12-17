@@ -72,7 +72,8 @@ public sealed class NewUserDefaultsTests(AuthApp app) : IAsyncLifetime
     [Fact]
     public async Task The_first_single_sign_on_creates_the_user_with_the_defaults()
     {
-        var registration = app.App.Services.GetRequiredService<IOptions<RegistrationOptions>>().Value;
+        // the registration reads the options as they are now (IOptionsMonitor), like the app configuration changes them
+        var registration = app.App.Services.GetRequiredService<IOptionsMonitor<RegistrationOptions>>().CurrentValue;
         (registration.RequireAddress, registration.RequireDocuments) = (false, false);
         await app.InDbAsync(async db =>
         {

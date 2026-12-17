@@ -57,9 +57,12 @@ public sealed class LoginModeTests(AuthApp app) : IAsyncLifetime
     public async Task Without_providers_the_password_form_always_shows()
     {
         await app.SetSettingAsync(AuthSettings.LoginMode, "External");
-        var providers = app.App.Services.GetRequiredService<IOptions<AuthServerOptions>>().Value.External.Providers;
+        // the providers the sign-in page offers (ExternalSchemes): those of the configuration as it is now, read again once the cached list is dropped
+        var providers = app.App.Services.GetRequiredService<IOptionsMonitor<AuthServerOptions>>().CurrentValue.External.Providers;
+        var cache = app.App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>();
         var configured = providers.ToList();
         providers.Clear();
+        await cache.RemoveByTagAsync(External.ExternalSchemes.CacheTag, Ct);
         try
         {
             var page = await LoginPageAsync();
@@ -73,6 +76,8 @@ public sealed class LoginModeTests(AuthApp app) : IAsyncLifetime
             {
                 providers[name] = provider;
             }
+
+            await cache.RemoveByTagAsync(External.ExternalSchemes.CacheTag, Ct);
         }
     }
 

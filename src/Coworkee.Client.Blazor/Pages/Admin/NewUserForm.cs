@@ -16,6 +16,9 @@ public sealed class NewUserForm
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>The values of the app's user fields as JSON text (<see cref="UserFieldValues"/>).</summary>
+    public string? Properties { get; set; }
+
     public IEnumerable<Guid> Roles { get; set; } = [];
 
     /// <summary>The groups the user joins; an administrator limited to his groups names at least one.</summary>
@@ -28,6 +31,8 @@ public sealed class NewUserForm
     public bool MustChangePassword { get; set; } = true;
 
     public CreateUserRequest ToRequest() => SendInvitation
-        ? new(Email.Trim(), null, FirstName, LastName, false, [.. Roles], IsActive, [.. Groups])
-        : new(Email.Trim(), Password ?? string.Empty, FirstName, LastName, MustChangePassword, [.. Roles], IsActive, [.. Groups]);
+        ? new(Email.Trim(), null, FirstName, LastName, false, [.. Roles], IsActive, [.. Groups], Values())
+        : new(Email.Trim(), Password ?? string.Empty, FirstName, LastName, MustChangePassword, [.. Roles], IsActive, [.. Groups], Values());
+
+    private System.Text.Json.Nodes.JsonObject? Values() => Properties is null ? null : UserFieldValues.Parse(Properties);
 }

@@ -45,11 +45,13 @@ Then the cached security stamp is dropped on every instance, so tokens of the us
 
 The trail answers *what happened to which record, when, and done by a person or by the system*. That stays: it is the tenant's record, and deleting it would let an erase hide changes. *Who* the person was, and what the trail recorded about him, goes: his id becomes the tombstone, and the values of his own records (his user, his memberships, the comments, messages, settings and other records he created that are gone) become `***`. Values of records that stay (an order he edited) stay, with his id and address taken out. Names of the user typed as free text by others are not searched for.
 
+The proof of a [consent](user-fields.md#consents) is the user's own audit trail: each acceptance and withdrawal is a change of his user with the time and the version. An erase takes those values out like every other value of his user.
+
 ## Built-in sections
 
 | Section | Module | Exported | Erase |
 |---|---|---|---|
-| `profile` | Identity | name, e-mail, phone, address, picture, two-step verification on or off, roles, groups, external logins, passkeys (name, date, backup state), `claims`, own `permissionGrants`, `resourcePermissions` (type, id, role), `selectedGroups` | user deleted with roles, claims, logins, tokens, passkeys, memberships and group selections (cascade); own permission and resource grants deleted |
+| `profile` | Identity | name, e-mail, phone, address, the values of the [user fields](user-fields.md) (`properties`, consents with date and version), picture, two-step verification on or off, roles, groups, external logins, passkeys (name, date, backup state), `claims`, own `permissionGrants`, `resourcePermissions` (type, id, role), `selectedGroups` | user deleted with roles, claims, logins, tokens, passkeys, memberships and group selections (cascade); own permission and resource grants deleted |
 | `sessions` | Identity | [sessions](clients.md#sessions) (app, device, browser, user agent, IP address, start, last activity, end and reason) | his sessions deleted; sessions of others he signed in as or ended keep that with the tombstone |
 | `apiKeys` | Identity | [API keys](api-keys.md) (name, prefix, permissions, dates, last use), never the hash | his keys deleted; keys of others he revoked keep the revocation with the tombstone |
 | `signIns` | Auth server | granted clients | grants and tokens deleted, every session ends |

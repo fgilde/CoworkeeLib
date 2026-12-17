@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Coworkee.Contracts.Identity;
 
 /// <summary>
@@ -7,4 +9,4 @@ namespace Coworkee.Contracts.Identity;
 /// </summary>
 public sealed record CreateUserRequest(
     string Email, string? Password, string? FirstName, string? LastName, bool MustChangePassword = false, IReadOnlyList<Guid>? RoleIds = null, bool IsActive = true,
-    IReadOnlyList<Guid>? GroupIds = null);
+    IReadOnlyList<Guid>? GroupIds = null, JsonObject? Properties = null);

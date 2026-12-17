@@ -210,6 +210,46 @@ public sealed class McpTests : IAsyncLifetime
         (DateTime.UtcNow - started).ShouldBeLessThan(TimeSpan.FromSeconds(15));
     }
 
+    [Fact]
+    public void Every_tool_says_whether_it_only_reads()
+    {
+        // a new tool without ReadOnly = true or false fails here: --read-only must never offer it by accident
+        var undeclared = typeof(CoworkeeMcpTools).GetMethods()
+            .Select(m => m.GetCustomAttributesData().SingleOrDefault(a => a.AttributeType == typeof(ModelContextProtocol.Server.McpServerToolAttribute)))
+            .OfType<System.Reflection.CustomAttributeData>()
+            .Where(a => !a.NamedArguments.Any(n => n.MemberName == nameof(ModelContextProtocol.Server.McpServerToolAttribute.ReadOnly)))
+            .Select(a => a.NamedArguments.Single(n => n.MemberName == "Name").TypedValue.Value);
+        undeclared.ShouldBeEmpty();
+        Commands.McpCommand.ReadOnlyTools.ShouldBe(["list_options", "get_spec_schema", "get_spec_example", "validate_spec", "run_doctor", "search_docs"], ignoreOrder: true);
+        Commands.McpCommand.Help.ShouldContain("--read-only");
+    }
+
+    [Fact]
+    public async Task The_read_only_server_offers_and_runs_only_the_tools_that_write_nothing()
+    {
+        var toServer = new Pipe();
+        var toClient = new Pipe();
+        var runs = new List<string[]>();
+        using var server = McpServerHost.Build((args, _, _) =>
+        {
+            runs.Add([.. args]);
+            return Task.FromResult(new CliRun(0, "done"));
+        }, toServer.Reader.AsStream(), toClient.Writer.AsStream(), readOnly: true);
+        await server.StartAsync(Ct);
+        await using var client = await McpClient.CreateAsync(new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream()), cancellationToken: Ct);
+
+        (await client.ListToolsAsync(cancellationToken: Ct)).Select(t => t.Name).ShouldBe(Commands.McpCommand.ReadOnlyTools, ignoreOrder: true);
+        client.ServerInstructions!.ShouldNotContain("create_app");
+        await Should.ThrowAsync<ModelContextProtocol.McpException>(() =>
+            client.CallToolAsync("remove_module", new Dictionary<string, object?> { ["directory"] = "C:/apps/Shop", ["module"] = "Sales" }, cancellationToken: Ct).AsTask());
+        await Should.ThrowAsync<ModelContextProtocol.McpException>(() =>
+            client.CallToolAsync("create_app", new Dictionary<string, object?> { ["directory"] = "C:/apps", ["name"] = "Shop" }, cancellationToken: Ct).AsTask());
+        runs.ShouldBeEmpty();
+        (await client.CallToolAsync("run_doctor", cancellationToken: Ct)).IsError.ShouldNotBe(true);
+        runs.ShouldBe([["doctor"]]);
+        await server.StopAsync(Ct);
+    }
+
     private sealed class Answer(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(answer(request));

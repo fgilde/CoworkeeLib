@@ -59,11 +59,21 @@ Der Host lauscht auf `127.0.0.1` an einem freien Port und gibt eine JSON-Zeile a
 
 ## Die Seiten
 
-Die Leiste links wechselt zwischen den Seiten; lange Vorgänge (Update, Migrationen, Datenbank, Ausführen) schreiben ihre Ausgabe in ein Log-Panel unten, ihre Knöpfe bleiben gesperrt, solange sie laufen. Ein Fehler zeigt die Meldung der CLI, nie eine leere Fläche.
+Die Leiste links wechselt zwischen den Seiten. In einem schmalen Toolfenster (unter 600 Pixeln, die übliche Breite, seitlich angedockt) tritt ein Menü oben an ihre Stelle: Es zeigt die aktuelle Seite und listet dieselben Seiten, auch per Tastatur (Enter öffnet es, die Pfeiltasten wählen). Eine Größenänderung wechselt zwischen beiden und lässt dich auf deiner Seite; lange Vorgänge (Update, Migrationen, Datenbank, Ausführen) schreiben ihre Ausgabe in ein Log-Panel unten, ihre Knöpfe bleiben gesperrt, solange sie laufen. Ein Fehler zeigt die Meldung der CLI, nie eine leere Fläche.
 
 ### Übersicht
 
 Name und Ordner der App, ihre Coworkee-Version und ob es eine neuere gibt, die Module mit der Zahl ihrer Entities, die Migrationen, die Optionen, die vom Standard abweichen, und ein Knopf für `coworkee doctor`.
+
+### KI-Assistent
+
+![Die Seite Assistent im Werkzeugfenster: die Antwort mit den Aufrufen, die das Werkzeug gemacht hat](../assets/screenshots/ide-assistant-light.webp)
+
+In einem schmalen Werkzeugfenster schrumpft die Seite auf den Chat unter dem Seitenmenü:
+
+![Die Seite Assistent in einem schmalen Werkzeugfenster](../assets/screenshots/ide-assistant-narrow-dark.webp){ width=360 }
+
+Ein Chat mit einem auf diesem Rechner installierten KI-Programmierwerkzeug (Claude Code, OpenAI Codex CLI oder Gemini CLI) im Ordner der Solution, verbunden mit `coworkee mcp`; es läuft über dein eigenes Konto und Kontingent bei diesem Werkzeug. Die Antwort kommt mit ihren Tool-Aufrufen nach und nach herein; **Abbrechen** beendet den Lauf, **Neue Unterhaltung** fängt von vorn an, und die Unterhaltung bleibt, während du andere Seiten öffnest. **Darf die App ändern** (Dateien und Coworkee-Befehle) ist standardmäßig aus. Projekte, die der Lauf hinzugefügt oder geändert hat, lädt die IDE neu. Siehe [KI-Assistent](assistant.md).
 
 ### Update
 
@@ -93,7 +103,7 @@ Alle Schlüssel aus `Localization/<kultur>.json` als Raster, eine Spalte pro Spr
 
 ### Optionen
 
-Die [Optionen](cli.md#optionen) der App als Schalter und Felder mit ihren Beschreibungen; eine Änderung führt `coworkee add` bzw. `coworkee remove` aus, zuerst als Probelauf.
+Die [Optionen](cli.md#optionen) der App als Schalter und Felder mit ihren Beschreibungen; eine Änderung führt `coworkee add` bzw. `coworkee remove` aus, zuerst als Probelauf. Ist die `.coworkee/app.json` der App veraltet (Optionen von Hand verdrahtet), zeigt die Seite, was die Pakete der App sagen, und nennt diese Optionen in einem Hinweis; `coworkee add` speichert den korrigierten Stand.
 
 ![Optionen](../assets/screenshots/ide-options-dark.webp)
 
