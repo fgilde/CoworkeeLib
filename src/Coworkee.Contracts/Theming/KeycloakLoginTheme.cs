@@ -179,11 +179,18 @@ public static partial class KeycloakLoginTheme
         {
             var accent = design.Accent!.ToLowerInvariant();
             css.Append($":root,:root.pf-v5-theme-dark{{--cw-primary:{accent};--cw-on-primary:{SignInAccent.ContrastText(accent)}}}\n");
+            // links stay readable on the dark card; buttons keep the accent
+            var link = SignInAccent.ReadableOnDark(accent);
+            css.Append($":root.pf-v5-theme-dark{{--pf-v5-global--link--Color:{link};--pf-v5-global--link--Color--hover:{link}}}\n");
         }
 
         if (WebAddress(design.CardLogoUrl) is { } cardLogo)
         {
             css.Append("#kc-header-wrapper::after{content:\"\";width:100%;height:2.5rem;background:url(\"").Append(cardLogo).Append("\") no-repeat center/contain}\n");
+            if (WebAddress(design.CardLogoDarkUrl) is { } darkLogo)
+            {
+                css.Append(":root.pf-v5-theme-dark #kc-header-wrapper::after{background-image:url(\"").Append(darkLogo).Append("\")}\n");
+            }
         }
     }
 

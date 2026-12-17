@@ -198,6 +198,7 @@ public sealed class SignInDesignTests
         Corners = SignInCorners.Square,
         LogoUrl = "/sign-in/logo.svg",
         CardLogoUrl = "/sign-in/word.svg",
+        CardLogoDarkUrl = "/sign-in/word-dark.svg",
         LogoPlacement = SignInLogoPlacement.PageTopLeft,
         Accent = "#002c61",
         LanguageSwitch = SignInLanguageSwitch.Globe,
@@ -216,6 +217,7 @@ public sealed class SignInDesignTests
         shown.Corners.ShouldBe(SignInCorners.Square);
         shown.LogoUrl.ShouldBe("/sign-in/logo.svg");
         shown.CardLogoUrl.ShouldBe("/sign-in/word.svg");
+        shown.CardLogoDarkUrl.ShouldBe("/sign-in/word-dark.svg");
         shown.LogoPlacement.ShouldBe(SignInLogoPlacement.PageTopLeft);
         shown.Accent.ShouldBe("#002c61");
         shown.LanguageSwitch.ShouldBe(SignInLanguageSwitch.Globe);
@@ -234,6 +236,7 @@ public sealed class SignInDesignTests
             look.Corners.ShouldBeNull();
             look.LogoUrl.ShouldBeNull();
             look.CardLogoUrl.ShouldBeNull();
+            look.CardLogoDarkUrl.ShouldBeNull();
             look.LogoPlacement.ShouldBeNull();
             look.Accent.ShouldBeNull();
             look.LanguageSwitch.ShouldBeNull();
@@ -303,6 +306,32 @@ public sealed class SignInDesignTests
         SignInAccent.IsValid("#fff").ShouldBeFalse();
         SignInAccent.IsValid("#002c61;").ShouldBeFalse();
         SignInAccent.IsValid(null).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("#002c61")]
+    [InlineData("#000000")]
+    [InlineData("#7c4dff")]
+    [InlineData("#d0471e")]
+    public void Accent_text_on_a_dark_card_reaches_4_5_to_1_with_the_least_white(string accent)
+    {
+        var readable = SignInAccent.ReadableOnDark(accent);
+
+        Contrast(readable, SignInAccent.DarkCard).ShouldBeGreaterThanOrEqualTo(4.5);
+        SignInAccent.IsValid(readable).ShouldBeTrue();
+        // each of these is too dark there itself
+        readable.ShouldNotBe(accent);
+    }
+
+    [Fact]
+    public void A_light_accent_stays_as_it_is_on_a_dark_card() => SignInAccent.ReadableOnDark("#ffe600").ShouldBe("#ffe600");
+
+    private static double Contrast(string a, string b)
+    {
+        static double L(string c) => new[] { 1, 3, 5 }.Select(i => int.Parse(c.AsSpan(i, 2), System.Globalization.NumberStyles.HexNumber) / 255d)
+            .Select(v => v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4)).Zip([0.2126, 0.7152, 0.0722], (v, w) => v * w).Sum();
+        var (x, y) = (L(a), L(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
     }
 
     [Fact]

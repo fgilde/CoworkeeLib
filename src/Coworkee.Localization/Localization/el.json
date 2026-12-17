@@ -3592,6 +3592,8 @@
   "Top left of the page": "Πάνω αριστερά στη σελίδα",
   "Card logo": "Λογότυπο στη φόρμα",
   "A second logo or wordmark inside the form, above the title.": "Ένα δεύτερο λογότυπο ή λεκτικό σήμα μέσα στη φόρμα, πάνω από τον τίτλο.",
+  "Card logo for dark mode": "Λογότυπο κάρτας για σκοτεινή λειτουργία",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Εμφανίζεται στη σκοτεινή λειτουργία αντί του λογότυπου κάρτας· κενό εμφανίζει το λογότυπο κάρτας και στις δύο λειτουργίες.",
   "Corners": "Γωνίες",
   "Of the card, the fields and the buttons.": "Της κάρτας, των πεδίων και των κουμπιών.",
   "Round": "Στρογγυλές",

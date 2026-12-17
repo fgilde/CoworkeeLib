@@ -17,11 +17,15 @@
     color-scheme: dark;
   }
 }
+/* links and text in the signal color; in dark mode a design's accent takes its readable value (--signal-dark-text, set with the accent) */
+body { --signal-text: var(--signal); }
+:root[data-mode=dark] body { --signal-text: var(--signal-dark-text, var(--signal)); }
+@media (prefers-color-scheme: dark) { :root:not([data-mode=light]) body { --signal-text: var(--signal-dark-text, var(--signal)); } }
 /* the opt-in to the cross-document view transition between account pages is inline in _Layout.cshtml (Chromium decides before this sheet counts) */
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font); }
-a { color: var(--signal); }
+a { color: var(--signal-text); }
 h1 { font-weight: 600; font-size: 30px; line-height: 1.2; margin: 0 0 24px; }
 h1:has(+ .subtitle, + .notice) { margin-bottom: 8px; }
 .subtitle { margin: 0 0 16px; color: var(--ink-2); }
@@ -109,7 +113,7 @@ code.recovery { display: inline-block; margin: 4px 8px 4px 0; font-size: 15px; }
 .password { position: relative; }
 .password input { padding-right: 48px; }
 .password .reveal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; background: transparent; color: var(--ink-2); display: grid; place-items: center; }
-.password .reveal:hover { color: var(--signal); filter: none; }
+.password .reveal:hover { color: var(--signal-text); filter: none; }
 .password .reveal svg { width: 20px; height: 20px; fill: currentColor; }
 .caps { margin: 6px 0 0; font-size: 13px; color: var(--error); }
 .last-used { position: relative; }
@@ -119,12 +123,12 @@ button.last-used { outline: 2px solid color-mix(in srgb, var(--signal) 40%, tran
 /* documents step of the registration: each slot a drop zone (auth.js); without script the native file field sits in it */
 .document { margin-top: 18px; }
 .document label { margin-top: 0; }
-.document .required { color: var(--signal); }
+.document .required { color: var(--signal-text); }
 .document .hint { margin-bottom: 2px; font-size: 13px; }
 .document .rule { margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .drop { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px dashed color-mix(in srgb, var(--ink-2) 40%, var(--rule)); border-radius: var(--radius);
   background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink-2); transition: border-color .15s, background .15s, box-shadow .15s; }
-.drop-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: color-mix(in srgb, var(--signal) 12%, transparent); color: var(--signal); }
+.drop-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: color-mix(in srgb, var(--signal) 12%, transparent); color: var(--signal-text); }
 .drop-icon svg { width: 22px; height: 22px; fill: currentColor; }
 .drop-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 14px; }
 .drop-text strong { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -374,7 +378,7 @@ body.layout-minimal.has-image .panel.minimal { padding: 40px 32px; border-radius
 form.passkey { margin-top: 12px; }
 form[data-passkey] button { display: flex; align-items: center; justify-content: center; gap: 8px; }
 form[data-passkey] button svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-details summary { cursor: pointer; font-size: 14px; color: var(--signal); margin-top: 4px; }
+details summary { cursor: pointer; font-size: 14px; color: var(--signal-text); margin-top: 4px; }
 
 /* field styles of a design (SignInLook.FieldStyle); the markup stays the same. A label floats or takes the left column only when a field follows it */
 body.fields-floating form label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) {
@@ -408,6 +412,13 @@ body.fields-inline form :is(.row, .row > div) { display: contents; }
 .page-brand img { height: 56px; max-width: 240px; }
 body.page-dark .page-brand { color: #fff; }
 .card-logo { display: block; max-width: 100%; max-height: 40px; margin: 0 auto 24px; }
+/* a card logo of its own for dark mode replaces the other one there */
+.card-logo.dark, :root[data-mode=dark] .card-logo.has-dark { display: none; }
+:root[data-mode=dark] .card-logo.dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode=light]) .card-logo.has-dark { display: none; }
+  :root:not([data-mode=light]) .card-logo.dark { display: block; }
+}
 .divider.below { margin-top: 20px; }
 @media (max-width: 640px) {
   .page-brand { position: absolute; top: 16px; left: 16px; }
@@ -419,7 +430,7 @@ body.page-dark .page-brand { color: #fff; }
 .language-switch.globe { position: relative; }
 .language-switch.globe summary { list-style: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; border-radius: 50%; color: var(--ink-2); }
 .language-switch.globe summary::-webkit-details-marker { display: none; }
-.language-switch.globe summary:hover, .language-switch.globe[open] summary { color: var(--signal); background: color-mix(in srgb, var(--signal) 10%, transparent); }
+.language-switch.globe summary:hover, .language-switch.globe[open] summary { color: var(--signal-text); background: color-mix(in srgb, var(--signal) 10%, transparent); }
 .language-switch.globe summary svg { width: 22px; height: 22px; fill: currentColor; }
 .language-switch.globe ul { position: absolute; top: 100%; right: 0; z-index: 5; min-width: 180px; max-height: 320px; overflow: auto; margin: 4px 0 0; padding: 6px; list-style: none;
   background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 12px 32px rgb(0 0 0 / .16); }
@@ -428,5 +439,5 @@ body.page-dark .page-brand { color: #fff; }
 .language-switch.list { flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
 .language-switch a:not([href]) { cursor: default; }
 .language-switch.list a { color: var(--ink-2); text-decoration: none; }
-.language-switch.list a:hover { color: var(--signal); }
+.language-switch.list a:hover { color: var(--signal-text); }
 .language-switch a[aria-current] { color: var(--ink); font-weight: 600; }

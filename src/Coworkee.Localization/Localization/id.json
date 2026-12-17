@@ -3592,6 +3592,8 @@
   "Top left of the page": "Kiri atas halaman",
   "Card logo": "Logo di formulir",
   "A second logo or wordmark inside the form, above the title.": "Logo kedua atau tanda kata di dalam formulir, di atas judul.",
+  "Card logo for dark mode": "Logo kartu untuk mode gelap",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Ditampilkan dalam mode gelap sebagai pengganti logo kartu; kosong menampilkan logo kartu di kedua mode.",
   "Corners": "Sudut",
   "Of the card, the fields and the buttons.": "Kartu, kolom, dan tombol.",
   "Round": "Bulat",

@@ -115,7 +115,7 @@ public sealed partial class CoworkeeApp
     private static (string Name, string? Url)[] Urls(SignInLook look) =>
     [
         (nameof(look.MediaUrl), look.MediaUrl), (nameof(look.BackgroundUrl), look.BackgroundUrl), (nameof(look.BackgroundVideoUrl), look.BackgroundVideoUrl),
-        (nameof(look.LogoUrl), look.LogoUrl), (nameof(look.CardLogoUrl), look.CardLogoUrl), (nameof(look.FontUrl), look.FontUrl),
+        (nameof(look.LogoUrl), look.LogoUrl), (nameof(look.CardLogoUrl), look.CardLogoUrl), (nameof(look.CardLogoDarkUrl), look.CardLogoDarkUrl), (nameof(look.FontUrl), look.FontUrl),
     ];
 
     private static bool IsPath(string? url) => url is not null && url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal);

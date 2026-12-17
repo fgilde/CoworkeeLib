@@ -3592,6 +3592,8 @@
   "Top left of the page": "页面左上角",
   "Card logo": "表单中的徽标",
   "A second logo or wordmark inside the form, above the title.": "表单内标题上方的第二个徽标或文字标志。",
+  "Card logo for dark mode": "深色模式的卡片徽标",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "在深色模式下代替卡片徽标显示；留空则在两种模式下都显示卡片徽标。",
   "Corners": "圆角",
   "Of the card, the fields and the buttons.": "卡片、字段和按钮的圆角。",
   "Round": "圆角",

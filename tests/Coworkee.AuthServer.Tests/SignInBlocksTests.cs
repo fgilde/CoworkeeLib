@@ -162,6 +162,20 @@ public sealed partial class SignInBlocksTests(AuthApp app) : IAsyncLifetime
         Body(await GetAsync("/Account/Login")).ShouldContain("--signal:#002c61;--on-signal:#ffffff");
     }
 
+    [Fact]
+    public async Task A_dark_accent_gets_a_readable_text_color_for_dark_mode()
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card, Accent = "#002c61" };
+
+        Body(await GetAsync("/Account/Login")).ShouldContain($"--signal-dark-text:{Coworkee.Contracts.Theming.SignInAccent.ReadableOnDark("#002c61")}");
+        using var response = await app.Browser().GetAsync(AuthAssets.Url("auth.css"), Ct);
+        var css = await response.Content.ReadAsStringAsync(Ct);
+        // links and text use it in dark mode, buttons keep the accent as their fill
+        css.ShouldContain(":root[data-mode=dark] body { --signal-text: var(--signal-dark-text, var(--signal)); }");
+        css.ShouldContain("a { color: var(--signal-text); }");
+        css.ShouldContain("button { width: 100%; padding: 12px; background: var(--signal); color: var(--on-signal);");
+    }
+
     [Theory]
     [InlineData(SignInFieldStyle.Inline, "fields-inline")]
     [InlineData(SignInFieldStyle.Floating, "fields-floating")]

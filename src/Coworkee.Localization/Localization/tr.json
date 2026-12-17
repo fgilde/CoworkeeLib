@@ -3592,6 +3592,8 @@
   "Top left of the page": "Sayfanın sol üstü",
   "Card logo": "Formdaki logo",
   "A second logo or wordmark inside the form, above the title.": "Formun içinde, başlığın üstünde ikinci bir logo veya yazı markası.",
+  "Card logo for dark mode": "Koyu mod için kart logosu",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Koyu modda kart logosunun yerine gösterilir; boş bırakılırsa kart logosu her iki modda gösterilir.",
   "Corners": "Köşeler",
   "Of the card, the fields and the buttons.": "Kartın, alanların ve düğmelerin.",
   "Round": "Yuvarlak",

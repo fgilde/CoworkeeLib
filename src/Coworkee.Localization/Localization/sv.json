@@ -3592,6 +3592,8 @@
   "Top left of the page": "Uppe till vänster på sidan",
   "Card logo": "Logotyp i formuläret",
   "A second logo or wordmark inside the form, above the title.": "En andra logotyp eller ordmärke i formuläret, ovanför rubriken.",
+  "Card logo for dark mode": "Kortlogotyp för mörkt läge",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Visas i mörkt läge i stället för kortlogotypen; tomt visar kortlogotypen i båda lägena.",
   "Corners": "Hörn",
   "Of the card, the fields and the buttons.": "På kortet, fälten och knapparna.",
   "Round": "Runda",

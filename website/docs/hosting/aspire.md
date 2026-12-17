@@ -31,7 +31,7 @@ options.SignIn.PanelFill = new SignInFill
 };
 ```
 
-It writes every block of the default design (`Coworkee__Auth__Design__*`) to the auth server and every api: the [look blocks](../security/sign-in-pages.md#look-blocks) as well (`BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement`, `ProviderButtons`, ...), the named designs of `options.SignIn.Designs` (`Designs__{i}__Key`, `Name` and their blocks) and `ActiveDesign`. Every address that is a path (`/sign-in/bg.mp4`, a logo, a font file) is resolved on the web app, which serves it from its `wwwroot`:
+It writes every block of the default design (`Coworkee__Auth__Design__*`) to the auth server and every api: the [look blocks](../security/sign-in-pages.md#look-blocks) as well (`BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `CardLogoDarkUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement`, `ProviderButtons`, ...), the named designs of `options.SignIn.Designs` (`Designs__{i}__Key`, `Name` and their blocks) and `ActiveDesign`. Every address that is a path (`/sign-in/bg.mp4`, a logo, a font file) is resolved on the web app, which serves it from its `wwwroot`:
 
 ```csharp
 options.SignIn.BackgroundVideoUrl = "/media/harbor.mp4";

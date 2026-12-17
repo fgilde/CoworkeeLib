@@ -350,6 +350,9 @@ public sealed class KeycloakLoginThemeTests : IDisposable
         var css = Read("resources/css/coworkee.css");
         css.ShouldContain("--pf-v5-global--BorderRadius--sm:0;--pf-v5-global--BorderRadius--lg:0");
         css.IndexOf("--cw-primary:#002c61;--cw-on-primary:#ffffff", StringComparison.Ordinal).ShouldBeGreaterThan(css.IndexOf(":root.pf-v5-theme-dark{", StringComparison.Ordinal));
+        // links on the dark card take the readable accent, buttons keep the accent
+        var link = SignInAccent.ReadableOnDark("#002c61");
+        css.ShouldContain($":root.pf-v5-theme-dark{{--pf-v5-global--link--Color:{link};--pf-v5-global--link--Color--hover:{link}}}");
 
         Write(Content() with { Design = new SignInDesign { Corners = SignInCorners.Soft, Accent = "red;}x{" } });
 
@@ -364,18 +367,24 @@ public sealed class KeycloakLoginThemeTests : IDisposable
         Write(Content() with
         {
             Logo = "data:image/png;base64,AQID",
-            Design = new SignInDesign { LogoUrl = "https://web.test/logo.svg", CardLogoUrl = "https://web.test/word.svg" },
+            Design = new SignInDesign { LogoUrl = "https://web.test/logo.svg", CardLogoUrl = "https://web.test/word.svg", CardLogoDarkUrl = "https://web.test/word-dark.svg" },
         });
 
         var css = Read("resources/css/coworkee.css");
         css.ShouldContain("#kc-header-wrapper::before{content:\"\";width:100%;height:4rem;background:url(\"https://web.test/logo.svg\")");
         css.ShouldNotContain("../img/logo.png");
         css.ShouldContain("#kc-header-wrapper::after{content:\"\";width:100%;height:2.5rem;background:url(\"https://web.test/word.svg\") no-repeat center/contain}");
+        css.ShouldContain(":root.pf-v5-theme-dark #kc-header-wrapper::after{background-image:url(\"https://web.test/word-dark.svg\")}");
         File.Exists(Path.Combine(Login, "resources", "img", "logo.png")).ShouldBeFalse();
 
         Write(Content() with { Design = new SignInDesign { CardLogoUrl = "javascript:alert(1)" } });
 
         Read("resources/css/coworkee.css").ShouldNotContain("#kc-header-wrapper::after");
+
+        // without a card logo the dark one shows nothing either
+        Write(Content() with { Design = new SignInDesign { CardLogoDarkUrl = "https://web.test/word-dark.svg" } });
+
+        Read("resources/css/coworkee.css").ShouldNotContain("word-dark.svg");
     }
 
     [Fact]

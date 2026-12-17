@@ -3592,6 +3592,8 @@
   "Top left of the page": "Vlevo nahoře na stránce",
   "Card logo": "Logo ve formuláři",
   "A second logo or wordmark inside the form, above the title.": "Druhé logo nebo slovní značka ve formuláři nad nadpisem.",
+  "Card logo for dark mode": "Logo karty pro tmavý režim",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Zobrazí se v tmavém režimu místo loga karty; prázdné zobrazí logo karty v obou režimech.",
   "Corners": "Rohy",
   "Of the card, the fields and the buttons.": "Karty, polí a tlačítek.",
   "Round": "Zaoblené",

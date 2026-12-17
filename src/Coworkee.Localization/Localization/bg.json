@@ -3592,6 +3592,8 @@
   "Top left of the page": "Горе вляво на страницата",
   "Card logo": "Лого във формуляра",
   "A second logo or wordmark inside the form, above the title.": "Второ лого или словесна марка във формуляра, над заглавието.",
+  "Card logo for dark mode": "Лого на картата за тъмен режим",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Показва се в тъмен режим вместо логото на картата; празно показва логото на картата и в двата режима.",
   "Corners": "Ъгли",
   "Of the card, the fields and the buttons.": "На картата, полетата и бутоните.",
   "Round": "Заоблени",

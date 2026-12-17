@@ -3592,6 +3592,8 @@
   "Top left of the page": "Ліворуч угорі сторінки",
   "Card logo": "Логотип у формі",
   "A second logo or wordmark inside the form, above the title.": "Другий логотип або словесний знак у формі, над заголовком.",
+  "Card logo for dark mode": "Логотип картки для темного режиму",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Показується в темному режимі замість логотипа картки; порожнє — логотип картки в обох режимах.",
   "Corners": "Кути",
   "Of the card, the fields and the buttons.": "Картки, полів і кнопок.",
   "Round": "Заокруглені",

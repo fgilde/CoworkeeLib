@@ -3592,6 +3592,8 @@
   "Top left of the page": "Linksboven op de pagina",
   "Card logo": "Logo in het formulier",
   "A second logo or wordmark inside the form, above the title.": "Een tweede logo of woordmerk in het formulier, boven de titel.",
+  "Card logo for dark mode": "Kaartlogo voor donkere modus",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Wordt in donkere modus getoond in plaats van het kaartlogo; leeg toont het kaartlogo in beide modi.",
   "Corners": "Hoeken",
   "Of the card, the fields and the buttons.": "Van de kaart, de velden en de knoppen.",
   "Round": "Rond",

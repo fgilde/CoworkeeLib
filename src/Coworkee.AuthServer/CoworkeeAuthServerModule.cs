@@ -289,7 +289,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         }
 
         // a configured own font comes from the auth server itself (SignInOwnFont): no font-src for it
-        return ([design.MediaUrl, design.BackgroundUrl, design.BackgroundVideoUrl, design.LogoUrl, design.CardLogoUrl], [font]);
+        return ([design.MediaUrl, design.BackgroundUrl, design.BackgroundVideoUrl, design.LogoUrl, design.CardLogoUrl, design.CardLogoDarkUrl], [font]);
     }
 
     internal static X509Certificate2 Load(CertificateOptions certificate) => certificate switch

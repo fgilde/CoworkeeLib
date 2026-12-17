@@ -3592,6 +3592,8 @@
   "Top left of the page": "페이지 왼쪽 위",
   "Card logo": "양식 안 로고",
   "A second logo or wordmark inside the form, above the title.": "양식 안 제목 위에 두는 두 번째 로고 또는 워드마크입니다.",
+  "Card logo for dark mode": "다크 모드용 카드 로고",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "다크 모드에서 카드 로고 대신 표시됩니다. 비워 두면 두 모드 모두에서 카드 로고를 표시합니다.",
   "Corners": "모서리",
   "Of the card, the fields and the buttons.": "카드, 필드, 버튼의 모서리입니다.",
   "Round": "둥글게",

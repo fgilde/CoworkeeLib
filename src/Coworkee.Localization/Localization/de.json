@@ -3592,6 +3592,8 @@
   "Top left of the page": "Oben links auf der Seite",
   "Card logo": "Logo im Formular",
   "A second logo or wordmark inside the form, above the title.": "Ein zweites Logo oder Schriftzug im Formular, über dem Titel.",
+  "Card logo for dark mode": "Karten-Logo für den Dunkelmodus",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Wird im Dunkelmodus statt des Karten-Logos gezeigt; leer zeigt das Karten-Logo in beiden Modi.",
   "Corners": "Ecken",
   "Of the card, the fields and the buttons.": "Der Karte, der Felder und der Schaltflächen.",
   "Round": "Rund",

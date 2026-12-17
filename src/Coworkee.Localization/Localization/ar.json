@@ -3592,6 +3592,8 @@
   "Top left of the page": "أعلى يسار الصفحة",
   "Card logo": "شعار النموذج",
   "A second logo or wordmark inside the form, above the title.": "شعار ثانٍ أو علامة نصية داخل النموذج، فوق العنوان.",
+  "Card logo for dark mode": "شعار البطاقة للوضع الداكن",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "يظهر في الوضع الداكن بدلاً من شعار البطاقة؛ إذا كان فارغاً يظهر شعار البطاقة في الوضعين.",
   "Corners": "الزوايا",
   "Of the card, the fields and the buttons.": "للبطاقة والحقول والأزرار.",
   "Round": "مستديرة",

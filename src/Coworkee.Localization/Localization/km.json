@@ -3592,6 +3592,8 @@
   "Top left of the page": "ផ្នែកខាងលើឆ្វេងនៃទំព័រ",
   "Card logo": "ស្លាកសញ្ញាក្នុងទម្រង់",
   "A second logo or wordmark inside the form, above the title.": "ស្លាកសញ្ញាទីពីរ ឬសញ្ញាពាក្យនៅក្នុងទម្រង់ ពីលើចំណងជើង។",
+  "Card logo for dark mode": "ឡូហ្គោកាតសម្រាប់របៀបងងឹត",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "បង្ហាញក្នុងរបៀបងងឹតជំនួសឡូហ្គោកាត; ទទេបង្ហាញឡូហ្គោកាតក្នុងរបៀបទាំងពីរ។",
   "Corners": "ជ្រុង",
   "Of the card, the fields and the buttons.": "របស់កាត វាល និងប៊ូតុង។",
   "Round": "មូល",

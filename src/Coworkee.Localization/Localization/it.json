@@ -3592,6 +3592,8 @@
   "Top left of the page": "In alto a sinistra nella pagina",
   "Card logo": "Logo nel modulo",
   "A second logo or wordmark inside the form, above the title.": "Un secondo logo o marchio denominativo nel modulo, sopra il titolo.",
+  "Card logo for dark mode": "Logo della scheda per la modalità scura",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Mostrato in modalità scura al posto del logo della scheda; vuoto mostra il logo della scheda in entrambe le modalità.",
   "Corners": "Angoli",
   "Of the card, the fields and the buttons.": "Della scheda, dei campi e dei pulsanti.",
   "Round": "Arrotondati",

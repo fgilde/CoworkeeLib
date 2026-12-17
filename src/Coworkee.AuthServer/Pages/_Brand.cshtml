@@ -14,7 +14,12 @@
 }
 @if (Model.Design.CardLogoUrl is { } cardLogo)
 {
-  <img class="card-logo" src="@cardLogo" alt="@(Model.Design.ShowAppName ? string.Empty : Model.AppName)" data-testid="card-logo" />
+  var cardLogoDark = Model.Design.CardLogoDarkUrl;
+  <img class="card-logo@(cardLogoDark is null ? string.Empty : " has-dark")" src="@cardLogo" alt="@(Model.Design.ShowAppName ? string.Empty : Model.AppName)" data-testid="card-logo" />
+  @if (cardLogoDark is not null)
+  {
+    <img class="card-logo dark" src="@cardLogoDark" alt="@(Model.Design.ShowAppName ? string.Empty : Model.AppName)" data-testid="card-logo-dark" />
+  }
 }
 @if (Model.Design.LanguageSwitch is Coworkee.Contracts.Theming.SignInLanguageSwitch.Globe or Coworkee.Contracts.Theming.SignInLanguageSwitch.List)
 {

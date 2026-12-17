@@ -83,6 +83,27 @@ public sealed partial class SignInBlocksTests
     }
 
     [Fact]
+    public async Task A_card_logo_for_dark_mode_comes_next_to_the_card_logo()
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card, CardLogoUrl = "/word.svg", CardLogoDarkUrl = "https://cdn.test/word-dark.svg" };
+
+        using var response = await app.Browser().GetAsync("/Account/Login", Ct);
+        var html = await response.Content.ReadAsStringAsync(Ct);
+
+        html.ShouldContain("<img class=\"card-logo has-dark\" src=\"/word.svg\" alt=\"\" data-testid=\"card-logo\" />");
+        html.ShouldContain("<img class=\"card-logo dark\" src=\"https://cdn.test/word-dark.svg\" alt=\"\" data-testid=\"card-logo-dark\" />");
+        response.Headers.GetValues("Content-Security-Policy").Single().ShouldContain("https://cdn.test");
+    }
+
+    [Fact]
+    public async Task A_card_logo_for_dark_mode_alone_shows_nothing()
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card, CardLogoDarkUrl = "/word-dark.svg" };
+
+        (await GetAsync("/Account/Login")).ShouldNotContain("card-logo");
+    }
+
+    [Fact]
     public async Task Providers_below_follow_the_password_form()
     {
         Options.Design = new SignInDesign { Layout = SignInLayouts.Card, ProviderPlacement = SignInProviderPlacement.Below };
@@ -106,7 +127,7 @@ public sealed partial class SignInBlocksTests
         Pins.ShouldMatch(Pins.Normalize(await GetAsync("/Account/Login")), "card-login.html");
     }
 
-    public static TheoryData<string> HostileAddresses => ["video-data", "video-script", "video-image", "card-logo", "logo"];
+    public static TheoryData<string> HostileAddresses => ["video-data", "video-script", "video-image", "card-logo", "card-logo-dark", "logo"];
 
     [Theory]
     [MemberData(nameof(HostileAddresses))]
@@ -118,6 +139,7 @@ public sealed partial class SignInBlocksTests
             "video-script" => new SignInDesign { Layout = SignInLayouts.Card, BackgroundVideoUrl = "javascript:x" },
             "video-image" => new SignInDesign { Layout = SignInLayouts.Card, BackgroundVideoUrl = "https://x.test/a.jpg" },
             "card-logo" => new SignInDesign { Layout = SignInLayouts.Card, CardLogoUrl = "//evil.test/x.svg" },
+            "card-logo-dark" => new SignInDesign { Layout = SignInLayouts.Card, CardLogoUrl = "//evil.test/x.svg", CardLogoDarkUrl = "javascript:evil" },
             _ => new SignInDesign { Layout = SignInLayouts.Card, LogoUrl = "\\evil" },
         };
 

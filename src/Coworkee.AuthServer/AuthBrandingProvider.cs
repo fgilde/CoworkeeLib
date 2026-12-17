@@ -118,6 +118,7 @@ public sealed partial class AuthBrandingProvider(
             Corners = Defined(design.Corners),
             LogoUrl = SafeUrl(design.LogoUrl),
             CardLogoUrl = SafeUrl(design.CardLogoUrl),
+            CardLogoDarkUrl = SafeUrl(design.CardLogoDarkUrl),
             LogoPlacement = Defined(design.LogoPlacement),
             Accent = SignInAccent.IsValid(design.Accent) ? design.Accent!.ToLowerInvariant() : null,
             LanguageSwitch = Defined(design.LanguageSwitch),

@@ -159,6 +159,7 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
         look.BackgroundVideoUrl = OnWeb(design.BackgroundVideoUrl, options);
         look.LogoUrl = OnWeb(design.LogoUrl, options);
         look.CardLogoUrl = OnWeb(design.CardLogoUrl, options);
+        look.CardLogoDarkUrl = OnWeb(design.CardLogoDarkUrl, options);
         return look;
     }
 

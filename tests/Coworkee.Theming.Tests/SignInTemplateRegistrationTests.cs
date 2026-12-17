@@ -79,13 +79,14 @@ public sealed class SignInTemplateRegistrationTests(ThemeApp app) : IAsyncLifeti
         var template = new SignInTemplateRegistration("Frame", "Frame") { Supports = SignInBlocks.Font | SignInBlocks.CardLogo };
         var design = new SignInDesign
         {
-            Layout = "Frame", Font = "Inter", CardLogoUrl = "/word.svg", BackgroundVideoUrl = "/v/sky.mp4", Accent = "#002c61", MediaSide = SignInMediaSide.Left,
+            Layout = "Frame", Font = "Inter", CardLogoUrl = "/word.svg", CardLogoDarkUrl = "/word-dark.svg", BackgroundVideoUrl = "/v/sky.mp4", Accent = "#002c61", MediaSide = SignInMediaSide.Left,
             ProviderPlacement = SignInProviderPlacement.Below, ShowAppName = false, Texts = new SignInTexts { Title = "Hi" },
         };
 
         var shown = template.Shown(design);
 
-        (shown.Layout, shown.Font, shown.CardLogoUrl, shown.ShowAppName).ShouldBe(("Frame", "Inter", "/word.svg", false));
+        (shown.Layout, shown.Font, shown.CardLogoUrl, shown.CardLogoDarkUrl, shown.ShowAppName).ShouldBe(("Frame", "Inter", "/word.svg", "/word-dark.svg", false));
+        new SignInTemplateRegistration("Bare", "Bare") { Supports = SignInBlocks.Font }.Shown(design).CardLogoDarkUrl.ShouldBeNull();
         shown.Texts.ShouldBeSameAs(design.Texts);
         (shown.BackgroundVideoUrl, shown.Accent, shown.MediaSide, shown.ProviderPlacement).ShouldBe((null, null, null, null));
         design.BackgroundVideoUrl.ShouldBe("/v/sky.mp4");

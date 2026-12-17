@@ -87,7 +87,8 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
 
             if (Design.Accent is { } accent)
             {
-                style.Add($"--signal:{accent};--on-signal:{SignInAccent.ContrastText(accent)}");
+                // links and text in the accent stay readable on a dark card; buttons keep the accent as their fill
+                style.Add($"--signal:{accent};--on-signal:{SignInAccent.ContrastText(accent)};--signal-dark-text:{SignInAccent.ReadableOnDark(accent)}");
             }
 
             return style.Count == 0 ? null : string.Join(';', style);

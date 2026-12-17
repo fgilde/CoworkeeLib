@@ -61,6 +61,7 @@ public sealed record SignInTemplateRegistration(string Name, string DisplayName)
         }
 
         shown.CardLogoUrl = Has(SignInBlocks.CardLogo) ? shown.CardLogoUrl : null;
+        shown.CardLogoDarkUrl = Has(SignInBlocks.CardLogo) ? shown.CardLogoDarkUrl : null;
         if (!Has(SignInBlocks.Font))
         {
             (shown.Font, shown.FontUrl) = (null, null);

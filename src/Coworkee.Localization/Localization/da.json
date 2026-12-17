@@ -3592,6 +3592,8 @@
   "Top left of the page": "Øverst til venstre på siden",
   "Card logo": "Logo i formularen",
   "A second logo or wordmark inside the form, above the title.": "Et ekstra logo eller ordmærke i formularen, over titlen.",
+  "Card logo for dark mode": "Kortlogo til mørk tilstand",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Vises i mørk tilstand i stedet for kortlogoet; tomt viser kortlogoet i begge tilstande.",
   "Corners": "Hjørner",
   "Of the card, the fields and the buttons.": "På kortet, felterne og knapperne.",
   "Round": "Runde",

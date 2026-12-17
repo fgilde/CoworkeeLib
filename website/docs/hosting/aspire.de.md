@@ -31,7 +31,7 @@ options.SignIn.PanelFill = new SignInFill
 };
 ```
 
-Er schreibt jeden Baustein des Standarddesigns (`Coworkee__Auth__Design__*`) an den Auth-Server und jede API: auch die [Bausteine des Aussehens](../security/sign-in-pages.md#bausteine-des-aussehens) (`BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement`, `ProviderButtons`, ...), die benannten Designs aus `options.SignIn.Designs` (`Designs__{i}__Key`, `Name` und ihre Bausteine) und `ActiveDesign`. Jede Adresse, die ein Pfad ist (`/sign-in/bg.mp4`, ein Logo, eine Schriftdatei), wird auf der Web-App aufgelöst, die sie aus ihrem `wwwroot` ausliefert:
+Er schreibt jeden Baustein des Standarddesigns (`Coworkee__Auth__Design__*`) an den Auth-Server und jede API: auch die [Bausteine des Aussehens](../security/sign-in-pages.md#bausteine-des-aussehens) (`BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `CardLogoDarkUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement`, `ProviderButtons`, ...), die benannten Designs aus `options.SignIn.Designs` (`Designs__{i}__Key`, `Name` und ihre Bausteine) und `ActiveDesign`. Jede Adresse, die ein Pfad ist (`/sign-in/bg.mp4`, ein Logo, eine Schriftdatei), wird auf der Web-App aufgelöst, die sie aus ihrem `wwwroot` ausliefert:
 
 ```csharp
 options.SignIn.BackgroundVideoUrl = "/media/harbor.mp4";

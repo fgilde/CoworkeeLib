@@ -3592,6 +3592,8 @@
   "Top left of the page": "No canto superior esquerdo da página",
   "Card logo": "Logótipo no formulário",
   "A second logo or wordmark inside the form, above the title.": "Um segundo logótipo ou marca nominativa dentro do formulário, acima do título.",
+  "Card logo for dark mode": "Logótipo do cartão para o modo escuro",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Mostrado no modo escuro em vez do logótipo do cartão; vazio mostra o logótipo do cartão em ambos os modos.",
   "Corners": "Cantos",
   "Of the card, the fields and the buttons.": "Do cartão, dos campos e dos botões.",
   "Round": "Arredondados",

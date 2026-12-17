@@ -3592,6 +3592,8 @@
   "Top left of the page": "Gore lijevo na stranici",
   "Card logo": "Logotip u obrascu",
   "A second logo or wordmark inside the form, above the title.": "Drugi logotip ili verbalni znak u obrascu, iznad naslova.",
+  "Card logo for dark mode": "Logo kartice za tamni način",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Prikazuje se u tamnom načinu umjesto loga kartice; prazno prikazuje logo kartice u oba načina.",
   "Corners": "Kutovi",
   "Of the card, the fields and the buttons.": "Kartice, polja i gumba.",
   "Round": "Zaobljeni",

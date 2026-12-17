@@ -172,6 +172,11 @@
                                 @if (Shows(SignInBlocks.CardLogo))
                                 {
                                     @FileField(L["Card logo"], Value.CardLogoUrl, SetCardLogoAsync, "image/*", L["A second logo or wordmark inside the form, above the title."], "sign-in-card-logo")
+                                    @if (Value.CardLogoUrl is not null || Value.CardLogoDarkUrl is not null)
+                                    {
+                                        @FileField(L["Card logo for dark mode"], Value.CardLogoDarkUrl, SetCardLogoDarkAsync, "image/*",
+                                            L["Shown in dark mode instead of the card logo; empty shows the card logo in both modes."], "sign-in-card-logo-dark")
+                                    }
                                 }
                                 @if (Shows(SignInBlocks.LogoSize))
                                 {

@@ -158,6 +158,8 @@ public partial class SignInDesignCard
 
     private Task SetCardLogoAsync(string? url) => Set(() => Value!.CardLogoUrl = Address(url));
 
+    private Task SetCardLogoDarkAsync(string? url) => Set(() => Value!.CardLogoDarkUrl = Address(url));
+
     private Task SetLogoPlacementAsync(SignInLogoPlacement? placement) => Set(() => Value!.LogoPlacement = placement);
 
     private Task SetCornersAsync(SignInCorners? corners) => Set(() => Value!.Corners = corners);

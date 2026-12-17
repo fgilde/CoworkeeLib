@@ -68,6 +68,9 @@ public abstract class SignInLook
     /// <summary>A second logo or wordmark inside the form, above the title; empty keeps today's look.</summary>
     public string? CardLogoUrl { get; set; }
 
+    /// <summary>The card logo in dark mode, for a <see cref="CardLogoUrl"/> that is too dark there; empty shows <see cref="CardLogoUrl"/> in both modes.</summary>
+    public string? CardLogoDarkUrl { get; set; }
+
     /// <summary>Where the logo sits; empty keeps today's look (above the form).</summary>
     public SignInLogoPlacement? LogoPlacement { get; set; }
 
@@ -103,6 +106,7 @@ public abstract class SignInLook
         Corners = from.Corners;
         LogoUrl = from.LogoUrl;
         CardLogoUrl = from.CardLogoUrl;
+        CardLogoDarkUrl = from.CardLogoDarkUrl;
         LogoPlacement = from.LogoPlacement;
         Accent = from.Accent;
         LanguageSwitch = from.LanguageSwitch;

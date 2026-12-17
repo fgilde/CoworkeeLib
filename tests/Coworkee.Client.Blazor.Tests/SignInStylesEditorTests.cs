@@ -447,6 +447,16 @@ public sealed class SignInStylesEditorTests : ClientTestBase
     }
 
     [Fact]
+    public void The_card_logo_for_dark_mode_is_offered_once_there_is_a_card_logo()
+    {
+        RenderCard(new NamedSignInDesign { Layout = SignInLayouts.Card }).FindAll("[data-testid='sign-in-card-logo-dark']").ShouldBeEmpty();
+
+        var card = RenderCard(new NamedSignInDesign { Layout = SignInLayouts.Card, CardLogoUrl = "/word.svg", CardLogoDarkUrl = "/word-dark.svg" });
+
+        card.Find("[data-testid='sign-in-card-logo-dark']").GetAttribute("value").ShouldBe("/word-dark.svg");
+    }
+
+    [Fact]
     public async Task The_accent_takes_hex_colours_only()
     {
         var design = new NamedSignInDesign { Layout = SignInLayouts.Card };

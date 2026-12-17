@@ -3592,6 +3592,8 @@
   "Top left of the page": "Слева вверху страницы",
   "Card logo": "Логотип в форме",
   "A second logo or wordmark inside the form, above the title.": "Второй логотип или словесный знак в форме, над заголовком.",
+  "Card logo for dark mode": "Логотип карточки для тёмного режима",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Показывается в тёмном режиме вместо логотипа карточки; пусто — логотип карточки в обоих режимах.",
   "Corners": "Углы",
   "Of the card, the fields and the buttons.": "Карточки, полей и кнопок.",
   "Round": "Скруглённые",

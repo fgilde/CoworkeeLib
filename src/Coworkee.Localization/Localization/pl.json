@@ -3592,6 +3592,8 @@
   "Top left of the page": "Lewy górny róg strony",
   "Card logo": "Logo w formularzu",
   "A second logo or wordmark inside the form, above the title.": "Drugie logo lub znak słowny w formularzu, nad tytułem.",
+  "Card logo for dark mode": "Logo karty dla trybu ciemnego",
+  "Shown in dark mode instead of the card logo; empty shows the card logo in both modes.": "Wyświetlane w trybie ciemnym zamiast logo karty; puste pokazuje logo karty w obu trybach.",
   "Corners": "Narożniki",
   "Of the card, the fields and the buttons.": "Karty, pól i przycisków.",
   "Round": "Zaokrąglone",
