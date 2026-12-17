@@ -69,6 +69,19 @@ public sealed partial class SignInBlocksTests
         html.ShouldContain("logo-top-left");
     }
 
+    [Fact]
+    public async Task The_logo_at_the_top_left_stays_readable_over_a_background_video()
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card, LogoPlacement = SignInLogoPlacement.PageTopLeft, BackgroundVideoUrl = "/sign-in/bg.mp4" };
+
+        var html = await GetAsync("/Account/Login");
+
+        html.ShouldContain("has-video");
+        // the brightness of an image or video is unknown: the app name is white with a shadow, as on the media panels
+        var css = await (await app.Browser().GetAsync(AuthAssets.Url("auth.css"), Ct)).Content.ReadAsStringAsync(Ct);
+        css.ShouldContain("body:is(.has-image, .has-video):not(.page-light) .page-brand { color: #fff; text-shadow:");
+    }
+
     public static TheoryData<string> Layouts => [.. SignInLayouts.All];
 
     [Fact]

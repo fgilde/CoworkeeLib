@@ -133,7 +133,8 @@ public sealed class ConsentGateTests(AuthApp app) : IAsyncLifetime
         await flow.LoginAsync("bob@acme.test", Password, flow.AuthorizeUrl);
         var html = await (await flow.FollowAsync(await flow.AuthorizeAsync())).Content.ReadAsStringAsync(Ct);
 
-        html.ShouldContain("<form method=\"post\" action=\"/Account/Logout\">");
+        // the actions row keeps the gap of the sign-out button to the accept button above
+        html.ShouldContain("<form method=\"post\" class=\"actions\" action=\"/Account/Logout\">");
         var token = Regex.Match(html[html.IndexOf("action=\"/Account/Logout\"", StringComparison.Ordinal)..], "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;
         (await flow.Browser.PostAsync("/Account/Logout", new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
