@@ -58,6 +58,14 @@ public sealed class SignInDesignListTests : ClientTestBase
     }
 
     [Fact]
+    public void The_add_button_keeps_its_label_on_one_line_beside_a_long_description()
+    {
+        var list = RenderList(Design());
+
+        list.Find("[data-testid='sign-in-design-add-group']").GetAttribute("style").ShouldBe("flex: none; white-space: nowrap");
+    }
+
+    [Fact]
     public async Task Adding_a_design_selects_it_and_the_card_edits_its_look_only()
     {
         var design = Design();

@@ -56,6 +56,19 @@ public sealed class SignInLivePreviewTests : ClientTestBase
     }
 
     [Fact]
+    public void Device_and_mode_show_icons_not_their_values()
+    {
+        var preview = Render<SignInLivePreview>(p => p.Add(c => c.Design, new SignInDesign { Layout = SignInLayouts.Card }));
+
+        foreach (var group in new[] { "sign-in-preview-device", "sign-in-preview-mode" })
+        {
+            var items = preview.FindAll($"[data-testid='{group}'] button");
+            items.Count.ShouldBeGreaterThan(1);
+            items.ShouldAllBe(i => i.QuerySelector("svg") != null && i.TextContent.Trim() == string.Empty && i.GetAttribute("aria-label") != null);
+        }
+    }
+
+    [Fact]
     public async Task Page_device_and_mode_change_the_frame_at_once()
     {
         var preview = Render<SignInLivePreview>(p => p.Add(c => c.Design, new SignInDesign()).Add(c => c.RegistrationOpen, true));

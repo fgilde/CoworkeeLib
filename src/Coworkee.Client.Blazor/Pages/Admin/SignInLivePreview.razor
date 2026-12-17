@@ -30,14 +30,14 @@
         <span class="cw-signin-live-spacer"></span>
         <MudToggleGroup T="string" Value="_device" ValueChanged="SetDevice" Color="Color.Primary" Size="Size.Small" Outlined="true" Delimiters="true"
                         data-testid="sign-in-preview-device">
-            <MudToggleItem Value="@Desktop" UnselectedIcon="@Icons.Material.Outlined.DesktopWindows" SelectedIcon="@Icons.Material.Filled.DesktopWindows" aria-label="@L["Desktop"]" title="@L["Desktop"]" />
-            <MudToggleItem Value="@Phone" UnselectedIcon="@Icons.Material.Outlined.PhoneIphone" SelectedIcon="@Icons.Material.Filled.PhoneIphone" aria-label="@L["Phone"]" title="@L["Phone"]" />
+            <MudToggleItem Value="@Desktop" aria-label="@L["Desktop"]" title="@L["Desktop"]"><MudIcon Icon="@Icons.Material.Outlined.DesktopWindows" Size="Size.Small" /></MudToggleItem>
+            <MudToggleItem Value="@Phone" aria-label="@L["Phone"]" title="@L["Phone"]"><MudIcon Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" /></MudToggleItem>
         </MudToggleGroup>
         <MudToggleGroup T="string" Value="_mode" ValueChanged="SetModeAsync" Color="Color.Primary" Size="Size.Small" Outlined="true" Delimiters="true"
                         data-testid="sign-in-preview-mode">
-            <MudToggleItem Value="@string.Empty" UnselectedIcon="@Icons.Material.Outlined.BrightnessAuto" SelectedIcon="@Icons.Material.Filled.BrightnessAuto" aria-label="@L["As set"]" title="@L["As set"]" />
-            <MudToggleItem Value="@("light")" UnselectedIcon="@Icons.Material.Outlined.LightMode" SelectedIcon="@Icons.Material.Filled.LightMode" aria-label="@L["Light"]" title="@L["Light"]" />
-            <MudToggleItem Value="@("dark")" UnselectedIcon="@Icons.Material.Outlined.DarkMode" SelectedIcon="@Icons.Material.Filled.DarkMode" aria-label="@L["Dark"]" title="@L["Dark"]" />
+            <MudToggleItem Value="@string.Empty" aria-label="@L["As set"]" title="@L["As set"]"><MudIcon Icon="@Icons.Material.Outlined.BrightnessAuto" Size="Size.Small" /></MudToggleItem>
+            <MudToggleItem Value="@("light")" aria-label="@L["Light"]" title="@L["Light"]"><MudIcon Icon="@Icons.Material.Outlined.LightMode" Size="Size.Small" /></MudToggleItem>
+            <MudToggleItem Value="@("dark")" aria-label="@L["Dark"]" title="@L["Dark"]"><MudIcon Icon="@Icons.Material.Outlined.DarkMode" Size="Size.Small" /></MudToggleItem>
         </MudToggleGroup>
         <MudTooltip Text="@L["Open large"]">
             <MudIconButton Icon="@Icons.Material.Outlined.OpenInFull" Size="Size.Small" OnClick="OpenLargeAsync" aria-label="@L["Open large"]" data-testid="sign-in-preview-large" />

@@ -30,7 +30,7 @@
             <MudText Typo="Typo.h6">@L["Sign-in designs"]</MudText>
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["The active design shows for every theme that names no design of its own; a theme can name another one in the theme editor. The Keycloak sign-in page shows the design of the default theme."]</MudText>
         </div>
-        <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" Size="Density.Size">
+        <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" Size="Density.Size" Style="flex: none; white-space: nowrap" data-testid="sign-in-design-add-group">
             <MudButton StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" data-testid="sign-in-design-add">@L["Add design"]</MudButton>
             @if (Templates.Count > 0)
             {
