@@ -38,14 +38,14 @@
                     <CellTemplate>
                         @if (context.Item.HasDirectly(Role.Id))
                         {
-                            <MudTooltip Text="@L["Remove from role"]">
+                            <MudTooltip Text="@L["Remove from role"]" Placement="Placement.Left">
                                 <MudIconButton Icon="@Icons.Material.Outlined.PersonRemove" Size="Size.Small" aria-label="@L["Remove from role"]" OnClick="() => RemoveAsync(context.Item)"
                                                data-testid="@($"remove-role-user-{context.Item.Email}")" />
                             </MudTooltip>
                         }
                         else
                         {
-                            <MudTooltip Text="@L["The user has the role through a group: change it on the group."]">
+                            <MudTooltip Text="@L["The user has the role through a group: change it on the group."]" Placement="Placement.Left">
                                 <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" Class="mud-text-secondary" data-testid="@($"locked-role-user-{context.Item.Email}")" />
                             </MudTooltip>
                         }

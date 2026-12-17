@@ -237,6 +237,9 @@ public sealed class RoleDetailTests : ClientTestBase
         page.Find("[data-testid='role-user-source-cy@acme.test']").TextContent.Trim().ShouldBe("via group Desk");
         page.FindAll("[data-testid='remove-role-user-cy@acme.test']").ShouldBeEmpty();
         page.Find("[data-testid='locked-role-user-cy@acme.test']");
+        // the column sits at the right edge of the page: below the icon a tooltip is squeezed against the edge, so both open to the left
+        page.FindComponents<MudTooltip>().Where(t => t.Instance.Text is { } text && (text.StartsWith("Remove from role") || text.StartsWith("The user has the role through a group")))
+            .Select(t => t.Instance.Placement).ShouldBe([Placement.Left, Placement.Left]);
         filters.ShouldContain($"Roles/any(r: r/RoleId eq {_role}) or Groups/any(m: m/GroupId in ({_desk}))");
 
         await page.InvokeAsync(() => page.Find("[data-testid='remove-role-user-bob@acme.test']").ClickAsync(new()));
