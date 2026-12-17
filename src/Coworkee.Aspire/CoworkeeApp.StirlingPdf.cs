@@ -15,6 +15,13 @@ public sealed partial class CoworkeeApp
     /// <summary>oauth2-proxy in front of <see cref="StirlingPdf"/> (<c>stirlingpdf-signin</c>): users with <see cref="PdfToolsPermissions.Use"/>.</summary>
     public IResourceBuilder<ContainerResource>? StirlingPdfSignIn { get; private set; }
 
+    /// <summary>
+    /// Paths of Stirling the sign-in proxy answers with 404: saved policies (automations), their sources and server processing folders are one store for
+    /// every user of every organisation and Stirling lets anyone without its login write them (checked on 3.6.1); its admin and settings endpoints
+    /// refuse (403) without the login.
+    /// </summary>
+    public static readonly IReadOnlyList<string> StirlingPdfBlockedPaths = ["/api/v1/policies", "/api/v1/sources", "/api/v1/processing-folders"];
+
     private void AddStirlingPdf(Action<IResourceBuilder<ContainerResource>> configure)
     {
         // no volume: with its login off Stirling keeps nothing worth keeping, it writes its settings.yml anew on every start
@@ -31,7 +38,16 @@ public sealed partial class CoworkeeApp
             .WithEnvironment("SYSTEM_SHOWUPDATE", "false")
             .WithEnvironment("SYSTEM_ENABLEFEEDBACK", "false")
             // without its login every user would see the server settings
-            .WithEnvironment("SYSTEM_SHOWSETTINGSWHENNOLOGIN", "false");
+            .WithEnvironment("SYSTEM_SHOWSETTINGSWHENNOLOGIN", "false")
+            // users of every organisation reach it: nothing that loads an address the user names on the server (Stirling calls URL to PDF internal only),
+            // HTML and Markdown conversions load no remote resources, no automations (one store for everybody) and no document ingestion
+            .WithEnvironment("SYSTEM_ENABLEURLTOPDF", "false")
+            .WithEnvironment("ENDPOINTS_TOREMOVE", "url-to-pdf")
+            .WithEnvironment("ENDPOINTS_GROUPSTOREMOVE", "Automation")
+            .WithEnvironment("SYSTEM_HTML_URLSECURITY_ENABLED", "true")
+            .WithEnvironment("SYSTEM_HTML_URLSECURITY_LEVEL", "MAX")
+            .WithEnvironment("SECURITY_VALIDATION_ALLOWAIA", "false")
+            .WithEnvironment("DOCPARSE_ENABLED", "false");
 
         if (Publishing)
         {
@@ -50,6 +66,9 @@ public sealed partial class CoworkeeApp
     /// </summary>
     private void AddStirlingPdfSignIn(IResourceBuilder<ContainerResource> stirling) =>
         StirlingPdfSignIn = AddSignInProxy(CoworkeeTools.StirlingPdf, "PDF tools", stirling.GetEndpoint("http"), permission: PdfToolsPermissions.Use)
+            // the blocked paths (with and without a sub path) go to a folder that does not exist: 404
+            .WithEnvironment("OAUTH2_PROXY_UPSTREAMS", ReferenceExpression.Create(
+                $"{Http(stirling.GetEndpoint("http"))}{string.Concat(StirlingPdfBlockedPaths.SelectMany(p => new[] { $",file:///nonexistent/#{p}", $",file:///nonexistent/#{p}/" }))}"))
             // PDFs of 100 MB and more pass the proxy
             .WithEnvironment("OAUTH2_PROXY_UPSTREAM_TIMEOUT", "300s");
 }

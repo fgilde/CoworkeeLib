@@ -46,6 +46,13 @@ public sealed class StirlingPdfTests
         env["SYSTEM_SHOWUPDATE"].ShouldBe("false");
         env["SYSTEM_ENABLEFEEDBACK"].ShouldBe("false");
         env["SYSTEM_SHOWSETTINGSWHENNOLOGIN"].ShouldBe("false");
+        // users of every organisation reach it: no server-side loading of addresses, no shared automations, no ingestion
+        env["SYSTEM_ENABLEURLTOPDF"].ShouldBe("false");
+        env["ENDPOINTS_TOREMOVE"].ShouldBe("url-to-pdf");
+        env["ENDPOINTS_GROUPSTOREMOVE"].ShouldBe("Automation");
+        env["SYSTEM_HTML_URLSECURITY_LEVEL"].ShouldBe("MAX");
+        env["SECURITY_VALIDATION_ALLOWAIA"].ShouldBe("false");
+        env["DOCPARSE_ENABLED"].ShouldBe("false");
         CoworkeeTools.All.ShouldContain(CoworkeeTools.StirlingPdf);
         CoworkeeTools.Title("stirlingpdf-signin").ShouldBe("PDF tools");
     }
@@ -60,7 +67,11 @@ public sealed class StirlingPdfTests
         var proxy = app.StirlingPdfSignIn!.Resource;
         proxy.Name.ShouldBe("stirlingpdf-signin");
         var proxyEnv = await RedisToolsTests.Environment(proxy);
-        proxyEnv["OAUTH2_PROXY_UPSTREAMS"].ShouldBe("{stirlingpdf.bindings.http.url}");
+        // the shared stores Stirling lets everybody write answer 404 at the proxy
+        proxyEnv["OAUTH2_PROXY_UPSTREAMS"].ShouldBe("{stirlingpdf.bindings.http.url}"
+            + ",file:///nonexistent/#/api/v1/policies,file:///nonexistent/#/api/v1/policies/"
+            + ",file:///nonexistent/#/api/v1/sources,file:///nonexistent/#/api/v1/sources/"
+            + ",file:///nonexistent/#/api/v1/processing-folders,file:///nonexistent/#/api/v1/processing-folders/");
         proxyEnv["OAUTH2_PROXY_CLIENT_ID"].ShouldBe("demo-stirlingpdf");
         proxyEnv.ShouldNotContainKey("OAUTH2_PROXY_SKIP_AUTH_ROUTES");
 

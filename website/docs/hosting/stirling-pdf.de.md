@@ -31,7 +31,7 @@ Der App-Host schaltet ab, was Stirling nach außen sendet oder selbst nachfragt:
 
 Stirling-PDF bietet die Anmeldung über OAuth2/OIDC im kostenlosen Plan, der ist aber auf 5 Benutzer begrenzt, und jeder, der sich anmeldet, wird ein Benutzer von Stirling ([Pläne und Lizenzen](https://docs.stirlingpdf.com/Server/Licensing/Plans-and-Licences/)). Deshalb macht es die App wie bei den Tools ohne Single Sign-on: Stirling läuft mit abgeschalteter Anmeldung und ist nur über oauth2-proxy (`stirlingpdf-signin`) erreichbar, der den Browser am Auth-Server der App anmeldet ([Tools melden sich am Auth-Server an](aspire.md#tools-melden-sich-am-auth-server-an)). Es gibt keine Benutzergrenze und keine Lizenz.
 
-Anders als bei den Administrator-Tools lässt der Client `{app}-stirlingpdf` nicht nur die Administratoren des System-Mandanten herein: Er trägt `Permission = "PdfTools.Use"` (`AuthClientOptions.Permission`), und der Auth-Server lässt Benutzer jedes Mandanten herein, die diese Berechtigung haben, über eine Rolle, eine Gruppe oder eine eigene Zuweisung. Der Proxy erneuert seine Sitzung alle fünf Minuten; wer die Berechtigung verliert, verliert die PDF-Werkzeuge binnen Minuten.
+Anders als bei den Administrator-Tools lässt der Client `{app}-stirlingpdf` nicht nur die Administratoren des System-Mandanten herein: Er trägt `Permission = "PdfTools.Use"` (`AuthClientOptions.Permission`), und der Auth-Server lässt Benutzer jedes Mandanten herein, die diese Berechtigung haben, über eine Rolle, eine Gruppe oder eine eigene Zuweisung. Der Proxy erneuert seine Sitzung alle fünf Minuten, und bei jeder Anmeldung und Erneuerung liest der Auth-Server die Berechtigung aus der Datenbank, nicht aus seinem Cache: Wer die Berechtigung verliert, verliert die PDF-Werkzeuge bei der nächsten Erneuerung, binnen fünf Minuten, auch wenn die Änderung in einem anderen Prozess geschah und kein Redis dem Auth-Server davon erzählt hat. Ein Client mit `Permission` und `SystemAdministratorsOnly` braucht beides.
 
 | | |
 |---|---|
@@ -39,7 +39,17 @@ Anders als bei den Administrator-Tools lässt der Client `{app}-stirlingpdf` nic
 | Navigation | der Eintrag *PDF-Werkzeuge* für alle mit der Berechtigung; er öffnet `/api/v1/pdf-tools`, das den Browser zu Stirlings Adresse schickt, in einem neuen Tab |
 | Seite Dienste | Administratoren finden es unter *Administration > System > Dienste* als *PDF tools*, mit seinem Zustand |
 
-Alle, die hereinkommen, arbeiten als der eine (anonyme) Benutzer von Stirling: Stirlings eigene Pipelines und Einstellungen sind gemeinsam. Ohne Auth-Server (etwa ein lokaler Lauf nur mit Keycloak) ist Stirling unter seiner lokalen Adresse offen; ein Deployment lässt es dann weg.
+Alle, die hereinkommen, arbeiten als der eine (anonyme) Benutzer von Stirling: Stirlings eigene Einstellungen sind gemeinsam. Ohne Auth-Server (etwa ein lokaler Lauf nur mit Keycloak) ist Stirling unter seiner lokalen Adresse offen; ein Deployment lässt es dann weg.
+
+## Sicherheit
+
+Stirling läuft ohne seine Anmeldung, also schließt der App-Host, was Benutzer verschiedener Mandanten nicht erreichen sollen (geprüft mit 3.6.1):
+
+- **Kein serverseitiges Laden von Adressen.** URL zu PDF ist aus und entfernt (`SYSTEM_ENABLEURLTOPDF=false`, `ENDPOINTS_TOREMOVE=url-to-pdf`; Stirling nennt es nur für interne Nutzung), HTML- und Markdown-Umwandlungen laden keine entfernten Ressourcen (`SYSTEM_HTML_URLSECURITY_LEVEL=MAX` mit leerer Erlaubnisliste), die Signaturprüfung holt keine Zertifikate aus dem Netz (`SECURITY_VALIDATION_ALLOWAIA=false`).
+- **Keine gemeinsamen Automatisierungen.** Stirling hält gespeicherte Richtlinien (Automatisierungen), ihre Quellen und Verarbeitungsordner auf dem Server in einem Speicher für alle und lässt jeden ohne seine Anmeldung hineinschreiben: Die Gruppe Automation ist entfernt (`ENDPOINTS_GROUPSTOREMOVE=Automation`), und der Anmelde-Proxy beantwortet `/api/v1/policies`, `/api/v1/sources` und `/api/v1/processing-folders` mit 404 (`CoworkeeApp.StirlingPdfBlockedPaths`). Die Dokumentaufnahme ist aus (`DOCPARSE_ENABLED=false`).
+- **Verwaltung und Einstellungen bleiben zu.** Ohne seine Anmeldung verweigert Stirling seine Verwaltungs- und Einstellungsendpunkte (`/api/v1/admin/...`, Benutzer, Teams, Lizenz, Datenbank: 403), und der Analyse-Schalter ist durch die Umgebung festgelegt; niemand ändert den Server darüber.
+
+Ändere diese Einstellungen in `UseStirlingPdf(stirling => ...)` nur für eine Installation, deren Benutzer alle dasselbe Stirling und sein Netz erreichen dürfen.
 
 ## Deployment
 
@@ -55,6 +65,6 @@ Der Proxy wartet bis zu fünf Minuten auf eine Antwort (`OAUTH2_PROXY_UPSTREAM_T
 
 ## Grenzen
 
-- Keine Anmeldung pro Benutzer in Stirling: keine eigenen Pipelines oder Einstellungen je Benutzer.
+- Keine Anmeldung pro Benutzer in Stirling: keine eigenen Einstellungen je Benutzer, keine gespeicherten Automatisierungen (siehe [Sicherheit](#sicherheit)), kein URL zu PDF.
 - Eine Instanz für alle Mandanten; die Dateien werden nicht gespeichert, aber alle mit der Berechtigung nutzen dasselbe Stirling.
 - Das Image-Tag ist fest (`3.6.1`); teste ein neues Tag, bevor du es setzt.

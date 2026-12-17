@@ -31,7 +31,7 @@ The app host switches off what Stirling sends out or asks itself: `SECURITY_ENAB
 
 Stirling-PDF offers OAuth2/OIDC sign-in in its free plan, but that plan is limited to 5 users, and every user who signs in becomes a user of Stirling ([plans and licences](https://docs.stirlingpdf.com/Server/Licensing/Plans-and-Licences/)). So the app does it the way it does for the tools without single sign-on: Stirling runs with its login switched off and is reachable only through oauth2-proxy (`stirlingpdf-signin`), which signs the browser in at the app's auth server ([Tools sign in at the auth server](aspire.md#tools-sign-in-at-the-auth-server)). There is no user limit and no licence.
 
-Unlike the administrator tools, the client `{app}-stirlingpdf` does not let only the administrators of the system tenant in: it carries `Permission = "PdfTools.Use"` (`AuthClientOptions.Permission`), and the auth server lets in users of every tenant who hold that permission, through a role, a group or a grant of their own. The proxy refreshes its session every five minutes; whoever loses the permission loses the PDF tools within minutes.
+Unlike the administrator tools, the client `{app}-stirlingpdf` does not let only the administrators of the system tenant in: it carries `Permission = "PdfTools.Use"` (`AuthClientOptions.Permission`), and the auth server lets in users of every tenant who hold that permission, through a role, a group or a grant of their own. The proxy refreshes its session every five minutes, and at every sign-in and refresh the auth server reads the permission from the database, not from its cache: whoever loses the permission loses the PDF tools at the next refresh, within five minutes, also when the change was made in another process and no Redis told the auth server. A client with `Permission` and `SystemAdministratorsOnly` needs both.
 
 | | |
 |---|---|
@@ -39,7 +39,17 @@ Unlike the administrator tools, the client `{app}-stirlingpdf` does not let only
 | Navigation | the entry *PDF tools* for everyone with the permission; it opens `/api/v1/pdf-tools`, which sends the browser to Stirling's address, in a new tab |
 | Services page | administrators find it on *Administration > System > Services* as *PDF tools*, with its state |
 
-Everyone who gets in works as Stirling's one (anonymous) user: Stirling's own pipelines and settings are shared. Without the auth server (a local run with only Keycloak, for example) Stirling is open on its local address; a deployment leaves it out then.
+Everyone who gets in works as Stirling's one (anonymous) user: Stirling's own settings are shared. Without the auth server (a local run with only Keycloak, for example) Stirling is open on its local address; a deployment leaves it out then.
+
+## Security
+
+Stirling runs without its login, so the app host closes what users of different tenants should not reach (checked against 3.6.1):
+
+- **No server-side loading of addresses.** URL to PDF is off and removed (`SYSTEM_ENABLEURLTOPDF=false`, `ENDPOINTS_TOREMOVE=url-to-pdf`; Stirling calls it internal only), HTML and Markdown conversions load no remote resources (`SYSTEM_HTML_URLSECURITY_LEVEL=MAX` with an empty allow list), signature validation fetches no certificates from the network (`SECURITY_VALIDATION_ALLOWAIA=false`).
+- **No shared automations.** Stirling keeps saved policies (automations), their sources and server processing folders in one store for everybody and lets anyone without its login write it: the Automation group is removed (`ENDPOINTS_GROUPSTOREMOVE=Automation`) and the sign-in proxy answers `/api/v1/policies`, `/api/v1/sources` and `/api/v1/processing-folders` with 404 (`CoworkeeApp.StirlingPdfBlockedPaths`). Document ingestion is off (`DOCPARSE_ENABLED=false`).
+- **Admin and settings stay closed.** Without its login Stirling refuses its admin and settings endpoints (`/api/v1/admin/...`, users, teams, licence, database: 403), and the analytics switch is fixed by the environment, so nobody changes the server through them.
+
+Change these settings in `UseStirlingPdf(stirling => ...)` only for an installation whose users all may reach the same Stirling and its network.
 
 ## Deployment
 
@@ -55,6 +65,6 @@ The proxy waits up to five minutes for an answer (`OAUTH2_PROXY_UPSTREAM_TIMEOUT
 
 ## Limits
 
-- No sign-in per user inside Stirling: no own pipelines or settings per user.
+- No sign-in per user inside Stirling: no own settings per user, no saved automations (see [Security](#security)), no URL to PDF.
 - One instance for all tenants; the files are not stored, but everyone with the permission uses the same Stirling.
 - The image tag is fixed (`3.6.1`); test a new tag before you set it.
