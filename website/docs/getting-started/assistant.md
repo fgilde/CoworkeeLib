@@ -53,6 +53,10 @@ It starts in the folder of the app (the folder with the `.slnx` at or above the 
 
 ## Studio and IDE
 
+![The assistant panel in Coworkee Studio: the answer with the tool calls above it](../assets/screenshots/studio-assistant-dark.webp)
+
+![The assistant page of the Visual Studio and Rider tool window](../assets/screenshots/ide-assistant-light.webp)
+
 A run shows the answer as it streams in, with every tool call above it (`list_options Modules`, `add_module Sales`, a file read). **Cancel** stops the tool with everything it started, **New conversation** starts over; otherwise each question continues the conversation.
 
 - With an app open, the tool works in the app's folder. When the run changed the app's files and the app is still shown, Studio reads it again, so its overview or the wizard shows the modules and options as they are now; when the wizard holds changes of its own that are not applied yet, Studio asks first (**Read the app again** or **Keep my changes**). In the IDE, projects the run added or changed are reloaded. One run goes at a time, also with the IDE open in several windows.

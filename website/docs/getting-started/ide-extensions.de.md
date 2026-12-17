@@ -67,6 +67,12 @@ Name und Ordner der App, ihre Coworkee-Version und ob es eine neuere gibt, die M
 
 ### KI-Assistent
 
+![Die Seite Assistent im Werkzeugfenster: die Antwort mit den Aufrufen, die das Werkzeug gemacht hat](../assets/screenshots/ide-assistant-light.webp)
+
+In einem schmalen Werkzeugfenster schrumpft die Seite auf den Chat unter dem Seitenmenü:
+
+![Die Seite Assistent in einem schmalen Werkzeugfenster](../assets/screenshots/ide-assistant-narrow-dark.webp){ width=360 }
+
 Ein Chat mit einem auf diesem Rechner installierten KI-Programmierwerkzeug (Claude Code, OpenAI Codex CLI oder Gemini CLI) im Ordner der Solution, verbunden mit `coworkee mcp`; es läuft über dein eigenes Konto und Kontingent bei diesem Werkzeug. Die Antwort kommt mit ihren Tool-Aufrufen nach und nach herein; **Abbrechen** beendet den Lauf, **Neue Unterhaltung** fängt von vorn an, und die Unterhaltung bleibt, während du andere Seiten öffnest. **Darf die App ändern** (Dateien und Coworkee-Befehle) ist standardmäßig aus. Projekte, die der Lauf hinzugefügt oder geändert hat, lädt die IDE neu. Siehe [KI-Assistent](assistant.md).
 
 ### Update

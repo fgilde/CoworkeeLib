@@ -216,6 +216,10 @@ The robot in the title bar opens the assistant next to the page: a chat with an 
 
 ![Assistant](../assets/screenshots/studio-assistant-light.webp)
 
+Without an installed tool the panel links to the installers and has a button to look again:
+
+![The assistant panel without an installed tool](../assets/screenshots/studio-assistant-none-light.webp)
+
 ## Help and the MCP server
 
 The help (`F1` or the question mark) explains the wizard, the CLI commands and the [MCP server](mcp.md): what `coworkee mcp` is, its tools, and the registration for Claude Code, Claude Desktop and VS Code with copy buttons.

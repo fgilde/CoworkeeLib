@@ -216,6 +216,10 @@ Der Roboter in der Titelleiste öffnet den KI-Assistenten neben der Seite: einen
 
 ![KI-Assistent](../assets/screenshots/studio-assistant-light-de.webp)
 
+Ohne installiertes Werkzeug verweist das Panel auf die Installer und bietet einen Knopf zum erneuten Suchen:
+
+![Das Assistenten-Panel ohne installiertes Werkzeug](../assets/screenshots/studio-assistant-none-light-de.webp)
+
 ## Hilfe und der MCP-Server
 
 Die Hilfe (`F1` oder das Fragezeichen) erklärt den Assistenten, die Befehle der CLI und den [MCP-Server](mcp.md): was `coworkee mcp` ist, seine Werkzeuge und die Registrierung für Claude Code, Claude Desktop und VS Code mit Kopierknöpfen.

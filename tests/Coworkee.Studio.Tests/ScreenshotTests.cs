@@ -11,7 +11,7 @@ public sealed class ScreenshotTests
     public static TheoryData<string, bool, string> Pages()
     {
         var data = new TheoryData<string, bool, string>();
-        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow", "assistant", "assistant-none" })
+        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow", "assistant", "assistant-none", "pdf-tools" })
         {
             data.Add(page, false, "en");
             data.Add(page, true, "en");
@@ -179,6 +179,12 @@ public sealed class ScreenshotTests
             main.Architecture.Filter = "redis";
         }
 
+        if (page == "pdf-tools")
+        {
+            main.Option("stirlingPdf").IsOn = true;
+            main.Architecture.Filter = "stirling";
+        }
+
         if (page == "help")
         {
             main.ShowHelp("2");
@@ -221,7 +227,7 @@ public sealed class ScreenshotTests
         StepViewModel step = page switch
         {
             "welcome" or "overview" or "deploy" => main.Welcome,
-            "basics" => main.Basics,
+            "basics" or "assistant" or "assistant-none" => main.Basics,
             "branding" => main.Branding,
             "signin" => main.SignIn,
             "architecture" or "ai" => main.Architecture,

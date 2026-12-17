@@ -25,7 +25,9 @@ What the app host starts:
 | `stirlingpdf` | Stirling-PDF (image `stirlingtools/stirling-pdf:3.6.1`, `CoworkeeApp.StirlingPdfImage`/`StirlingPdfTag`, the standard variant with Tesseract and OCRmyPDF, without the AI engine of `-fat`). No volume: it keeps nothing worth keeping |
 | `stirlingpdf-signin` | oauth2-proxy in front of it, with the auth server only (see [Sign-in](#sign-in)) |
 
-The app host switches off what Stirling sends out or asks itself: `SECURITY_ENABLELOGIN=false` (the proxy decides who gets in), `SYSTEM_ENABLEANALYTICS`, `SYSTEM_ENABLEPOSTHOG` and `SYSTEM_ENABLESCARF` `false` (no usage data), `SYSTEM_SHOWUPDATE=false` (no update check; the tag is pinned), `SYSTEM_ENABLEFEEDBACK=false` (no feedback to Stirling) and `SYSTEM_SHOWSETTINGSWHENNOLOGIN=false` (without its login every user would see the server settings).
+The app host switches off what Stirling sends out or asks itself: `SECURITY_ENABLELOGIN=false` (the proxy decides who gets in), `SYSTEM_ENABLEANALYTICS`, `SYSTEM_ENABLEPOSTHOG` and `SYSTEM_ENABLESCARF` `false` (no usage data), `SYSTEM_SHOWUPDATE=false` (no update check; the tag is pinned), `SYSTEM_ENABLEFEEDBACK=false` (no feedback to Stirling) and `SYSTEM_SHOWSETTINGSWHENNOLOGIN=false` (without its login every user would see the server settings). The proxy passes its session cookie on to Stirling, and it grows with the permissions of an administrator (7 KB): `SERVER_MAX_HTTP_REQUEST_HEADER_SIZE=64KB` lifts Stirling's limit of 8 KB for the request header, which otherwise answers that user with 431.
+
+![The card PDF tools (Stirling-PDF) in Coworkee Studio, found with the filter](../assets/screenshots/studio-pdf-tools-dark.webp)
 
 ## Sign-in
 
@@ -40,6 +42,16 @@ Unlike the administrator tools, the client `{app}-stirlingpdf` does not let only
 | Services page | administrators find it on *Administration > System > Services* as *PDF tools*, with its state |
 
 Everyone who gets in works as Stirling's one (anonymous) user: Stirling's own settings are shared. Without the auth server (a local run with only Keycloak, for example) Stirling is open on its local address; a deployment leaves it out then.
+
+The entry *PDF tools* in the navigation opens Stirling in a new tab, behind the app's sign-in:
+
+![The navigation of the app with the entry PDF tools](../assets/screenshots/stirling-menu-dark.webp){ .shot loading=lazy }
+
+![Stirling-PDF after the sign-in: its start page, with no login of its own](../assets/screenshots/stirling-home-light.webp){ .shot loading=lazy }
+
+Administrators see the state on the services page:
+
+![The services page with the entry PDF tools](../assets/screenshots/stirling-services.webp){ .shot loading=lazy }
 
 ## Security
 

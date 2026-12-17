@@ -53,6 +53,10 @@ Es startet im Ordner der App (dem Ordner mit der `.slnx` im aktuellen oder darü
 
 ## Studio und IDE
 
+![Das Assistenten-Panel im Coworkee Studio: die Antwort mit den Werkzeugaufrufen darüber](../assets/screenshots/studio-assistant-light-de.webp)
+
+![Die Seite Assistent im Werkzeugfenster von Visual Studio und Rider](../assets/screenshots/ide-assistant-light.webp)
+
 Ein Lauf zeigt die Antwort, während sie hereinkommt, mit jedem Tool-Aufruf darüber (`list_options Modules`, `add_module Sales`, eine gelesene Datei). **Abbrechen** beendet das Werkzeug mit allem, was es gestartet hat, **Neue Unterhaltung** fängt von vorn an; sonst setzt jede Frage die Unterhaltung fort.
 
 - Bei geöffneter App arbeitet das Werkzeug im Ordner der App. Hat der Lauf Dateien der App geändert und ist sie noch zu sehen, liest Studio sie neu ein, sodass Übersicht oder Assistent die Module und Optionen zeigen, wie sie jetzt sind; hält der Assistent eigene, noch nicht übernommene Änderungen, fragt Studio vorher (**App neu einlesen** oder **Meine Änderungen behalten**). In der IDE werden Projekte neu geladen, die der Lauf hinzugefügt oder geändert hat. Es läuft immer nur ein Lauf, auch wenn die IDE in mehreren Fenstern offen ist.
