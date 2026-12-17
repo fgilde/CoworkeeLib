@@ -131,5 +131,15 @@ internal static class Terminal
         }
     }
 
-    public static void WriteLogo() => Console.Write(Logo.Render(Width, Color, CliApp.Version));
+    private static bool _shown;
+
+    /// <summary>Once per run: the menu's help shows no second logo.</summary>
+    public static void WriteLogo()
+    {
+        if (!_shown)
+        {
+            _shown = true;
+            Console.Write(Logo.Render(Width, Color, CliApp.Version));
+        }
+    }
 }
