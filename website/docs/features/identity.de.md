@@ -9,7 +9,7 @@ Die Anmeldung läuft auf einem eigenen Host, einem OpenID-Connect-Server auf Bas
 
 Eine neue Installation bekommt Mandant, Administrator und Rollen entweder per Seed aus dem Migrationsdienst (so macht es das Template) oder fragt sie beim ersten Start in einem Einrichtungsassistenten ab. Sharemee startet auf diese Weise.
 
-![Rolleneditor mit der Berechtigungsmatrix, nach Modulen gruppiert](../assets/screenshots/role-permissions.png){ .shot loading=lazy }
+![Rollenseite: Name und Beschreibung direkt bearbeitbar, darunter die Berechtigungsmatrix nach Modulen gruppiert](../assets/screenshots/role-permissions.webp){ .shot loading=lazy }
 
 ## Wer was darf
 

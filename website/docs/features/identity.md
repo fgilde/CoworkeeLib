@@ -9,7 +9,7 @@ Sign-in runs on its own host, an OpenID Connect server built on OpenIddict. The 
 
 A new installation either seeds its tenant, administrator and roles from the migration service (the template does that) or asks for them in a setup wizard on first start, which is how Sharemee comes up.
 
-![Role editor with the permission matrix, grouped by module](../assets/screenshots/role-permissions.png){ .shot loading=lazy }
+![Role page: name and description edited in place, the permission matrix grouped by module](../assets/screenshots/role-permissions.webp){ .shot loading=lazy }
 
 ## Who may do what
 

@@ -325,6 +325,21 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Role page](assets/screenshots/role-permissions.webp){ loading=lazy }
+<figcaption>A role: name and description edited in place, the permission matrix</figcaption>
+</figure>
+
+<figure markdown>
+![Users of a role](assets/screenshots/role-users-dark.webp){ loading=lazy }
+<figcaption>The users of a role, directly and via a group</figcaption>
+</figure>
+
+<figure markdown>
+![Add users to a role](assets/screenshots/role-add-users.webp){ loading=lazy }
+<figcaption>Add users to a role</figcaption>
+</figure>
+
+<figure markdown>
 ![Field level audit log](assets/screenshots/audit-log-dark.webp){ loading=lazy }
 <figcaption>Field level audit log</figcaption>
 </figure>
@@ -615,8 +630,8 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
-![Data filter of a role, Forest](assets/screenshots/data-filters-role-light.webp){ loading=lazy }
-<figcaption>Data filter of a role, Forest</figcaption>
+![Data filter of a role](assets/screenshots/data-filters-role-light.webp){ loading=lazy }
+<figcaption>Data filter of a role</figcaption>
 </figure>
 
 <figure markdown>

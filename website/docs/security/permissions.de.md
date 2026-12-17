@@ -22,7 +22,7 @@ Mehrere Module dürfen Berechtigungen zur selben Gruppe hinzufügen, so wie das 
 
 Aus den Definitionen entsteht die Berechtigungsmatrix im Rolleneditor: gruppiert, durchsuchbar, mit Zählern und einem Schalter pro Gruppe.
 
-![Rolleneditor mit Berechtigungsmatrix](../assets/screenshots/role-permissions.png){ .shot }
+![Rollenseite mit Berechtigungsmatrix; Name und Beschreibung werden direkt bearbeitet](../assets/screenshots/role-permissions.webp){ .shot }
 
 ## Rollen seeden
 
@@ -38,6 +38,10 @@ seed.Roles.Add(new SeedRole("Product Manager", "Maintains products",
 Unter *Administration → Identität → Rollen* öffnet der Name einer Zeile die Seite der Rolle (`/admin/roles/{id}`). Dort werden Name und Beschreibung direkt bearbeitet: in den Namen oder die Beschreibung klicken, ändern und das Feld verlassen (oder im Namen Enter drücken); jedes Feld speichert für sich (`PUT /api/v1/identity/roles/{id}`, `Identity.Roles.Manage`; Schalter, die in `RoleRequest` null bleiben, behalten ihren Wert). Ein leerer Name wird nicht gesendet; ein Name, den eine andere Rolle hat (`409 identity.role_name_taken`), zeigt die Meldung, und das Feld springt auf den gespeicherten Namen zurück. Ohne `Roles.Manage` sind beide reiner Text. Neue Rollen entstehen weiterhin mit *Neue Rolle* in der Liste, die danach die Seite der neuen Rolle öffnet. Zuweisungen, Benutzer, Gruppen, Ressourcenrechte, Berichtsfreigaben und Dienst-Clients verweisen auf die Id der Rolle und bleiben bei ihr. Offene Rollenlisten, Rollenseiten, Benutzerseiten und die Berechtigungen der Benutzer ziehen sofort nach.
 
 **Die Benutzer einer Rolle**: Der Reiter *Benutzer* auf der Seite der Rolle (mit `Identity.Users.View`; `?tab=users` öffnet ihn) listet alle, die die Rolle haben, als Benutzertabelle mit Suche und Seiten: die Benutzer, denen sie direkt gegeben wurde (*direkt*), und die Mitglieder von Gruppen, die sie haben (*über Gruppe Empfang*, mit Link zur Gruppe). *Benutzer hinzufügen* (`Identity.Users.Manage`) wählt Benutzer aus der Benutzerauswahl, ohne die, die die Rolle schon direkt haben; *Aus der Rolle entfernen* nimmt sie einem Benutzer, der sie direkt hat. Beides schickt die Anfragen des Rollen-Reiters auf der Seite eines Benutzers, eine pro Benutzer (`POST`/`DELETE /api/v1/identity/users/{id}/roles/{roleId}`, `AddUserRole`, `RemoveUserRole`), es gelten also dieselben Regeln ([Berechtigungen weitergeben](#andere-konten-und-berechtigungen-weitergeben), der letzte Administrator, [gruppenbezogene Verwaltung](#gruppenbezogene-verwaltung)), und ein abgelehnter Benutzer hält die anderen nicht auf. Eine Rolle über eine Gruppe zeigt stattdessen ein Schloss: Sie wird an der Gruppe geändert. Die Gruppen mit der Rolle brauchen `Identity.Groups.View`; ohne die Berechtigung listet der Reiter nur die direkten Benutzer und sagt das. Die Tabelle liest das OData-Set `Users` mit `$filter=Roles/any(r: r/RoleId eq {id}) or Groups/any(m: m/GroupId in (…))` und wählt `Roles` und `Groups` aus (das Set liefert diese Sammlungen nur, wenn sie ausgewählt sind). Sie lädt beim Realtime-Thema `RealtimeTopics.TenantPermissions` neu, Zuweisungen, Mitgliedschaften und Gruppenrollen aus anderen Sitzungen erscheinen also sofort.
+
+![Der Reiter Benutzer einer Rolle: Anna über die Gruppe Product team, Ben direkt](../assets/screenshots/role-users-dark.webp){ .shot loading=lazy }
+
+![Der Dialog Benutzer hinzufügen: Benutzer wählen, die Auswahl steht unter der Tabelle](../assets/screenshots/role-add-users.webp){ .shot loading=lazy }
 
 Zwei Arten von Rollen behalten ihren Namen:
 
