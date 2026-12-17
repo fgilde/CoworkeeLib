@@ -31,6 +31,8 @@
     .cw-signin-tabs .mud-tabs-tabbar .mud-tab { padding-inline: 10px; }
     @@media (max-width: 1500px) {
         .cw-signin-actions .cw-signin-action-text { display: none; }
+        /* icon-only buttons as wide as their icon: with the 64 px of a text button the bar with unsaved changes pushes longer tab names (German) into scrolling at 1400 px */
+        .cw-signin-actions .mud-button-root { min-width: 0; }
     }
     @@media (max-width: 599.98px) {
         .cw-signin-section { padding: 8px; gap: 12px; }

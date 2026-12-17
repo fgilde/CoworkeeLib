@@ -56,6 +56,9 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
         var style = page.WaitForElement("style").TextContent;
         style.ShouldContain("--cw-signin-tab-width: 96px");
         style.ShouldContain("@media (max-width: 1500px)");
+
+        // the icon-only buttons of the save bar give up the minimum width of a text button: German tab names fit next to the bar with unsaved changes
+        style.ShouldContain(".cw-signin-actions .mud-button-root { min-width: 0; }");
         page.WaitForElement("[data-testid='sign-in-tabs']");
         page.Markup.ShouldContain("--cw-signin-tab-width, 96px");
         page.FindAll("[data-testid='sign-in-save-bar'] .cw-signin-action-text").ShouldNotBeEmpty();
