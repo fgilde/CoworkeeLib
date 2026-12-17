@@ -5,6 +5,9 @@ Changes that need action in apps built on Coworkee. Newest first.
 ## Unreleased
 
 - Fix (Azure deploy): an app with a sign-in provider (`UseGoogleSignIn`, `UseSignInProvider`, ...) whose parameters were empty failed to deploy to Azure Container Apps (`ContainerAppSecretInvalid`: a secret needs a value). A provider is now part of an Azure deployment only when all its parameters have values; Docker Compose and Kubernetes keep the optional parameters.
+- Navigation: the admin page *Sign-in* sits under *Administration > Identity* (after *Custom permissions*) instead of *Administration > System*. A navigation arranged on *Administration > Navigation* keeps the place it saved; move the entry there or reset the navigation.
+- Role page: a button *Roles* above the name leads back to the list, and *Save* of the permissions sits right-aligned in a bar that stays at the bottom of the screen while the list scrolls (`PermissionMatrix` uses `StickyActions`; test id `save-permissions` unchanged).
+- Sign-in designs: new optional `CardWidth` on `SignInLook` (default and named designs, `options.SignIn.CardWidth = 520`, `Design:CardWidth`): the width of the card that holds the form in pixels, 360 to 760, for a single design, e.g. one with labels beside the fields. The admin page *Sign-in* edits it in the section *Card* (*Width of the card*), the live preview shows it. The auth server sets the CSS variable `--card-width` on `<body>` only when the design names a width; `auth.css` reads it with the former widths as fallback, so designs without it and an own `auth.css` look as before. Not mapped to the Keycloak sign-in page.
 
 ## 0.1.58 (2026-12-17)
 

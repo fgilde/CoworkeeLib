@@ -20,9 +20,9 @@ services.AddSingleton<IPermissionDefinitionContributor, CatalogPermissionDefinit
 
 Mehrere Module dürfen Berechtigungen zur selben Gruppe hinzufügen, so wie das Head-Skript `Settings.HeadScript` zur Gruppe des Settings-Moduls: Die Gruppe steht einmal in der Liste, mit dem Anzeigenamen des ersten Moduls, das sie nennt.
 
-Aus den Definitionen entsteht die Berechtigungsmatrix im Rolleneditor: gruppiert, durchsuchbar, mit Zählern und einem Schalter pro Gruppe.
+Aus den Definitionen entsteht die Berechtigungsmatrix im Rolleneditor: gruppiert, durchsuchbar, mit Zählern und einem Schalter pro Gruppe. *Speichern* sitzt in einer Leiste, die beim Scrollen der Liste am unteren Bildschirmrand bleibt; die Schaltfläche *Rollen* über dem Namen führt zurück zur Liste.
 
-![Rollenseite mit Berechtigungsmatrix; Name und Beschreibung werden direkt bearbeitet](../assets/screenshots/role-permissions.webp){ .shot }
+![Rollenseite mit Berechtigungsmatrix; Name und Beschreibung werden direkt bearbeitet, Speichern bleibt unten stehen](../assets/screenshots/role-permissions.webp){ .shot }
 
 ## Rollen seeden
 

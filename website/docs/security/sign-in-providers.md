@@ -4,7 +4,7 @@ Users sign in with an account they already have: Google, Microsoft, Entra ID, Ap
 
 - the **code** of the auth host (`AuthServerOptions.External`) or its **configuration** (`Coworkee:Auth:External:Providers`),
 - the **Aspire app host** (`options.UseGoogleSignIn()` and its siblings), which passes the credentials as parameters,
-- the **admin page** *Administration > System > Sign-in*, at runtime and without a restart.
+- the **admin page** *Administration > Identity > Sign-in*, at runtime and without a restart.
 
 Sign-in providers apply to the whole installation, for every tenant. Which of them the sign-in page offers, next to the password, are the [sign-in methods](#sign-in-methods).
 
@@ -140,7 +140,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<secret>" --project s
 
 ## On the admin page
 
-*Administration > System > Sign-in*, tab *Methods*, card *How users sign in*, lists the password and every sign-in provider. The tab is there for administrators of the system tenant with `Settings.Manage`. Each row shows the provider's icon, name, type and button label, a chip *From code* (with a lock) or *Added here*, and a switch that turns the provider on or off as a [sign-in method](#sign-in-methods). Drag a row by its handle to move its button (or use *Move up* and *Move down* in its menu); the order is saved at once. The list follows changes of other administrators live.
+*Administration > Identity > Sign-in*, tab *Methods*, card *How users sign in*, lists the password and every sign-in provider. The tab is there for administrators of the system tenant with `Settings.Manage`. Each row shows the provider's icon, name, type and button label, a chip *From code* (with a lock) or *Added here*, and a switch that turns the provider on or off as a [sign-in method](#sign-in-methods). Drag a row by its handle to move its button (or use *Move up* and *Move down* in its menu); the order is saved at once. The list follows changes of other administrators live.
 
 ![The card How users sign in: password, Keycloak from code, Google and GitHub added here, GitHub switched off](../assets/screenshots/sign-in-providers-admin.webp){ .shot loading=lazy }
 ![The same card in dark mode](../assets/screenshots/sign-in-providers-admin-dark.webp){ .shot loading=lazy }

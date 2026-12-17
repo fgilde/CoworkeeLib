@@ -4,7 +4,7 @@ Benutzer melden sich mit einem Konto an, das sie schon haben: Google, Microsoft,
 
 - aus dem **Code** des Auth-Hosts (`AuthServerOptions.External`) oder seiner **Konfiguration** (`Coworkee:Auth:External:Providers`),
 - aus dem **Aspire-App-Host** (`options.UseGoogleSignIn()` und seine Geschwister), der die Zugangsdaten als Parameter weitergibt,
-- von der **Admin-Seite** *Administration > System > Anmeldung*, zur Laufzeit und ohne Neustart.
+- von der **Admin-Seite** *Administration > Identität > Anmeldung*, zur Laufzeit und ohne Neustart.
 
 Anmeldeanbieter gelten für die ganze Installation, für jeden Mandanten. Welche davon die Anmeldeseite neben dem Passwort anbietet, sind die [Anmeldemethoden](#anmeldemethoden).
 
@@ -140,7 +140,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project s
 
 ## Auf der Admin-Seite
 
-*Administration > System > Anmeldung*, Tab *Methoden*, Karte *Wie sich Benutzer anmelden*, listet das Passwort und jeden Anmeldeanbieter. Den Tab sehen Administratoren des System-Mandanten mit `Settings.Manage`. Jede Zeile zeigt Symbol, Name, Typ und Button-Beschriftung des Anbieters, einen Chip *Aus dem Code* (mit Schloss) oder *Hier hinzugefügt* und einen Schalter, der den Anbieter als [Anmeldemethode](#anmeldemethoden) ein- oder ausschaltet. Zieh eine Zeile am Griff, um ihren Button zu verschieben (oder nimm *Nach oben* und *Nach unten* in ihrem Menü); die Reihenfolge wird sofort gespeichert. Die Liste folgt den Änderungen anderer Administratoren live.
+*Administration > Identität > Anmeldung*, Tab *Methoden*, Karte *Wie sich Benutzer anmelden*, listet das Passwort und jeden Anmeldeanbieter. Den Tab sehen Administratoren des System-Mandanten mit `Settings.Manage`. Jede Zeile zeigt Symbol, Name, Typ und Button-Beschriftung des Anbieters, einen Chip *Aus dem Code* (mit Schloss) oder *Hier hinzugefügt* und einen Schalter, der den Anbieter als [Anmeldemethode](#anmeldemethoden) ein- oder ausschaltet. Zieh eine Zeile am Griff, um ihren Button zu verschieben (oder nimm *Nach oben* und *Nach unten* in ihrem Menü); die Reihenfolge wird sofort gespeichert. Die Liste folgt den Änderungen anderer Administratoren live.
 
 ![Die Karte Wie sich Benutzer anmelden: Passwort, Keycloak aus dem Code, Google und GitHub hier hinzugefügt, GitHub ausgeschaltet](../assets/screenshots/sign-in-providers-admin.webp){ .shot loading=lazy }
 ![Dieselbe Karte im Dunkelmodus](../assets/screenshots/sign-in-providers-admin-dark.webp){ .shot loading=lazy }

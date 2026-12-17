@@ -59,7 +59,7 @@ request.Headers.Add(WidgetCaptchaDto.Header, ProofOfWorkSolver.Solve(captcha!.Pr
 
 ## On the page Sign-in
 
-*Administration > System > Sign-in*, tab *Captcha* (system administrators with `Settings.Manage`; other tenants do not see it):
+*Administration > Identity > Sign-in*, tab *Captcha* (system administrators with `Settings.Manage`; other tenants do not see it):
 
 - **Where a captcha is asked**: *Captcha on the sign-in* and *Captcha on the registration*, each *None* or one of the providers; *Captcha on web components* for the forms of [anonymous web components](#on-web-components). A disabled provider shows *(Off)*; a stored choice whose provider is gone shows *Deleted provider*, so you see why sign-ins are refused. The choices and the switch *Let forms pass while the captcha cannot be checked* go with the save bar like every other setting of the page.
 - **Providers**: name, provider, site key and status (*Enabled* or *Off*, and *Sign-in*, *Registration* or *Web components* where it is chosen). *Add provider* or a click on a row opens the dialog; the test button opens it with the test running; *Delete* asks first and is refused while the sign-in or the registration (globally or in a tenant) uses the provider: choose another one there, save, then delete it.
