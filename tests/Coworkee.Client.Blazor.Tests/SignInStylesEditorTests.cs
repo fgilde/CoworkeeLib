@@ -498,7 +498,7 @@ public sealed class SignInStylesEditorTests : ClientTestBase
         // without the files module an own file is typed as an address
         await card.InvokeAsync(() => card.Find("[data-font='own']").ClickAsync(new()));
         card.Find("[data-testid='sign-in-font-url'] input, input[data-testid='sign-in-font-url']").Change("https://cdn.test/brand.woff2");
-        design.FontUrl.ShouldBe("https://cdn.test/brand.woff2");
+        card.WaitForAssertion(() => design.FontUrl.ShouldBe("https://cdn.test/brand.woff2"));
 
         await card.InvokeAsync(() => card.Find("[data-font='']").ClickAsync(new()));
         (design.Font, design.FontUrl).ShouldBe((null, null));

@@ -102,8 +102,8 @@ public sealed class SignInProviderDialogTests : ClientTestBase
 
         Field(ExternalProviderFields.ClientId).Input("other-client");
 
-        _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent
-            .ShouldContain("Enter the client secret again: the provider's address or client changed.");
+        _dialogs.WaitForAssertion(() => _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent
+            .ShouldContain("Enter the client secret again: the provider's address or client changed."));
         Save().HasAttribute("disabled").ShouldBeTrue();
         Field(ExternalProviderFields.ClientSecret).Input("new-secret");
         Save().HasAttribute("disabled").ShouldBeFalse();
@@ -185,7 +185,7 @@ public sealed class SignInProviderDialogTests : ClientTestBase
         Tile(nameof(ExternalProviderType.Apple)).Click();
         const string pem = "-----BEGIN PRIVATE KEY-----\nMIGTAgEA\n-----END PRIVATE KEY-----";
 
-        _dialogs.Find($"[data-field='{ExternalProviderFields.PrivateKey}'] .cw-masked textarea");
+        _dialogs.WaitForElement($"[data-field='{ExternalProviderFields.PrivateKey}'] .cw-masked textarea");
         await _dialogs.InvokeAsync(() => _dialogs.Find($"[data-field='{ExternalProviderFields.PrivateKey}'] button").ClickAsync(new()));
         _dialogs.FindAll($"[data-field='{ExternalProviderFields.PrivateKey}'] .cw-masked").ShouldBeEmpty();
         Field(ExternalProviderFields.ClientId).Input("com.acme.web");
