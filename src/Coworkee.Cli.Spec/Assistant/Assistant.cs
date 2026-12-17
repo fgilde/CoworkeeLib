@@ -3,12 +3,15 @@ namespace Coworkee.Cli.Spec.Assistant;
 /// <summary>
 /// One turn of the assistant: <paramref name="Prompt"/> goes to the tool, which runs in <paramref name="WorkingDirectory"/> with
 /// <paramref name="McpServer"/> (the command of <c>coworkee mcp</c>) as its only MCP server. Without <paramref name="AllowChanges"/> the tool may
-/// only read and call the Coworkee tools; <paramref name="SessionId"/> continues an earlier conversation; <paramref name="Context"/> is added to the instructions.
+/// only read files and call the reading Coworkee tools (the server runs with <c>--read-only</c>); <paramref name="SessionId"/> continues an earlier conversation; <paramref name="Context"/> is added to the instructions.
 /// </summary>
 public sealed record AssistantRequest(
     string Prompt, string WorkingDirectory, IReadOnlyList<string> McpServer, bool AllowChanges = false, string? SessionId = null, string? Context = null)
 {
     public string Instructions => AssistantInstructions.Text(Context);
+
+    /// <summary>The MCP server as the tool starts it: without changes <c>coworkee mcp --read-only</c>, which offers no tool that writes.</summary>
+    public IReadOnlyList<string> Server => AllowChanges ? McpServer : [.. McpServer, AssistantInstructions.ReadOnlyFlag];
 }
 
 /// <summary>
@@ -58,6 +61,9 @@ public static class AssistantInstructions
 {
     /// <summary>The name the tools know the Coworkee MCP server by.</summary>
     public const string Server = "coworkee";
+
+    /// <summary>The option of <c>coworkee mcp</c> that offers only the tools that write nothing.</summary>
+    public const string ReadOnlyFlag = "--read-only";
 
     // no quotes, percent signs or other characters a shell or TOML would read: the text goes into arguments
     public const string Base =

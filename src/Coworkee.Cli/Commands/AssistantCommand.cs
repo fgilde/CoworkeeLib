@@ -32,7 +32,21 @@ internal static class AssistantCommand
 
         var folder = ExistingApp.Root(Environment.CurrentDirectory) ?? Environment.CurrentDirectory;
         Console.WriteLine($"{tool.Tool.Name} in {folder}, with the Coworkee MCP server. It runs on your own account and quota of {tool.Tool.Name}.");
-        return await AssistantRunner.RunInteractiveAsync(tool, McpServer, folder);
+        return await StartAsync(tool, McpServer, folder, Console.Error);
+    }
+
+    /// <summary>The tool's terminal UI; when it can not start (a path it can not take, a missing program) a message on <paramref name="error"/> and 1, never a stack trace.</summary>
+    public static async Task<int> StartAsync(InstalledTool tool, IReadOnlyList<string> mcpServer, string folder, TextWriter error)
+    {
+        try
+        {
+            return await AssistantRunner.RunInteractiveAsync(tool, mcpServer, folder);
+        }
+        catch (Exception exception) when (exception is ArgumentException or System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"{tool.Tool.Name} could not start: {exception.Message}");
+            return 1;
+        }
     }
 
     /// <summary>The tool to start, or null with the reason on <paramref name="error"/>: none installed, an unknown or missing <c>--tool</c>, several without a choice.</summary>

@@ -26,7 +26,20 @@ public static class AssistantRunner
             using var kill = cancellationToken.Register(() => Kill(process));
             var errors = new Queue<string>();
             var failed = false;
-            var errorReading = Task.Run(async () =>
+            // a reader that fails (onEvent threw) ends the tool: else it runs on, and blocks once nobody reads its output
+            Task Read(Func<Task> read) => Task.Run(async () =>
+            {
+                try
+                {
+                    await read();
+                }
+                catch
+                {
+                    Kill(process);
+                    throw;
+                }
+            }, CancellationToken.None);
+            var errorReading = Read(async () =>
             {
                 while (await process.StandardError.ReadLineAsync(CancellationToken.None) is { } line)
                 {
@@ -39,8 +52,8 @@ public static class AssistantRunner
                         }
                     }
                 }
-            }, CancellationToken.None);
-            var outputReading = Task.Run(async () =>
+            });
+            var outputReading = Read(async () =>
             {
                 while (await process.StandardOutput.ReadLineAsync(CancellationToken.None) is { } line)
                 {
@@ -50,19 +63,28 @@ public static class AssistantRunner
                         onEvent(@event);
                     }
                 }
-            }, CancellationToken.None);
+            });
             try
             {
-                await process.StandardInput.WriteAsync(launch.Input ?? string.Empty);
-                process.StandardInput.Close();
+                try
+                {
+                    await process.StandardInput.WriteAsync(launch.Input ?? string.Empty);
+                    process.StandardInput.Close();
+                }
+                catch (IOException)
+                {
+                    // the tool ended before it read its input: its output says why
+                }
+
+                await Task.WhenAll(outputReading, errorReading);
+                await process.WaitForExitAsync(CancellationToken.None);
             }
-            catch (IOException)
+            catch
             {
-                // the tool ended before it read its input: its output says why
+                Kill(process);
+                throw;
             }
 
-            await Task.WhenAll(outputReading, errorReading);
-            await process.WaitForExitAsync(CancellationToken.None);
             cancellationToken.ThrowIfCancellationRequested();
             if (process.ExitCode != 0 && !failed)
             {

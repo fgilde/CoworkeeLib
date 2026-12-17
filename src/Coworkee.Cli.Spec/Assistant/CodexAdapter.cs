@@ -16,7 +16,7 @@ public sealed class CodexAdapter : IAssistantAdapter
         string[] args =
         [
             "exec", "--json", "--skip-git-repo-check", "--sandbox", request.AllowChanges ? "workspace-write" : "read-only",
-            .. Overrides(request.McpServer, request.Instructions),
+            .. Overrides(request.Server, request.Instructions),
             .. request.SessionId is { } session ? new[] { "resume", session } : [],
             "-",
         ];
@@ -40,11 +40,15 @@ public sealed class CodexAdapter : IAssistantAdapter
         ];
     }
 
-    /// <summary>A TOML literal string: no escapes, so Windows paths stay as they are; a text with an apostrophe can not be one.</summary>
+    /// <summary>
+    /// A TOML literal string: no escapes, so Windows paths stay as they are and no quote is needed (an npm install runs through cmd.exe, which
+    /// refuses quotes, see <see cref="AssistantRunner.CmdQuote"/>). A text with an apostrophe or a line break (<c>C:\Users\O'Neil</c>) becomes a
+    /// multi-line literal string (<c>'''…'''</c>), which takes up to two apostrophes in a row; three, or a line break at the start, can not be passed.
+    /// </summary>
     public static string Literal(string value) =>
-        value.Contains('\'', StringComparison.Ordinal) || value.Contains('\n', StringComparison.Ordinal)
+        value.Contains("'''", StringComparison.Ordinal) || value.StartsWith('\n') || value.StartsWith('\r')
             ? throw new ArgumentException($"{value} can not be passed to codex.", nameof(value))
-            : $"'{value}'";
+            : value.Contains('\'', StringComparison.Ordinal) || value.Contains('\n', StringComparison.Ordinal) ? $"'''{value}'''" : $"'{value}'";
 
     public IEnumerable<AssistantEvent> Parse(string line)
     {

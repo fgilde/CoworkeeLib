@@ -31,7 +31,7 @@ public sealed class GeminiAdapter : IAssistantAdapter
             .. request.SessionId is { } session ? new[] { "--resume", session } : [],
         ];
         var prompt = request.SessionId is null ? request.Instructions + "\n\n" + request.Prompt : request.Prompt;
-        return WithSettings(new AssistantLaunch(args, prompt), request.McpServer, temp);
+        return WithSettings(new AssistantLaunch(args, prompt), request.Server, temp);
     }
 
     public AssistantLaunch Interactive(IReadOnlyList<string> mcpServer, string temp) => WithSettings(new AssistantLaunch([]), mcpServer, temp);

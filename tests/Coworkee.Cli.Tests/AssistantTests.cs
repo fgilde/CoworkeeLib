@@ -53,7 +53,9 @@ public sealed class AssistantTests
 
         var config = JsonNode.Parse(read.Files[Value(read, "--mcp-config")])!["mcpServers"]!["coworkee"]!;
         config["command"]!.GetValue<string>().ShouldBe("C:/tools/coworkee.exe");
-        config["args"]!.AsArray().Select(a => a!.GetValue<string>()).ShouldBe(["mcp"]);
+        // without changes the server offers only its reading tools: mcp__coworkee then allows no tool that writes
+        config["args"]!.AsArray().Select(a => a!.GetValue<string>()).ShouldBe(["mcp", "--read-only"]);
+        JsonNode.Parse(change.Files[Value(change, "--mcp-config")])!["mcpServers"]!["coworkee"]!["args"]!.AsArray().Select(a => a!.GetValue<string>()).ShouldBe(["mcp"]);
         Value(read, "--mcp-config").ShouldStartWith(temp.Path);
         NoBlanketBypass(read, change, AssistantTool.Claude.Adapter.Interactive(Mcp, temp.Path));
     }
@@ -72,12 +74,18 @@ public sealed class AssistantTests
         read.Arguments.ShouldNotContain("resume");
         change.Arguments.TakeLast(3).ShouldBe(["resume", "0199a213", "-"]);
         read.Arguments.ShouldContain("mcp_servers.coworkee.command='C:/tools/coworkee.exe'");
-        read.Arguments.ShouldContain("mcp_servers.coworkee.args=['mcp']");
+        read.Arguments.ShouldContain("mcp_servers.coworkee.args=['mcp', '--read-only']");
+        change.Arguments.ShouldContain("mcp_servers.coworkee.args=['mcp']");
         read.Arguments.ShouldContain("mcp_servers.coworkee.default_tools_approval_mode='approve'");
         read.Arguments.ShouldContain(a => a.StartsWith("developer_instructions='You work on a Coworkee app", StringComparison.Ordinal));
         read.Input.ShouldBe("What options are there?");
         read.Files.ShouldBeEmpty();
-        Should.Throw<ArgumentException>(() => CodexAdapter.Literal("it's"));
+        // an apostrophe (C:\Users\O'Neil) or a line break: a multi-line literal string, still without quotes for cmd.exe
+        CodexAdapter.Literal(@"C:\Users\O'Neil\coworkee.exe").ShouldBe(@"'''C:\Users\O'Neil\coworkee.exe'''");
+        CodexAdapter.Literal("a\nb").ShouldBe("'''a\nb'''");
+        CodexAdapter.Literal("ends with ''").ShouldBe("'''ends with '''''");
+        Should.Throw<ArgumentException>(() => CodexAdapter.Literal("three '''"));
+        Should.Throw<ArgumentException>(() => CodexAdapter.Literal("\nfirst"));
         NoBlanketBypass(read, change, AssistantTool.Codex.Adapter.Interactive(Mcp, temp.Path));
     }
 
@@ -111,6 +119,10 @@ public sealed class AssistantTests
         settings["security"]!["auth"]!["enforcedType"]!.GetValue<string>().ShouldBe("oauth-personal");
         settings["mcpServers"]!["corp"]!["command"]!.GetValue<string>().ShouldBe("corp-mcp");
         settings["mcpServers"]!["coworkee"]!["trust"]!.GetValue<bool>().ShouldBeTrue();
+        // trusted, so without changes the server offers only its reading tools
+        settings["mcpServers"]!["coworkee"]!["args"]!.AsArray().Select(a => a!.GetValue<string>()).ShouldBe(["mcp", "--read-only"]);
+        JsonNode.Parse(change.Files[change.Environment[GeminiAdapter.SettingsVariable]])!["mcpServers"]!["coworkee"]!["args"]!.AsArray()
+            .Select(a => a!.GetValue<string>()).ShouldBe(["mcp"]);
         File.Exists(settingsFile).ShouldBeFalse("nothing is written before the run");
         NoBlanketBypass(read, change, adapter.Interactive(Mcp, work));
     }
@@ -228,6 +240,35 @@ public sealed class AssistantTests
     }
 
     [Fact]
+    public async Task A_run_whose_events_can_not_be_taken_ends_the_tool()
+    {
+        using var temp = new TempFolder();
+        var recorded = Path.Combine(temp.Path, "lines.jsonl");
+        File.WriteAllLines(recorded, ["""{"type":"system","subtype":"init","session_id":"s1"}"""]);
+        var program = FakeTool(temp.Path, recorded, exitCode: 0, waitSeconds: 60);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        await Should.ThrowAsync<InvalidOperationException>(() => AssistantRunner.RunAsync(new InstalledTool(AssistantTool.Claude, program),
+            Request() with { WorkingDirectory = temp.Path }, _ => throw new InvalidOperationException("the window is gone"), CancellationToken.None));
+
+        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30), "the tool was killed, not waited for");
+    }
+
+    [Fact]
+    public async Task The_assistant_command_says_why_a_tool_can_not_start_without_a_stack_trace()
+    {
+        using var temp = new TempFolder();
+        var error = new StringWriter();
+
+        (await AssistantCommand.StartAsync(new InstalledTool(AssistantTool.Codex, Path.Combine(temp.Path, "missing", "codex.exe")), ["coworkee", "mcp"], temp.Path, error)).ShouldBe(1);
+        (await AssistantCommand.StartAsync(new InstalledTool(AssistantTool.Codex, Path.Combine(temp.Path, "codex.exe")), ["coworkee", "mcp", "three '''"], temp.Path, error)).ShouldBe(1);
+
+        error.ToString().ShouldContain("OpenAI Codex CLI could not start:");
+        error.ToString().ShouldContain("three '''");
+        error.ToString().ShouldNotContain("   at ");
+    }
+
+    [Fact]
     public void The_assistant_command_without_a_tool_explains_how_to_install_one()
     {
         var error = new StringWriter();
@@ -282,18 +323,19 @@ public sealed class AssistantTests
         }
     }
 
-    // a script that prints the recorded lines, then fails
-    private static string FakeTool(string folder, string recorded, int exitCode)
+    // a script that prints the recorded lines, waits, then fails
+    private static string FakeTool(string folder, string recorded, int exitCode, int waitSeconds = 0)
     {
         if (OperatingSystem.IsWindows())
         {
             var cmd = Path.Combine(folder, "claude.cmd");
-            File.WriteAllText(cmd, $"@echo off\r\nmore > nul\r\ntype \"{recorded}\"\r\necho broken 1>&2\r\nexit /b {exitCode}\r\n");
+            var wait = waitSeconds > 0 ? $"ping -n {waitSeconds} 127.0.0.1 > nul\r\n" : string.Empty;
+            File.WriteAllText(cmd, $"@echo off\r\nmore > nul\r\ntype \"{recorded}\"\r\n{wait}echo broken 1>&2\r\nexit /b {exitCode}\r\n");
             return cmd;
         }
 
         var script = Path.Combine(folder, "claude");
-        File.WriteAllText(script, $"#!/bin/sh\ncat > /dev/null\ncat '{recorded}'\necho broken >&2\nexit {exitCode}\n");
+        File.WriteAllText(script, $"#!/bin/sh\ncat > /dev/null\ncat '{recorded}'\n{(waitSeconds > 0 ? $"sleep {waitSeconds}\n" : string.Empty)}echo broken >&2\nexit {exitCode}\n");
         File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return script;
     }

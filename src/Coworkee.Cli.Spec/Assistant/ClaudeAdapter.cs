@@ -28,7 +28,7 @@ public sealed class ClaudeAdapter : IAssistantAdapter
             "--permission-mode", request.AllowChanges ? "acceptEdits" : "dontAsk",
             .. request.SessionId is { } session ? new[] { "--resume", session } : [],
         ];
-        return new AssistantLaunch(args, request.Prompt) { Files = new Dictionary<string, string> { [config] = Config(request.McpServer) } };
+        return new AssistantLaunch(args, request.Prompt) { Files = new Dictionary<string, string> { [config] = Config(request.Server) } };
     }
 
     public AssistantLaunch Interactive(IReadOnlyList<string> mcpServer, string temp)
