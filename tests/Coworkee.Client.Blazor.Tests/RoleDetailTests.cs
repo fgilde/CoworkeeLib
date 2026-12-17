@@ -157,7 +157,17 @@ public sealed class RoleDetailTests : ClientTestBase
             field.Instance.Sizing.ShouldBe(InputSizing.Auto);
             field.Instance.Adornment.ShouldBe(Adornment.End);
             field.Instance.Style.ShouldContain("width:fit-content");
+
+            // no minimum width: a short name keeps the pencil next to it, an empty field is as wide as its placeholder
+            field.Instance.Style.ShouldNotContain("min-width");
+
+            // the textarea itself follows the text (a textarea is 20 columns wide otherwise): the rule of the page reaches it through the class
+            page.Find($".cw-role-inline textarea[data-testid='{id}']").ShouldNotBeNull();
         }
+
+        var style = page.Find("style").TextContent;
+        style.ShouldContain("@supports (field-sizing: content)");
+        style.ShouldContain(".cw-role-inline textarea.mud-input-root { field-sizing: content; height: auto !important;");
     }
 
     [Fact]

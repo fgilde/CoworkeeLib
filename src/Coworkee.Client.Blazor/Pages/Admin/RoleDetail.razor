@@ -5,12 +5,19 @@
 <EntityWatch EntityType="Role" EntityId="Id" ReturnHref="@Links.Href("/admin/roles")" OnChanged="OnParametersSetAsync" />
 @if (_role is not null)
 {
+    <style>
+        /* name and description as wide and as high as their text: a textarea is 20 columns wide whatever it holds, and the height MudBlazor sets goes stale when the width follows the text.
+           Browsers without field-sizing keep the 20 columns and MudBlazor's height. */
+        @@supports (field-sizing: content) {
+            .cw-role-inline textarea.mud-input-root { field-sizing: content; height: auto !important; max-height: calc(6lh + 10px); overflow-y: auto !important; }
+        }
+    </style>
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
         @if (_canManage && !_role.IsSystem && _role.FixedBy is null)
         {
             <MudTextField T="string" Value="_name" ValueChanged="RenameAsync" Required="true" RequiredError="@L["Required"]" MaxLength="256"
                           Typo="Typo.h4" Underline="false" Margin="Margin.Dense" Placeholder="@L["Name"]" aria-label="@L["Name"]"
-                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Sizing="InputSizing.Auto" Style="width:fit-content;min-width:8ch;max-width:100%" data-testid="role-name" />
+                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Sizing="InputSizing.Auto" Class="cw-role-inline" Style="width:fit-content;max-width:100%" data-testid="role-name" />
         }
         else
         {
@@ -31,7 +38,7 @@
     {
         <MudTextField T="string" Value="_description" ValueChanged="DescribeAsync" Sizing="InputSizing.Auto" Lines="1" MaxLines="6" Underline="false" Margin="Margin.Dense"
                       Placeholder="@L["Add a description"]" aria-label="@L["Description"]"
-                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Class="mb-4" Style="width:fit-content;min-width:8ch;max-width:100%" data-testid="role-description" />
+                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Class="mb-4 cw-role-inline" Style="width:fit-content;max-width:100%" data-testid="role-description" />
         <MudSwitch T="bool" Value="_role.SelectableForRegistration" ValueChanged="SetSelectableAsync" Color="Color.Primary" Class="mb-4"
                    Label="@L["Offered in the registration"]" data-testid="role-registration" />
         <MudSwitch T="bool" Value="_role.IsDefault" ValueChanged="SetDefaultAsync" Color="Color.Primary" Class="mb-4"
