@@ -61,11 +61,18 @@ Eine App, die ihre Felder nur auf einem Host deklariert, vermisst sie auf dem an
 
 Ein Feld wird im Schritt *Konto* (mit E-Mail und Passwort) oder im Schritt *Persönliche Daten* (Standard) abgefragt. Im Kontoschritt stehen Felder mit einer Reihenfolge unter 0 über E-Mail und Passwort, die übrigen darunter: Wer Vor- und Nachname dorthin verschiebt, bekommt den Namen zuerst. Der Schritt *Persönliche Daten* entfällt, wenn er nichts zeigt. Eine Registrierung über einen Anmeldeanbieter hat keinen Kontoschritt: ihre Felder wandern in den Schritt *Persönliche Daten* der [Vervollständigung](registration.md#externe-registrierung-vervollstandigen), die sich auch öffnet, wenn ein Pflichtfeld leer ist.
 
+![Der Schritt Persönliche Daten mit den Feldern der App, einem Land und den Einwilligungen (Layout Card)](../assets/screenshots/register-user-fields.webp){ .shot loading=lazy }
+
 `Registration:NameEntry` (`Separate` als Standard, `Single`) fragt den Namen als zwei Felder oder als ein Feld *Vollständiger Name* (`autocomplete="name"`) an der Stelle des Vornamens ab. Der vollständige Name wird beim ersten Leerzeichen geteilt: *Ada* ist Vorname Ada ohne Nachname, *Ada van Dyk* ist Ada und van Dyk. Administratoren stellen es auf der Seite *Anmeldung*, Reiter *Registrierung*, um.
+
+![Der Schritt Konto mit Vollständiger Name (Layout Split)](../assets/screenshots/register-full-name.webp){ .shot loading=lazy }
 
 ## Profil und Verwaltung
 
 `Profile(...)` legt fest, was Benutzer im eigenen Profil (Reiter *Profil*) mit dem Feld tun: `Editable` (Standard), `ReadOnly` oder `Hidden`. Verborgene Felder sind nicht im eigenen Profil des Benutzers, weder auf der Seite noch in `GET /api/v1/identity/me`. Administratoren sehen und bearbeiten jedes Feld immer auf der Benutzerseite und im Dialog *Neuer Benutzer*, unter *Weitere Angaben*; Einwilligungen sehen sie nur (*Akzeptiert am ... (Version 2)* oder *Nicht akzeptiert*). `AdminColumn()` fügt der Benutzertabelle eine Spalte hinzu; eingebaute Felder erscheinen in ihren eigenen Spalten.
+
+![Weitere Angaben im eigenen Profil; die Kundennummer ist schreibgeschützt](../assets/screenshots/profile-user-fields.webp){ .shot loading=lazy }
+![Weitere Angaben auf der Admin-Seite eines Benutzers, mit dem Stand jeder Einwilligung, dunkel](../assets/screenshots/user-detail-fields.webp){ .shot loading=lazy }
 
 ## Einwilligungen
 
@@ -73,7 +80,11 @@ Eine Einwilligung ist ein Kontrollkästchen mit Link: Der Teil der Beschriftung 
 
 Eine Pflicht-Einwilligung ist offen, solange der Benutzer ihre aktuelle Version nicht akzeptiert hat. Erhöhen Sie die Version, wenn sich der Text ändert: Bei der nächsten interaktiven Anmeldung zeigt der Auth-Server die Seite `/Account/AcceptConsents` (*Bitte akzeptieren Sie die geänderten Bedingungen*), bevor die App Tokens bekommt; der Benutzer akzeptiert oder meldet sich ab. Refresh-Tokens und *Anmelden als* werden nicht angehalten. Jede Änderung einer Einwilligung steht im Änderungsverlauf des Benutzers, der der Nachweis ist.
 
+![Die Anmeldung hält an, bis der Benutzer den geänderten Bedingungen zustimmt (dunkel)](../assets/screenshots/accept-consents.webp){ .shot loading=lazy }
+
 `AskExistingUsers(false)` verlangt eine Pflicht-Einwilligung nur bei der Registrierung (und beim Vervollständigen einer externen Registrierung): Benutzer, die sich vorher registriert haben, auch importierte, kommen nicht auf die Seite, auch nicht nach einer erhöhten Version. Der Standard `true` fragt alle. Auf der Admin-Seite ist es der Schalter *Bestehende Benutzer fragen* unter *Immer Pflicht*; Administratoren können ihn auch für eine Einwilligung aus dem Code ändern.
+
+![Der Schalter Bestehende Benutzer fragen im Dialog einer Einwilligung](../assets/screenshots/user-field-ask-existing-users.webp){ .shot loading=lazy }
 
 ```csharp
 fields.Consent("termsAgreed", "I agree to the [terms of use].", link: "/terms").Required().OnRegistration().AskExistingUsers(false);
@@ -83,7 +94,13 @@ fields.Consent("termsAgreed", "I agree to the [terms of use].", link: "/terms").
 
 *Administration > Identität > Benutzerfelder* (Seitenschlüssel `user-fields`) ist für die Administratoren des Systemmandanten mit *Einstellungen verwalten*; Benutzerfelder gelten für die ganze Installation. Sie listet jedes Feld in seiner Reihenfolge mit Chips für Herkunft (eingebaut, Code, hier), Registrierung, Zugriff im Profil, Spalte, Claim und *Hier geändert*. Die Reihenfolge ändert sich per Ziehen oder mit *Nach oben* und *Nach unten*. *Benutzerfeld hinzufügen* öffnet den Dialog mit den Typ-Kacheln; seine Abschnitte setzen die Grundlagen (Beschriftung, Schlüssel, Beschreibung), die Werte des Typs (Länge, Bereich, Auswahlwerte, Link und Version), Registrierung, Schritt, *Bestehende Benutzer fragen* einer Pflicht-Einwilligung, Profil, Spalte und Claim. Schlüssel und Typ stehen nach dem Speichern fest.
 
+![Die Seite Benutzerfelder: eingebaute Felder, Felder aus dem Code, eines hier hinzugefügt, eines hier geändert](../assets/screenshots/user-fields-admin.webp){ .shot loading=lazy }
+![Dieselbe Seite im Dunkelmodus](../assets/screenshots/user-fields-admin-dark.webp){ .shot loading=lazy }
+![Ein auf der Seite hinzugefügtes Auswahlfeld mit seinen Werten](../assets/screenshots/user-field-dialog.webp){ .shot loading=lazy }
+
 Bei Feldern aus dem Code und eingebauten Feldern sperrt der Dialog Schlüssel, Typ und das, was der Typ erlaubt; ein Punkt markiert, was vom Code abweicht. Nur diese Abweichungen werden gespeichert: ein Wert gleich dem des Codes speichert nichts, und *Auf die Werte des Codes zurücksetzen* entfernt die Zeile. Auf der Seite hinzugefügte Felder lassen sich löschen: sie werden archiviert, verschwinden überall und behalten ihre Werte; *Gelöschte Felder anzeigen* listet sie zum *Wiederherstellen*. *Gespeicherte Werte löschen* entfernt die Werte des Felds bei allen Benutzern (nach Eingabe des Schlüssels) und dann das Feld, sodass der Schlüssel wieder frei ist. Die Werte werden über den Change Tracker in Paketen entfernt, mit Änderungsverlauf und Echtzeit-Nachrichten, was bei sehr vielen Benutzern lange dauert.
+
+![Ein Feld aus dem Code: gesperrte Teile und Punkte für das, was vom Code abweicht](../assets/screenshots/user-field-dialog-code.webp){ .shot loading=lazy }
 
 Änderungen erreichen jede offene Seite sofort (Echtzeit) und den Auth-Server innerhalb von 15 Sekunden, mit Redis sofort.
 

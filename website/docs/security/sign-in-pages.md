@@ -138,15 +138,26 @@ Besides layout and backgrounds a design has these blocks. Each is empty by defau
 
 The auth server checks every block like a saved design before it renders it: an unknown value is dropped, an address must be a path or an `http(s)` address (an external origin enters the content security policy), a font file a path or an `https` address, an accent must be `#rrggbb`.
 
+![Card logo for dark mode in the section Logo of the editor](../assets/screenshots/sign-in-card-logo-dark.webp){ .shot loading=lazy }
+![Dark mode with the accent #002c61: the links stay readable, the card logo switches to its dark-mode file](../assets/screenshots/sign-in-dark-accent.webp){ .shot loading=lazy }
+
 Not every layout or [template](#templates) shows every block: the admin editor shows only what the chosen layout uses (`SignInBlockSets.For(layout, templates)`, a set of `SignInBlocks`). The blocks the built-in layouts share are the page background, the video, both logos, the font, corners, field style, accent, language switch and the provider buttons; the panel, surface, animation, darkening, tilt and logo size follow the layout as in [Options per layout](#options-per-layout).
+
+![Labels beside the fields (Inline) in the layout Slide, font Source Sans 3](../assets/screenshots/sign-in-block-inline-fields.webp){ .shot loading=lazy }
+![Labels inside the fields (Floating) in the layout Stack, dark](../assets/screenshots/sign-in-block-floating-fields.webp){ .shot loading=lazy }
+![A background video with the logo at the top left of the page](../assets/screenshots/sign-in-block-video-top-left-logo.webp){ .shot loading=lazy }
 
 ### Fonts
 
 The eight fonts come with the library (package `Coworkee.Theming`, licensed under the SIL Open Font License; the licences are in the package under `Fonts/LICENSES`). The auth server serves them itself under `/auth-assets/fonts/{file}`, so no request goes to a font service; the Keycloak theme gets the files of the chosen font in its own resources. An own `FontUrl` that is a path loads from the auth server, so it works only for a path that the auth host serves (an endpoint of its own, or a file of its `wwwroot`, which it serves only with registered [templates](#templates)). One on another site (a public file link, a file of the web app) the auth server fetches itself and serves under `/auth-assets/fonts/own/{file}`, because browsers load a font from another origin only when that site allows it (CORS), which public file links and the web app's files do not; so the policy needs no `font-src`. It fetches only the `FontUrl` of a configured design (the default design and the named ones), over `https`, at most 10 MB, and only a woff2, woff, TrueType or OpenType file (by its first bytes); it fetches each file once at a time (requests that arrive meanwhile wait for that fetch), gives up after 15 seconds, keeps the file for an hour, and a file it cannot load leaves the system font (with one warning in the log) and is tried again after a minute. The fetch is a request from the auth host to the font's site: a locked-down network has to let it through. The preview of an unsaved design loads a new address directly (its origin then enters `font-src` for the preview); the file shows there only if its site allows it, and after saving in any case.
 
+![The font picker of the editor with the eight fonts](../assets/screenshots/sign-in-block-fonts.webp){ .shot loading=lazy }
+
 ### Language switch
 
 `LanguageSwitch` offers the app's enabled languages (the [Languages](../modules/localization.md) page), each in its own language, when the auth host loads `CoworkeeTextsModule` (the template's infrastructure module does, see [Localization](../modules/localization.md)); otherwise the languages the auth server has texts for. The list is cached for one minute. A choice calls `GET /Account/Language?culture={culture}&returnUrl={path}`, which sets the culture cookie and goes back to the page; it accepts offered languages only and returns to local paths only. Templates show the switch through the partial `_Brand`. The switch is a plain link without script: it reloads the page, so a form the visitor has started is empty again in the new language. In the admin's preview its links do nothing (they would set the admin's own language).
+
+![The language globe opened: only the app's languages](../assets/screenshots/sign-in-language-globe.webp){ .shot loading=lazy }
 
 ## The active design
 
@@ -189,6 +200,8 @@ Which design a sign-in page shows:
 
 The Keycloak sign-in page cannot know the browser's theme: it shows the design the default theme names, else the active design. An existing configuration without `Designs` looks exactly as before; nothing needs to change.
 
+![Keycloak's sign-in page with the font, corners, accent and card logo of the design](../assets/screenshots/keycloak-theme-blocks.webp){ .shot loading=lazy }
+
 ## Texts
 
 The texts change the sign-in page only (`/Account/Login`); the other account pages keep their headings. They are plain text: the page encodes them, so markup shows as typed and cannot inject anything, and a line break in the notice stays one. The language is the one the auth server picks for the request (the browser's language or `?ui-culture=de`). The Keycloak login theme gets the texts too: its script sets them as text on Keycloak's sign-in page in the language of that page; without the app name the theme leaves Keycloak's header text empty. A stored design without the new values looks as before.
@@ -216,9 +229,18 @@ The page needs `Settings.Manage`; the menu shows it to the system tenant. Other 
 
 The gallery *Sign-in designs* shows the default design and the named ones as tiles: the thumbnail of the layout in the current theme's colors (a [template](#templates) shows its own picture), the name, the chips *Active* and *Template*, and the themes that show it. The menu of a tile offers *Edit*, *Preview*, *Duplicate*, *Rename* (a dialog; the key that themes store stays), *Make active* and *Delete*, which asks first and names the themes using the design; deleting the active design clears the choice. *Add design* starts a named design (a glass card); its arrow offers *Start from a template*: *Blank card* or one of the registered templates. The page follows theme changes of others at once. Like every other change on the page, these wait for the save bar.
 
+![The gallery: the default design, Harbor (active), Dusk and a design from the template Lighthouse](../assets/screenshots/sign-in-designs-gallery.webp){ .shot loading=lazy }
+![The gallery in dark mode](../assets/screenshots/sign-in-designs-gallery-dark.webp){ .shot loading=lazy }
+![Add design: start from a blank card or a template](../assets/screenshots/sign-in-template-picker.webp){ .shot loading=lazy }
+
 The editor below edits the selected design in sections that open and close (several at once): *Layout* (a thumbnail per built-in layout and per template, then the side), *Background* (background 1 with *Theme default*, *Image or video*, *Color* and *Gradient*, the background video, darkening and aurora), *Panel* (background 2, tilt), *Logo* (own logo, position, card logo and its version for dark mode, logo size), *Card* (surface, corners), *Text and fields* (font: *Theme font*, the eight fonts by name (the preview shows them in their face), or *Own file…*; field labels), *Accent color*, *Buttons of the sign-in providers* (content, colors and position), *Language* (none, *Globe with a menu* or *Row of links*), and for the default design *Loading screen* (see [loading screen](../modules/theming.md#loading-screen)). Only what the chosen layout or template shows appears ([Look blocks](#look-blocks)); a choice that keeps the look of before (the first of each row) stores nothing. The file buttons in the address fields pick from the app's files, filtered by kind (images, videos, fonts); a private file is made public first (after a question), and the field gets its absolute public address, which the auth server, Keycloak and the loading screen can load without sign-in. The save bar stores the values as the app configuration section `Coworkee:Auth:Design` (table `cw.ConfigurationEntries`, see [App configuration](../modules/settings.md)); *Restore defaults* drops them after a question, so the configured values apply again.
 
+![The editor with the section Text and fields open and the live preview beside](../assets/screenshots/sign-in-design-editor.webp){ .shot loading=lazy }
+![The editor of the design Dusk in dark mode](../assets/screenshots/sign-in-design-editor-dark.webp){ .shot loading=lazy }
+
 Beside the editor (from 1280 pixels wide, below it on smaller screens with *Show preview*) the live preview frames the real account pages of the auth server with the design as it is now: *Sign in*, *Register* (marked when self registration is off; the page still shows), *Forgot password* and *Providers only*; *Desktop* or *Phone* (390 × 780 pixels); *As set*, *Light* or *Dark*; *Open large* shows the same page in a full screen dialog. A change reaches the frame after a pause of 400 milliseconds, so typing does not reload it at every key. A named design shows with the texts of the default design. The frame loads `/bff/sign-in-preview?design={json}&page={register|forgot|external}&mode={light|dark}`, which sends it on to the auth server's `/Account/Preview` (`/Account/Preview/Register`, `/Account/Preview/ForgotPassword`); that address renders the page with the given design after the same checks as a saved one; the registration preview shows the first step even while registration is closed, and posting a preview form answers 404. It answers only a `GET` that the browser marks as frame load (`Sec-Fetch-Dest: iframe`), and only the origins of registered clients may frame it (`frame-ancestors`), so a link or another site cannot show a crafted design under the auth server's address. The frame runs without forms (`sandbox`), nobody signs in there, and the admin's own session stays as it is. The web app's policy allows the auth server's origin in `frame-src` for this. With Keycloak as sign-in the preview shows the Coworkee auth server's page, which Keycloak does not have; there the Keycloak card applies the design.
+
+![The live preview set to Phone](../assets/screenshots/sign-in-design-editor-phone.webp){ .shot loading=lazy }
 
 The card shows for administrators of the system tenant who may manage settings (`Settings.Manage`), because the section applies to every tenant. It stays hidden for everyone else and while `AllowDesignChanges` is off.
 

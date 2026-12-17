@@ -142,17 +142,25 @@ dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project s
 
 *Administration > System > Anmeldung*, Tab *Methoden*, Karte *Wie sich Benutzer anmelden*, listet das Passwort und jeden Anmeldeanbieter. Den Tab sehen Administratoren des System-Mandanten mit `Settings.Manage`. Jede Zeile zeigt Symbol, Name, Typ und Button-Beschriftung des Anbieters, einen Chip *Aus dem Code* (mit Schloss) oder *Hier hinzugefügt* und einen Schalter, der den Anbieter als [Anmeldemethode](#anmeldemethoden) ein- oder ausschaltet. Zieh eine Zeile am Griff, um ihren Button zu verschieben (oder nimm *Nach oben* und *Nach unten* in ihrem Menü); die Reihenfolge wird sofort gespeichert. Die Liste folgt den Änderungen anderer Administratoren live.
 
+![Die Karte Wie sich Benutzer anmelden: Passwort, Keycloak aus dem Code, Google und GitHub hier hinzugefügt, GitHub ausgeschaltet](../assets/screenshots/sign-in-providers-admin.webp){ .shot loading=lazy }
+![Dieselbe Karte im Dunkelmodus](../assets/screenshots/sign-in-providers-admin-dark.webp){ .shot loading=lazy }
+
 *Anmeldeanbieter hinzufügen* zeigt die Typen als Kacheln; ein Typ, für den dem Host das Paket fehlt, sagt *Braucht das Paket Coworkee.Auth.OAuth auf dem Auth-Server*. Das Formular fragt dann nach den Feldern des Typs und zeigt:
 
 - die **Callback-URL**, die du beim Anbieter einträgst, mit Kopier-Button, und den Link *Wo registriere ich die App?* zur Anleitung des Anbieters,
 - das **Schema**, mit dem Typ vorbelegt und nach dem Speichern fest,
 - den **Namen** (Liste und verknüpfte Konten), die *Beschriftung der Schaltfläche* (leer ist *Mit … anmelden* mit dem Namen) und *E-Mail-Adressen vertrauen*.
 
+![Anmeldeanbieter hinzufügen: die Typen als Kacheln](../assets/screenshots/sign-in-provider-gallery.webp){ .shot loading=lazy }
+![Das Formular eines Entra-ID-Anbieters mit der Callback-URL zum Kopieren und dem Link zur Anleitung](../assets/screenshots/sign-in-provider-form.webp){ .shot loading=lazy }
+
 **Secrets** (Client-Secret, Apples privater Schlüssel) werden geschrieben, nie gelesen: Nach dem Speichern zeigt das Feld `••••`, die Antwort der API sagt nur, dass eins gespeichert ist, und ein leeres Feld behält es. Ändert sich der Typ, die Authority, die Domain, die Client-ID oder das Verzeichnis, muss das Secret neu eingegeben werden. Sie werden verschlüsselt gespeichert, mit dem Schlüssel der geschützten Einstellungen, und nie protokolliert.
 
 Anbieter **aus dem Code** sind gesperrt: Ändere sie im Code oder in der Konfiguration. Hier ändern sich nur ihre Button-Beschriftung und ihre Position. *Löschen* gibt es für hier hinzugefügte Anbieter; es wird abgelehnt, wenn danach keine Möglichkeit zur Anmeldung bliebe (*Behalten Sie mindestens eine Möglichkeit, sich anzumelden.*).
 
 **Testen** (im Menü einer Zeile und im Formular eines gespeicherten Anbieters) öffnet `<Auth-Server>/Account/TestProvider?scheme=<Schema>` in einem Fenster: Du meldest dich beim Anbieter an, und die Seite zeigt, was er zurückgeschickt hat: Subject, E-Mail, ob der Anbieter nach der Regel seines Typs für die Adresse bürgt (`TrustEmail` wird hier nicht angewandt), Vor- und Nachname, oder den Fehler des Anbieters. Niemand wird angemeldet, nichts verknüpft oder gespeichert, das Sicherheitsprotokoll bleibt unberührt, und die eigene Sitzung des Administrators bleibt, wie sie ist. Das geht auch für einen ausgeschalteten Anbieter, so probierst du einen aus, bevor du ihn anbietest. Das Menü bietet *Testen* an, wenn die API die Adresse des Auth-Servers kennt (`Coworkee:Account:PublicAuthUrl`, die der App-Host setzt).
+
+![Das Testfenster zeigt, was der Anbieter zurückgeschickt hat](../assets/screenshots/sign-in-provider-test.webp){ .shot loading=lazy }
 
 Die Seite nutzt diese Endpunkte (System-Mandant, `Settings.Manage`; dem Assistenten und MCP nicht angeboten, denn sie tragen Secrets):
 
@@ -184,6 +192,8 @@ Niemand kann alle aussperren:
 - funktioniert keine der gespeicherten Methoden mehr (ein Anbieter wurde entfernt), bleibt das Passwort an; die Karte warnt *Keine der gewählten Anmeldemethoden funktioniert, deshalb bleibt das Passwort an.*, und der Auth-Server protokolliert es einmal,
 - die Vorgabe des Betreibers `Coworkee:Auth:External:ModeOverride` gewinnt weiterhin gegen alles; die Karte zeigt dann den festgelegten Modus und sperrt die Schalter.
 
+![Keine der gespeicherten Methoden funktioniert: die Karte warnt, dass das Passwort an bleibt](../assets/screenshots/sign-in-methods-forced-warning.webp){ .shot loading=lazy }
+
 Ohne das Passwort als Methode zeigt die Anmeldeseite kein Passwortformular, keine Registrierung und keine Passkeys.
 
 **Direkt zum Anbieter.** Ist ein einzelner Anbieter die einzige Anmeldemethode, bietet die Karte *Direkt zum einzigen Anmeldeanbieter* an (`Auth.SkipToSingleProvider`, Standard aus): Die Anmeldeseite schickt Besucher dann sofort zum Anbieter. Die [Vorschau](sign-in-pages.md#auf-der-seite-anmeldung) zeigt weiterhin die Seite, und `/Account/Login?direct=0` zeigt sie auch; der Zurück-Link der Fehlerseite trägt `direct=0`, damit eine gescheiterte Anmeldung keine Schleife dreht. Nach dem Abmelden geht die App auf `/`, das nach einer Anmeldung fragt, und eine Sitzung, die der Benutzer beim Anbieter noch hat, meldet ihn sofort wieder an, wie es Single Sign-on tut. Wer sich als jemand anderes anmelden will, meldet sich auch beim Anbieter ab oder öffnet die Anmeldeseite mit `?direct=0`.
@@ -201,6 +211,10 @@ Zwei Optionen des Anmeldedesigns bestimmen, wie die Buttons aussehen:
 
 Nicht gesetzt behalten beide die Buttons von vorher: nur Text, ohne Symbol, im Stil des Themes. Die Symbole sind in die Bibliothek einkompiliert, nichts lädt von einer anderen Seite; `IconUrl` eines Anbieters nimmt ein eigenes Symbol. Mit `IconOnly` behält jeder Button seine Button-Beschriftung als zugänglichen Namen und Tooltip.
 
+![Symbol und Text, neutral, im Layout Card](../assets/screenshots/sign-in-buttons-icon-text.webp){ .shot loading=lazy }
+![Nur Symbol im Layout Spotlight, dunkel](../assets/screenshots/sign-in-buttons-icon-only.webp){ .shot loading=lazy }
+![Markenfarben in Card (hell) und Split (dunkel)](../assets/screenshots/sign-in-buttons-brand.webp){ .shot loading=lazy }
+
 ```json
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }
 ```
@@ -212,6 +226,8 @@ Eine eigene Anmeldeseite rendert die Buttons mit der Partial-View `_Providers` (
 ## Verknüpfte Konten
 
 Die Kontoseite des Auth-Servers hat *Verknüpfte Konten* (`/Account/Manage/LinkedAccounts`), solange Anbieter angeboten werden oder der Benutzer verknüpfte Konten hat. Benutzer sehen ihre Konten, verknüpfen ein Konto jedes angebotenen Anbieters, von dem sie noch keins haben (*Google verknüpfen*), und trennen eins. Trennen braucht einen anderen Weg hinein: das Passwort (solange es eine Anmeldemethode ist), ein anderes Konto eines angebotenen Anbieters oder einen Passkey; sonst sagt die Seite *Das ist Ihr einziger Weg zur Anmeldung. Legen Sie zuerst ein Passwort fest oder verknüpfen Sie ein anderes Konto.* Ein Konto, das mit einem anderen Benutzer verknüpft ist, wird abgelehnt. Konten von Anbietern, die nicht mehr angeboten werden, erscheinen als *wird nicht mehr angeboten* und lassen sich trennen. Verknüpfen und Trennen landen im [Sicherheitsprotokoll](../modules/auditing.md#sicherheitsprotokoll) als `ExternalLoginLinked` und `ExternalLoginRemoved`.
+
+![Verknüpfte Konten im Dunkelmodus](../assets/screenshots/linked-accounts.webp){ .shot loading=lazy }
 
 Das ist auch der Weg für Anbieter, deren Adressen nie als bestätigt gelten (GitHub, Spotify): Ein Benutzer, der mit Passwort angemeldet ist, verknüpft das Konto hier und meldet sich später damit an.
 

@@ -61,11 +61,18 @@ An app that declares its fields on one host only misses them on the other: the a
 
 A field is asked on the step *Account* (with email and password) or on the step *Personal data* (the default). On the account step, fields with an order below 0 come above email and password, the rest below: moving first and last name there puts the name first. The step *Personal data* is skipped when it shows nothing. A sign-up through a sign-in provider has no account step: its fields move to the step *Personal data* of the [completion](registration.md#completing-an-external-sign-up), which also opens when a required field is empty.
 
+![The step Personal data with the app's fields, a country and the consents (layout Card)](../assets/screenshots/register-user-fields.webp){ .shot loading=lazy }
+
 `Registration:NameEntry` (`Separate` by default, `Single`) asks for the name as two fields or as one field *Full name* (`autocomplete="name"`) at the place of the first name. The full name is split at the first blank: *Ada* is first name Ada without last name, *Ada van Dyk* is Ada and van Dyk. Administrators switch it on the page *Sign-in*, tab *Registration*.
+
+![The step Account with Full name (layout Split)](../assets/screenshots/register-full-name.webp){ .shot loading=lazy }
 
 ## Profile and administration
 
 `Profile(...)` says what users do with the field on their own profile (*Profile* tab): `Editable` (default), `ReadOnly` or `Hidden`. Hidden fields are not in the user's own profile, neither on the page nor in `GET /api/v1/identity/me`. Administrators always see and edit every field on the user page and in the dialog *New user*, under *More details*; consents they only see (*Accepted on ... (version 2)* or *Not accepted*). `AdminColumn()` adds a column to the user table; built-in fields show in their own columns.
+
+![More details on the own profile; the loyalty number is read-only](../assets/screenshots/profile-user-fields.webp){ .shot loading=lazy }
+![More details on the admin page of a user, with the state of each consent, dark](../assets/screenshots/user-detail-fields.webp){ .shot loading=lazy }
 
 ## Consents
 
@@ -73,7 +80,11 @@ A consent is a check box with a link: the part of the label in square brackets b
 
 A required consent is pending when the user has not accepted its current version. Raise the version when the text changes: at the next interactive sign-in the auth server shows the page `/Account/AcceptConsents` (*Please accept the updated terms*) before the app gets tokens; the user accepts or signs out. Refresh tokens and *Log in as* are not stopped. Each change of a consent is in the user's audit trail, which is the proof.
 
+![The sign-in stops until the user accepts the updated terms (dark)](../assets/screenshots/accept-consents.webp){ .shot loading=lazy }
+
 `AskExistingUsers(false)` asks a required consent only on the registration (and the completion of an external sign-up): users who signed up before, imported ones included, are not sent to the gate, also not after a raised version. The default `true` asks everyone. On the admin page it is the switch *Ask existing users* under *Always required*; administrators can change it also for a consent of the code.
+
+![The switch Ask existing users in the dialog of a consent](../assets/screenshots/user-field-ask-existing-users.webp){ .shot loading=lazy }
 
 ```csharp
 fields.Consent("termsAgreed", "I agree to the [terms of use].", link: "/terms").Required().OnRegistration().AskExistingUsers(false);
@@ -83,7 +94,13 @@ fields.Consent("termsAgreed", "I agree to the [terms of use].", link: "/terms").
 
 *Administration > Identity > User fields* (page key `user-fields`) is for the administrators of the system tenant with *Manage settings*; user fields apply to the whole installation. It lists every field in its order with chips for its source (built-in, code, here), registration, profile access, column, claim and *Changed here*. The order changes by dragging or with *Move up* and *Move down*. *Add user field* opens the dialog with the type tiles; its sections set the basics (label, key, description), the type's values (length, range, choices, link and version), registration, step, *Ask existing users* of a required consent, profile, column and claim. The key and the type are fixed once saved.
 
+![The page User fields: built-in fields, fields of the code, one added here, one changed here](../assets/screenshots/user-fields-admin.webp){ .shot loading=lazy }
+![The same page in dark mode](../assets/screenshots/user-fields-admin-dark.webp){ .shot loading=lazy }
+![A choice field added on the page, with its choices](../assets/screenshots/user-field-dialog.webp){ .shot loading=lazy }
+
 For fields of the code and built-in fields the dialog locks key, type and what the type allows; a dot marks what differs from the code. Only those differences are stored: a value equal to the code's stores nothing, and *Reset to the code's values* removes the row. Fields added on the page can be deleted: they are archived, disappear everywhere and keep their values; *Show deleted fields* lists them for *Restore*. *Delete stored values* removes the field's values from every user (after typing the key) and then the field, so the key is free again. The values are removed through the change tracker in batches, with audit and realtime messages, which takes long for very many users.
+
+![A field of the code: locked parts and dots for what differs from the code](../assets/screenshots/user-field-dialog-code.webp){ .shot loading=lazy }
 
 Changes reach every open page at once (realtime) and the auth server within 15 seconds, at once with Redis.
 

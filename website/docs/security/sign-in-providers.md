@@ -142,17 +142,25 @@ dotnet user-secrets set "Parameters:google-client-secret" "<secret>" --project s
 
 *Administration > System > Sign-in*, tab *Methods*, card *How users sign in*, lists the password and every sign-in provider. The tab is there for administrators of the system tenant with `Settings.Manage`. Each row shows the provider's icon, name, type and button label, a chip *From code* (with a lock) or *Added here*, and a switch that turns the provider on or off as a [sign-in method](#sign-in-methods). Drag a row by its handle to move its button (or use *Move up* and *Move down* in its menu); the order is saved at once. The list follows changes of other administrators live.
 
+![The card How users sign in: password, Keycloak from code, Google and GitHub added here, GitHub switched off](../assets/screenshots/sign-in-providers-admin.webp){ .shot loading=lazy }
+![The same card in dark mode](../assets/screenshots/sign-in-providers-admin-dark.webp){ .shot loading=lazy }
+
 *Add sign-in provider* shows the types as tiles; a type the host lacks the package for says *Needs the package Coworkee.Auth.OAuth on the auth server*. The form then asks for the fields of the type and shows:
 
 - the **callback URL** to register at the provider, with a copy button, and the link *Where do I register the app?* to the provider's guide,
 - the **scheme**, prefilled with the type and fixed after saving,
 - the **name** (list and linked accounts), the **button label** (empty is *Sign in with* and the name) and *Trust the email addresses*.
 
+![Add sign-in provider: the types as tiles](../assets/screenshots/sign-in-provider-gallery.webp){ .shot loading=lazy }
+![The form of an Entra ID provider with the callback URL to copy and the link to the guide](../assets/screenshots/sign-in-provider-form.webp){ .shot loading=lazy }
+
 **Secrets** (client secret, Apple's private key) are written, never read: after saving the field shows `••••`, the answer of the API only says that one is stored, and an empty field keeps it. When the type, the authority, the domain, the client id or the directory changes, the secret must be entered again. They are stored encrypted, with the key of the protected settings, and never logged.
 
 Providers **from code** are locked: change them in the code or configuration. Here only their button label and their position change. *Delete* is there for providers added here and is refused when it would leave no way to sign in (*Keep at least one way to sign in.*).
 
 **Test** (in the menu of a row and in the form of a saved provider) opens `<auth server>/Account/TestProvider?scheme=<scheme>` in a window: sign in at the provider, and the page shows what it sent back: subject, email, whether the provider vouches for the address by the rule of its type (`TrustEmail` is not applied here), first and last name, or the provider's error. Nobody is signed in, nothing is linked or saved, the security log stays untouched, and the administrator's own session stays as it is. It works for a provider that is switched off as well, so you can try one before you offer it. The menu offers *Test* when the API knows the auth server's address (`Coworkee:Account:PublicAuthUrl`, which the app host sets).
+
+![The test window shows what the provider sent back](../assets/screenshots/sign-in-provider-test.webp){ .shot loading=lazy }
 
 The page uses these endpoints (system tenant, `Settings.Manage`; not offered to the assistant or MCP, since they carry secrets):
 
@@ -184,6 +192,8 @@ Nobody can lock everybody out:
 - when none of the stored methods works any more (a provider was removed), the password stays on; the card warns *None of the chosen methods works, so the password stays on.* and the auth server logs it once,
 - the operator's override `Coworkee:Auth:External:ModeOverride` still wins over everything; the card then shows the fixed mode and locks the switches.
 
+![None of the stored methods works: the card warns that the password stays on](../assets/screenshots/sign-in-methods-forced-warning.webp){ .shot loading=lazy }
+
 Without the password as method the sign-in page shows no password form, no registration and no passkeys.
 
 **Straight to the provider.** When a single provider is the only sign-in method, the card offers *Go straight to the only sign-in provider* (`Auth.SkipToSingleProvider`, default off): the sign-in page then sends visitors to the provider at once. The [preview](sign-in-pages.md#on-the-page-sign-in) still shows the page, and `/Account/Login?direct=0` shows it too; the back link of the error page carries `direct=0`, so a failed sign-in does not loop. After signing out, the app goes to `/`, which asks for a sign-in, and a session the user still has at the provider signs them straight back in, as single sign-on does. To sign in as someone else, sign out at the provider as well, or open the sign-in page with `?direct=0`.
@@ -201,6 +211,10 @@ Two options of the sign-in design decide how the buttons look:
 
 Unset, both keep the buttons of before: text only, without icon, in the theme's style. The icons are compiled into the library, nothing loads from another site; `IconUrl` of a provider takes an own icon. With `IconOnly` each button keeps its label as accessible name and tooltip.
 
+![Icon and text, neutral, in the layout Card](../assets/screenshots/sign-in-buttons-icon-text.webp){ .shot loading=lazy }
+![Icon only in the layout Spotlight, dark](../assets/screenshots/sign-in-buttons-icon-only.webp){ .shot loading=lazy }
+![Brand colors in Card (light) and Split (dark)](../assets/screenshots/sign-in-buttons-brand.webp){ .shot loading=lazy }
+
 ```json
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }
 ```
@@ -212,6 +226,8 @@ An own sign-in page renders the buttons with the partial `_Providers` (model `Pr
 ## Linked accounts
 
 The account page of the auth server has *Linked accounts* (`/Account/Manage/LinkedAccounts`) while providers are offered or the user has linked accounts. Users see their accounts, link an account of every offered provider they have none of (*Link Google*) and unlink one. Unlinking needs another way in: the password (while it is a sign-in method), another account of an offered provider, or a passkey; otherwise the page says *This is your only way to sign in. Set a password or link another account first.* An account linked to another user is refused. Accounts of providers that are no longer offered show as *no longer offered* and can be unlinked. Linking and unlinking land in the [security log](../modules/auditing.md#security-log) as `ExternalLoginLinked` and `ExternalLoginRemoved`.
+
+![Linked accounts in dark mode](../assets/screenshots/linked-accounts.webp){ .shot loading=lazy }
 
 This is also the way for providers whose addresses never count as verified (GitHub, Spotify): a user signed in with the password links the account here, and later signs in with it.
 
