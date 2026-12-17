@@ -52,6 +52,26 @@ public sealed class NavigationEntryTests
     }
 
     [Fact]
+    public void Sign_in_sits_in_identity_between_the_custom_permissions_and_the_applications()
+    {
+        var (_, entries) = NavigationItems.Arrange([.. new AdminNavigation().Items], new NavigationMenuOptions(), []);
+
+        entries.Where(e => e.Section == NavigationGroups.Identity).Select(e => e.Key)
+            .ShouldBe(["/admin/users", "/admin/roles", "/admin/groups", "/admin/user-fields", "/admin/permissions", "/admin/sign-in", "/admin/clients", "/admin/scopes", "/admin/api-keys"]);
+        entries.Where(e => e.Section == NavigationGroups.System).Select(e => e.Key).ShouldNotContain("/admin/sign-in");
+    }
+
+    [Fact]
+    public void A_navigation_saved_with_sign_in_under_system_keeps_it_there()
+    {
+        NavItemSetting[] saved = [new("/admin/sign-in", NavigationGroups.System)];
+
+        var (_, entries) = NavigationItems.Arrange([.. new AdminNavigation().Items], new NavigationMenuOptions(), saved);
+
+        entries.Single(e => e.Key == "/admin/sign-in").Section.ShouldBe(NavigationGroups.System);
+    }
+
+    [Fact]
     public void A_saved_navigation_keeps_its_own_order_of_groups_and_roles()
     {
         NavItemSetting[] saved = [new("/admin/users", NavigationGroups.Identity), new("/admin/groups", NavigationGroups.Identity), new("/admin/roles", NavigationGroups.Identity)];
