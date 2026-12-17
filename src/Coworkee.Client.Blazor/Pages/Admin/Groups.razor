@@ -70,7 +70,7 @@
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">@GroupPaths.Path(group.Code, group.Name, _ancestors)</MudText>
                 <MudTabs @key="group.Id" @bind-ActivePanelIndex="_tabIndex" Elevation="0" TabPanelsClass="pt-2" data-testid="group-tabs">
                     <MudTabPanel Text="@L["General"]">
-                        <GroupGeneralTab Group="group" Parent="ParentPath" CanManage="_canManage" Locked="IsLocked(group.Id)" Changed="ChangedAsync" />
+                        <GroupGeneralTab Group="group" Parent="@ParentPath" CanManage="_canManage" Locked="IsLocked(group.Id)" Changed="ChangedAsync" />
                     </MudTabPanel>
                     <MudTabPanel Text="@L["Members"]">
                         <GroupMembersTab Group="group" CanManage="_canManageMembers" Changed="ChangedAsync" />

@@ -138,7 +138,7 @@ public sealed class GroupsPageTests : ClientTestBase
     [Fact]
     public async Task Selecting_a_node_shows_its_tabs()
     {
-        _odata.With("Groups", Row(Hamburg));
+        _odata.With("Groups", Row(Hamburg), Row(Customer));
         var page = RenderPage();
         page.WaitForElement($"[data-group-node='{Customer.Id}']");
         await Expander(page, Customer).ClickAsync(new());
@@ -148,6 +148,8 @@ public sealed class GroupsPageTests : ClientTestBase
 
         page.WaitForAssertion(() => Tabs(page).ShouldBe(["General", "Members", "Roles"], ignoreOrder: false));
         page.Find("[data-testid='group-title']").TextContent.ShouldContain("Hamburg");
+        // the parent path, not the name of the property that holds it
+        page.WaitForAssertion(() => page.Find("input[data-testid='group-parent']").GetAttribute("value").ShouldBe("Customer A"));
     }
 
     [Fact]
