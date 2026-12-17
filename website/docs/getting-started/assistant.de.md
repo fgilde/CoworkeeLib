@@ -51,6 +51,16 @@ Es startet im Ordner der App (dem Ordner mit der `.slnx` im aktuellen oder darü
 
 `coworkee` ohne Argumente zeigt im Terminal das Logo und ein kurzes Menü: zuerst den KI-Assistenten, dann neue App, App starten, Coworkee Studio und die Hilfe. Umgeleitet, in CI (`CI` gesetzt) oder ohne Terminal gibt es die Hilfe genau wie bisher aus; das Logo erscheint nie in umgeleiteter Ausgabe, bei `coworkee mcp` oder bei `--json`. `NO_COLOR` schaltet seine Farben ab, Terminals unter 60 Spalten bekommen ein kleines.
 
+![coworkee ohne Argumente im Terminal: das Logo, das Menü und die Eingabeaufforderung](../assets/screenshots/cli-menu-wide.webp){ width=620 }
+
+In einem Terminal unter 60 Spalten ist das Logo das kleine:
+
+![Dasselbe in einem Terminal mit 50 Spalten](../assets/screenshots/cli-menu-narrow.webp){ width=360 }
+
+Ohne installiertes Werkzeug:
+
+![coworkee assistant ohne installiertes Werkzeug: wo man eines bekommt](../assets/screenshots/cli-assistant-none.webp){ width=620 }
+
 ## Studio und IDE
 
 ![Das Assistenten-Panel im Coworkee Studio: die Antwort mit den Werkzeugaufrufen darüber](../assets/screenshots/studio-assistant-light-de.webp)

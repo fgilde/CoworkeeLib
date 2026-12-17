@@ -446,6 +446,16 @@ coworkee assistant --tool claude|codex|gemini
 
 `coworkee` without arguments at a terminal shows the Coworkee logo and a menu (assistant, new app, run the app, Coworkee Studio, help). Redirected, in CI or without a terminal it prints the help as always; `coworkee --version` and `coworkee --help` show the logo only at a terminal, never when their output is redirected. `NO_COLOR` turns the colors off.
 
+![coworkee without arguments in a terminal: the logo, the menu and the prompt](../assets/screenshots/cli-menu-wide.webp){ width=620 }
+
+In a terminal narrower than 60 columns the logo is the small one:
+
+![The same in a terminal of 50 columns](../assets/screenshots/cli-menu-narrow.webp){ width=360 }
+
+Without an installed tool:
+
+![coworkee assistant without an installed tool: where to get one](../assets/screenshots/cli-assistant-none.webp){ width=620 }
+
 ## IDE extensions
 
 `coworkee ide --solution <folder>` serves the pages of the [Visual Studio and Rider extensions](ide-extensions.md) for one solution on `127.0.0.1` and talks to the IDE over stdin and stdout. The extensions start it themselves; options and protocol are on [their page](ide-extensions.md#coworkee-ide). `coworkee --version` prints the plain version (`0.1.57`), which the extensions check against the version they need.

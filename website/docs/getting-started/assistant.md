@@ -51,6 +51,16 @@ It starts in the folder of the app (the folder with the `.slnx` at or above the 
 
 `coworkee` without arguments at a terminal shows the logo and a short menu: the assistant first, then a new app, running the app, Coworkee Studio and the help. Redirected, in CI (`CI` set) or without a terminal it prints the help exactly as before; the logo never appears in redirected output, with `coworkee mcp` or with `--json`. `NO_COLOR` turns its colors off, terminals narrower than 60 columns get a small one.
 
+![coworkee without arguments in a terminal: the logo, the menu and the prompt](../assets/screenshots/cli-menu-wide.webp){ width=620 }
+
+In a terminal narrower than 60 columns the logo is the small one:
+
+![The same in a terminal of 50 columns](../assets/screenshots/cli-menu-narrow.webp){ width=360 }
+
+Without an installed tool:
+
+![coworkee assistant without an installed tool: where to get one](../assets/screenshots/cli-assistant-none.webp){ width=620 }
+
 ## Studio and IDE
 
 ![The assistant panel in Coworkee Studio: the answer with the tool calls above it](../assets/screenshots/studio-assistant-dark.webp)
