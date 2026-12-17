@@ -67,7 +67,7 @@ App name and folder, its Coworkee version and whether a newer one is out, the mo
 
 ### Assistant
 
-A chat with an AI coding tool installed on this computer (Claude Code, OpenAI Codex CLI or Gemini CLI), in the solution's folder and connected to `coworkee mcp`; it runs on your own account and quota of that tool. The answer streams in with its tool calls; **Cancel** stops the run, **New conversation** starts over, and the conversation stays while you open other pages. **May change files** is off by default. Projects the run added or changed are reloaded in the IDE. See [Assistant](assistant.md).
+A chat with an AI coding tool installed on this computer (Claude Code, OpenAI Codex CLI or Gemini CLI), in the solution's folder and connected to `coworkee mcp`; it runs on your own account and quota of that tool. The answer streams in with its tool calls; **Cancel** stops the run, **New conversation** starts over, and the conversation stays while you open other pages. **May change the app** (files and Coworkee commands) is off by default. Projects the run added or changed are reloaded in the IDE. See [Assistant](assistant.md).
 
 ### Update
 

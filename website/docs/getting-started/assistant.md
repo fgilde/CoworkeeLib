@@ -29,7 +29,7 @@ Ollama is not offered: it runs models but has no agent of its own that reads fil
 
 ## What the tool may do
 
-In the Studio and the IDE the tool runs headless, without anybody to answer its questions. Without **May change files** (the default) it may only read the app's files and call the Coworkee tools; anything else is refused and the answer lists it as *Not allowed*. With **May change files** on:
+In the Studio and the IDE the tool runs headless, without anybody to answer its questions. Without **May change the app** (the default) it may only read the app's files and call the Coworkee tools that change nothing: the server runs as `coworkee mcp --read-only` and offers only `list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor` and `search_docs`, so `add_module`, `remove_entity`, `add_migration`, `update_packages`, `create_app` and the others do not exist for the tool. Anything else is refused and the answer lists it as *Not allowed*. The switch covers files and Coworkee commands alike. With **May change the app** on, the tool gets every Coworkee tool and:
 
 | Tool | Additionally |
 |---|---|
@@ -55,5 +55,6 @@ It starts in the folder of the app (the folder with the `.slnx` at or above the 
 
 A run shows the answer as it streams in, with every tool call above it (`list_options Modules`, `add_module Sales`, a file read). **Cancel** stops the tool with everything it started, **New conversation** starts over; otherwise each question continues the conversation.
 
-- With an app open, the tool works in the app's folder. Afterwards Studio reads the app again, so its overview or the wizard shows the modules and options as they are now; in the IDE, projects the run added or changed are reloaded.
-- While you design a new app in the Studio, the tool gets the current spec as `spec.json` in a folder of its own and answers with a changed spec as a `json` block; the wizard takes it over. It does not create the app: that stays the Studio's **Create the app**.
+- With an app open, the tool works in the app's folder. When the run changed the app's files and the app is still shown, Studio reads it again, so its overview or the wizard shows the modules and options as they are now; when the wizard holds changes of its own that are not applied yet, Studio asks first (**Read the app again** or **Keep my changes**). In the IDE, projects the run added or changed are reloaded. One run goes at a time, also with the IDE open in several windows.
+- While you design a new app in the Studio, the tool gets the current spec as `spec.json` in a new temporary folder of its own per conversation (readable only by you on Linux and macOS, deleted with a new conversation and when Studio closes) and answers with a changed spec as a `json` block; the wizard takes it over. It can not create the app or change files then, whatever the switch says (read-only server, no file tools): that stays the Studio's **Create the app**.
+- Closing Studio ends a running tool with everything it started (`coworkee mcp` among it) and removes its temporary files.

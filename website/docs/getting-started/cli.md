@@ -476,7 +476,7 @@ coworkee assistant --tool claude|codex|gemini
 | `coworkee doctor` | Checks the tools, see above |
 | `coworkee ui` | Coworkee Studio |
 | `coworkee assistant [--tool <tool>]` | An installed AI coding tool with the Coworkee MCP server, see [Assistant](assistant.md) |
-| `coworkee mcp` | [MCP server](mcp.md) over stdio |
+| `coworkee mcp [--read-only]` | [MCP server](mcp.md) over stdio; `--read-only` offers only the tools that change nothing |
 | `coworkee ide --solution <folder>` | The pages of the [IDE extensions](ide-extensions.md), started by Visual Studio and Rider |
 
 `coworkee update` does more than set the version. The CLI ships the upgrade rules of every Coworkee version (`upgrade-rules.json`, taken from the [changelog](../reference/changelog.md)): for each version between the app's and the new one it prints the breaking changes, applies what can be done automatically (renames like `PostgresFixture` to `DatabaseFixture`, package and SDK versions that are older than the version needs, the loading screen line in `App.razor`, single lines inserted after the line they belong to with its indentation, like `builder.ConfigureContainer(new DefaultServiceProviderFactory());` in the migrations host) and lists the manual steps with every `file:line` they concern. It also raises the app's own Nextended pins in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) that are older than the Nextended version the new Coworkee packages depend on; a lower pin would fail the restore with NU1605. Newer pins stay. `--dry-run` shows all of it and changes nothing. Then run `dotnet restore`; the CLI says when the library's model changed and a migration is due (`coworkee migrations add CoworkeeUpdate`).

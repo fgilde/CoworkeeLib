@@ -29,7 +29,7 @@ Ollama wird nicht angeboten: Es führt Modelle aus, hat aber keinen eigenen Agen
 
 ## Was das Werkzeug darf
 
-In Studio und IDE läuft das Werkzeug headless, ohne jemanden, der seine Rückfragen beantwortet. Ohne **Darf Dateien ändern** (Standard) darf es nur die Dateien der App lesen und die Coworkee-Tools aufrufen; alles andere wird abgelehnt, und die Antwort listet es als *Not allowed*. Mit **Darf Dateien ändern**:
+In Studio und IDE läuft das Werkzeug headless, ohne jemanden, der seine Rückfragen beantwortet. Ohne **Darf die App ändern** (Standard) darf es nur die Dateien der App lesen und die Coworkee-Tools aufrufen, die nichts ändern: Der Server läuft als `coworkee mcp --read-only` und bietet nur `list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor` und `search_docs` an, `add_module`, `remove_entity`, `add_migration`, `update_packages`, `create_app` und die anderen gibt es für das Werkzeug dann nicht. Alles andere wird abgelehnt, und die Antwort listet es als *Not allowed*. Der Schalter gilt für Dateien und Coworkee-Befehle gleichermaßen. Mit **Darf die App ändern** bekommt das Werkzeug alle Coworkee-Tools und:
 
 | Werkzeug | Zusätzlich |
 |---|---|
@@ -55,5 +55,6 @@ Es startet im Ordner der App (dem Ordner mit der `.slnx` im aktuellen oder darü
 
 Ein Lauf zeigt die Antwort, während sie hereinkommt, mit jedem Tool-Aufruf darüber (`list_options Modules`, `add_module Sales`, eine gelesene Datei). **Abbrechen** beendet das Werkzeug mit allem, was es gestartet hat, **Neue Unterhaltung** fängt von vorn an; sonst setzt jede Frage die Unterhaltung fort.
 
-- Bei geöffneter App arbeitet das Werkzeug im Ordner der App. Danach liest Studio die App neu ein, sodass Übersicht oder Assistent die Module und Optionen zeigen, wie sie jetzt sind; in der IDE werden Projekte neu geladen, die der Lauf hinzugefügt oder geändert hat.
-- Beim Entwurf einer neuen App im Studio bekommt das Werkzeug die aktuelle Spezifikation als `spec.json` in einem eigenen Ordner und antwortet mit einer geänderten Spezifikation als `json`-Block; der Assistent übernimmt sie. Die App legt es nicht an: Das bleibt **App anlegen** im Studio.
+- Bei geöffneter App arbeitet das Werkzeug im Ordner der App. Hat der Lauf Dateien der App geändert und ist sie noch zu sehen, liest Studio sie neu ein, sodass Übersicht oder Assistent die Module und Optionen zeigen, wie sie jetzt sind; hält der Assistent eigene, noch nicht übernommene Änderungen, fragt Studio vorher (**App neu einlesen** oder **Meine Änderungen behalten**). In der IDE werden Projekte neu geladen, die der Lauf hinzugefügt oder geändert hat. Es läuft immer nur ein Lauf, auch wenn die IDE in mehreren Fenstern offen ist.
+- Beim Entwurf einer neuen App im Studio bekommt das Werkzeug die aktuelle Spezifikation als `spec.json` in einem neuen temporären Ordner je Unterhaltung (unter Linux und macOS nur für dich lesbar, gelöscht mit einer neuen Unterhaltung und beim Schließen von Studio) und antwortet mit einer geänderten Spezifikation als `json`-Block; der Assistent übernimmt sie. Die App anlegen oder Dateien ändern kann es dann nicht, was auch der Schalter sagt (Server nur lesend, keine Datei-Werkzeuge): Das bleibt **App anlegen** im Studio.
+- Schließt du Studio, endet ein laufendes Werkzeug mit allem, was es gestartet hat (darunter `coworkee mcp`), und seine temporären Dateien werden gelöscht.

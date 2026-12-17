@@ -36,6 +36,8 @@ Die CLI muss als globales Tool installiert sein (`dotnet tool install -g Coworke
 
 Andere Clients nehmen denselben Befehl: `coworkee` mit dem Argument `mcp`. `coworkee mcp --help` zeigt diese Schnipsel.
 
+`coworkee mcp --read-only` bietet nur die Tools an, die nichts ändern: `list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor` und `search_docs`. Die anderen werden nicht aufgeführt und lassen sich nicht aufrufen. Nimm es für einen Client, der beraten, aber die App nicht ändern soll; der [KI-Assistent](assistant.md) startet den Server so, solange *Darf die App ändern* aus ist. Jedes Tool erklärt, ob es nur liest (`ReadOnly` seines `McpServerTool`-Attributs, auch der `readOnlyHint`, den Clients sehen); ein Test schlägt für ein Tool fehl, das es nicht tut.
+
 ## Tools
 
 | Tool | Was es tut |
