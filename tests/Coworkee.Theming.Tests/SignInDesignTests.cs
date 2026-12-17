@@ -13,9 +13,24 @@ public sealed class SignInDesignTests
         ShowAppName = false,
         LoadingScreen = LoadingScreenBackground.Plain,
         Texts = new SignInTexts { Title = "Welcome" },
-        Designs = [new NamedSignInDesign { Key = "night", Name = "Night", Layout = SignInLayouts.Stack, BackgroundUrl = "/media/sky.jpg", BackgroundDim = 30, Tilt = 9,
+        Designs = [new NamedSignInDesign { Key = "night", Name = "Night", Layout = SignInLayouts.Stack, BackgroundUrl = "/media/sky.jpg", BackgroundDim = 30, Tilt = 9, CardWidth = 520,
             PanelFill = new SignInFill { Color = "primary" } }],
     };
+
+    [Fact]
+    public void The_card_width_is_stored_with_the_design_and_left_out_when_empty()
+    {
+        var json = JsonSerializer.Serialize(new SignInDesign { Designs = [new NamedSignInDesign { Key = "wide", CardWidth = 520 }] }, JsonSerializerOptions.Web);
+
+        json.ShouldContain("\"cardWidth\":520");
+        var read = JsonSerializer.Deserialize<SignInDesign>(json, JsonSerializerOptions.Web)!;
+        read.Designs.Single().CardWidth.ShouldBe(520);
+        read.CardWidth.ShouldBeNull();
+        var copy = new NamedSignInDesign();
+        copy.CopyLook(read.Designs.Single());
+        copy.CardWidth.ShouldBe(520);
+        JsonSerializer.Deserialize<SignInDesign>("""{"layout":"Card"}""", JsonSerializerOptions.Web)!.CardWidth.ShouldBeNull();
+    }
 
     [Fact]
     public void A_theme_naming_a_design_gets_its_look_with_the_texts_and_app_name_of_the_default_design()
@@ -24,6 +39,7 @@ public sealed class SignInDesignTests
 
         shown.Layout.ShouldBe(SignInLayouts.Stack);
         shown.Tilt.ShouldBe(9);
+        shown.CardWidth.ShouldBe(520);
         shown.PanelFill!.Color.ShouldBe("primary");
         shown.PanelFill.ShouldNotBeSameAs(Design().Designs[0].PanelFill);
         shown.MediaUrl.ShouldBeNull();

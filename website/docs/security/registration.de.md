@@ -17,7 +17,7 @@ Der letzte Schritt kann ein Captcha verlangen (Google reCAPTCHA, Cloudflare Turn
 
 ## Einstellungen, die Admins zur Laufzeit ändern
 
-Unter **Administration > Einstellungen > Accounts**, und zusammen mit den Anmeldeeinstellungen, dem Registrierungsformular und dem Aussehen der Anmeldeseite auf **Administration > System > Anmeldung** (siehe [Anmeldeseiten](sign-in-pages.md#auf-der-seite-anmeldung)):
+Unter **Administration > Einstellungen > Accounts**, und zusammen mit den Anmeldeeinstellungen, dem Registrierungsformular und dem Aussehen der Anmeldeseite auf **Administration > Identität > Anmeldung** (siehe [Anmeldeseiten](sign-in-pages.md#auf-der-seite-anmeldung)):
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -122,7 +122,7 @@ Konten mit unbestätigter E-Mail können sich nicht mit Passwort anmelden. Inakt
 
 ### Anmeldemethoden zur Laufzeit
 
-Die Anmeldeseite bietet das Passwort und die Anmeldeanbieter an, die die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) nennt. Administratoren schalten sie unter **Administration > System > Anmeldung**, Tab *Methoden*, wo sie auch Anbieter hinzufügen, ordnen und testen: siehe [Anmeldemethoden](sign-in-providers.md#anmeldemethoden). Die Einstellung ist immer definiert; auf der allgemeinen Einstellungsseite erscheint sie nicht mehr.
+Die Anmeldeseite bietet das Passwort und die Anmeldeanbieter an, die die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) nennt. Administratoren schalten sie unter **Administration > Identität > Anmeldung**, Tab *Methoden*, wo sie auch Anbieter hinzufügen, ordnen und testen: siehe [Anmeldemethoden](sign-in-providers.md#anmeldemethoden). Die Einstellung ist immer definiert; auf der allgemeinen Einstellungsseite erscheint sie nicht mehr.
 
 Solange `Auth.SignInMethods` nicht gesetzt ist, bleiben die Anmeldemethoden von vorher: das gespeicherte `Auth.LoginMode`, sonst `External:Mode`. Eine aktualisierte App bietet also an, was sie anbot, bis jemand die Methoden auf der Seite *Anmeldung* speichert:
 

@@ -17,7 +17,7 @@ The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCa
 
 ## Settings admins change at runtime
 
-Under **Administration > Settings > Accounts**, and together with the sign-in settings, the registration form and the look of the sign-in page on **Administration > System > Sign-in** (see [Sign-in pages](sign-in-pages.md#on-the-page-sign-in)):
+Under **Administration > Settings > Accounts**, and together with the sign-in settings, the registration form and the look of the sign-in page on **Administration > Identity > Sign-in** (see [Sign-in pages](sign-in-pages.md#on-the-page-sign-in)):
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -122,7 +122,7 @@ Accounts whose email is not confirmed cannot sign in with a password. Inactive a
 
 ### Sign-in methods at runtime
 
-The sign-in page offers the password and the sign-in providers that the setting `Auth.SignInMethods` (scope `Global`) names. Administrators switch them on **Administration > System > Sign-in**, tab *Methods*, which also adds, orders and tests the providers: see [Sign-in methods](sign-in-providers.md#sign-in-methods). The setting is always defined; it no longer shows on the generic settings page.
+The sign-in page offers the password and the sign-in providers that the setting `Auth.SignInMethods` (scope `Global`) names. Administrators switch them on **Administration > Identity > Sign-in**, tab *Methods*, which also adds, orders and tests the providers: see [Sign-in methods](sign-in-providers.md#sign-in-methods). The setting is always defined; it no longer shows on the generic settings page.
 
 While `Auth.SignInMethods` is unset, the sign-in methods of before stay: the stored `Auth.LoginMode`, else `External:Mode`. So an upgraded app offers what it offered, until somebody saves the methods on the page *Sign-in*:
 

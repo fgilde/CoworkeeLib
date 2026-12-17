@@ -590,6 +590,7 @@ public sealed class CoworkeeAppTests : IDisposable
             o.SignIn.Surface = Coworkee.Contracts.Theming.SignInSurface.Glass;
             o.SignIn.Animation = Coworkee.Contracts.Theming.SignInAnimation.Aurora;
             o.SignIn.Tilt = 9;
+            o.SignIn.CardWidth = 520;
             o.SignIn.LogoSize = Coworkee.Contracts.Theming.SignInLogoSize.Large;
             o.SignIn.PageFill = new Coworkee.Contracts.Theming.SignInFill { Color = "#101820" };
             o.SignIn.PanelFill = new Coworkee.Contracts.Theming.SignInFill
@@ -611,6 +612,7 @@ public sealed class CoworkeeAppTests : IDisposable
         settings["Coworkee__Auth__Design__Surface"].ShouldBe("Glass");
         settings["Coworkee__Auth__Design__Animation"].ShouldBe("Aurora");
         settings["Coworkee__Auth__Design__Tilt"].ShouldBe("9");
+        settings["Coworkee__Auth__Design__CardWidth"].ShouldBe("520");
         settings["Coworkee__Auth__Design__LogoSize"].ShouldBe("Large");
         settings["Coworkee__Auth__Design__PageFill__Color"].ShouldBe("#101820");
         settings["Coworkee__Auth__Design__PanelFill__Gradient__Kind"].ShouldBe("Conic");

@@ -20,9 +20,9 @@ services.AddSingleton<IPermissionDefinitionContributor, CatalogPermissionDefinit
 
 Several modules may add permissions to the same group, as the head script adds `Settings.HeadScript` to the group of the Settings module: the group is listed once, with the display name of the first module that named it.
 
-The definitions build the permission matrix in the role editor: grouped, searchable, with counts and a toggle per group.
+The definitions build the permission matrix in the role editor: grouped, searchable, with counts and a toggle per group. *Save* sits in a bar that stays at the bottom of the screen while the list scrolls; the *Roles* button above the name leads back to the list.
 
-![Role page with the permission matrix; name and description are edited in place](../assets/screenshots/role-permissions.webp){ .shot }
+![Role page with the permission matrix; name and description are edited in place, Save stays at the bottom](../assets/screenshots/role-permissions.webp){ .shot }
 
 ## Seeding roles
 

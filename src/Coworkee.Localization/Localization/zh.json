@@ -3636,5 +3636,7 @@
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} 使用此设计，删除后（保存时）将显示活动设计（{1}）。",
   "{0} (not found, active design {1})": "{0}（未找到，使用活动设计 {1}）",
   "PDF tools": "PDF 工具",
-  "Use the PDF tools": "使用 PDF 工具"
+  "Use the PDF tools": "使用 PDF 工具",
+  "Width of the card": "卡片宽度",
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} 到 {1} 像素；留空则保持布局的宽度。"
 }

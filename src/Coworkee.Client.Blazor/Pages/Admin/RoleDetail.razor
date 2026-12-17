@@ -3,6 +3,7 @@
 
 <PageTitle>@(_role?.Name ?? "Role")</PageTitle>
 <EntityWatch EntityType="Role" EntityId="Id" ReturnHref="@Links.Href("/admin/roles")" OnChanged="OnParametersSetAsync" />
+<MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Links.Href("/admin/roles")" Class="mb-2" data-testid="back">@L["Roles"]</MudButton>
 @if (_role is not null)
 {
     <style>

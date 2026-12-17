@@ -39,6 +39,18 @@ public sealed class RoleDetailTests : ClientTestBase
     }
 
     [Fact]
+    public void A_back_button_leads_to_the_roles_list_and_the_save_button_sits_in_the_sticky_bar()
+    {
+        Grant(IdentityPermissions.Roles.Manage, IdentityPermissions.Permissions.Manage);
+        var page = Render<RoleDetail>(p => p.Add(r => r.Id, _role));
+
+        var back = page.WaitForElement("[data-testid='back']");
+        back.GetAttribute("href").ShouldEndWith("/admin/roles");
+        back.TextContent.ShouldContain("Roles");
+        page.WaitForElement(".cw-sticky-actions [data-testid='save-permissions']");
+    }
+
+    [Fact]
     public void Managers_offer_a_role_in_the_registration()
     {
         Grant(IdentityPermissions.Roles.Manage);

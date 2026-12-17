@@ -217,6 +217,9 @@
                                                        HelperText="@L["Of the card, the fields and the buttons."]"
                                                        Choices="@([(SignInCorners.Round, L["Round"]), (SignInCorners.Soft, L["Soft"]), (SignInCorners.Square, L["Square"])])" />
                                 }
+                                <MudNumericField T="int?" Value="Value.CardWidth" ValueChanged="SetCardWidthAsync" Label="@L["Width of the card"]" Min="SignInLayoutOptions.MinCardWidth" Max="SignInLayoutOptions.MaxCardWidth" Step="10"
+                                                 Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:220px"
+                                                 HelperText="@L["{0} to {1} pixels; empty keeps the width of the layout.", SignInLayoutOptions.MinCardWidth, SignInLayoutOptions.MaxCardWidth]" data-testid="sign-in-card-width" />
                             </div>
                         </ChildContent>
                     </MudExpansionPanel>

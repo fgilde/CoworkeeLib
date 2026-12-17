@@ -5,6 +5,9 @@
 ## Unveröffentlicht
 
 - Fix (Azure-Deploy): Eine App mit einem Anmeldeanbieter (`UseGoogleSignIn`, `UseSignInProvider`, ...), dessen Parameter leer waren, ließ sich nicht in Azure Container Apps bereitstellen (`ContainerAppSecretInvalid`: ein Secret braucht einen Wert). Ein Anbieter gehört jetzt nur zu einer Azure-Bereitstellung, wenn alle seine Parameter Werte haben; Docker Compose und Kubernetes behalten die optionalen Parameter.
+- Navigation: Die Admin-Seite *Anmeldung* steht unter *Administration > Identität* (nach *Eigene Berechtigungen*) statt unter *Administration > System*. Eine unter *Administration > Navigation* angeordnete Navigation behält den gespeicherten Platz; den Eintrag dort verschieben oder die Navigation zurücksetzen.
+- Rollenseite: Die Schaltfläche *Rollen* über dem Namen führt zurück zur Liste, und *Speichern* der Berechtigungen sitzt rechtsbündig in einer Leiste, die beim Scrollen der Liste am unteren Bildschirmrand bleibt (`PermissionMatrix` nutzt `StickyActions`; Test-ID `save-permissions` unverändert).
+- Anmeldedesigns: neue optionale Eigenschaft `CardWidth` an `SignInLook` (Standarddesign und benannte Designs, `options.SignIn.CardWidth = 520`, `Design:CardWidth`): die Breite der Karte mit dem Formular in Pixeln, 360 bis 760, für ein einzelnes Design, etwa eines mit Beschriftungen neben den Feldern. Die Admin-Seite *Anmeldung* bearbeitet sie im Abschnitt *Karte* (*Breite der Karte*), die Live-Vorschau zeigt sie. Der Auth-Server setzt die CSS-Variable `--card-width` an `<body>` nur, wenn das Design eine Breite nennt; `auth.css` liest sie mit den bisherigen Breiten als Rückfall, Designs ohne sie und ein eigenes `auth.css` sehen also aus wie bisher. Wird nicht auf die Keycloak-Anmeldeseite übertragen.
 
 ## 0.1.58 (2026-12-17)
 

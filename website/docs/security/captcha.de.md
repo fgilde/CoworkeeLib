@@ -59,7 +59,7 @@ request.Headers.Add(WidgetCaptchaDto.Header, ProofOfWorkSolver.Solve(captcha!.Pr
 
 ## Auf der Seite Anmeldung
 
-*Administration > System > Anmeldung*, Tab *Captcha* (Systemadministratoren mit `Settings.Manage`; andere Mandanten sehen ihn nicht):
+*Administration > Identität > Anmeldung*, Tab *Captcha* (Systemadministratoren mit `Settings.Manage`; andere Mandanten sehen ihn nicht):
 
 - **Wo ein Captcha abgefragt wird**: *Captcha bei der Anmeldung* und *Captcha bei der Registrierung*, jeweils *Keine* oder einer der Anbieter; *Captcha bei Web-Komponenten* für die Formulare [anonymer Web-Komponenten](#bei-web-komponenten). Ein ausgeschalteter Anbieter zeigt *(Aus)*; eine gespeicherte Wahl, deren Anbieter fehlt, zeigt *Gelöschter Anbieter*, damit Sie sehen, warum Anmeldungen abgelehnt werden. Die Auswahl und der Schalter *Formulare durchlassen, solange das Captcha nicht prüfbar ist* gehen wie jede andere Einstellung der Seite über die Speicherleiste.
 - **Anbieter**: Name, Anbieter, Websiteschlüssel und Status (*Aktiv* oder *Aus* und *Anmeldung*, *Registrierung* oder *Web-Komponenten*, wo er gewählt ist). *Anbieter hinzufügen* oder ein Klick auf eine Zeile öffnet den Dialog; der Test-Knopf öffnet ihn mit laufendem Test; *Löschen* fragt nach und wird abgelehnt, solange die Anmeldung oder die Registrierung (global oder in einem Mandanten) den Anbieter nutzt: wählen Sie dort einen anderen, speichern Sie und löschen Sie ihn dann.
