@@ -125,13 +125,15 @@ public sealed class IdePagesTests(PagesFixture fixture) : IClassFixture<PagesFix
         (await page.Locator(".mud-menu-item").AllInnerTextsAsync()).Select(t => t.Trim()).ShouldBe(Components.MainLayout.Pages.Select(p => p.Text));
         await page.WaitForFunctionAsync("() => document.activeElement?.textContent.trim() === 'Overview'");
         await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForFunctionAsync("() => document.activeElement?.textContent.trim() === 'Assistant'");
+        await page.Keyboard.PressAsync("ArrowDown");
         await page.WaitForFunctionAsync("() => document.activeElement?.textContent.trim() === 'Update'");
         await page.Keyboard.PressAsync("Enter");
         await page.WaitForFunctionAsync("() => location.pathname === '/update'");
         await page.WaitForFunctionAsync("() => document.querySelector('[data-testid=nav-top] button').textContent.trim() === 'Update'");
 
         // no page scrolls sideways at 300px (tables scroll inside their own box)
-        foreach (var path in new[] { "/", "/update", "/modules", "/entities", "/migrations", "/texts", "/options", "/permissions", "/database", "/run", "/docs" })
+        foreach (var path in new[] { "/", "/assistant", "/update", "/modules", "/entities", "/migrations", "/texts", "/options", "/permissions", "/database", "/run", "/docs" })
         {
             await page.GotoAsync(fixture.Ide.Origin + path);
             await E2E.Tests.Browser.InteractiveAsync(page);
