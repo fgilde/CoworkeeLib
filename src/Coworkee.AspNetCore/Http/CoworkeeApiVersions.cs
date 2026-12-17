@@ -22,6 +22,7 @@ public static class CoworkeeApiVersions
         {
             ApiDocs.AddSecuritySchemes(options);
             ApiDocs.RequireNonNullableProperties(options);
+            ApiDocs.DescribeSignInBlocks(options);
             var byGroup = options.ShouldInclude;
             options.ShouldInclude = description => byGroup(description) && Belongs(description, version);
         });
