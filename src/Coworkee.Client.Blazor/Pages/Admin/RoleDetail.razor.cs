@@ -31,6 +31,9 @@ public partial class RoleDetail : IDisposable
     private bool _canViewUsers;
     private bool _canManageDataFilters;
 
+    // one save after the other, each with what both fields hold when it starts: a description left while the rename still runs sends the new name
+    private readonly SemaphoreSlim _saving = new(1, 1);
+
     private int _tab;
 
     /// <summary><c>users</c> opens the Users tab, <c>data-filters</c> the Data filters tab.</summary>
@@ -63,51 +66,90 @@ public partial class RoleDetail : IDisposable
         (_name, _description) = (_role?.Name, _role?.Description);
     }
 
-    private async Task RenameAsync(string? name)
+    private Task RenameAsync(string? name)
     {
         _name = name;
-        if (_role is not { } role || string.IsNullOrWhiteSpace(name) || name.Trim() == role.Name)
-        {
-            return;
-        }
-
-        // the server checks length and that no other role has the name; refused, the field goes back to the saved name
-        await SaveAsync(role with { Name = name.Trim() });
+        return SaveFieldsAsync();
     }
 
-    private async Task DescribeAsync(string? description)
+    private Task DescribeAsync(string? description)
     {
         _description = description;
-        if (_role is { } role && (string.IsNullOrWhiteSpace(description) ? null : description) != role.Description)
-        {
-            await SaveAsync(role with { Description = string.IsNullOrWhiteSpace(description) ? null : description });
-        }
+        return SaveFieldsAsync();
     }
 
-    // the flags stay null in the request, so they keep their values
-    private async Task SaveAsync(RoleDto changed)
+    // an empty name is not sent (the field shows Required); the server checks length and that no other role has the name
+    private async Task SaveFieldsAsync()
     {
-        if (await Snackbar.RunAsync(() => Api.UpdateRoleAsync(changed.Id, new RoleRequest(changed.Name, changed.Description)), L["Role saved"]))
+        await _saving.WaitAsync();
+        try
         {
-            _role = changed;
-        }
+            if (_role is not { } role)
+            {
+                return;
+            }
 
-        (_name, _description) = (_role!.Name, _role.Description);
+            var name = string.IsNullOrWhiteSpace(_name) ? role.Name : _name.Trim();
+            var description = string.IsNullOrWhiteSpace(_description) ? null : _description;
+            if (name == role.Name && description == role.Description)
+            {
+                return;
+            }
+
+            // the flags stay null in the request, so they keep their values
+            var changed = role with { Name = name, Description = description };
+            if (await Snackbar.RunAsync(() => Api.UpdateRoleAsync(changed.Id, new RoleRequest(changed.Name, changed.Description)), L["Role saved"]))
+            {
+                _role = changed;
+                return;
+            }
+
+            // refused: a field that still shows what was sent goes back to the saved value; one changed meanwhile is saved next
+            if (_name?.Trim() == name)
+            {
+                _name = role.Name;
+            }
+
+            if ((string.IsNullOrWhiteSpace(_description) ? null : _description) == description)
+            {
+                _description = role.Description;
+            }
+        }
+        finally
+        {
+            _saving.Release();
+        }
     }
 
     private async Task SetSelectableAsync(bool selectable)
     {
-        if (_role is { } role && await Snackbar.RunAsync(() => Api.UpdateRoleAsync(role.Id, new RoleRequest(role.Name, role.Description, selectable))))
+        await _saving.WaitAsync();
+        try
         {
-            _role = role with { SelectableForRegistration = selectable };
+            if (_role is { } role && await Snackbar.RunAsync(() => Api.UpdateRoleAsync(role.Id, new RoleRequest(role.Name, role.Description, selectable))))
+            {
+                _role = role with { SelectableForRegistration = selectable };
+            }
+        }
+        finally
+        {
+            _saving.Release();
         }
     }
 
     private async Task SetDefaultAsync(bool isDefault)
     {
-        if (_role is { } role && await Snackbar.RunAsync(() => Api.UpdateRoleAsync(role.Id, new RoleRequest(role.Name, role.Description, IsDefault: isDefault))))
+        await _saving.WaitAsync();
+        try
         {
-            _role = role with { IsDefault = isDefault };
+            if (_role is { } role && await Snackbar.RunAsync(() => Api.UpdateRoleAsync(role.Id, new RoleRequest(role.Name, role.Description, IsDefault: isDefault))))
+            {
+                _role = role with { IsDefault = isDefault };
+            }
+        }
+        finally
+        {
+            _saving.Release();
         }
     }
 }

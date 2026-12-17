@@ -78,6 +78,35 @@ public sealed class RoleDetailTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_description_left_while_the_rename_still_runs_keeps_the_new_name()
+    {
+        Grant(IdentityPermissions.Roles.Manage);
+        var rename = new TaskCompletionSource();
+        var sent = new List<RoleRequest>();
+        Api.UpdateRoleAsync(_role, Arg.Any<RoleRequest>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            sent.Add(call.Arg<RoleRequest>());
+            if (sent.Count == 1)
+            {
+                await rename.Task;
+            }
+        });
+        var page = Render<RoleDetail>(p => p.Add(r => r.Id, _role));
+        var name = page.WaitForComponents<MudTextField<string>>().Single(f => f.Instance.Value == "Customer");
+        var description = page.FindComponents<MudTextField<string>>().Single(f => f.Instance.Value == "Buys things");
+
+        var renaming = page.InvokeAsync(() => name.Instance.ValueChanged.InvokeAsync("Buyer"));
+        var describing = page.InvokeAsync(() => description.Instance.ValueChanged.InvokeAsync("Buys more"));
+        sent.ShouldBe([new RoleRequest("Buyer", "Buys things")], "the second save waits for the first");
+        rename.SetResult();
+        await renaming;
+        await describing;
+
+        sent.ShouldBe([new RoleRequest("Buyer", "Buys things"), new RoleRequest("Buyer", "Buys more")]);
+        page.WaitForAssertion(() => (name.Instance.Value, description.Instance.Value).ShouldBe(("Buyer", "Buys more")));
+    }
+
+    [Fact]
     public async Task An_empty_or_unchanged_name_is_not_sent_and_a_refused_name_goes_back()
     {
         Grant(IdentityPermissions.Roles.Manage);
