@@ -41,6 +41,7 @@ internal static partial class DocsSearch
         ("Manual setup", "getting-started/manual-setup/"),
         ("Starter specs", "getting-started/gallery/"),
         ("MCP server of the CLI", "getting-started/mcp/"),
+        ("Assistant", "getting-started/assistant/"),
         ("Building on an existing database", "guides/existing-database/"),
         ("Modules", "fundamentals/modules/"),
         ("Messaging and pipeline", "fundamentals/messaging/"),

@@ -205,6 +205,17 @@ Die Azure CLI hält ihre Anmeldung und Einstellungen in einem Ordner, `~/.azure`
 
 ![Erweiterungen](../assets/screenshots/studio-extensions-light-de.webp)
 
+## KI-Assistent
+
+Der Roboter in der Titelleiste öffnet den KI-Assistenten neben der Seite: einen Chat mit einem auf diesem Rechner installierten KI-Programmierwerkzeug (Claude Code, OpenAI Codex CLI oder Gemini CLI), das mit `coworkee mcp` verbunden ist. Ist eines installiert, wird es direkt genutzt, bei mehreren wählt eine Liste. Es läuft über dein eigenes Konto und Kontingent bei diesem Werkzeug; das Panel sagt das. Die Antwort kommt nach und nach herein, darüber die Tool-Aufrufe; **Abbrechen** beendet den Lauf, **+** beginnt eine neue Unterhaltung, Strg+Enter sendet.
+
+- Bei geöffneter App (ihre Übersicht oder der Assistent auf ihr) arbeitet das Werkzeug im Ordner der App; danach liest Studio die App neu ein, sodass Module und Optionen so erscheinen, wie sie jetzt sind.
+- Beim Entwurf einer neuen App bekommt das Werkzeug die aktuelle Spezifikation und antwortet mit einer geänderten, die der Assistent übernimmt.
+
+**Darf Dateien ändern** ist standardmäßig aus: Das Werkzeug liest dann nur und ruft die Coworkee-Tools auf. Ohne Werkzeug verlinkt das Panel die Bezugsquellen und sucht mit **Erneut suchen** noch einmal. Siehe [KI-Assistent](assistant.md).
+
+![KI-Assistent](../assets/screenshots/studio-assistant-light-de.webp)
+
 ## Hilfe und der MCP-Server
 
 Die Hilfe (`F1` oder das Fragezeichen) erklärt den Assistenten, die Befehle der CLI und den [MCP-Server](mcp.md): was `coworkee mcp` ist, seine Werkzeuge und die Registrierung für Claude Code, Claude Desktop und VS Code mit Kopierknöpfen.

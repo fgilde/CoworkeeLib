@@ -65,6 +65,10 @@ Die Leiste links wechselt zwischen den Seiten. In einem schmalen Toolfenster (un
 
 Name und Ordner der App, ihre Coworkee-Version und ob es eine neuere gibt, die Module mit der Zahl ihrer Entities, die Migrationen, die Optionen, die vom Standard abweichen, und ein Knopf für `coworkee doctor`.
 
+### KI-Assistent
+
+Ein Chat mit einem auf diesem Rechner installierten KI-Programmierwerkzeug (Claude Code, OpenAI Codex CLI oder Gemini CLI) im Ordner der Solution, verbunden mit `coworkee mcp`; es läuft über dein eigenes Konto und Kontingent bei diesem Werkzeug. Die Antwort kommt mit ihren Tool-Aufrufen nach und nach herein; **Abbrechen** beendet den Lauf, **Neue Unterhaltung** fängt von vorn an, und die Unterhaltung bleibt, während du andere Seiten öffnest. **Darf Dateien ändern** ist standardmäßig aus. Projekte, die der Lauf hinzugefügt oder geändert hat, lädt die IDE neu. Siehe [KI-Assistent](assistant.md).
+
 ### Update
 
 Führt zuerst `coworkee update --dry-run` aus und zeigt, was das Update ändern würde: die Version, Breaking Changes, die angewendeten Upgrade-Regeln und die manuellen Schritte mit ihren Dateien. **Update** führt es wirklich aus. Siehe [`coworkee update`](cli.md#weitere-befehle).

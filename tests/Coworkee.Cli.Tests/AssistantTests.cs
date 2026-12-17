@@ -123,6 +123,7 @@ public sealed class AssistantTests
             """{"type":"system","subtype":"init","session_id":"5f1c","tools":["Read","mcp__coworkee__list_options"],"mcp_servers":[{"name":"coworkee","status":"connected"}]}""",
             """{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Let me "}}}""",
             """{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"look."}}}""",
+            """{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t0","name":"ToolSearch","input":{"query":"select:mcp__coworkee__list_options"}}]},"parent_tool_use_id":null}""",
             """{"type":"assistant","message":{"content":[{"type":"text","text":"Let me look."},{"type":"tool_use","id":"t1","name":"mcp__coworkee__list_options","input":{"group":"Modules"}}]},"parent_tool_use_id":null}""",
             """{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Read","input":{"file_path":"C:/apps/Shop/AGENTS.md"}}]},"parent_tool_use_id":"t9"}""",
             """{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"..."}]}}""",

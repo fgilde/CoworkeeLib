@@ -435,6 +435,17 @@ coworkee ui --spec shop.json
 
 `coworkee ui` starts Coworkee Studio, a desktop wizard for name, title, logo, colors, modules, sign-in design, theme and entities; it creates the app with this CLI. The Studio is the global tool `Coworkee.Studio` (command `coworkee-ui`): `coworkee ui` installs it in the version of the CLI when it is missing and updates it when it is older. Other arguments go to the Studio, see [Coworkee Studio](studio.md). For local builds: `--prerelease`, `--add-source <folder>` and `--studio-version <version>`; an explicit version older than the installed one is installed as well. `--prerelease` takes the newest prerelease instead of the CLI's version and is ignored next to `--studio-version`.
 
+## Assistant
+
+```bash
+coworkee assistant
+coworkee assistant --tool claude|codex|gemini
+```
+
+`coworkee assistant` starts an AI coding tool installed on this computer (Claude Code, OpenAI Codex CLI or Gemini CLI) in its own terminal UI, in the folder of the app, with `coworkee mcp` attached for this session only and a short note on Coworkee. It runs on your own account and quota of that tool. With several tools installed it asks which one, or takes `--tool`; without any it says where to get one and exits with 1. See [Assistant](assistant.md).
+
+`coworkee` without arguments at a terminal shows the Coworkee logo and a menu (assistant, new app, run the app, Coworkee Studio, help). Redirected, in CI or without a terminal it prints the help as always; `coworkee --version` and `coworkee --help` show the logo only at a terminal, never when their output is redirected. `NO_COLOR` turns the colors off.
+
 ## IDE extensions
 
 `coworkee ide --solution <folder>` serves the pages of the [Visual Studio and Rider extensions](ide-extensions.md) for one solution on `127.0.0.1` and talks to the IDE over stdin and stdout. The extensions start it themselves; options and protocol are on [their page](ide-extensions.md#coworkee-ide). `coworkee --version` prints the plain version (`0.1.57`), which the extensions check against the version they need.
@@ -464,6 +475,7 @@ coworkee ui --spec shop.json
 | `coworkee deploy azure --github [--resource-group-prefix <prefix>] [--location <region>] [--branches <branch>...] [--teardown-on-delete true\|false] [--force]` | Writes `.github/workflows/deploy-azure.yml` from the app's `deploy*` options and the given switches and keeps them in `.coworkee/app.json`; a workflow changed by hand is overwritten only with `--force`, see [Deployment](../hosting/deployment.md#deploying-every-branch-with-github-actions) |
 | `coworkee doctor` | Checks the tools, see above |
 | `coworkee ui` | Coworkee Studio |
+| `coworkee assistant [--tool <tool>]` | An installed AI coding tool with the Coworkee MCP server, see [Assistant](assistant.md) |
 | `coworkee mcp` | [MCP server](mcp.md) over stdio |
 | `coworkee ide --solution <folder>` | The pages of the [IDE extensions](ide-extensions.md), started by Visual Studio and Rider |
 

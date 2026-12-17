@@ -72,7 +72,8 @@ public sealed class ClaudeAdapter : IAssistantAdapter
                 break;
             // a subagent's calls carry the id of the call that started it: only the main conversation's are listed
             case "assistant" when content is not null && message["parent_tool_use_id"] is null:
-                foreach (var block in content.OfType<JsonObject>().Where(b => Text(b["type"]) == "tool_use"))
+                // ToolSearch only loads the definitions of deferred tools (the MCP tools among them): no action of its own
+                foreach (var block in content.OfType<JsonObject>().Where(b => Text(b["type"]) == "tool_use" && Text(b["name"]) != "ToolSearch"))
                 {
                     yield return new AssistantEvent(AssistantEventKind.Action, AssistantInstructions.ToolName(Text(block["name"]) ?? "?"), AssistantInstructions.Detail(block["input"]));
                 }

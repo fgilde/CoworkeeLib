@@ -205,6 +205,17 @@ The Azure CLI keeps its sign-in and settings in one folder, `~/.azure` unless th
 
 ![Extensions](../assets/screenshots/studio-extensions-light.webp)
 
+## Assistant
+
+The robot in the title bar opens the assistant next to the page: a chat with an AI coding tool installed on this computer (Claude Code, OpenAI Codex CLI or Gemini CLI) that is connected to `coworkee mcp`. With one tool installed it is used directly, with several a list picks it. It runs on your own account and quota of that tool; the panel says so. The answer streams in with the tool calls it made above it; **Cancel** stops it, **+** starts a new conversation, Ctrl+Enter sends.
+
+- With an app open (its overview or the wizard on it) the tool works in the app's folder; afterwards Studio reads the app again, so modules and options are shown as they are now.
+- While a new app is designed, the tool gets the current spec and answers with a changed one, which the wizard takes over.
+
+**May change files** is off by default: the tool then only reads and calls the Coworkee tools. Without any tool the panel links where to get one and looks again on **Look again**. See [Assistant](assistant.md).
+
+![Assistant](../assets/screenshots/studio-assistant-light.webp)
+
 ## Help and the MCP server
 
 The help (`F1` or the question mark) explains the wizard, the CLI commands and the [MCP server](mcp.md): what `coworkee mcp` is, its tools, and the registration for Claude Code, Claude Desktop and VS Code with copy buttons.

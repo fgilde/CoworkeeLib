@@ -29,5 +29,6 @@ coworkee run
 | `coworkee doctor` | Checks the .NET SDK, Docker and dotnet-ef |
 | `coworkee ui [args]` | Installs or updates the global tool `Coworkee.Studio` to the CLI version and starts the desktop wizard (`coworkee-ui`) |
 | `coworkee mcp` | MCP server over stdio for AI agents: `claude mcp add coworkee -- coworkee mcp` |
+| `coworkee assistant [--tool claude\|codex\|gemini]` | Starts an installed AI coding tool in the app with `coworkee mcp` attached for this session; runs on your own account and quota of that tool |
 
 Docs: https://framework.coworkee.de/getting-started/cli/ and https://framework.coworkee.de/getting-started/mcp/
