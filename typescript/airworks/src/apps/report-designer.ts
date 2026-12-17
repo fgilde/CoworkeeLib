@@ -270,7 +270,7 @@ export const reportDesignerApp = (coworkee: Coworkee): CoworkeeApp => ({
       if (!widget) return;
       const query = widget.query as Query;
       const action = target.closest<HTMLElement>('[data-widget-action]')?.dataset.widgetAction;
-      if (target.closest('[data-add-aggregate]')) (query.aggregates ??= []).push({ function: 'Count', field: null, label: null });
+      if (target.closest('[data-add-aggregate]')) (query.aggregates ??= []).push({ function: 'Count', field: null, label: null, emptyAsZero: false });
       else if (target.closest('[data-remove-aggregate]')) query.aggregates?.splice(Number(target.closest<HTMLElement>('[data-remove-aggregate]')!.dataset.removeAggregate), 1);
       else if (action === 'delete') { widgets().splice(widgets().indexOf(widget), 1); selected = undefined; }
       else if (action === 'duplicate') {
