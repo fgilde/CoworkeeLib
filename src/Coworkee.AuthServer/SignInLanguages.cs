@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coworkee.AuthServer;
 
 /// <summary>
-/// The languages of the account pages' language switch: those the app offers (<see cref="IOfferedLanguages"/>, the localization module's enabled
+/// The languages of the account pages' language switch: those the app offers (<see cref="IOfferedLanguages"/> of CoworkeeTextsModule, the enabled
 /// languages), else English and the languages of the auth server's own texts; the same for every visitor, kept a minute like the branding.
 /// </summary>
 public sealed class SignInLanguages(HybridCache cache, IServiceProvider services)

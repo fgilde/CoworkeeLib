@@ -66,6 +66,9 @@ public class AuthApp : DatabaseFixture
     /// <summary>The sign-in templates TestFrame and Ghost are registered (an app without templates serves no static files).</summary>
     protected virtual bool Templates => true;
 
+    /// <summary>The auth host loads CoworkeeTextsModule and language files of the app (<see cref="TestAppTexts"/>), like the template's infrastructure module.</summary>
+    protected virtual bool AppTexts => false;
+
     /// <summary>The blob storage of <see cref="FileStore"/>.</summary>
     public string BlobRoot { get; } = Path.Combine(Path.GetTempPath(), $"coworkee-auth-blobs-{Guid.NewGuid():N}");
 
@@ -163,6 +166,10 @@ public class AuthApp : DatabaseFixture
         if (FileStore)
         {
             builder.AddCoworkee<TestAuthWithFilesModule>();
+        }
+        else if (AppTexts)
+        {
+            builder.AddCoworkee<TestAuthWithTextsModule>();
         }
         else
         {
@@ -336,6 +343,26 @@ public sealed class AuthAppWithoutTemplates : AuthApp
 
 [DependsOn(typeof(TestAuthModule), typeof(Coworkee.Files.CoworkeeFileRegistrationDocumentsModule))]
 public sealed class TestAuthWithFilesModule : CoworkeeModule;
+
+/// <summary>An auth host whose app registers its texts where both hosts load them.</summary>
+public sealed class AuthAppWithTexts : AuthApp
+{
+    protected override bool AppTexts => true;
+}
+
+[DependsOn(typeof(TestAuthModule), typeof(Coworkee.Localization.CoworkeeTextsModule))]
+public sealed class TestAuthWithTextsModule : CoworkeeModule
+{
+    public override void ConfigureServices(ModuleServiceContext context) =>
+        context.Services.AddSingleton<Coworkee.Localization.Resources.ILocalizationResourceContributor, TestAppTexts>();
+}
+
+/// <summary>Language files of an app: labels of its user fields.</summary>
+public sealed class TestAppTexts : Coworkee.Localization.Resources.ILocalizationResourceContributor
+{
+    public void Define(Coworkee.Localization.Resources.LocalizationResourceContext context) => context
+        .Add("de", new Dictionary<string, string> { ["Company"] = "Firma", ["I agree to the [terms]."] = "Ich stimme den [Bedingungen] zu.", ["Enter your company."] = "Geben Sie Ihre Firma an." });
+}
 
 [DependsOn(typeof(CoworkeeAuthServerModule), typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule), typeof(Coworkee.Notifications.CoworkeeNotificationsModule))]
 public sealed class TestAuthModule : CoworkeeModule

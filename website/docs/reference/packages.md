@@ -28,7 +28,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Theming` | API | `Coworkee.Theming` | theme store, built-in themes |
 | `Coworkee.Features` | API | `Coworkee.Features` | features, editions, tenant administration |
 | `Coworkee.Ai` | API | `Coworkee.Ai` | `AddAiTool<TRequest>`, MCP server |
-| `Coworkee.Localization` | API | `Coworkee.Localization.Resources` | `CoworkeeLocalizationModule`, `ILocalizationResourceContributor`, `AddEmbeddedJson` |
+| `Coworkee.Localization` | API | `Coworkee.Localization.Resources` | `CoworkeeLocalizationModule`, `CoworkeeTextsModule` (texts and offered languages for the auth host too), `ILocalizationResourceContributor`, `AddEmbeddedJson` |
 | `Coworkee.Backup` | API | `Coworkee.Backup` | `CoworkeeBackupModule` |
 | `Coworkee.Retention` | API | `Coworkee.Retention` | `CoworkeeRetentionModule` |
 | `Coworkee.Chat` | API | `Coworkee.Chat` | `CoworkeeChatModule`, `ChatEvents` |

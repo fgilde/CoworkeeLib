@@ -20,27 +20,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coworkee.Localization;
 
 /// <summary>Languages, module texts in embedded JSON resources and the edits of the administrators.</summary>
-[DependsOn(typeof(CoworkeeSettingsModule), typeof(CoworkeeODataModule), typeof(Coworkee.Realtime.CoworkeeRealtimeModule))]
+[DependsOn(typeof(CoworkeeTextsModule), typeof(CoworkeeSettingsModule), typeof(CoworkeeODataModule), typeof(Coworkee.Realtime.CoworkeeRealtimeModule))]
 public sealed class CoworkeeLocalizationModule : CoworkeeModule, IWebModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
         var services = context.Services;
         services.AddMessagingFromAssembly(typeof(CoworkeeLocalizationModule).Assembly);
-        services.AddSingleton<IModelContributor, LocalizationModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, LocalizationPermissionDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, LocalizationSettingDefinitions>();
-        services.AddOptions<LocalizationOptions>().BindConfiguration(LocalizationOptions.Section).ValidateOnStart();
-        services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<LocalizationOptions>, LocalizationOptionsValidation>();
         services.AddScoped<ISetupStep, LanguageSetupStep>();
         services.AddSingleton<ILocalizationResourceContributor, CoworkeeTexts>();
-        services.AddSingleton<LocalizationResources>();
-        services.AddSingleton<Application.Localization.ITextTranslator, ResourceTextTranslator>();
         services.AddScoped<TextStore>();
         services.AddScoped<LocalizationChanges>();
         services.AddScoped<PromotedTexts>();
         services.AddScoped<Application.Localization.IDefaultLanguage, Languages.DefaultLanguage>();
-        services.AddScoped<Application.Localization.IOfferedLanguages, Languages.OfferedLanguages>();
         services.AddScoped<MachineTranslation.TextTranslator>();
         services.AddSystemStatus<MachineTranslation.TranslationStatus>();
         services.AddScoped<Application.Localization.IMachineTranslator>(sp => sp.GetRequiredService<MachineTranslation.TextTranslator>());
