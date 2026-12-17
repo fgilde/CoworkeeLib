@@ -53,6 +53,8 @@ public sealed class StirlingPdfTests
         env["SYSTEM_HTML_URLSECURITY_LEVEL"].ShouldBe("MAX");
         env["SECURITY_VALIDATION_ALLOWAIA"].ShouldBe("false");
         env["DOCPARSE_ENABLED"].ShouldBe("false");
+        // the proxy's session cookie of an administrator is 7 KB; Stirling's default header limit (8 KB for the request) answered 431
+        env["SERVER_MAX_HTTP_REQUEST_HEADER_SIZE"].ShouldBe("64KB");
         CoworkeeTools.All.ShouldContain(CoworkeeTools.StirlingPdf);
         CoworkeeTools.Title("stirlingpdf-signin").ShouldBe("PDF tools");
     }

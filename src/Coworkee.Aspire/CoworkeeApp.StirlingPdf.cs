@@ -47,7 +47,9 @@ public sealed partial class CoworkeeApp
             .WithEnvironment("SYSTEM_HTML_URLSECURITY_ENABLED", "true")
             .WithEnvironment("SYSTEM_HTML_URLSECURITY_LEVEL", "MAX")
             .WithEnvironment("SECURITY_VALIDATION_ALLOWAIA", "false")
-            .WithEnvironment("DOCPARSE_ENABLED", "false");
+            .WithEnvironment("DOCPARSE_ENABLED", "false")
+            // the proxy passes its session cookie on (7 KB for an administrator with many permissions); Jetty's 8 KB limit for the whole request header answers 431
+            .WithEnvironment("SERVER_MAX_HTTP_REQUEST_HEADER_SIZE", "64KB");
 
         if (Publishing)
         {
