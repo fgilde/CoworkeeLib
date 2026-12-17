@@ -2,6 +2,10 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Fix (Azure deploy): an app with a sign-in provider (`UseGoogleSignIn`, `UseSignInProvider`, ...) whose parameters were empty failed to deploy to Azure Container Apps (`ContainerAppSecretInvalid`: a secret needs a value). A provider is now part of an Azure deployment only when all its parameters have values; Docker Compose and Kubernetes keep the optional parameters.
+
 ## 0.1.58 (2026-12-17)
 
 - Assistant: the switch *May change files* is now *May change the app* and covers the Coworkee tools as well. While it is off, the assistant starts `coworkee mcp --read-only`, which offers only the tools that change nothing (`list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor`, `search_docs`); before, Claude Code, Codex and Gemini could still call `add_module`, `remove_entity`, `update_packages` or `create_app`. Every MCP tool declares whether it only reads (`McpServerTool(ReadOnly = ...)`), checked by a test. While a new app is designed in Studio, the switch is hidden and the server stays read-only. See [Assistant](../getting-started/assistant.md#what-the-tool-may-do) and [MCP](../getting-started/mcp.md).

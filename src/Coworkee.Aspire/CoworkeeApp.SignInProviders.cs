@@ -1,4 +1,4 @@
-using Aspire.Hosting.ApplicationModel;
+﻿using Aspire.Hosting.ApplicationModel;
 using Coworkee.Aspire.Settings;
 using Coworkee.Contracts.Configuration;
 
@@ -13,8 +13,10 @@ public sealed partial class CoworkeeApp
         {
             var scheme = provider.Scheme;
             // running, a provider stays out until all its parameters are set (an unset one would block the start); a deployment takes them as
-            // optional parameters, and an empty value leaves the provider incomplete: the auth server does not offer it
-            if (!Publishing && NeededParameters(provider).Any(name => string.IsNullOrEmpty(Builder.Configuration[$"Parameters:{name}"])))
+            // optional parameters, and an empty value leaves the provider incomplete: the auth server does not offer it. Azure Container Apps
+            // refuses a secret without a value (ContainerAppSecretInvalid), so there a provider is deployed only with all its values
+            var azure = string.Equals(Builder.Configuration[DeployTargetSetting], "azure", StringComparison.OrdinalIgnoreCase);
+            if ((!Publishing || azure) && NeededParameters(provider).Any(name => string.IsNullOrEmpty(Builder.Configuration[$"Parameters:{name}"])))
             {
                 continue;
             }

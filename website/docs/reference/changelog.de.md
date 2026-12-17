@@ -2,6 +2,10 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+- Fix (Azure-Deploy): Eine App mit einem Anmeldeanbieter (`UseGoogleSignIn`, `UseSignInProvider`, ...), dessen Parameter leer waren, ließ sich nicht in Azure Container Apps bereitstellen (`ContainerAppSecretInvalid`: ein Secret braucht einen Wert). Ein Anbieter gehört jetzt nur zu einer Azure-Bereitstellung, wenn alle seine Parameter Werte haben; Docker Compose und Kubernetes behalten die optionalen Parameter.
+
 ## 0.1.58 (2026-12-17)
 
 - KI-Assistent: Der Schalter *Darf Dateien ändern* heißt jetzt *Darf die App ändern* und gilt auch für die Coworkee-Tools. Solange er aus ist, startet der KI-Assistent `coworkee mcp --read-only`, das nur die Tools anbietet, die nichts ändern (`list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor`, `search_docs`); bisher konnten Claude Code, Codex und Gemini trotzdem `add_module`, `remove_entity`, `update_packages` oder `create_app` aufrufen. Jedes MCP-Tool erklärt, ob es nur liest (`McpServerTool(ReadOnly = ...)`), ein Test prüft das. Beim Entwurf einer neuen App im Studio ist der Schalter ausgeblendet und der Server bleibt nur lesend. Siehe [KI-Assistent](../getting-started/assistant.md) und [MCP](../getting-started/mcp.md).

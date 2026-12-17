@@ -132,7 +132,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project s
 ```
 
 - **Beim Ausführen** richtet der App-Host einen Anbieter nur ein, wenn alle seine Parameter gesetzt sind; ein Anbieter ohne sie bleibt aus, und die App startet, ohne nachzufragen.
-- **Bereitgestellt** (Docker Compose, Kubernetes, Azure) ist jeder Parameter eines Anbieters optional und wird nie abgefragt. Ein Anbieter, dessen Parameter leer bleiben, wird nicht angeboten; füll sie in der Bereitstellung (`.env`, `values.yaml`, die Azure-Bereitstellung), um ihn einzuschalten.
+- **Bereitgestellt** (Docker Compose, Kubernetes, Azure) ist jeder Parameter eines Anbieters optional und wird nie abgefragt. Ein Anbieter, dessen Parameter leer bleiben, wird nicht angeboten; füll sie in der Bereitstellung (`.env`, `values.yaml`), um ihn einzuschalten. In Azure Container Apps braucht ein Secret einen Wert: dort gehört ein Anbieter nur zur Bereitstellung, wenn bei `coworkee deploy azure` alle seine Parameter Werte haben; setz sie und stell erneut bereit, um ihn einzuschalten.
 - Nur der Auth-Server bekommt die Werte; die API bekommt keinen davon.
 - Schemata werden kleingeschrieben und wie oben geprüft; `keycloak` und `password` sind vergeben. Keycloak hat sein eigenes [`UseKeycloak`](../hosting/aspire.md#keycloak), dessen Anbieter vom Typ `Keycloak` ist.
 

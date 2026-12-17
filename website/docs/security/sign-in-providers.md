@@ -132,7 +132,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<secret>" --project s
 ```
 
 - **Running**, the app host wires a provider only when all its parameters are set; a provider without them stays off, and the app starts without asking.
-- **Deployed** (Docker Compose, Kubernetes, Azure), every provider parameter is optional and never prompted for. A provider whose parameters stay empty is not offered; fill them in the deployment (`.env`, `values.yaml`, the Azure deployment) to turn it on.
+- **Deployed** (Docker Compose, Kubernetes, Azure), every provider parameter is optional and never prompted for. A provider whose parameters stay empty is not offered; fill them in the deployment (`.env`, `values.yaml`) to turn it on. On Azure Container Apps a secret needs a value, so there a provider is part of the deployment only when all its parameters have values at `coworkee deploy azure`; set them and deploy again to turn it on.
 - Only the auth server gets the values; the API gets none of them.
 - Schemes are lower-cased and checked like above; `keycloak` and `password` are taken. Keycloak has its own [`UseKeycloak`](../hosting/aspire.md#keycloak), whose provider is of the type `Keycloak`.
 

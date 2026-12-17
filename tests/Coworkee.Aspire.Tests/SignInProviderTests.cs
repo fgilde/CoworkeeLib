@@ -1,4 +1,4 @@
-using Aspire.Hosting;
+﻿using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Coworkee.Contracts.Configuration;
 
@@ -135,7 +135,6 @@ public sealed class SignInProviderTests
     // an empty value leaves the provider off: a deployment of an app with many providers must not insist on (or prompt for) every one of them
     [Theory]
     [InlineData("compose")]
-    [InlineData("azure")]
     [InlineData("k8s")]
     public async Task Publishing_declares_the_parameters_optional_for_every_target(string target)
     {
@@ -156,6 +155,28 @@ public sealed class SignInProviderTests
             using var host = builder.Build();
             await host.RunAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
             Directory.EnumerateFiles(output.FullName, "*", SearchOption.AllDirectories).ShouldNotBeEmpty();
+        }
+        finally
+        {
+            output.Delete(recursive: true);
+        }
+    }
+
+    // Azure Container Apps refuses a secret without a value: a provider is part of the deployment only with all its values
+    [Fact]
+    public void An_azure_deployment_takes_only_the_providers_with_all_their_values()
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish");
+        try
+        {
+            var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output.FullName, $"--{CoworkeeApp.DeployTargetSetting}=azure",
+                "--Parameters:google-client-id=client-4711", "--Parameters:google-client-secret=not-a-real-secret-4711", "--Parameters:entraid-client-id=client-4711"]);
+            var app = builder.AddCoworkeeApp("demo", o => o.UseGoogleSignIn().UseAppleSignIn().UseEntraIdSignIn());
+            app.AddMigrations<FakeProjects.Migrations>();
+            app.AddAuthServer<FakeProjects.Auth>();
+
+            builder.Resources.OfType<ParameterResource>().Select(p => p.Name).Where(n => n.Split('-')[0] is "google" or "apple" or "entraid").Order()
+                .ShouldBe(["google-client-id", "google-client-secret"]);
         }
         finally
         {
