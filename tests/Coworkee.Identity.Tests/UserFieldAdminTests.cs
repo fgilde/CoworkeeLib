@@ -70,6 +70,17 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_new_field_without_an_order_goes_to_the_end()
+    {
+        await CreateAsync(Request("company"));
+        var created = await CreateAsync(Request("seatPreference", "Seat preference"));
+
+        var list = await AdminListAsync();
+        created.Field.Order.ShouldBeGreaterThan(list.Where(f => f.Field.Key != "seatPreference").Max(f => f.Field.Order));
+        list.OrderBy(f => f.Field.Order).Last().Field.Key.ShouldBe("seatPreference");
+    }
+
+    [Fact]
     public async Task A_new_field_is_listed_at_once_and_its_key_is_unique()
     {
         var created = await CreateAsync(Request("company") with { Type = UserFieldType.Choice, Choices = [new("a", "A")], Required = true });

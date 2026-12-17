@@ -69,7 +69,9 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
             return KeyTaken;
         }
 
-        var row = new UserField { Key = key, Source = UserFieldSource.Ui, Type = command.Field.Type };
+        // without an order a new field goes to the end, after every field there is
+        var last = catalog.With(rows).Entries.Select(e => e.Field.Order).DefaultIfEmpty(0).Max();
+        var row = new UserField { Key = key, Source = UserFieldSource.Ui, Type = command.Field.Type, Order = last + 10 };
         Apply(row, command.Field);
         Rows.Add(row);
         return Dto([.. rows, row], key);
