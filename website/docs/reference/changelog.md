@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.58 (2026-12-17)
 
 - Assistant: the switch *May change files* is now *May change the app* and covers the Coworkee tools as well. While it is off, the assistant starts `coworkee mcp --read-only`, which offers only the tools that change nothing (`list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor`, `search_docs`); before, Claude Code, Codex and Gemini could still call `add_module`, `remove_entity`, `update_packages` or `create_app`. Every MCP tool declares whether it only reads (`McpServerTool(ReadOnly = ...)`), checked by a test. While a new app is designed in Studio, the switch is hidden and the server stays read-only. See [Assistant](../getting-started/assistant.md#what-the-tool-may-do) and [MCP](../getting-started/mcp.md).
 - Fix (Studio assistant): a run reads the app again only when it changed the app's files and the same app is still shown; with changes in the wizard that are not applied yet Studio asks first (*Read the app again* / *Keep my changes*), and it never jumps back to an app closed meanwhile. The spec of a new app goes into a temporary folder of its own per conversation (`0700` on Linux and macOS), deleted with a new conversation and on exit. Closing Studio cancels a running tool, waits up to three seconds, ends its process tree and removes its files.

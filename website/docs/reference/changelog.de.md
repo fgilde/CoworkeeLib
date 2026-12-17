@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unreleased
+## 0.1.58 (2026-12-17)
 
 - KI-Assistent: Der Schalter *Darf Dateien ändern* heißt jetzt *Darf die App ändern* und gilt auch für die Coworkee-Tools. Solange er aus ist, startet der KI-Assistent `coworkee mcp --read-only`, das nur die Tools anbietet, die nichts ändern (`list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `run_doctor`, `search_docs`); bisher konnten Claude Code, Codex und Gemini trotzdem `add_module`, `remove_entity`, `update_packages` oder `create_app` aufrufen. Jedes MCP-Tool erklärt, ob es nur liest (`McpServerTool(ReadOnly = ...)`), ein Test prüft das. Beim Entwurf einer neuen App im Studio ist der Schalter ausgeblendet und der Server bleibt nur lesend. Siehe [KI-Assistent](../getting-started/assistant.md) und [MCP](../getting-started/mcp.md).
 - Fix (KI-Assistent im Studio): Ein Lauf liest die App nur neu ein, wenn er Dateien der App geändert hat und dieselbe App noch zu sehen ist; mit noch nicht übernommenen Änderungen im Assistenten fragt Studio vorher (*App neu einlesen* / *Meine Änderungen behalten*), und es springt nie zu einer inzwischen geschlossenen App zurück. Die Spezifikation einer neuen App liegt in einem eigenen temporären Ordner je Unterhaltung (`0700` unter Linux und macOS), gelöscht mit einer neuen Unterhaltung und beim Beenden. Beim Schließen bricht Studio ein laufendes Werkzeug ab, wartet bis zu drei Sekunden, beendet seinen Prozessbaum und löscht seine Dateien.
