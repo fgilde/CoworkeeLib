@@ -460,6 +460,81 @@ public sealed class CoworkeeAppTests : IDisposable
     }
 
     [Fact]
+    public async Task The_app_name_and_texts_of_the_sign_in_design_reach_the_auth_server_and_api()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.SignIn.ShowAppName = false;
+            o.SignIn.Texts.Title = "Welcome";
+            o.SignIn.Texts.Titles["de"] = "Willkommen";
+            o.SignIn.Texts.Notice = "Maintenance";
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+
+        foreach (var settings in new[] { await Environment(auth.Resource), await Environment(api.Resource) })
+        {
+            settings["Coworkee__Auth__Design__ShowAppName"].ShouldBe("false");
+            settings["Coworkee__Auth__Design__Texts__Title"].ShouldBe("Welcome");
+            settings["Coworkee__Auth__Design__Texts__Titles__de"].ShouldBe("Willkommen");
+            settings["Coworkee__Auth__Design__Texts__Notice"].ShouldBe("Maintenance");
+            settings.Keys.ShouldNotContain("Coworkee__Auth__Design__Texts__Subtitle");
+        }
+    }
+
+    [Fact]
+    public async Task An_untouched_sign_in_design_writes_neither_app_name_nor_texts()
+    {
+        var app = DistributedApplication.CreateBuilder().AddCoworkeeApp("demo");
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+
+        (await Environment(auth.Resource)).Keys.ShouldNotContain(k => k.StartsWith("Coworkee__Auth__Design__ShowAppName") || k.StartsWith("Coworkee__Auth__Design__Texts"));
+    }
+
+    [Fact]
+    public async Task Every_property_of_a_sign_in_look_reaches_the_auth_server_for_the_default_and_named_designs()
+    {
+        // a property added to SignInLook but forgotten in WithLook fails here
+        static void Fill(Coworkee.Contracts.Theming.SignInLook look)
+        {
+            foreach (var p in typeof(Coworkee.Contracts.Theming.SignInLook).GetProperties().Where(p => p.CanWrite))
+            {
+                var type = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
+                object value = type == typeof(string) ? "x" : type == typeof(int) ? 5
+                    : type.IsEnum ? Enum.GetValues(type).Cast<object>().Last()
+                    : type == typeof(Coworkee.Contracts.Theming.SignInFill) ? new Coworkee.Contracts.Theming.SignInFill { Color = "#101820" }
+                    : throw new NotSupportedException($"Teach this test {type} ({p.Name})");
+                p.SetValue(look, value);
+            }
+        }
+
+        var named = new Coworkee.Contracts.Theming.NamedSignInDesign { Key = "k", Name = "K" };
+        Fill(named);
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            Fill(o.SignIn);
+            o.SignIn.Designs.Add(named);
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var keys = (await Environment(auth.Resource)).Keys.ToList();
+
+        foreach (var prefix in new[] { "Coworkee__Auth__Design__", "Coworkee__Auth__Design__Designs__0__" })
+        {
+            foreach (var p in typeof(Coworkee.Contracts.Theming.SignInLook).GetProperties().Where(p => p.CanWrite))
+            {
+                keys.ShouldContain(k => k == prefix + p.Name || k.StartsWith(prefix + p.Name + "__"), $"{prefix}{p.Name} is not written");
+            }
+        }
+    }
+
+    [Fact]
     public async Task Design_paths_are_taken_on_the_web_app()
     {
         var builder = DistributedApplication.CreateBuilder();

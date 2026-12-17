@@ -21,6 +21,12 @@ public sealed partial class CoworkeeApp
             service.WithEnvironment($"{DesignPrefix}__LoadingScreen", loading.ToString());
         }
 
+        if (!design.ShowAppName)
+        {
+            service.WithEnvironment($"{DesignPrefix}__{nameof(design.ShowAppName)}", "false");
+        }
+
+        WithTexts(service, design.Texts);
         if (design.ActiveDesign is { Length: > 0 } active)
         {
             service.WithEnvironment($"{DesignPrefix}__ActiveDesign", active);
@@ -31,6 +37,27 @@ public sealed partial class CoworkeeApp
             var prefix = $"{DesignPrefix}__Designs__{i}";
             service.WithEnvironment($"{prefix}__Key", design.Designs[i].Key).WithEnvironment($"{prefix}__Name", design.Designs[i].Name);
             WithLook(service, prefix, design.Designs[i]);
+        }
+    }
+
+    // the texts that are set: Title/Subtitle/Notice and the per-language dictionaries (Titles__de, ...)
+    private static void WithTexts(IResourceBuilder<ProjectResource> service, SignInTexts texts)
+    {
+        var prefix = $"{DesignPrefix}__{nameof(SignInDesign.Texts)}";
+        foreach (var (name, value) in new[] { (nameof(texts.Title), texts.Title), (nameof(texts.Subtitle), texts.Subtitle), (nameof(texts.Notice), texts.Notice) })
+        {
+            if (value is not null)
+            {
+                service.WithEnvironment($"{prefix}__{name}", value);
+            }
+        }
+
+        foreach (var (name, values) in new[] { (nameof(texts.Titles), texts.Titles), (nameof(texts.Subtitles), texts.Subtitles), (nameof(texts.Notices), texts.Notices) })
+        {
+            foreach (var (culture, text) in values)
+            {
+                service.WithEnvironment($"{prefix}__{name}__{culture}", text);
+            }
         }
     }
 
