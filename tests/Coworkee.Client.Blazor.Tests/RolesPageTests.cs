@@ -125,21 +125,12 @@ public sealed class RolesPageTests : ClientTestBase
     }
 
     [Fact]
-    public async Task A_role_is_renamed_from_the_list_and_keeps_its_flags_while_system_roles_stay_as_they_are()
+    public void The_list_has_no_edit_button_the_name_opens_the_role_where_it_is_edited()
     {
         var page = Render<Roles>();
-        page.WaitForAssertion(() => page.FindAll("[data-testid='edit-row']").Count.ShouldBe(3));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='delete-row']").Count.ShouldBe(3));
 
-        await page.InvokeAsync(() => page.FindAll("[data-testid='edit-row']")[2].ClickAsync(new()));
-        _dialogs.FindAll(".mud-dialog").ShouldBeEmpty();
-
-        var editing = page.InvokeAsync(() => page.FindAll("[data-testid='edit-row']")[0].ClickAsync(new()));
-        var name = _dialogs.WaitForComponents<MudTextField<string>>().First(f => f.Instance.Value == "Clerks");
-        await _dialogs.InvokeAsync(() => name.Instance.ValueChanged.InvokeAsync("Desk"));
-        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Save").ClickAsync(new()));
-        await editing;
-
-        await Api.Received(1).UpdateRoleAsync(Clerks.Id, new RoleRequest("Desk", "Front desk"), Arg.Any<CancellationToken>());
-        await Api.DidNotReceive().UpdateRoleAsync(Admin.Id, Arg.Any<RoleRequest>(), Arg.Any<CancellationToken>());
+        page.FindAll("[data-testid='edit-row']").ShouldBeEmpty();
+        page.FindAll("a").Single(a => a.TextContent.Trim() == "Clerks").GetAttribute("href")!.ShouldEndWith($"/admin/roles/{Clerks.Id}");
     }
 }

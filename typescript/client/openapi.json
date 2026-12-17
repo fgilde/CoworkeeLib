@@ -25418,6 +25418,12 @@
           "isDefault": {
             "type": "boolean",
             "default": false
+          },
+          "fixedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
