@@ -106,3 +106,13 @@ details.ide-section > summary { cursor: pointer; list-style-position: inside; }
 .ide-doc-title { font-weight: 600; color: var(--mud-palette-primary); text-decoration: none; }
 .ide-doc-title:hover, .ide-doc-title:focus-visible { text-decoration: underline; }
 .ide-section a { color: var(--mud-palette-primary); }
+
+/* the assistant: questions on the right, answers with their tool calls on the left; narrow windows keep it readable */
+.ide-assistant-tool { max-width: 260px; }
+.ide-chat { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.ide-chat-question { align-self: flex-end; max-width: 85%; padding: 6px 10px; border-radius: 12px 12px 3px 12px; background: var(--mud-palette-primary-hover); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ide-chat-answer { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ide-chat-action { display: flex; align-items: center; gap: 6px; align-self: flex-start; max-width: 100%; padding: 1px 8px; border-radius: 6px; background: var(--mud-palette-background-gray); font-size: 0.9em; }
+.ide-chat-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ide-chat-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.ide-chat-composer { position: sticky; bottom: -14px; padding: 6px 0 8px; background: var(--mud-palette-background); }

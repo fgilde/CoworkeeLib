@@ -11,7 +11,7 @@ public sealed class ScreenshotTests
     public static TheoryData<string, bool, string> Pages()
     {
         var data = new TheoryData<string, bool, string>();
-        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow" })
+        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow", "assistant", "assistant-none" })
         {
             data.Add(page, false, "en");
             data.Add(page, true, "en");
@@ -191,6 +191,31 @@ public sealed class ScreenshotTests
             ai.Selected = ai.Providers.Single(p => p.Info.Id == Contracts.Ai.AiProviderCatalog.OpenRouter);
             ai.Model = "anthropic/claude-sonnet-4.5";
             ai.ApiKey = "sk-or-example";
+        }
+
+        if (page is "assistant" or "assistant-none")
+        {
+            // a recorded answer, no real AI tool
+            var assistant = main.Assistant;
+            assistant.Dispatch = action => action();
+            assistant.DesignFolder = Path.Combine(folder.Path, "design");
+            assistant.Detect = () => page == "assistant" ? [new Coworkee.Cli.Spec.Assistant.InstalledTool(Coworkee.Cli.Spec.Assistant.AssistantTool.Claude, "claude")] : [];
+            assistant.Run = (_, _, onEvent, _) =>
+            {
+                onEvent(new(Coworkee.Cli.Spec.Assistant.AssistantEventKind.Action, "list_options", "Modules"));
+                onEvent(new(Coworkee.Cli.Spec.Assistant.AssistantEventKind.Action, "search_docs", "chat"));
+                onEvent(new(Coworkee.Cli.Spec.Assistant.AssistantEventKind.Text,
+                    language == "de"
+                        ? "Der Chat ist ein Bibliotheksmodul: Kanäle, Direktnachrichten und Dateien, live über SignalR. Er braucht keine weitere Infrastruktur. Soll ich ihn einschalten?"
+                        : "Chat is a library module: channels, direct messages and files, live over SignalR. It needs no further infrastructure. Shall I turn it on?"));
+                return Task.FromResult(0);
+            };
+            assistant.IsOpen = true;
+            if (page == "assistant")
+            {
+                assistant.Prompt = language == "de" ? "Was bringt das Chat-Modul?" : "What does the chat module bring?";
+                assistant.SendCommand.Execute(null);
+            }
         }
 
         StepViewModel step = page switch

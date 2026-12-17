@@ -43,6 +43,14 @@ public sealed partial class MainViewModel : ObservableObject
         Apps = new MyAppsViewModel(this);
         Gallery = new GalleryViewModel(this);
         Extensions = new ExtensionsViewModel(this, Processes.RunAsync, SharedHttp, IdeFolders.ForCurrentOs());
+        Assistant = new AssistantViewModel(this);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Page) or nameof(ExistingApp))
+            {
+                Assistant.ContextChanged();
+            }
+        };
         Steps = [Welcome, Basics, Branding, SignIn, Architecture, Languages, Entities, Users, Review, Generate];
         Current = Welcome;
         _loading = false;
@@ -88,6 +96,9 @@ public sealed partial class MainViewModel : ObservableObject
     public MyAppsViewModel Apps { get; }
 
     public GalleryViewModel Gallery { get; }
+
+    /// <summary>The assistant panel: an installed AI coding tool with coworkee mcp.</summary>
+    public AssistantViewModel Assistant { get; }
 
     /// <summary>The IDE extensions page; tests put one with fake installs in.</summary>
     public ExtensionsViewModel Extensions { get; set; }
@@ -479,6 +490,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     public void ToggleHelp() => IsHelpOpen = !IsHelpOpen;
+
+    // help and assistant share the right side
+    partial void OnIsHelpOpenChanged(bool value)
+    {
+        if (value)
+        {
+            Assistant.IsOpen = false;
+        }
+    }
 
     [RelayCommand]
     public async Task CopyAsync(string? text)
