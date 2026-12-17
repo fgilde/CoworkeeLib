@@ -65,6 +65,10 @@ The bar on the left switches between the pages. In a narrow tool window (below 6
 
 App name and folder, its Coworkee version and whether a newer one is out, the modules with their entity counts, the migrations, the options that differ from the defaults and a button for `coworkee doctor`.
 
+### Assistant
+
+A chat with an AI coding tool installed on this computer (Claude Code, OpenAI Codex CLI or Gemini CLI), in the solution's folder and connected to `coworkee mcp`; it runs on your own account and quota of that tool. The answer streams in with its tool calls; **Cancel** stops the run, **New conversation** starts over, and the conversation stays while you open other pages. **May change files** is off by default. Projects the run added or changed are reloaded in the IDE. See [Assistant](assistant.md).
+
 ### Update
 
 Runs `coworkee update --dry-run` first and shows what the update would change: the version, breaking changes, the upgrade rules it applies and the manual steps with their files. **Update** runs it for real. See [`coworkee update`](cli.md#other-commands).

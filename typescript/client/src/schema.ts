@@ -20130,6 +20130,7 @@ export interface components {
             selectableForRegistration: boolean;
             /** @default false */
             isDefault: boolean;
+            fixedBy?: null | string;
         };
         RoleRefDto: {
             /** Format: uuid */

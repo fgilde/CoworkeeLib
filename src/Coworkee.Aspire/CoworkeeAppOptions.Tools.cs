@@ -124,6 +124,19 @@ public sealed partial class CoworkeeAppOptions
 
     public CoworkeeAppOptions WithoutUptimeKuma() => Set(() => UptimeKumaServer = null);
 
+    internal Action<IResourceBuilder<ContainerResource>>? StirlingPdfServer { get; private set; }
+
+    /// <summary>
+    /// Stirling-PDF, PDF tools for the users in the browser: merge, split, compress, convert, OCR, sign and more. With the auth server users of every
+    /// organisation who hold <c>PdfTools.Use</c> sign in through oauth2-proxy (Stirling's own login, analytics and update check are switched off), and the
+    /// navigation shows them the entry PDF tools; without it a deployment leaves Stirling out. Keeps no data. Deployed unless
+    /// <see cref="CoworkeeTools.StirlingPdf"/> is switched off. PDF templates keep rendering with Gotenberg.
+    /// </summary>
+    public CoworkeeAppOptions UseStirlingPdf(Action<IResourceBuilder<ContainerResource>>? configure = null) =>
+        Set(() => StirlingPdfServer = (StirlingPdfServer ?? (_ => { })) + configure);
+
+    public CoworkeeAppOptions WithoutStirlingPdf() => Set(() => StirlingPdfServer = null);
+
     /// <summary>
     /// What n8n may do in the app's API: permission names (<c>"Catalog.Products.Edit"</c>) granted to n8n's service user <c>n8n</c> of the system
     /// organisation, whose API key n8n gets as credential. Without them the key reaches only what every signed-in user may; the migrations keep the grants in

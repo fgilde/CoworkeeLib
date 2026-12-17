@@ -12,6 +12,7 @@ public partial class MainLayout : IDisposable
     public static readonly IReadOnlyList<(string Href, string Text, string Icon)> Pages =
     [
         ("", "Overview", Icons.Material.Outlined.Dashboard),
+        ("assistant", "Assistant", Icons.Material.Outlined.SmartToy),
         ("update", "Update", Icons.Material.Outlined.SystemUpdateAlt),
         ("modules", "Modules", Icons.Material.Outlined.ViewModule),
         ("entities", "Entities", Icons.Material.Outlined.TableChart),

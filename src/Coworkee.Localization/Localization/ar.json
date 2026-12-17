@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "لا يمكن تغيير أدوار النظام.",
   "Edit role": "تعديل الدور",
   "Role saved": "تم حفظ الدور",
+  "Add users": "إضافة مستخدمين",
+  "Add users to {0}": "إضافة مستخدمين إلى {0}",
+  "{0} users added": "تمت إضافة {0} من المستخدمين",
+  "No user has this role.": "لا يملك أي مستخدم هذا الدور.",
+  "directly": "مباشرة",
+  "via group {0}": "عبر المجموعة {0}",
+  "Remove from role": "إزالة من الدور",
+  "The user has the role through a group: change it on the group.": "يملك المستخدم الدور عبر مجموعة: غيّر ذلك في المجموعة.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "المستخدمون الذين يملكون الدور مباشرة فقط: يتطلب عرض من يملكونه عبر مجموعة صلاحية عرض المجموعات.",
+  "Add a description": "إضافة وصف",
   "Code finds this role by its name ({0}); it cannot be renamed.": "تعثر الشيفرة على هذا الدور باسمه ({0})؛ لا يمكن إعادة تسميته.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "تعثر الشيفرة على هذا الدور باسمه ({0})؛ لا يمكن حذفه.",
   "System roles cannot be deleted.": "لا يمكن حذف أدوار النظام.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "يستخدم القالب {0} الذي لم يعد التطبيق يسجله؛ تعرض الصفحات التخطيط الافتراضي.",
   "Template missing": "القالب مفقود",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} تستخدم هذا التصميم وستعرض التصميم النشط ({1}) بعد حذفه (عند الحفظ).",
-  "{0} (not found, active design {1})": "{0} (غير موجود، التصميم النشط {1})"
+  "{0} (not found, active design {1})": "{0} (غير موجود، التصميم النشط {1})",
+  "PDF tools": "أدوات PDF",
+  "Use the PDF tools": "استخدام أدوات PDF"
 }

@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Systemrollen können nicht geändert werden.",
   "Edit role": "Rolle bearbeiten",
   "Role saved": "Rolle gespeichert",
+  "Add users": "Benutzer hinzufügen",
+  "Add users to {0}": "Benutzer zu {0} hinzufügen",
+  "{0} users added": "{0} Benutzer hinzugefügt",
+  "No user has this role.": "Kein Benutzer hat diese Rolle.",
+  "directly": "direkt",
+  "via group {0}": "über Gruppe {0}",
+  "Remove from role": "Aus der Rolle entfernen",
+  "The user has the role through a group: change it on the group.": "Der Benutzer hat die Rolle über eine Gruppe: an der Gruppe ändern.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Nur Benutzer, die die Rolle direkt haben: wer sie über eine Gruppe hat, wird nur mit der Berechtigung zum Anzeigen von Gruppen aufgelistet.",
+  "Add a description": "Beschreibung hinzufügen",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Code findet diese Rolle über ihren Namen ({0}); sie kann nicht umbenannt werden.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Code findet diese Rolle über ihren Namen ({0}); sie kann nicht gelöscht werden.",
   "System roles cannot be deleted.": "Systemrollen können nicht gelöscht werden.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Nutzt die Vorlage {0}, die die App nicht mehr registriert; die Seiten zeigen das Standardlayout.",
   "Template missing": "Vorlage fehlt",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} verwenden dieses Design und zeigen nach dem Löschen (beim Speichern) das aktive Design ({1}).",
-  "{0} (not found, active design {1})": "{0} (nicht gefunden, aktives Design {1})"
+  "{0} (not found, active design {1})": "{0} (nicht gefunden, aktives Design {1})",
+  "PDF tools": "PDF-Werkzeuge",
+  "Use the PDF tools": "PDF-Werkzeuge verwenden"
 }

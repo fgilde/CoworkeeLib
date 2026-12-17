@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Системните роли не могат да се променят.",
   "Edit role": "Редактиране на роля",
   "Role saved": "Ролята е запазена",
+  "Add users": "Добавяне на потребители",
+  "Add users to {0}": "Добавяне на потребители към {0}",
+  "{0} users added": "Добавени потребители: {0}",
+  "No user has this role.": "Нито един потребител няма тази роля.",
+  "directly": "директно",
+  "via group {0}": "чрез група {0}",
+  "Remove from role": "Премахване от ролята",
+  "The user has the role through a group: change it on the group.": "Потребителят има ролята чрез група: променете това в групата.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Само потребители с ролята директно: за показване на тези, които я имат чрез група, е нужно правото за преглед на групи.",
+  "Add a description": "Добавяне на описание",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Кодът намира тази роля по името ѝ ({0}); тя не може да бъде преименувана.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Кодът намира тази роля по името ѝ ({0}); тя не може да бъде изтрита.",
   "System roles cannot be deleted.": "Системните роли не могат да бъдат изтрити.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Използва шаблона {0}, който приложението вече не регистрира; страниците показват оформлението по подразбиране.",
   "Template missing": "Шаблонът липсва",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} използват този дизайн и след изтриването му (при запис) ще показват активния дизайн ({1}).",
-  "{0} (not found, active design {1})": "{0} (не е намерен, активен дизайн {1})"
+  "{0} (not found, active design {1})": "{0} (не е намерен, активен дизайн {1})",
+  "PDF tools": "PDF инструменти",
+  "Use the PDF tools": "Използване на PDF инструментите"
 }

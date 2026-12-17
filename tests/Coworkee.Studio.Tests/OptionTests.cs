@@ -31,7 +31,7 @@ public sealed class OptionTests
         var main = Studio.Create(folder);
         main.Architecture.ApplyPreset(main.Architecture.Presets.Single(p => p.Preset.Name == "Everything"));
 
-        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Gotenberg", "Apache Tika", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI", "n8n", "oauth2-proxy", "Midway", "Uptime Kuma", "oauth2-proxy"]);
+        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Gotenberg", "Apache Tika", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI", "n8n", "oauth2-proxy", "Midway", "Uptime Kuma", "oauth2-proxy", "Stirling-PDF", "oauth2-proxy"]);
         main.Architecture.Summary.Packages.ShouldContain("Coworkee.EventBus.RabbitMq");
         main.Architecture.Summary.Projects.ShouldContain("MyApp.Catalog");
         var modules = main.Architecture.Groups.Single(g => g.Name == OptionCatalog.Modules).Options.Select(o => o.Id).ToList();
@@ -186,6 +186,23 @@ public sealed class OptionTests
         main.ToSpec().Options["uptimeKuma"]!.GetValue<bool>().ShouldBeTrue();
         // the card says what Azure does to its history
         OptionCatalog.All.Single(o => o.Id == "uptimeKuma").Cons.ShouldContain(c => c.Contains("Azure", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_pdf_tools_are_off_until_chosen_and_bring_their_sign_in_proxy()
+    {
+        using var folder = new TempFolder();
+        var main = Studio.Create(folder);
+
+        main.Option("stirlingPdf").IsOn.ShouldBeFalse();
+        OptionLooks.Icon("stirlingPdf").ShouldBe("Icon.FilePdf");
+        main.Architecture.Summary.Containers.ShouldNotContain("Stirling-PDF");
+
+        main.Option("stirlingPdf").IsOn = true;
+        main.Architecture.Summary.Containers.ShouldBe([.. main.Architecture.Summary.Containers.TakeWhile(c => c != "Stirling-PDF"), "Stirling-PDF", "oauth2-proxy"]);
+        main.ToSpec().Options["stirlingPdf"]!.GetValue<bool>().ShouldBeTrue();
+        // the card names the permission users need
+        OptionCatalog.All.Single(o => o.Id == "stirlingPdf").Pros.ShouldContain(p => p.Contains("PdfTools.Use", StringComparison.Ordinal));
     }
 
     [Fact]

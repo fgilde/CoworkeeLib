@@ -90,6 +90,7 @@ plugins:
             Command line: Kommandozeile
             Manual setup: Manuelle Einrichtung
             MCP server of the CLI: MCP-Server der CLI
+            Assistant: KI-Assistent
             IDE extensions: IDE-Erweiterungen
             Solution structure: Aufbau der Solution
             Your first feature: Das erste Feature
@@ -172,6 +173,7 @@ plugins:
             Deployment: Deployment
             Scaling out with Redis: Skalieren mit Redis
             Grafana and WebDataStudio: Grafana und WebDataStudio
+            PDF tools (Stirling-PDF): PDF-Werkzeuge (Stirling-PDF)
             Testing: Tests
             Reference: Referenz
             Packages and namespaces: Pakete und Namespaces
@@ -231,6 +233,7 @@ nav:
       - Manual setup: getting-started/manual-setup.md
       - Starter specs: getting-started/gallery.md
       - MCP server of the CLI: getting-started/mcp.md
+      - Assistant: getting-started/assistant.md
   - Guides:
       - Building on an existing database: guides/existing-database.md
   - Fundamentals:
@@ -315,6 +318,7 @@ nav:
       - n8n: hosting/n8n.md
       - Midway: hosting/midway.md
       - Uptime Kuma: hosting/uptime-kuma.md
+      - PDF tools (Stirling-PDF): hosting/stirling-pdf.md
   - Testing: testing.md
   - Reference:
       - Packages and namespaces: reference/packages.md

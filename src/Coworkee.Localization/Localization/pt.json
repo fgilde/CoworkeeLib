@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "As funções do sistema não podem ser alteradas.",
   "Edit role": "Editar função",
   "Role saved": "Função guardada",
+  "Add users": "Adicionar utilizadores",
+  "Add users to {0}": "Adicionar utilizadores a {0}",
+  "{0} users added": "{0} utilizadores adicionados",
+  "No user has this role.": "Nenhum utilizador tem esta função.",
+  "directly": "diretamente",
+  "via group {0}": "através do grupo {0}",
+  "Remove from role": "Remover da função",
+  "The user has the role through a group: change it on the group.": "O utilizador tem a função através de um grupo: altere-a no grupo.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Apenas utilizadores com a função diretamente: listar quem a tem através de um grupo requer a permissão para ver grupos.",
+  "Add a description": "Adicionar uma descrição",
   "Code finds this role by its name ({0}); it cannot be renamed.": "O código encontra esta função pelo nome ({0}); não pode ser renomeada.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "O código encontra esta função pelo nome ({0}); não pode ser eliminada.",
   "System roles cannot be deleted.": "As funções do sistema não podem ser eliminadas.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa o modelo {0}, que o app não registra mais; as páginas mostram o layout padrão.",
   "Template missing": "Modelo ausente",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} usam este design e mostrarão o design ativo ({1}) depois de eliminado (ao guardar).",
-  "{0} (not found, active design {1})": "{0} (não encontrado, design ativo {1})"
+  "{0} (not found, active design {1})": "{0} (não encontrado, design ativo {1})",
+  "PDF tools": "Ferramentas PDF",
+  "Use the PDF tools": "Usar as ferramentas PDF"
 }

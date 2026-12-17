@@ -1,0 +1,57 @@
+<RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions" OnEvent="_ => GroupsChangedAsync()" />
+@if (!_canViewGroups)
+{
+    <MudText Typo="Typo.caption" Class="d-block mb-2 mud-text-secondary" data-testid="role-users-direct-only">
+        @L["Only users who have the role directly: listing those who have it through a group requires the permission to view groups."]
+    </MudText>
+}
+@if (_groups is not null)
+{
+    <CoworkeeDataTable @ref="_table" T="RoleUserRow" EntitySet="Users" DataSource="_source" Filter="@Filter" RealtimeTopic="@Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions" SearchFields="SearchFields"
+                       UrlState="false" SavedViews="false" Exportable="false" Facets="false" CreateText="Add users" CreatePermission="@IdentityPermissions.Users.Manage" OnCreate="AddAsync"
+                       NoRecordsText="No user has this role.">
+        <Columns>
+            <PropertyColumn Property="u => u.Email" Title="@L["Email"]">
+                <CellTemplate><MudLink Href="@Links.Href($"/admin/users/{context.Item.Id}")" data-role-user="@context.Item.Email">@context.Item.Email</MudLink></CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="u => u.LastName" Title="@L["Name"]">
+                <CellTemplate>@context.Item.Name</CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn T="RoleUserRow" Sortable="false" Title="@L["Assigned"]">
+                <CellTemplate>
+                    <div class="d-flex flex-wrap gap-1" data-testid="@($"role-user-source-{context.Item.Email}")">
+                        @if (context.Item.HasDirectly(Role.Id))
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L["directly"]</MudChip>
+                        }
+                        @foreach (var group in GroupsOf(context.Item))
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info" Icon="@Icons.Material.Outlined.Groups"
+                                     Href="@Links.Href($"/admin/groups?group={group.Id}")">@L["via group {0}", group.Name]</MudChip>
+                        }
+                    </div>
+                </CellTemplate>
+            </TemplateColumn>
+            @if (_canManage)
+            {
+                <TemplateColumn T="RoleUserRow" Sortable="false" CellStyle="text-align:right">
+                    <CellTemplate>
+                        @if (context.Item.HasDirectly(Role.Id))
+                        {
+                            <MudTooltip Text="@L["Remove from role"]">
+                                <MudIconButton Icon="@Icons.Material.Outlined.PersonRemove" Size="Size.Small" aria-label="@L["Remove from role"]" OnClick="() => RemoveAsync(context.Item)"
+                                               data-testid="@($"remove-role-user-{context.Item.Email}")" />
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            <MudTooltip Text="@L["The user has the role through a group: change it on the group."]">
+                                <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" Class="mud-text-secondary" data-testid="@($"locked-role-user-{context.Item.Email}")" />
+                            </MudTooltip>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+            }
+        </Columns>
+    </CoworkeeDataTable>
+}

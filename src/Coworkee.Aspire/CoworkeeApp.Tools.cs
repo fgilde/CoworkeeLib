@@ -50,6 +50,11 @@ public sealed partial class CoworkeeApp
         {
             AddUptimeKuma(kuma);
         }
+
+        if (Options.StirlingPdfServer is { } stirling && Deploys(CoworkeeTools.StirlingPdf))
+        {
+            AddStirlingPdf(stirling);
+        }
     }
 
     private void AddToolsSignIn()
@@ -95,6 +100,11 @@ public sealed partial class CoworkeeApp
         {
             AddUptimeKumaSignIn(kuma);
         }
+
+        if (StirlingPdf is { } stirling)
+        {
+            AddStirlingPdfSignIn(stirling);
+        }
     }
 
     /// <summary>
@@ -103,7 +113,9 @@ public sealed partial class CoworkeeApp
     /// publishes the proxy alone.
     /// </summary>
     /// <param name="postLogoutPath">A path of the proxy the auth server may send the browser to after its sign-out (<c>post_logout_redirect_uri</c>).</param>
-    private IResourceBuilder<ContainerResource> AddSignInProxy(string tool, string displayName, EndpointReference upstream, string? name = null, string? postLogoutPath = null)
+    /// <param name="permission">Instead of the administrators of the system organisation: users of every organisation who hold this permission.</param>
+    private IResourceBuilder<ContainerResource> AddSignInProxy(string tool, string displayName, EndpointReference upstream, string? name = null, string? postLogoutPath = null,
+        string? permission = null)
     {
         var auth = AuthServer!;
         var target = Builder.CreateResourceBuilder(upstream.Resource);
@@ -131,7 +143,7 @@ public sealed partial class CoworkeeApp
             .WaitFor(auth);
         var url = ToolUrl(proxy);
         var (clientId, secret) = AddToolClient(tool, displayName, ReferenceExpression.Create($"{url}/oauth2/callback"),
-            postLogoutPath is null ? null : ReferenceExpression.Create($"{url}{postLogoutPath}"));
+            postLogoutPath is null ? null : ReferenceExpression.Create($"{url}{postLogoutPath}"), permission);
         // the proxy redeems the code over the container network while running, at the public address deployed
         var backchannel = PublicUrl(auth);
         proxy.WithEnvironment("OAUTH2_PROXY_PROVIDER", "oidc")
@@ -204,9 +216,10 @@ public sealed partial class CoworkeeApp
     /// administrators of the system organisation only. While running, the auth server then names itself by the browser's address and gives containers
     /// the token endpoint by theirs (<see cref="Coworkee.Contracts.Configuration.AuthServerOptions.DynamicBackchannel"/>).
     /// </summary>
-    private (string ClientId, IResourceBuilder<ParameterResource> Secret) AddToolClient(string tool, string displayName, ReferenceExpression redirectUri, ReferenceExpression? postLogoutRedirectUri = null)
+    private (string ClientId, IResourceBuilder<ParameterResource> Secret) AddToolClient(string tool, string displayName, ReferenceExpression redirectUri, ReferenceExpression? postLogoutRedirectUri = null,
+        string? permission = null)
     {
-        var (clientId, index) = AddPublicToolClient(tool, displayName, redirectUri);
+        var (clientId, index) = AddPublicToolClient(tool, displayName, redirectUri, permission);
         var secret = GeneratedSecret($"{clientId}-secret", 32);
         AuthServer!.WithSetting(s => s.Coworkee.Auth.Clients[index].ClientSecret, secret);
         if (postLogoutRedirectUri is not null)
@@ -218,7 +231,8 @@ public sealed partial class CoworkeeApp
     }
 
     /// <summary>The client of <see cref="AddToolClient"/> without a secret, for a tool that signs in in the browser (PKCE); its index among the clients.</summary>
-    private (string ClientId, int Index) AddPublicToolClient(string tool, string displayName, ReferenceExpression redirectUri)
+    /// <param name="permission">Who may sign in instead of the administrators of the system organisation (<see cref="Coworkee.Contracts.Configuration.AuthClientOptions.Permission"/>).</param>
+    private (string ClientId, int Index) AddPublicToolClient(string tool, string displayName, ReferenceExpression redirectUri, string? permission = null)
     {
         var auth = AuthServer!;
         var clientId = $"{Name}-{tool}";
@@ -227,7 +241,12 @@ public sealed partial class CoworkeeApp
             .WithSetting(s => s.Coworkee.Auth.Clients[index].DisplayName, $"{Title} ({displayName})")
             .WithSetting(s => s.Coworkee.Auth.Clients[index].RedirectUris[0], redirectUri)
             .WithSetting(s => s.Coworkee.Auth.Clients[index].ShowInLauncher, false)
-            .WithSetting(s => s.Coworkee.Auth.Clients[index].SystemAdministratorsOnly, true);
+            .WithSetting(s => s.Coworkee.Auth.Clients[index].SystemAdministratorsOnly, permission is null);
+        if (permission is not null)
+        {
+            auth.WithSetting(s => s.Coworkee.Auth.Clients[index].Permission, permission);
+        }
+
         if (!Publishing && !_toolIssuer)
         {
             _toolIssuer = true;

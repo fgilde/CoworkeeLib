@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Sistemske uloge ne mogu se mijenjati.",
   "Edit role": "Uredi ulogu",
   "Role saved": "Uloga spremljena",
+  "Add users": "Dodaj korisnike",
+  "Add users to {0}": "Dodaj korisnike u ulogu {0}",
+  "{0} users added": "Dodano korisnika: {0}",
+  "No user has this role.": "Nijedan korisnik nema ovu ulogu.",
+  "directly": "izravno",
+  "via group {0}": "preko grupe {0}",
+  "Remove from role": "Ukloni iz uloge",
+  "The user has the role through a group: change it on the group.": "Korisnik ima ulogu preko grupe: promijenite to u grupi.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Samo korisnici koji ulogu imaju izravno: za prikaz onih koji je imaju preko grupe potrebno je dopuštenje za pregled grupa.",
+  "Add a description": "Dodaj opis",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Kod pronalazi ovu ulogu po njezinu nazivu ({0}); ne može se preimenovati.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Kod pronalazi ovu ulogu po njezinu nazivu ({0}); ne može se izbrisati.",
   "System roles cannot be deleted.": "Sistemske uloge ne mogu se izbrisati.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Koristi predložak {0}, koji aplikacija više ne registrira; stranice prikazuju zadani izgled.",
   "Template missing": "Predložak nedostaje",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} koriste ovaj dizajn i nakon brisanja (pri spremanju) prikazat će aktivni dizajn ({1}).",
-  "{0} (not found, active design {1})": "{0} (nije pronađeno, aktivni dizajn {1})"
+  "{0} (not found, active design {1})": "{0} (nije pronađeno, aktivni dizajn {1})",
+  "PDF tools": "PDF alati",
+  "Use the PDF tools": "Korištenje PDF alata"
 }

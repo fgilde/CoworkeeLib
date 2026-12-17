@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Systeemrollen kunnen niet worden gewijzigd.",
   "Edit role": "Rol bewerken",
   "Role saved": "Rol opgeslagen",
+  "Add users": "Gebruikers toevoegen",
+  "Add users to {0}": "Gebruikers toevoegen aan {0}",
+  "{0} users added": "{0} gebruikers toegevoegd",
+  "No user has this role.": "Geen enkele gebruiker heeft deze rol.",
+  "directly": "direct",
+  "via group {0}": "via groep {0}",
+  "Remove from role": "Uit de rol verwijderen",
+  "The user has the role through a group: change it on the group.": "De gebruiker heeft de rol via een groep: wijzig het bij de groep.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Alleen gebruikers die de rol direct hebben: wie de rol via een groep heeft, wordt alleen getoond met de machtiging om groepen te bekijken.",
+  "Add a description": "Beschrijving toevoegen",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Code vindt deze rol via de naam ({0}); hij kan niet worden hernoemd.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Code vindt deze rol via de naam ({0}); hij kan niet worden verwijderd.",
   "System roles cannot be deleted.": "Systeemrollen kunnen niet worden verwijderd.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Gebruikt het sjabloon {0}, dat de app niet meer registreert; de pagina's tonen de standaardlay-out.",
   "Template missing": "Sjabloon ontbreekt",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} gebruiken dit ontwerp en tonen na het verwijderen (bij opslaan) het actieve ontwerp ({1}).",
-  "{0} (not found, active design {1})": "{0} (niet gevonden, actief ontwerp {1})"
+  "{0} (not found, active design {1})": "{0} (niet gevonden, actief ontwerp {1})",
+  "PDF tools": "PDF-hulpmiddelen",
+  "Use the PDF tools": "De PDF-hulpmiddelen gebruiken"
 }

@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "I ruoli di sistema non possono essere modificati.",
   "Edit role": "Modifica ruolo",
   "Role saved": "Ruolo salvato",
+  "Add users": "Aggiungi utenti",
+  "Add users to {0}": "Aggiungi utenti a {0}",
+  "{0} users added": "{0} utenti aggiunti",
+  "No user has this role.": "Nessun utente ha questo ruolo.",
+  "directly": "direttamente",
+  "via group {0}": "tramite il gruppo {0}",
+  "Remove from role": "Rimuovi dal ruolo",
+  "The user has the role through a group: change it on the group.": "L'utente ha il ruolo tramite un gruppo: modificalo sul gruppo.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Solo gli utenti che hanno il ruolo direttamente: per elencare chi lo ha tramite un gruppo serve l'autorizzazione a visualizzare i gruppi.",
+  "Add a description": "Aggiungi una descrizione",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Il codice trova questo ruolo tramite il suo nome ({0}); non può essere rinominato.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Il codice trova questo ruolo tramite il suo nome ({0}); non può essere eliminato.",
   "System roles cannot be deleted.": "I ruoli di sistema non possono essere eliminati.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa il modello {0}, che l'app non registra più; le pagine mostrano il layout predefinito.",
   "Template missing": "Modello mancante",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} usano questo design e mostreranno il design attivo ({1}) dopo l'eliminazione (al salvataggio).",
-  "{0} (not found, active design {1})": "{0} (non trovato, design attivo {1})"
+  "{0} (not found, active design {1})": "{0} (non trovato, design attivo {1})",
+  "PDF tools": "Strumenti PDF",
+  "Use the PDF tools": "Usare gli strumenti PDF"
 }

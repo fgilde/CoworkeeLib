@@ -144,6 +144,10 @@
             </MenuFlyout>
           </Button.Flyout>
         </Button>
+        <Button Classes="icon" Command="{Binding Assistant.ToggleCommand}" ToolTip.Tip="{l:L 'Assistant: an AI coding tool of this computer with the Coworkee tools'}"
+                AutomationProperties.Name="{l:L Assistant}" chrome:WindowDecorationProperties.ElementRole="User" x:Name="AssistantButton">
+          <PathIcon Data="{StaticResource Icon.Robot}" />
+        </Button>
         <Button Classes="icon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="{l:L 'Help, CLI and MCP (F1)'}" chrome:WindowDecorationProperties.ElementRole="User">
           <PathIcon Data="{StaticResource Icon.Help}" />
         </Button>
@@ -166,6 +170,10 @@
         <v:HelpView />
       </SplitView.Pane>
 
+      <SplitView IsPaneOpen="{Binding Assistant.IsOpen}" DisplayMode="Inline" PanePlacement="Right" OpenPaneLength="420" PaneBackground="{DynamicResource Surface}">
+      <SplitView.Pane>
+        <v:AssistantView DataContext="{Binding Assistant}" />
+      </SplitView.Pane>
       <Grid ColumnDefinitions="Auto,*">
         <!-- the sliding panel of the sign-in pages -->
         <Border x:Name="Hero" Classes.wide="{Binding WideHero}" Background="{DynamicResource Hero}" ClipToBounds="True">
@@ -283,6 +291,7 @@
           </Border>
         </Grid>
       </Grid>
+      </SplitView>
     </SplitView>
   </Grid>
 </UserControl>

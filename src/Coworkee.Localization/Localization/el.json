@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Οι ρόλοι συστήματος δεν μπορούν να αλλάξουν.",
   "Edit role": "Επεξεργασία ρόλου",
   "Role saved": "Ο ρόλος αποθηκεύτηκε",
+  "Add users": "Προσθήκη χρηστών",
+  "Add users to {0}": "Προσθήκη χρηστών στον {0}",
+  "{0} users added": "Προστέθηκαν {0} χρήστες",
+  "No user has this role.": "Κανένας χρήστης δεν έχει αυτόν τον ρόλο.",
+  "directly": "άμεσα",
+  "via group {0}": "μέσω της ομάδας {0}",
+  "Remove from role": "Αφαίρεση από τον ρόλο",
+  "The user has the role through a group: change it on the group.": "Ο χρήστης έχει τον ρόλο μέσω ομάδας: αλλάξτε το στην ομάδα.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Μόνο χρήστες που έχουν τον ρόλο άμεσα: η εμφάνιση όσων τον έχουν μέσω ομάδας απαιτεί το δικαίωμα προβολής ομάδων.",
+  "Add a description": "Προσθήκη περιγραφής",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Ο κώδικας βρίσκει αυτόν τον ρόλο από το όνομά του ({0}); δεν μπορεί να μετονομαστεί.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Ο κώδικας βρίσκει αυτόν τον ρόλο από το όνομά του ({0}); δεν μπορεί να διαγραφεί.",
   "System roles cannot be deleted.": "Οι ρόλοι συστήματος δεν μπορούν να διαγραφούν.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Χρησιμοποιεί το πρότυπο {0}, το οποίο η εφαρμογή δεν καταχωρεί πλέον· οι σελίδες δείχνουν την προεπιλεγμένη διάταξη.",
   "Template missing": "Το πρότυπο λείπει",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} χρησιμοποιούν αυτό το σχέδιο και μετά τη διαγραφή του (κατά την αποθήκευση) θα δείχνουν το ενεργό σχέδιο ({1}).",
-  "{0} (not found, active design {1})": "{0} (δεν βρέθηκε, ενεργό σχέδιο {1})"
+  "{0} (not found, active design {1})": "{0} (δεν βρέθηκε, ενεργό σχέδιο {1})",
+  "PDF tools": "Εργαλεία PDF",
+  "Use the PDF tools": "Χρήση των εργαλείων PDF"
 }

@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Peran sistem tidak dapat diubah.",
   "Edit role": "Ubah peran",
   "Role saved": "Peran disimpan",
+  "Add users": "Tambah pengguna",
+  "Add users to {0}": "Tambah pengguna ke {0}",
+  "{0} users added": "{0} pengguna ditambahkan",
+  "No user has this role.": "Tidak ada pengguna dengan peran ini.",
+  "directly": "langsung",
+  "via group {0}": "melalui grup {0}",
+  "Remove from role": "Keluarkan dari peran",
+  "The user has the role through a group: change it on the group.": "Pengguna memiliki peran ini melalui grup: ubah di grup tersebut.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Hanya pengguna yang memiliki peran secara langsung: menampilkan yang memilikinya melalui grup memerlukan izin untuk melihat grup.",
+  "Add a description": "Tambah deskripsi",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Kode mencari peran ini berdasarkan namanya ({0}); peran ini tidak dapat diganti namanya.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Kode mencari peran ini berdasarkan namanya ({0}); peran ini tidak dapat dihapus.",
   "System roles cannot be deleted.": "Peran sistem tidak dapat dihapus.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Menggunakan templat {0}, yang tidak lagi didaftarkan aplikasi; halaman menampilkan tata letak default.",
   "Template missing": "Templat tidak ada",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} menggunakan desain ini dan akan menampilkan desain aktif ({1}) setelah dihapus (saat disimpan).",
-  "{0} (not found, active design {1})": "{0} (tidak ditemukan, desain aktif {1})"
+  "{0} (not found, active design {1})": "{0} (tidak ditemukan, desain aktif {1})",
+  "PDF tools": "Alat PDF",
+  "Use the PDF tools": "Gunakan alat PDF"
 }

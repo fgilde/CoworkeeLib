@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Sistem rolleri değiştirilemez.",
   "Edit role": "Rolü düzenle",
   "Role saved": "Rol kaydedildi",
+  "Add users": "Kullanıcı ekle",
+  "Add users to {0}": "{0} rolüne kullanıcı ekle",
+  "{0} users added": "{0} kullanıcı eklendi",
+  "No user has this role.": "Bu role sahip kullanıcı yok.",
+  "directly": "doğrudan",
+  "via group {0}": "{0} grubu üzerinden",
+  "Remove from role": "Rolden çıkar",
+  "The user has the role through a group: change it on the group.": "Kullanıcı bu role bir grup üzerinden sahip: grupta değiştirin.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Yalnızca rolü doğrudan olan kullanıcılar: rolü bir grup üzerinden olanları listelemek için grupları görüntüleme izni gerekir.",
+  "Add a description": "Açıklama ekle",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Kod bu rolü adıyla buluyor ({0}); rolün adı değiştirilemez.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Kod bu rolü adıyla buluyor ({0}); rol silinemez.",
   "System roles cannot be deleted.": "Sistem rolleri silinemez.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Uygulamanın artık kaydetmediği {0} şablonunu kullanıyor; sayfalar varsayılan düzeni gösteriyor.",
   "Template missing": "Şablon eksik",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} bu tasarımı kullanıyor ve silindikten sonra (kaydederken) etkin tasarımı ({1}) gösterecek.",
-  "{0} (not found, active design {1})": "{0} (bulunamadı, etkin tasarım {1})"
+  "{0} (not found, active design {1})": "{0} (bulunamadı, etkin tasarım {1})",
+  "PDF tools": "PDF araçları",
+  "Use the PDF tools": "PDF araçlarını kullan"
 }

@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "시스템 역할은 변경할 수 없습니다.",
   "Edit role": "역할 편집",
   "Role saved": "역할이 저장되었습니다",
+  "Add users": "사용자 추가",
+  "Add users to {0}": "{0}에 사용자 추가",
+  "{0} users added": "사용자 {0}명을 추가했습니다",
+  "No user has this role.": "이 역할을 가진 사용자가 없습니다.",
+  "directly": "직접",
+  "via group {0}": "그룹 {0}을(를) 통해",
+  "Remove from role": "역할에서 제거",
+  "The user has the role through a group: change it on the group.": "이 사용자는 그룹을 통해 역할을 가지고 있습니다. 그룹에서 변경하세요.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "역할을 직접 가진 사용자만 표시됩니다. 그룹을 통해 가진 사용자를 표시하려면 그룹 보기 권한이 필요합니다.",
+  "Add a description": "설명 추가",
   "Code finds this role by its name ({0}); it cannot be renamed.": "코드가 이 역할을 이름으로 찾습니다 ({0}). 이름을 바꿀 수 없습니다.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "코드가 이 역할을 이름으로 찾습니다 ({0}). 삭제할 수 없습니다.",
   "System roles cannot be deleted.": "시스템 역할은 삭제할 수 없습니다.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "앱이 더 이상 등록하지 않는 템플릿 {0}을(를) 사용합니다. 페이지에는 기본 레이아웃이 표시됩니다.",
   "Template missing": "템플릿 없음",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0}에서 이 디자인을 사용하며, 삭제 후(저장 시) 활성 디자인({1})이 표시됩니다.",
-  "{0} (not found, active design {1})": "{0} (찾을 수 없음, 활성 디자인 {1})"
+  "{0} (not found, active design {1})": "{0} (찾을 수 없음, 활성 디자인 {1})",
+  "PDF tools": "PDF 도구",
+  "Use the PDF tools": "PDF 도구 사용"
 }

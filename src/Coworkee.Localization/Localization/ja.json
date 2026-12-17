@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "システムロールは変更できません。",
   "Edit role": "ロールを編集",
   "Role saved": "ロールを保存しました",
+  "Add users": "ユーザーを追加",
+  "Add users to {0}": "{0} にユーザーを追加",
+  "{0} users added": "{0} 人のユーザーを追加しました",
+  "No user has this role.": "このロールを持つユーザーはいません。",
+  "directly": "直接",
+  "via group {0}": "グループ {0} 経由",
+  "Remove from role": "ロールから外す",
+  "The user has the role through a group: change it on the group.": "このユーザーはグループ経由でロールを持っています。グループで変更してください。",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "ロールを直接持つユーザーのみ表示しています。グループ経由で持つユーザーを表示するには、グループを表示する権限が必要です。",
+  "Add a description": "説明を追加",
   "Code finds this role by its name ({0}); it cannot be renamed.": "コードがこのロールを名前で参照しています ({0})。名前を変更できません。",
   "Code finds this role by its name ({0}); it cannot be deleted.": "コードがこのロールを名前で参照しています ({0})。削除できません。",
   "System roles cannot be deleted.": "システムロールは削除できません。",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "アプリが登録しなくなったテンプレート {0} を使用しています。ページには既定のレイアウトが表示されます。",
   "Template missing": "テンプレートがありません",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} がこのデザインを使用しています。削除後 (保存時) はアクティブなデザイン ({1}) が表示されます。",
-  "{0} (not found, active design {1})": "{0} (見つかりません、アクティブなデザイン {1})"
+  "{0} (not found, active design {1})": "{0} (見つかりません、アクティブなデザイン {1})",
+  "PDF tools": "PDF ツール",
+  "Use the PDF tools": "PDF ツールを使用"
 }

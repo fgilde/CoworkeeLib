@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Системні ролі не можна змінити.",
   "Edit role": "Редагувати роль",
   "Role saved": "Роль збережено",
+  "Add users": "Додати користувачів",
+  "Add users to {0}": "Додати користувачів до {0}",
+  "{0} users added": "Додано користувачів: {0}",
+  "No user has this role.": "Жоден користувач не має цієї ролі.",
+  "directly": "напряму",
+  "via group {0}": "через групу {0}",
+  "Remove from role": "Вилучити з ролі",
+  "The user has the role through a group: change it on the group.": "Користувач має роль через групу: змініть це в групі.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Лише користувачі з роллю напряму: щоб бачити тих, хто має її через групу, потрібен дозвіл на перегляд груп.",
+  "Add a description": "Додати опис",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Код знаходить цю роль за назвою ({0}); її не можна перейменувати.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Код знаходить цю роль за назвою ({0}); її не можна видалити.",
   "System roles cannot be deleted.": "Системні ролі не можна видалити.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Використовує шаблон {0}, який застосунок більше не реєструє; сторінки показують типовий макет.",
   "Template missing": "Шаблон відсутній",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} використовують цей дизайн і після його видалення (під час збереження) показуватимуть активний дизайн ({1}).",
-  "{0} (not found, active design {1})": "{0} (не знайдено, активний дизайн {1})"
+  "{0} (not found, active design {1})": "{0} (не знайдено, активний дизайн {1})",
+  "PDF tools": "Інструменти PDF",
+  "Use the PDF tools": "Використовувати інструменти PDF"
 }

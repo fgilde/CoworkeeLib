@@ -123,6 +123,11 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.AddRange(["Uptime Kuma", "oauth2-proxy"]);
         }
 
+        if (On("stirlingPdf"))
+        {
+            containers.AddRange(["Stirling-PDF", "oauth2-proxy"]);
+        }
+
         var packages = BasePackages.Concat(OptionCatalog.All
                 .Where(o => o.Package is not null && (o.Kind == OptionKind.Bool ? On(o.Id) : values[o.Id] is { } v && v != "none"))
                 .Select(o => o.Package!))

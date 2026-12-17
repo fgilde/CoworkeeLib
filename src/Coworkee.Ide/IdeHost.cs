@@ -38,16 +38,18 @@ public static class IdeHost
         builder.Services.AddSingleton(launcher ?? ProcessLaunchers.Default);
         builder.Services.AddSingleton<OperationRunner>();
         builder.Services.AddSingleton<AppRunner>();
+        builder.Services.AddSingleton<AssistantSession>();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         builder.Services.AddMudServices();
 
         var app = builder.Build();
         // the app and an operation end when stopping starts, not when the container is disposed: a shell that kills a slow host leaves no coworkee run behind
-        var (runner, operations) = (app.Services.GetRequiredService<AppRunner>(), app.Services.GetRequiredService<OperationRunner>());
+        var (runner, operations, assistant) = (app.Services.GetRequiredService<AppRunner>(), app.Services.GetRequiredService<OperationRunner>(), app.Services.GetRequiredService<AssistantSession>());
         app.Lifetime.ApplicationStopping.Register(() =>
         {
             runner.Stop();
             operations.Cancel();
+            assistant.Cancel();
         });
         app.UseMiddleware<IdeTokenMiddleware>(token);
         app.UseAntiforgery();

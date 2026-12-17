@@ -16,7 +16,7 @@
 }
 <CoworkeeDataTable @ref="_table" T="RoleDto" EntitySet="Roles" Filter="@Filter" SearchFields="SearchFields" ExportFileName="roles" DescribeItem="r => r.Name"
                    CreateText="New role" CreatePermission="@IdentityPermissions.Roles.Manage" DeletePermission="@IdentityPermissions.Roles.Manage"
-                   EditPermission="@IdentityPermissions.Roles.Manage" OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
+                   OnCreate="CreateAsync" OnDelete="DeleteAsync">
     <ToolBarContent>
         @if (_canManageDataFilters)
         {

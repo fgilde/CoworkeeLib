@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Les rôles système ne peuvent pas être modifiés.",
   "Edit role": "Modifier le rôle",
   "Role saved": "Rôle enregistré",
+  "Add users": "Ajouter des utilisateurs",
+  "Add users to {0}": "Ajouter des utilisateurs à {0}",
+  "{0} users added": "{0} utilisateurs ajoutés",
+  "No user has this role.": "Aucun utilisateur n'a ce rôle.",
+  "directly": "directement",
+  "via group {0}": "via le groupe {0}",
+  "Remove from role": "Retirer du rôle",
+  "The user has the role through a group: change it on the group.": "L'utilisateur a ce rôle via un groupe : modifiez-le sur le groupe.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Seuls les utilisateurs qui ont le rôle directement : lister ceux qui l'ont via un groupe nécessite l'autorisation de voir les groupes.",
+  "Add a description": "Ajouter une description",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Du code trouve ce rôle par son nom ({0}) ; il ne peut pas être renommé.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Du code trouve ce rôle par son nom ({0}) ; il ne peut pas être supprimé.",
   "System roles cannot be deleted.": "Les rôles système ne peuvent pas être supprimés.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Utilise le modèle {0}, que l'application n'enregistre plus ; les pages affichent la disposition par défaut.",
   "Template missing": "Modèle manquant",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} utilisent ce design et afficheront le design actif ({1}) une fois celui-ci supprimé (à l'enregistrement).",
-  "{0} (not found, active design {1})": "{0} (introuvable, design actif {1})"
+  "{0} (not found, active design {1})": "{0} (introuvable, design actif {1})",
+  "PDF tools": "Outils PDF",
+  "Use the PDF tools": "Utiliser les outils PDF"
 }

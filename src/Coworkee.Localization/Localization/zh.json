@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "系统角色无法更改。",
   "Edit role": "编辑角色",
   "Role saved": "角色已保存",
+  "Add users": "添加用户",
+  "Add users to {0}": "向 {0} 添加用户",
+  "{0} users added": "已添加 {0} 个用户",
+  "No user has this role.": "没有用户拥有此角色。",
+  "directly": "直接",
+  "via group {0}": "通过分组 {0}",
+  "Remove from role": "从角色中移除",
+  "The user has the role through a group: change it on the group.": "该用户通过分组拥有此角色：请在分组中更改。",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "仅显示直接拥有该角色的用户：要列出通过分组拥有该角色的用户，需要查看分组的权限。",
+  "Add a description": "添加描述",
   "Code finds this role by its name ({0}); it cannot be renamed.": "代码按名称查找此角色（{0}）；无法重命名。",
   "Code finds this role by its name ({0}); it cannot be deleted.": "代码按名称查找此角色（{0}）；无法删除。",
   "System roles cannot be deleted.": "系统角色无法删除。",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "使用应用已不再注册的模板 {0}；页面显示默认布局。",
   "Template missing": "模板缺失",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} 使用此设计，删除后（保存时）将显示活动设计（{1}）。",
-  "{0} (not found, active design {1})": "{0}（未找到，使用活动设计 {1}）"
+  "{0} (not found, active design {1})": "{0}（未找到，使用活动设计 {1}）",
+  "PDF tools": "PDF 工具",
+  "Use the PDF tools": "使用 PDF 工具"
 }

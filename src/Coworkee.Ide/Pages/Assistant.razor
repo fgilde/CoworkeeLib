@@ -1,0 +1,109 @@
+@page "/assistant"
+@inherits IdePage
+@using Coworkee.Cli.Spec.Assistant
+
+<PageTitle>@L["Assistant"]</PageTitle>
+
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Assistant"]</MudText>
+
+@if (Session.Installed.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-testid="assistant-none">
+        @L["The assistant uses an AI coding tool installed on this computer. None was found. Install one, sign in to it once in a terminal, then look again."]
+    </MudAlert>
+    <div class="ide-toolbar">
+        @foreach (var tool in AssistantTool.All)
+        {
+            <MudLink Href="@tool.InstallUrl" Target="_blank" Class="mr-3" data-testid="@($"assistant-install-{tool.Id}")">@tool.Name</MudLink>
+        }
+    </div>
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="Refresh" data-testid="assistant-refresh">@L["Look again"]</MudButton>
+}
+else
+{
+    <div class="ide-toolbar">
+        @if (Session.Installed.Count > 1)
+        {
+            <MudSelect T="string" Value="@Session.Tool?.Tool.Id" ValueChanged="Choose" Label="@L["AI coding tool"]" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true"
+                       Disabled="Session.IsRunning" Class="ide-assistant-tool" data-testid="assistant-tool">
+                @foreach (var installed in Session.Installed)
+                {
+                    <MudSelectItem Value="installed.Tool.Id">@installed.Tool.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" data-testid="assistant-tool-name"><b>@Session.Tool?.Tool.Name</b></MudText>
+        }
+        <MudSpacer />
+        <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add" Disabled="@(Session.IsRunning || Session.Messages.Count == 0)"
+                   OnClick="Session.NewConversation" data-testid="assistant-new">@L["New conversation"]</MudButton>
+    </div>
+    <MudText Typo="Typo.caption" Class="ide-muted d-block mb-2" data-testid="assistant-quota">@L.Format("Runs {0} on your own account and quota.", Session.Tool?.Tool.Name)</MudText>
+
+    <div class="ide-chat" data-testid="assistant-messages">
+        @if (Session.Messages.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="ide-muted">@L["For example: Which modules does the app have? Add a module Sales with an entity Order. Turn on the chat."]</MudText>
+        }
+        @foreach (var message in Session.Messages)
+        {
+            if (message.IsUser)
+            {
+                <div class="ide-chat-question" data-testid="assistant-question">@message.Text</div>
+                continue;
+            }
+
+            <div class="ide-chat-answer" data-testid="assistant-answer">
+                @foreach (var (name, detail) in message.Actions)
+                {
+                    <div class="ide-chat-action" data-testid="assistant-action" title="@detail">
+                        <MudIcon Icon="@Icons.Material.Outlined.Bolt" Size="Size.Small" Color="Color.Secondary" />
+                        <span class="ide-mono">@name</span>
+                        @if (detail is not null)
+                        {
+                            <span class="ide-muted ide-chat-detail">@detail</span>
+                        }
+                    </div>
+                }
+                @if (!message.IsDone && message.Text.Length == 0)
+                {
+                    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="my-1" />
+                }
+                <div class="ide-chat-text">@message.Text</div>
+                @if (message.Cancelled)
+                {
+                    <MudText Typo="Typo.caption" Class="ide-muted" data-testid="assistant-cancelled">@L["Cancelled."]</MudText>
+                }
+                @if (message.Error is { } error)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1 ide-chat-text" data-testid="assistant-error">@error</MudAlert>
+                }
+                @if (message.Changed.Count > 0)
+                {
+                    <MudText Typo="Typo.caption" Class="ide-muted d-block mt-1" data-testid="assistant-changed">@L.Format("{0} files changed", message.Changed.Count)</MudText>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="ide-chat-composer">
+        <MudTextField T="string" @bind-Value="_prompt" Immediate="true" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Session.IsRunning"
+                      Placeholder="@L["Ask, or tell what to change (Ctrl+Enter sends)"]" OnKeyDown="KeyAsync" data-testid="assistant-prompt" />
+        <div class="ide-toolbar mt-1">
+            <MudSwitch T="bool" Value="Session.AllowChanges" ValueChanged="v => Session.AllowChanges = v" Color="Color.Warning" Disabled="Session.IsRunning" Size="Size.Small"
+                       title="@L["Off: the tool only reads and uses the Coworkee tools. On: it may also edit files and run dotnet and coworkee commands."]" data-testid="assistant-changes">@L["May change files"]</MudSwitch>
+            <MudSpacer />
+            @if (Session.IsRunning)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Stop" OnClick="Session.Cancel" data-testid="assistant-cancel">@L["Cancel"]</MudButton>
+            }
+            else
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.Send" Disabled="@string.IsNullOrWhiteSpace(_prompt)"
+                           OnClick="SendAsync" data-testid="assistant-send">@L["Send"]</MudButton>
+            }
+        </div>
+    </div>
+}

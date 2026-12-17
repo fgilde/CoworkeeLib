@@ -100,6 +100,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--n8n` | `n8n` | bool | `false` | n8n-Workflow-Automatisierung für Integrationen mit anderen Systemen; Administratoren des System-Mandanten melden sich einmal am Auth-Server der App an, mit Beispielen und Webhooks ein Beispiel-Workflow ([n8n](../hosting/n8n.md)) |
 | `--midway` | `midway` | bool | `false` | Midway, ein Debugging-Proxy: eine Admin-Einstellung (standardmäßig aus) leitet die ausgehenden Aufrufe der Dienste darüber, sein Capture-Listener nimmt Webhook-Tests an; Administratoren des System-Mandanten melden sich am Auth-Server der App an ([Midway](../hosting/midway.md)) |
 | `--uptime-kuma` | `uptimeKuma` | bool | `false` | Uptime Kuma: ein Monitor für jeden Dienst und jedes Tool und eine öffentliche Statusseite, bei jedem Start eingerichtet; Administratoren des System-Mandanten melden sich am Auth-Server der App an ([Uptime Kuma](../hosting/uptime-kuma.md)) |
+| `--stirling-pdf` | `stirlingPdf` | bool | `false` | PDF-Werkzeuge (Stirling-PDF) für die Benutzer: zusammenfügen, teilen, komprimieren, umwandeln, OCR, signieren; Benutzer mit `PdfTools.Use` melden sich am Auth-Server der App an und finden den Eintrag *PDF-Werkzeuge* in der Navigation ([PDF-Werkzeuge](../hosting/stirling-pdf.md)) |
 | `--aspire-ui` | `aspireUI` | bool | `false` | AspireUI im AppHost, um weitere Apps und Stacks neben der App zu hosten und auszuprobieren; seine Administratoren melden sich am Auth-Server der App an ([AspireUI](../hosting/aspire.md#aspireui-in-einer-generierten-app)) |
 | `--database` | `database` | `postgres`, `sqlServer`, `sqlite` | `postgres` | Datenbank-Engine, siehe [Datenbank-Provider](../fundamentals/persistence.md#datenbank-provider); `sqlServer` startet einen SQL-Server-Container, `sqlite` eine Datei ohne Container. Sicherungen brauchen `postgres` oder `sqlServer` |
 | `--theme` | `theme` | `Ocean`, `Coworkee`, `Classic`, `Forest`, `Midnight`, `Sunset`, `HighContrast`, `Octo`, `Code`, `Arctic`, `Vampire`, `Solar`, `Atom`, `Paper`, `Aubergine`, `GitHub`, `LinkHub`, `Terminal`, `Slate`, `Ember`, `Mint` | `Ocean` | Standard-Theme |
@@ -434,6 +435,17 @@ coworkee ui --spec shop.json
 
 `coworkee ui` startet Coworkee Studio, einen Desktop-Assistenten für Name, Titel, Logo, Farben, Module, Anmeldedesign, Theme und Entities; er legt die App mit dieser CLI an. Das Studio ist das globale Tool `Coworkee.Studio` (Befehl `coworkee-ui`): `coworkee ui` installiert es in der Version der CLI, wenn es fehlt, und aktualisiert es, wenn es älter ist. Weitere Argumente gehen an das Studio, siehe [Coworkee Studio](studio.md). Für lokale Builds: `--prerelease`, `--add-source <ordner>` und `--studio-version <version>`; eine ausdrücklich genannte Version, die älter als die installierte ist, wird ebenfalls installiert. `--prerelease` nimmt die neueste Vorabversion statt der Version der CLI und entfällt neben `--studio-version`.
 
+## KI-Assistent
+
+```bash
+coworkee assistant
+coworkee assistant --tool claude|codex|gemini
+```
+
+`coworkee assistant` startet ein auf diesem Rechner installiertes KI-Programmierwerkzeug (Claude Code, OpenAI Codex CLI oder Gemini CLI) mit seiner eigenen Terminal-Oberfläche im Ordner der App, mit `coworkee mcp` nur für diese Sitzung und einem kurzen Hinweis zu Coworkee. Es läuft über dein eigenes Konto und Kontingent bei diesem Werkzeug. Sind mehrere installiert, fragt der Befehl, welches, oder nimmt `--tool`; ist keines installiert, nennt er die Bezugsquellen und endet mit 1. Siehe [KI-Assistent](assistant.md).
+
+`coworkee` ohne Argumente zeigt im Terminal das Coworkee-Logo und ein Menü (KI-Assistent, neue App, App starten, Coworkee Studio, Hilfe). Umgeleitet, in CI oder ohne Terminal gibt es die Hilfe wie immer aus; `coworkee --version` und `coworkee --help` zeigen das Logo nur im Terminal, nie bei umgeleiteter Ausgabe. `NO_COLOR` schaltet die Farben ab.
+
 ## IDE-Erweiterungen
 
 `coworkee ide --solution <ordner>` liefert die Seiten der [Erweiterungen für Visual Studio und Rider](ide-extensions.md) für eine Solution auf `127.0.0.1` und spricht über stdin und stdout mit der IDE. Die Erweiterungen starten es selbst; Optionen und Protokoll stehen auf [ihrer Seite](ide-extensions.md#coworkee-ide). `coworkee --version` gibt nur die Version aus (`0.1.57`), die die Erweiterungen mit der nötigen Version vergleichen.
@@ -463,6 +475,7 @@ coworkee ui --spec shop.json
 | `coworkee deploy azure --github [--resource-group-prefix <präfix>] [--location <region>] [--branches <branch>...] [--teardown-on-delete true\|false] [--force]` | Schreibt `.github/workflows/deploy-azure.yml` aus den `deploy*`-Optionen der App und den angegebenen Schaltern und hält sie in `.coworkee/app.json`; ein von Hand geänderter Workflow wird nur mit `--force` überschrieben, siehe [Deployment](../hosting/deployment.md#jeden-branch-mit-github-actions-deployen) |
 | `coworkee doctor` | Prüft die Werkzeuge, siehe oben |
 | `coworkee ui` | Coworkee Studio |
+| `coworkee assistant [--tool <werkzeug>]` | Ein installiertes KI-Programmierwerkzeug mit dem Coworkee-MCP-Server, siehe [KI-Assistent](assistant.md) |
 | `coworkee mcp` | [MCP-Server](mcp.md) über stdio |
 | `coworkee ide --solution <ordner>` | Die Seiten der [IDE-Erweiterungen](ide-extensions.md), gestartet von Visual Studio und Rider |
 

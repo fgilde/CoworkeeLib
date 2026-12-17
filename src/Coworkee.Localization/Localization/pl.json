@@ -2129,6 +2129,16 @@
   "System roles cannot be changed.": "Ról systemowych nie można zmieniać.",
   "Edit role": "Edytuj rolę",
   "Role saved": "Rola zapisana",
+  "Add users": "Dodaj użytkowników",
+  "Add users to {0}": "Dodaj użytkowników do {0}",
+  "{0} users added": "Dodano użytkowników: {0}",
+  "No user has this role.": "Żaden użytkownik nie ma tej roli.",
+  "directly": "bezpośrednio",
+  "via group {0}": "przez grupę {0}",
+  "Remove from role": "Usuń z roli",
+  "The user has the role through a group: change it on the group.": "Użytkownik ma tę rolę przez grupę: zmień to w grupie.",
+  "Only users who have the role directly: listing those who have it through a group requires the permission to view groups.": "Tylko użytkownicy, którzy mają rolę bezpośrednio: wyświetlenie tych, którzy mają ją przez grupę, wymaga uprawnienia do przeglądania grup.",
+  "Add a description": "Dodaj opis",
   "Code finds this role by its name ({0}); it cannot be renamed.": "Kod odnajduje tę rolę po nazwie ({0}); nie można zmienić jej nazwy.",
   "Code finds this role by its name ({0}); it cannot be deleted.": "Kod odnajduje tę rolę po nazwie ({0}); nie można jej usunąć.",
   "System roles cannot be deleted.": "Ról systemowych nie można usuwać.",
@@ -3624,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Używa szablonu {0}, którego aplikacja już nie rejestruje; strony pokazują układ domyślny.",
   "Template missing": "Brak szablonu",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} używają tego projektu i po jego usunięciu (przy zapisie) pokażą aktywny projekt ({1}).",
-  "{0} (not found, active design {1})": "{0} (nie znaleziono, aktywny projekt {1})"
+  "{0} (not found, active design {1})": "{0} (nie znaleziono, aktywny projekt {1})",
+  "PDF tools": "Narzędzia PDF",
+  "Use the PDF tools": "Korzystanie z narzędzi PDF"
 }

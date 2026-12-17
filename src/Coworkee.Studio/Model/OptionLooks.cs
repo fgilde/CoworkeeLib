@@ -60,6 +60,7 @@ public static class OptionLooks
         ["n8n"] = "Icon.CogPlay",
         ["midway"] = "Icon.SwapHorizontal",
         ["uptimeKuma"] = "Icon.HeartPulse",
+        ["stirlingPdf"] = "Icon.FilePdf",
         ["openWebUI"] = "Icon.Chat",
         ["database"] = "Icon.Database",
         ["theme"] = "Icon.Palette",
