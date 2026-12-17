@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "ប្រើគំរូ {0} ដែលកម្មវិធីលែងចុះឈ្មោះទៀតហើយ; ទំព័របង្ហាញប្លង់លំនាំដើម។",
   "Template missing": "បាត់គំរូ",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} ប្រើរចនានេះ ហើយនឹងបង្ហាញរចនាសកម្ម ({1}) បន្ទាប់ពីវាត្រូវបានលុប (ពេលរក្សាទុក)។",
-  "{0} (not found, active design {1})": "{0} (រកមិនឃើញ រចនាសកម្ម {1})"
+  "{0} (not found, active design {1})": "{0} (រកមិនឃើញ រចនាសកម្ម {1})",
+  "PDF tools": "ឧបករណ៍ PDF",
+  "Use the PDF tools": "ប្រើឧបករណ៍ PDF"
 }

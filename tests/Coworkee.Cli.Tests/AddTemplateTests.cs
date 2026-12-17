@@ -209,6 +209,32 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_and_remove_the_pdf_tools_switch_stirling_in_the_app_host()
+    {
+        var app = await template.CreateAsync("add-stirlingpdf", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        var appHost = Path.Combine(app, "src/Shop.AppHost/AppHost.cs");
+        File.ReadAllText(appHost).ShouldNotContain("UseStirlingPdf");
+        var current = AppState.Read(solution).Spec;
+
+        (await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["stirlingPdf"], remove: false), "AddStirlingPdf",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldContain("options.UseStirlingPdf();");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldContain("- *stirlingpdf-signin*");
+        var added = AppState.Read(solution).Spec;
+        SpecOptions.Resolve(added)["stirlingPdf"].ShouldBe("true");
+
+        (await AddCommand.RunAsync(solution, added, OptionChanges.Apply(added, ["stirlingPdf"], remove: true), "RemoveStirlingPdf",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldNotContain("UseStirlingPdf");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldNotContain("stirlingpdf");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["stirlingPdf"].ShouldBe("false");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task Remove_is_skipped_when_a_touched_file_conflicts()
     {
         var app = await template.CreateAsync("remove-chat", "--samples", "false", "--tests", "false");

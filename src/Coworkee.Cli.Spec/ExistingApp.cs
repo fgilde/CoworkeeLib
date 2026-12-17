@@ -117,6 +117,7 @@ public static class ExistingApp
             ["n8n"] = Flag(appHost.Contains("options.UseN8n(", StringComparison.Ordinal)),
             ["midway"] = Flag(appHost.Contains("options.UseMidway(", StringComparison.Ordinal)),
             ["uptimeKuma"] = Flag(appHost.Contains("options.UseUptimeKuma(", StringComparison.Ordinal)),
+            ["stirlingPdf"] = Flag(appHost.Contains("options.UseStirlingPdf(", StringComparison.Ordinal)),
             ["database"] = appHost.Contains("options.UseSqlServer();", StringComparison.Ordinal) ? "sqlServer" : appHost.Contains("options.UseSqlite();", StringComparison.Ordinal) ? "sqlite" : "postgres",
             ["title"] = Match(appHost, @"options\.DisplayName = ""([^""]*)"";"),
             ["logo"] = Match(appHost, @"options\.LogoUrl = ""/([^""]*)"";"),

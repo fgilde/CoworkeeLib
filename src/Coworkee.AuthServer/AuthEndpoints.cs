@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
 using Coworkee.Account;
+using Coworkee.Application.Authorization;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
@@ -34,6 +35,9 @@ internal static class AuthEndpoints
 
     /// <summary>Property of an OpenIddict application (<see cref="AuthClientOptions.SystemAdministratorsOnly"/>): only administrators of the system organisation sign in there.</summary>
     internal const string SystemAdministratorsOnlyProperty = "coworkee_system_admins";
+
+    /// <summary>Property of an OpenIddict application (<see cref="AuthClientOptions.Permission"/>): only users with this permission sign in there.</summary>
+    internal const string PermissionProperty = "coworkee_permission";
 
     public static void Map(WebApplication app)
     {
@@ -103,7 +107,7 @@ internal static class AuthEndpoints
 
         if (!await MaySignInAsync(context, request, user))
         {
-            return Results.Forbid(Error(Errors.AccessDenied, "Only administrators of the system tenant may use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+            return Results.Forbid(Error(Errors.AccessDenied, "This account may not use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
         var consent = await ConsentAsync(context, request, user, impersonating);
@@ -136,13 +140,22 @@ internal static class AuthEndpoints
     private static async Task<bool> MaySignInAsync(HttpContext context, OpenIddictRequest request, User user)
     {
         var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
-        if (await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) is not { } application
-            || !(await applications.GetPropertiesAsync(application, context.RequestAborted)).ContainsKey(SystemAdministratorsOnlyProperty))
+        if (await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) is not { } application)
         {
             return true;
         }
 
-        return await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted);
+        var properties = await applications.GetPropertiesAsync(application, context.RequestAborted);
+        if (properties.TryGetValue(PermissionProperty, out var permission) && permission.GetString() is { Length: > 0 } name)
+        {
+            // the user's roles in his organisation, as the api reads them; a fresh scope, so nothing of the anonymous request is cached for him
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(user.Id, user.TenantId));
+            await using var scope = context.RequestServices.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IPermissionChecker>().IsGrantedAsync(name, context.RequestAborted);
+        }
+
+        return !properties.ContainsKey(SystemAdministratorsOnlyProperty)
+               || await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted);
     }
 
     /// <summary>
@@ -200,7 +213,7 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to sign in."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
-        // tools for administrators of the system organisation (their sign-in proxies refresh every few minutes): someone who lost the role loses the tool
+        // tools for administrators of the system organisation or for a permission (their sign-in proxies refresh every few minutes): someone who lost the role or permission loses the tool
         if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, request, user))
         {
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);

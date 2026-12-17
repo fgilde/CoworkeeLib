@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Χρησιμοποιεί το πρότυπο {0}, το οποίο η εφαρμογή δεν καταχωρεί πλέον· οι σελίδες δείχνουν την προεπιλεγμένη διάταξη.",
   "Template missing": "Το πρότυπο λείπει",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} χρησιμοποιούν αυτό το σχέδιο και μετά τη διαγραφή του (κατά την αποθήκευση) θα δείχνουν το ενεργό σχέδιο ({1}).",
-  "{0} (not found, active design {1})": "{0} (δεν βρέθηκε, ενεργό σχέδιο {1})"
+  "{0} (not found, active design {1})": "{0} (δεν βρέθηκε, ενεργό σχέδιο {1})",
+  "PDF tools": "Εργαλεία PDF",
+  "Use the PDF tools": "Χρήση των εργαλείων PDF"
 }

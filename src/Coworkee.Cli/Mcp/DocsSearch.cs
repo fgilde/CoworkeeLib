@@ -118,6 +118,7 @@ internal static partial class DocsSearch
         ("n8n", "hosting/n8n/"),
         ("Midway", "hosting/midway/"),
         ("Uptime Kuma", "hosting/uptime-kuma/"),
+        ("PDF tools (Stirling-PDF)", "hosting/stirling-pdf/"),
         ("Testing", "testing/"),
         ("Packages and namespaces", "reference/packages/"),
         ("Changelog", "reference/changelog/"),

@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Používá šablonu {0}, kterou aplikace již neregistruje; stránky zobrazují výchozí rozložení.",
   "Template missing": "Šablona chybí",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} používají tento návrh a po jeho odstranění (při uložení) zobrazí aktivní návrh ({1}).",
-  "{0} (not found, active design {1})": "{0} (nenalezeno, aktivní návrh {1})"
+  "{0} (not found, active design {1})": "{0} (nenalezeno, aktivní návrh {1})",
+  "PDF tools": "Nástroje PDF",
+  "Use the PDF tools": "Používat nástroje PDF"
 }

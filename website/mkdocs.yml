@@ -172,6 +172,7 @@ plugins:
             Deployment: Deployment
             Scaling out with Redis: Skalieren mit Redis
             Grafana and WebDataStudio: Grafana und WebDataStudio
+            PDF tools (Stirling-PDF): PDF-Werkzeuge (Stirling-PDF)
             Testing: Tests
             Reference: Referenz
             Packages and namespaces: Pakete und Namespaces
@@ -315,6 +316,7 @@ nav:
       - n8n: hosting/n8n.md
       - Midway: hosting/midway.md
       - Uptime Kuma: hosting/uptime-kuma.md
+      - PDF tools (Stirling-PDF): hosting/stirling-pdf.md
   - Testing: testing.md
   - Reference:
       - Packages and namespaces: reference/packages.md

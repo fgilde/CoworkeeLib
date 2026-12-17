@@ -503,6 +503,23 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task The_pdf_tools_come_with_their_sign_in_line_and_are_inferred_from_the_app_host()
+    {
+        var on = await template.CreateAsync("stirlingpdf-on", "--samples", "false", "--stirlingPdf", "true");
+        Read(on, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseStirlingPdf();");
+        Read(on, "LOGIN.md").ShouldContain("- *stirlingpdf-signin*: the PDF tools (Stirling-PDF)");
+        Read(on, "LOGIN.md").ShouldContain("*PdfTools.Use*");
+        SignInInfo.Read(on)!.Tools.ShouldContain("PDF tools");
+        SpecOptions.Resolve(ExistingApp.Infer(on))["stirlingPdf"].ShouldBe("true");
+        TemplateTests.ShouldHaveNoLeftovers(on);
+
+        var off = await template.CreateAsync("stirlingpdf-off", "--samples", "false");
+        Read(off, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("StirlingPdf");
+        Read(off, "LOGIN.md").ShouldNotContain("stirlingpdf");
+        SpecOptions.Resolve(ExistingApp.Infer(off))["stirlingPdf"].ShouldBe("false");
+    }
+
+    [Fact]
     public async Task Sign_in_providers_add_their_calls_buttons_and_the_oauth_package_only_when_needed()
     {
         var oauth = await template.CreateAsync("signin-oauth", "--samples", "false", "--signInProviders", "google,github");

@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "使用应用已不再注册的模板 {0}；页面显示默认布局。",
   "Template missing": "模板缺失",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} 使用此设计，删除后（保存时）将显示活动设计（{1}）。",
-  "{0} (not found, active design {1})": "{0}（未找到，使用活动设计 {1}）"
+  "{0} (not found, active design {1})": "{0}（未找到，使用活动设计 {1}）",
+  "PDF tools": "PDF 工具",
+  "Use the PDF tools": "使用 PDF 工具"
 }

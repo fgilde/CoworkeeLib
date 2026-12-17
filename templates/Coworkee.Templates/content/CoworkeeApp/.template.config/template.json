@@ -628,6 +628,13 @@
       "defaultValue": "false",
       "description": "Uptime Kuma next to the app: uptime monitoring with a public status page, set up on every start without a click: an HTTP monitor for every service (its health check) and tool of the app host, and the status page /status/{app} that lists them. Alerts by mail, chat or webhook are configured in its UI. Administrators of the system tenant sign in at the app's auth server through oauth2-proxy; the status page is open to everyone."
     },
+    "stirlingPdf": {
+      "type": "parameter",
+      "displayName": "PDF tools (Stirling-PDF)",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Stirling-PDF next to the app: PDF tools for the users in the browser (merge, split, compress, convert, OCR, sign and more). Users with the permission PdfTools.Use sign in at the app's auth server through oauth2-proxy and find the entry PDF tools in the navigation; Stirling's own login, analytics and update check are off. PDF templates keep rendering with Gotenberg."
+    },
     "withN8nSample": {
       "type": "computed",
       "value": "(n8n && webhooks && samples)"

@@ -74,6 +74,11 @@ public static class CoworkeeWebApplicationExtensions
         });
         builder.Services.AddCoworkeeApiVersion(1);
         builder.Services.AddSingleton<Application.Authorization.IPermissionDefinitionContributor, ApiDocsPermissionDefinitions>();
+        if (PdfTools.Url(builder.Configuration) is not null)
+        {
+            builder.Services.AddSingleton<Application.Authorization.IPermissionDefinitionContributor, PdfToolsPermissionDefinitions>();
+        }
+
         builder.Services.AddSingleton(services => ApiDocsOptions.From(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()));
         return builder;
     }
@@ -108,6 +113,11 @@ public static class CoworkeeWebApplicationExtensions
         {
             app.UseRateLimiter();
             app.UseMiddleware<CoworkeeRateLimitMiddleware>();
+        }
+
+        if (PdfTools.Url(app.Configuration) is { } pdfTools)
+        {
+            PdfTools.Map(app, pdfTools);
         }
 
         if (app.Services.GetRequiredService<ApiDocsOptions>() is { Enabled: true } docs)

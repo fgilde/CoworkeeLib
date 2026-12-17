@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Utilise le modèle {0}, que l'application n'enregistre plus ; les pages affichent la disposition par défaut.",
   "Template missing": "Modèle manquant",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} utilisent ce design et afficheront le design actif ({1}) une fois celui-ci supprimé (à l'enregistrement).",
-  "{0} (not found, active design {1})": "{0} (introuvable, design actif {1})"
+  "{0} (not found, active design {1})": "{0} (introuvable, design actif {1})",
+  "PDF tools": "Outils PDF",
+  "Use the PDF tools": "Utiliser les outils PDF"
 }

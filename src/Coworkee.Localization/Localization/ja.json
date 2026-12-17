@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "アプリが登録しなくなったテンプレート {0} を使用しています。ページには既定のレイアウトが表示されます。",
   "Template missing": "テンプレートがありません",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} がこのデザインを使用しています。削除後 (保存時) はアクティブなデザイン ({1}) が表示されます。",
-  "{0} (not found, active design {1})": "{0} (見つかりません、アクティブなデザイン {1})"
+  "{0} (not found, active design {1})": "{0} (見つかりません、アクティブなデザイン {1})",
+  "PDF tools": "PDF ツール",
+  "Use the PDF tools": "PDF ツールを使用"
 }

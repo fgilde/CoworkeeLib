@@ -27,6 +27,9 @@ public sealed class AuthClientOptions
     /// <summary>Only administrators of the system organisation may sign in, e.g. for tools that see every organisation's data (Kibana).</summary>
     public bool SystemAdministratorsOnly { get; set; }
 
+    /// <summary>Only users who hold this permission may sign in (in any organisation), e.g. for tools of users without a login of their own (the PDF tools).</summary>
+    public string? Permission { get; set; }
+
     /// <summary>Someone signed in as another user ("Log in as") may use this client as that user; other clients refuse him (<c>access_denied</c>).</summary>
     public bool AllowImpersonation { get; set; }
 }

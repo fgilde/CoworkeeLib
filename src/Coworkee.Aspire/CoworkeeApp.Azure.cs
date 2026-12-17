@@ -108,6 +108,8 @@ public sealed partial class CoworkeeApp
         Nextended.Aspire.Hosting.SigNoz.SigNozClickHouseResource => (1.0, "2Gi"),
         // n8n and its task runner process: 1 GiB is n8n's own minimum
         Nextended.Aspire.Hosting.N8n.Resources.N8nResource => (1.0, "2Gi"),
+        // Stirling-PDF: Java with LibreOffice, Ghostscript and OCRmyPDF; its docs suggest 4 GB for the standard image, 2 GiB carry one conversion at a time
+        ContainerResource { Name: CoworkeeTools.StirlingPdf } => (1.0, "2Gi"),
         _ => null,
     };
 

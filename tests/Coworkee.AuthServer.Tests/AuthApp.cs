@@ -34,6 +34,8 @@ public class AuthApp : DatabaseFixture
     public const string SpaUrl = "http://spa.test";
     public const string RabbitMqClientId = "test-rabbitmq";
     public const string RabbitMqUrl = "http://rabbitmq.test";
+    public const string PdfToolsClientId = "test-pdftools";
+    public const string PdfToolsRedirectUri = "https://pdf.test/oauth2/callback";
 
     public WebApplication App { get; private set; } = null!;
 
@@ -103,6 +105,13 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Auth:Clients:1:RedirectUris:0"] = ToolRedirectUri,
             ["Coworkee:Auth:Clients:1:ShowInLauncher"] = "false",
             ["Coworkee:Auth:Clients:1:SystemAdministratorsOnly"] = "true",
+            // what UseStirlingPdf configures: a sign-in proxy for the users with the permission of the PDF tools, which exist while the app host lists them
+            ["Coworkee:Auth:Clients:4:ClientId"] = PdfToolsClientId,
+            ["Coworkee:Auth:Clients:4:ClientSecret"] = "pdf-secret",
+            ["Coworkee:Auth:Clients:4:RedirectUris:0"] = PdfToolsRedirectUri,
+            ["Coworkee:Auth:Clients:4:ShowInLauncher"] = "false",
+            ["Coworkee:Auth:Clients:4:Permission"] = Coworkee.Contracts.Pdf.PdfToolsPermissions.Use,
+            ["Coworkee:Services:stirlingpdf-signin:Url"] = "https://pdf.test",
             // what AddSpaClient configures: a public client at the app's address, an alias of the api scope and its origin in the CORS policy
             ["Coworkee:Auth:Clients:2:ClientId"] = SpaClientId,
             ["Coworkee:Auth:Clients:2:RedirectUris:0"] = SpaUrl,

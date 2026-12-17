@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Използва шаблона {0}, който приложението вече не регистрира; страниците показват оформлението по подразбиране.",
   "Template missing": "Шаблонът липсва",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} използват този дизайн и след изтриването му (при запис) ще показват активния дизайн ({1}).",
-  "{0} (not found, active design {1})": "{0} (не е намерен, активен дизайн {1})"
+  "{0} (not found, active design {1})": "{0} (не е намерен, активен дизайн {1})",
+  "PDF tools": "PDF инструменти",
+  "Use the PDF tools": "Използване на PDF инструментите"
 }

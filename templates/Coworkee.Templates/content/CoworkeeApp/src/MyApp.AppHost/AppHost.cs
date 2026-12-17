@@ -142,6 +142,10 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     // system tenant sign in at the auth server (LOGIN.md)
     options.UseUptimeKuma();
 #endif
+#if (stirlingPdf)
+    // the PDF tools (Stirling-PDF): users with the permission PdfTools.Use sign in at the auth server and find them in the navigation (LOGIN.md)
+    options.UseStirlingPdf();
+#endif
 #if (midway)
     // Midway, the debugging proxy: administrators of the system tenant sign in at the auth server; the setting "Route outgoing requests through Midway"
     // sends the services' outgoing calls through it (off by default), and the webhook dialog offers its capture listener as a test target

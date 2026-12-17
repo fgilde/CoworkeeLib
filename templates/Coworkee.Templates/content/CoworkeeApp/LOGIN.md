@@ -22,7 +22,7 @@ The workflow designer *myapp-elsastudio* (Elsa Studio, *Workflow designer* in th
 Visitors can also create an account on the sign-in page (setting `Account.AllowRegistration`).
 
 <!--#endif -->
-<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && (kibana || (searchEngine == "meilisearch"))) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n || midway || uptimeKuma) -->
+<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && (kibana || (searchEngine == "meilisearch"))) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n || midway || uptimeKuma || stirlingPdf) -->
 ## Development tools
 
 The administrator signs in with the same email and password to the tools the app host starts next to the app (open them from the Aspire dashboard):
@@ -68,6 +68,9 @@ The administrator signs in with the same email and password to the tools the app
 <!--#endif -->
 <!--#if (uptimeKuma) -->
 - *uptimekuma-signin*: Uptime Kuma, uptime monitoring. It signs in at the auth server of the app through oauth2-proxy (only administrators of the system tenant get in); Kuma's own login is switched off behind it. Every start keeps a monitor for each service (its `/health`) and tool, and the status page `/status/myapp`, which everyone may open without signing in. Alerts (mail, chat, webhooks) are set up under *Settings > Notifications*. Its data lives in the volume `myapp-uptimekuma-data`.
+<!--#endif -->
+<!--#if (stirlingPdf) -->
+- *stirlingpdf-signin*: the PDF tools (Stirling-PDF) for the users: merge, split, compress, convert, OCR and sign PDF files. It signs in at the auth server of the app through oauth2-proxy; users of every tenant who hold the permission *PdfTools.Use* get in (the administrator has it, give it to other roles under *Administration > Roles*), and the navigation shows them the entry *PDF tools*. Stirling's own login is switched off behind it; it keeps no data.
 <!--#endif -->
 <!--#if (aspireUI) -->
 - *aspireui*: host and try more apps and stacks next to COWORKEE_APP_TITLE; what you host there also shows up on the admin page *Services* of the app. Its data lives in the volume `myapp-aspireui-data`.

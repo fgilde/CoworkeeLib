@@ -3634,5 +3634,7 @@
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa la plantilla {0}, que la aplicación ya no registra; las páginas muestran el diseño predeterminado.",
   "Template missing": "Falta la plantilla",
   "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} usan este diseño y mostrarán el diseño activo ({1}) una vez eliminado (al guardar).",
-  "{0} (not found, active design {1})": "{0} (no encontrado, diseño activo {1})"
+  "{0} (not found, active design {1})": "{0} (no encontrado, diseño activo {1})",
+  "PDF tools": "Herramientas PDF",
+  "Use the PDF tools": "Usar las herramientas PDF"
 }
