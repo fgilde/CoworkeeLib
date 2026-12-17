@@ -10,7 +10,7 @@
         {
             <MudTextField T="string" Value="_name" ValueChanged="RenameAsync" Required="true" RequiredError="@L["Required"]" MaxLength="256"
                           Typo="Typo.h4" Underline="false" Margin="Margin.Dense" Placeholder="@L["Name"]" aria-label="@L["Name"]"
-                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Style="max-width:640px" data-testid="role-name" />
+                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Sizing="InputSizing.Auto" Style="width:fit-content;min-width:8ch;max-width:100%" data-testid="role-name" />
         }
         else
         {
@@ -31,7 +31,7 @@
     {
         <MudTextField T="string" Value="_description" ValueChanged="DescribeAsync" Sizing="InputSizing.Auto" Lines="1" MaxLines="6" Underline="false" Margin="Margin.Dense"
                       Placeholder="@L["Add a description"]" aria-label="@L["Description"]"
-                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Class="mb-4" data-testid="role-description" />
+                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Outlined.Edit" IconSize="Size.Small" Class="mb-4" Style="width:fit-content;min-width:8ch;max-width:100%" data-testid="role-description" />
         <MudSwitch T="bool" Value="_role.SelectableForRegistration" ValueChanged="SetSelectableAsync" Color="Color.Primary" Class="mb-4"
                    Label="@L["Offered in the registration"]" data-testid="role-registration" />
         <MudSwitch T="bool" Value="_role.IsDefault" ValueChanged="SetDefaultAsync" Color="Color.Primary" Class="mb-4"

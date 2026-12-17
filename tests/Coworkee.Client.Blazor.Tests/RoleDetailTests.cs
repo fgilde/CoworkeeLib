@@ -145,6 +145,22 @@ public sealed class RoleDetailTests : ClientTestBase
     }
 
     [Fact]
+    public void Name_and_description_hug_their_text_so_the_pencil_sits_right_behind_it()
+    {
+        Grant(IdentityPermissions.Roles.Manage);
+        var page = Render<RoleDetail>(p => p.Add(r => r.Id, _role));
+        page.WaitForElement("[data-testid='role-name']");
+
+        foreach (var id in new[] { "role-name", "role-description" })
+        {
+            var field = Field(page, id);
+            field.Instance.Sizing.ShouldBe(InputSizing.Auto);
+            field.Instance.Adornment.ShouldBe(Adornment.End);
+            field.Instance.Style.ShouldContain("width:fit-content");
+        }
+    }
+
+    [Fact]
     public void Readers_see_name_and_description_as_text()
     {
         var page = Render<RoleDetail>(p => p.Add(r => r.Id, _role));
