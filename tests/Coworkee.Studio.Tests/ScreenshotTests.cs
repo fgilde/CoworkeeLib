@@ -255,6 +255,31 @@ public sealed class ScreenshotTests
         }
     });
 
+    /// <summary>The open assistant panel sits beside the wizard: the page must stay readable at usual window widths.</summary>
+    [Theory]
+    [InlineData("basics", 1280)]
+    [InlineData("basics", 1400)]
+    [InlineData("architecture", 1280)]
+    [InlineData("architecture", 1400)]
+    [InlineData("architecture", 1600)]
+    public Task Renders_the_wizard_with_the_assistant_open(string page, int width) => TestApp.Ui(() =>
+    {
+        using var folder = new TempFolder();
+        var main = Scenario.Shop(folder, OperatingSystem.IsWindows() ? @"C:\work" : "/home/me/work");
+        Localization.L.Use("en");
+        main.Assistant.Dispatch = action => action();
+        main.Assistant.DesignFolder = Path.Combine(folder.Path, "design");
+        main.Assistant.Detect = () => [new Coworkee.Cli.Spec.Assistant.InstalledTool(Coworkee.Cli.Spec.Assistant.AssistantTool.Claude, "claude")];
+        main.Assistant.IsOpen = true;
+        var frame = Render.Step(main, page == "basics" ? main.Basics : main.Architecture, false, null, width);
+        frame.PixelSize.Width.ShouldBe(width);
+        if (Folder is not null)
+        {
+            Directory.CreateDirectory(Folder);
+            frame.Save(Path.Combine(Folder, $"open-{page}-{width}.png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        }
+    });
+
     private static void ScrollTo(Avalonia.Controls.Window window, string name)
     {
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
