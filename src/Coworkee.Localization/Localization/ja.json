@@ -2131,7 +2131,7 @@
   "Role saved": "ロールを保存しました",
   "Add users": "ユーザーを追加",
   "Add users to {0}": "{0} にユーザーを追加",
-  "{0} users added": "{0} 人のユーザーを追加しました",
+  "Users added: {0}": "{0} 人のユーザーを追加しました",
   "No user has this role.": "このロールを持つユーザーはいません。",
   "directly": "直接",
   "via group {0}": "グループ {0} 経由",

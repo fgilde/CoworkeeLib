@@ -2131,7 +2131,7 @@
   "Role saved": "Uloga spremljena",
   "Add users": "Dodaj korisnike",
   "Add users to {0}": "Dodaj korisnike u ulogu {0}",
-  "{0} users added": "Dodano korisnika: {0}",
+  "Users added: {0}": "Dodano korisnika: {0}",
   "No user has this role.": "Nijedan korisnik nema ovu ulogu.",
   "directly": "izravno",
   "via group {0}": "preko grupe {0}",

@@ -2131,7 +2131,7 @@
   "Role saved": "Rolle gemt",
   "Add users": "Tilføj brugere",
   "Add users to {0}": "Tilføj brugere til {0}",
-  "{0} users added": "{0} brugere tilføjet",
+  "Users added: {0}": "{0} brugere tilføjet",
   "No user has this role.": "Ingen bruger har denne rolle.",
   "directly": "direkte",
   "via group {0}": "via gruppen {0}",

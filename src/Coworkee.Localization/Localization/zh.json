@@ -2131,7 +2131,7 @@
   "Role saved": "角色已保存",
   "Add users": "添加用户",
   "Add users to {0}": "向 {0} 添加用户",
-  "{0} users added": "已添加 {0} 个用户",
+  "Users added: {0}": "已添加 {0} 个用户",
   "No user has this role.": "没有用户拥有此角色。",
   "directly": "直接",
   "via group {0}": "通过分组 {0}",

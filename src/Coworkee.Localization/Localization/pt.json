@@ -2131,7 +2131,7 @@
   "Role saved": "Função guardada",
   "Add users": "Adicionar utilizadores",
   "Add users to {0}": "Adicionar utilizadores a {0}",
-  "{0} users added": "{0} utilizadores adicionados",
+  "Users added: {0}": "{0} utilizadores adicionados",
   "No user has this role.": "Nenhum utilizador tem esta função.",
   "directly": "diretamente",
   "via group {0}": "através do grupo {0}",

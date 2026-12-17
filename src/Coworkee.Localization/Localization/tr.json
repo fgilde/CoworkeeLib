@@ -2131,7 +2131,7 @@
   "Role saved": "Rol kaydedildi",
   "Add users": "Kullanıcı ekle",
   "Add users to {0}": "{0} rolüne kullanıcı ekle",
-  "{0} users added": "{0} kullanıcı eklendi",
+  "Users added: {0}": "{0} kullanıcı eklendi",
   "No user has this role.": "Bu role sahip kullanıcı yok.",
   "directly": "doğrudan",
   "via group {0}": "{0} grubu üzerinden",

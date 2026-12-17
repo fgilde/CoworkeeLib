@@ -2131,7 +2131,7 @@
   "Role saved": "Roll sparad",
   "Add users": "Lägg till användare",
   "Add users to {0}": "Lägg till användare i {0}",
-  "{0} users added": "{0} användare tillagda",
+  "Users added: {0}": "{0} användare tillagda",
   "No user has this role.": "Ingen användare har den här rollen.",
   "directly": "direkt",
   "via group {0}": "via gruppen {0}",

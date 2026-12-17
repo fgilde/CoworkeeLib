@@ -2131,7 +2131,7 @@
   "Role saved": "Peran disimpan",
   "Add users": "Tambah pengguna",
   "Add users to {0}": "Tambah pengguna ke {0}",
-  "{0} users added": "{0} pengguna ditambahkan",
+  "Users added: {0}": "{0} pengguna ditambahkan",
   "No user has this role.": "Tidak ada pengguna dengan peran ini.",
   "directly": "langsung",
   "via group {0}": "melalui grup {0}",

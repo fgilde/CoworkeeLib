@@ -269,7 +269,7 @@ public sealed class RoleDetailTests : ClientTestBase
         await Api.Received(1).AddUserRoleAsync(Bob.Id, _role, Arg.Any<CancellationToken>());
         await Api.Received(1).AddUserRoleAsync(Cy.Id, _role, Arg.Any<CancellationToken>());
         snackbars.WaitForAssertion(() => snackbars.Markup.ShouldContain("Not this one."));
-        snackbars.Markup.ShouldContain("1 users added");
+        snackbars.Markup.ShouldContain("Users added: 1");
         filters.ShouldContain($"not Roles/any(r: r/RoleId eq {_role})");
     }
 

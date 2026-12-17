@@ -94,7 +94,7 @@ public partial class RoleUsersTab
 
         if (added > 0)
         {
-            Snackbar.Add(L["{0} users added", added], Severity.Success);
+            Snackbar.Add(L["Users added: {0}", added], Severity.Success);
         }
 
         await ReloadAsync();

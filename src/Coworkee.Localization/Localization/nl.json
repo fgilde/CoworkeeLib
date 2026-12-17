@@ -2131,7 +2131,7 @@
   "Role saved": "Rol opgeslagen",
   "Add users": "Gebruikers toevoegen",
   "Add users to {0}": "Gebruikers toevoegen aan {0}",
-  "{0} users added": "{0} gebruikers toegevoegd",
+  "Users added: {0}": "{0} gebruikers toegevoegd",
   "No user has this role.": "Geen enkele gebruiker heeft deze rol.",
   "directly": "direct",
   "via group {0}": "via groep {0}",

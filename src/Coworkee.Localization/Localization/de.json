@@ -2131,7 +2131,7 @@
   "Role saved": "Rolle gespeichert",
   "Add users": "Benutzer hinzufügen",
   "Add users to {0}": "Benutzer zu {0} hinzufügen",
-  "{0} users added": "{0} Benutzer hinzugefügt",
+  "Users added: {0}": "{0} Benutzer hinzugefügt",
   "No user has this role.": "Kein Benutzer hat diese Rolle.",
   "directly": "direkt",
   "via group {0}": "über Gruppe {0}",

@@ -2131,7 +2131,7 @@
   "Role saved": "Role uložena",
   "Add users": "Přidat uživatele",
   "Add users to {0}": "Přidat uživatele do role {0}",
-  "{0} users added": "Přidáno uživatelů: {0}",
+  "Users added: {0}": "Přidáno uživatelů: {0}",
   "No user has this role.": "Tuto roli nemá žádný uživatel.",
   "directly": "přímo",
   "via group {0}": "přes skupinu {0}",
