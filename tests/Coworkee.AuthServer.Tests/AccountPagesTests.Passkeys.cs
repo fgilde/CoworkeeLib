@@ -32,6 +32,16 @@ public sealed partial class AccountPagesTests
     }
 
     [Fact]
+    public async Task A_failing_autofill_request_stays_silent_and_only_the_button_shows_errors()
+    {
+        var script = await app.Browser().GetStringAsync("/auth-assets/passkey.js", Ct);
+
+        script.ShouldContain("run('conditional')).catch(() => {})");
+        script.ShouldContain("run('optional').catch(e => failed(signIn, e))");
+        script.ShouldNotContain("run('conditional')).catch(e =>");
+    }
+
+    [Fact]
     public async Task A_passkey_that_does_not_verify_signs_nobody_in()
     {
         var browser = app.Browser();

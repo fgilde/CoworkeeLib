@@ -128,30 +128,8 @@ public static partial class UserFieldValues
         };
     }
 
-    /// <summary>The name of a country in <paramref name="culture"/>; the code when it is none.</summary>
-    public static string CountryName(string code, CultureInfo culture)
-    {
-        if (!CountryList.Contains(code))
-        {
-            return code;
-        }
-
-        // RegionInfo names a country in the UI culture
-        var previous = CultureInfo.CurrentUICulture;
-        try
-        {
-            CultureInfo.CurrentUICulture = culture;
-            return new RegionInfo(code).DisplayName;
-        }
-        catch (ArgumentException)
-        {
-            return code;
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
-    }
+    /// <summary>The name of a country in <paramref name="culture"/> (<see cref="CountryNames"/>); English when the language has none, the code when it is no country.</summary>
+    public static string CountryName(string code, CultureInfo culture) => CountryNames.Of(code, culture);
 
     /// <summary>The consent stored in <paramref name="value"/>; null when it is none.</summary>
     public static ConsentValue? Consent(JsonNode? value)

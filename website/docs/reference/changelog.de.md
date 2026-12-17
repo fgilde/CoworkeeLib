@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Fix: Ländernamen (Benutzerfeld *Land*, Registrierung, Profil, Suche in der Benutzertabelle) kommen aus einer Tabelle der ausgelieferten Sprachen (CLDR) statt aus `RegionInfo`: auf Deutsch "Deutschland" und "Japan", auf Englisch "Germany" statt der nativen Namen, in der Sprache sortiert; gleich auf dem Auth-Server und im Blazor-WebAssembly-Client.
+- Fix: Die Anmeldeseite zeigt beim Laden nicht mehr "Der Passkey hat nicht funktioniert", wenn der Passkey-Vorschlag (Autofill) im Hintergrund scheitert; Fehler erscheinen nur nach einem Klick auf den Passkey-Button.
+- Admin-Seite *Benutzerfelder*: Der Schlüssel eines neuen Felds wird aus dem Label vorgeschlagen (camelCase), bis du einen eigenen eingibst.
+- Admin-Seite *Anmeldung*: Die sechs Tabs passen ab 1400 px in eine Zeile; bis 1500 px zeigen *Vorschau*, *Verwerfen* und *Speichern* nur Icons.
 - `coworkee deploy` und das Azure-Deploy starten den App-Host ohne den `aspire run`-Hook von Aspire 17, der den Publish-Modus abwies (Exit 2, nachdem die Ausgabe geschrieben war).
 - Fix: `options.SignIn.ShowAppName = false` und die `Texts` des Designs (Titel, Untertitel, Hinweis, auch je Sprache) aus dem App-Host erreichen jetzt Auth-Server und Api; bisher wurde nur das Aussehen geschrieben.
 - Einstellungsseiten zeigen bei den Auswahlen Sitzungslimit, Mail-Anbieter und Mailgun-Region, Anzeige und Anbieter des Assistenten, Übersetzungsdienst, Tabellenzeilen und Farbmodus lesbare Beschriftungen statt gespeicherter Kennungen (`ChoiceLabels` der Definitionen; die gespeicherten Werte bleiben). Die Bibliothekstexte `EndlessScroll` sowie die Beschreibungen von Übersetzungsdienst und Sitzungslimit haben neue englische Texte: Eine App, die sie in eigenen Sprachdateien übersetzt, übersetzt die neuen Schlüssel (`Endless scrolling`, ...).

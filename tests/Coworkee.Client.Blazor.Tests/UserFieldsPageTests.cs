@@ -37,6 +37,49 @@ public sealed class UserFieldsPageTests : ClientTestBase
         _dialogs = Render<MudDialogProvider>();
     }
 
+    [Theory]
+    [InlineData("Size", "size")]
+    [InlineData("Shoe size (EU)", "shoeSizeEu")]
+    [InlineData("Größe der Straße", "grosseDerStrasse")]
+    [InlineData("Café au lait", "cafeAuLait")]
+    [InlineData("2nd car", "ndCar")]
+    [InlineData("日本", "")]
+    public void The_key_is_the_label_in_camel_case(string label, string key)
+    {
+        UserFieldDialog.KeyFrom(label).ShouldBe(key);
+    }
+
+    [Fact]
+    public async Task A_new_field_suggests_its_key_until_one_is_typed()
+    {
+        var page = Render<UserFields>();
+        var adding = page.WaitForElement("[data-testid='user-fields-add']").ClickAsync(new());
+        await _dialogs.WaitForElement("[data-type='Text']").ClickAsync(new());
+
+        _dialogs.Find("[data-field='label'] input").Input("Shoe size");
+        _dialogs.Find("[data-field='key'] input").GetAttribute("value").ShouldBe("shoeSize");
+        _dialogs.Find("[data-field='label'] input").Input("Shoe width");
+        _dialogs.Find("[data-field='key'] input").GetAttribute("value").ShouldBe("shoeWidth");
+        _dialogs.Find("[data-field='key'] input").Input("mine");
+        _dialogs.Find("[data-field='label'] input").Input("Something else");
+        _dialogs.Find("[data-field='key'] input").GetAttribute("value").ShouldBe("mine");
+        await _dialogs.Find("[data-testid='user-field-cancel']").ClickAsync(new());
+        await adding;
+    }
+
+    [Fact]
+    public async Task An_existing_field_keeps_its_key_when_the_label_changes()
+    {
+        var page = Render<UserFields>();
+        await OpenMenuAsync(page, "badge");
+        var editing = ClickMenuAsync("user-field-edit");
+        _dialogs.WaitForElement("[data-field='label'] input").Input("Another badge");
+
+        _dialogs.Find("[data-field='key'] input").GetAttribute("value").ShouldBe("badge");
+        await _dialogs.Find("[data-testid='user-field-cancel']").ClickAsync(new());
+        await editing;
+    }
+
     [Fact]
     public void Lists_fields_with_source_registration_and_profile()
     {

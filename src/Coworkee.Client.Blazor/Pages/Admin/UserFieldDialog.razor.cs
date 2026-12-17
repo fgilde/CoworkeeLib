@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
@@ -42,6 +45,7 @@ public partial class UserFieldDialog
     private Dictionary<string, string[]> _errors = [];
     private string? _problem;
     private bool _saving;
+    private bool _keyTyped;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
 
@@ -107,8 +111,31 @@ public partial class UserFieldDialog
         }
     };
 
+    // a new field's key follows the label until the administrator types an own one
+    private void SetLabel(string? label)
+    {
+        _label = label;
+        if (Field is null && !_keyTyped)
+        {
+            _key = KeyFrom(label);
+            _errors.Remove(nameof(UserFieldRequest.Key));
+        }
+    }
+
+    /// <summary>The camelCase key of a label: words of letters and digits (accents dropped), the first in lower case; empty when no valid key comes out.</summary>
+    public static string KeyFrom(string? label)
+    {
+        var decomposed = UserFieldValues.PlainLabel(label ?? string.Empty).Replace("ß", "ss", StringComparison.Ordinal).Normalize(NormalizationForm.FormD);
+        var words = Regex.Matches(new string([.. decomposed.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)]), "[A-Za-z0-9]+").Select(m => m.Value).ToList();
+        var key = string.Concat(words.Select((w, i) => (i == 0 ? char.ToLowerInvariant(w[0]) : char.ToUpperInvariant(w[0])) + w[1..].ToLowerInvariant()));
+        key = key.TrimStart(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+        key = key.Length > 50 ? key[..50] : key;
+        return UserFieldRules.IsValidKey(key) ? key : string.Empty;
+    }
+
     private void SetKey(string? key)
     {
+        _keyTyped = true;
         _key = key?.Trim() ?? string.Empty;
         _errors.Remove(nameof(UserFieldRequest.Key));
     }

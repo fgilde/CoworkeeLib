@@ -49,6 +49,19 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public void The_tab_bar_fits_one_row_at_1400_px()
+    {
+        var page = RenderPage();
+
+        var style = page.WaitForElement("style").TextContent;
+        style.ShouldContain("--cw-signin-tab-width: 96px");
+        style.ShouldContain("@media (max-width: 1500px)");
+        page.WaitForElement("[data-testid='sign-in-tabs']");
+        page.Markup.ShouldContain("--cw-signin-tab-width, 96px");
+        page.FindAll("[data-testid='sign-in-save-bar'] .cw-signin-action-text").ShouldNotBeEmpty();
+    }
+
+    [Fact]
     public void Arranges_the_settings_by_topic_in_tabs_with_the_registration_and_the_design_of_the_app_configuration()
     {
         var page = RenderPage();

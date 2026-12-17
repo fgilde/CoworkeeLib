@@ -46,7 +46,7 @@
                 }
                 <div class="cw-field-input" data-field="label">
                     @Changed(nameof(UserFieldDefinition.Label))
-                    <MudTextField T="string" @bind-Value="_label" Label="@L["Label"]" Variant="Variant.Outlined" Immediate="true" MaxLength="200" Required="true" AutoFocus="Field is not null"
+                    <MudTextField T="string" Value="_label" ValueChanged="SetLabel" Label="@L["Label"]" Variant="Variant.Outlined" Immediate="true" MaxLength="200" Required="true" AutoFocus="Field is not null"
                                   Error="@(Error(nameof(UserFieldRequest.Label)) is not null)" ErrorText="@Error(nameof(UserFieldRequest.Label))"
                                   HelperText="@L["Put a part in [brackets] to make it the link of a consent."]" />
                 </div>

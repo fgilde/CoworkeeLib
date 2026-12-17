@@ -40,6 +40,6 @@ public partial class CountryField
         .. CountryList.Codes
             .Where(c => string.IsNullOrWhiteSpace(text) || c.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase)
                 || Name(c).Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(Name, StringComparer.CurrentCulture),
+            .OrderBy(Name, StringComparer.Create(CultureInfo.CurrentUICulture, true)),
     ]);
 }

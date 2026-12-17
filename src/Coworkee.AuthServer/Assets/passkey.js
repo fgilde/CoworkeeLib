@@ -64,7 +64,8 @@
       button.setAttribute('aria-busy', 'true');
       run('optional').catch(e => failed(signIn, e));
     });
-    PublicKeyCredential.isConditionalMediationAvailable?.().then(available => available && run('conditional')).catch(e => failed(signIn, e));
+    // the autofill request runs in the background: when it fails (NotSupportedError, ...) nobody clicked, so nothing is shown
+    PublicKeyCredential.isConditionalMediationAvailable?.().then(available => available && run('conditional')).catch(() => {});
   }
 
   const add = document.querySelector('form[data-passkey=add]');

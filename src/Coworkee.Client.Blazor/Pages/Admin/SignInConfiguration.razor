@@ -26,6 +26,12 @@
     .cw-captcha-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .cw-captcha-head > div { flex: 1 1 260px; min-width: 0; }
     .cw-captcha-providers code { font-size: .8125rem; overflow-wrap: anywhere; }
+    /* six tabs and the save bar in one row up to 1500 px: tighter tabs, the bar's buttons as icons (names stay for screen readers) */
+    .cw-signin-tabs { --cw-signin-tab-width: 96px; }
+    .cw-signin-tabs .mud-tabs-tabbar .mud-tab { padding-inline: 10px; }
+    @@media (max-width: 1500px) {
+        .cw-signin-actions .cw-signin-action-text { display: none; }
+    }
     @@media (max-width: 599.98px) {
         .cw-signin-section { padding: 8px; gap: 12px; }
         .cw-signin-card { padding: 12px; }
@@ -48,7 +54,7 @@
 else
 {
     <StickyMergeTabs>
-        <MudTabs @bind-ActivePanelIndex:get="_tab" @bind-ActivePanelIndex:set="SetTab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 160px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
+        <MudTabs @bind-ActivePanelIndex:get="_tab" @bind-ActivePanelIndex:set="SetTab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 96px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
             <Header>
                 <div class="cw-signin-actions" data-testid="sign-in-save-bar">
                     @if (_design is not null)

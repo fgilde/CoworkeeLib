@@ -4,6 +4,10 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+- Fix: country names (user field *Country*, registration, profile, user table search) come from a table of the shipped languages (CLDR) instead of `RegionInfo`: in English "Germany" and "Japan" instead of the native names, sorted in the language; the same on the auth server and in the Blazor WebAssembly client.
+- Fix: the sign-in page no longer shows "The passkey did not work" on load when the background passkey suggestion (autofill) fails; errors show only after a click on the passkey button.
+- Admin page *User fields*: the key of a new field is suggested from the label (camelCase) until you type your own.
+- Admin page *Sign-in*: the six tabs fit into one row from 1400 px; up to 1500 px the buttons *Preview*, *Discard* and *Save* show icons only.
 - `coworkee deploy` and the Azure deploy start the app host without Aspire 17's `aspire run` hook, which refused publish mode (exit 2 after the output was written).
 - Fix: `options.SignIn.ShowAppName = false` and the design's `Texts` (title, subtitle, notice, also per language) set in the app host now reach the auth server and the api; before, only the look was written.
 - Settings pages show readable labels instead of stored ids for the choices of the session limit, mail provider and Mailgun region, assistant display and AI provider, translation service, table rows and color mode (`ChoiceLabels` of the definitions; the stored values stay). The library texts `EndlessScroll` and the translation-service and session-limit descriptions moved to their new English texts: an app whose own language files translate them translates the new keys (`Endless scrolling`, ...).

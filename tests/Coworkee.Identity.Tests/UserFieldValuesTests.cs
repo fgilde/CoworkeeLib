@@ -144,6 +144,32 @@ public sealed class UserFieldValuesTests
         CountryList.Contains("de").ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("de", "DE", "Deutschland")]
+    [InlineData("de-AT", "JP", "Japan")]
+    [InlineData("en-US", "DE", "Germany")]
+    [InlineData("en", "JP", "Japan")]
+    [InlineData("ja", "DE", "ドイツ")]
+    [InlineData("zh-TW", "DE", "德國")]
+    [InlineData("sw", "DE", "Germany")]
+    public void Country_names_come_from_the_shipped_table_in_the_language(string culture, string code, string expected)
+        => UserFieldValues.CountryName(code, new CultureInfo(culture)).ShouldBe(expected);
+
+    [Fact]
+    public void Every_country_has_a_name_in_every_shipped_language_and_sorts_by_it()
+    {
+        foreach (var language in new[] { "en", "de", "ar", "km", "zh", "ko", "uk" })
+        {
+            var culture = new CultureInfo(language);
+            CountryList.Codes.ShouldAllBe(c => UserFieldValues.CountryName(c, culture) != c);
+        }
+
+        var de = new CultureInfo("de-DE");
+        var sorted = CountryList.Codes.Select(c => UserFieldValues.CountryName(c, de)).Order(StringComparer.Create(de, true)).ToList();
+        sorted.IndexOf("Albanien").ShouldBeLessThan(sorted.IndexOf("Deutschland"));
+        sorted.IndexOf("Deutschland").ShouldBeLessThan(sorted.IndexOf("Japan"));
+    }
+
     [Fact]
     public void Values_display_for_people()
     {
