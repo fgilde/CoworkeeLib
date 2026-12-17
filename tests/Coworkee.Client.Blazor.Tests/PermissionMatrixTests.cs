@@ -46,6 +46,17 @@ public sealed class PermissionMatrixTests : ClientTestBase
     }
 
     [Fact]
+    public void The_save_button_sits_in_the_bar_that_stays_at_the_bottom_of_the_screen()
+    {
+        var matrix = Render<PermissionMatrix>(p => p.Add(m => m.ProviderType, PermissionProviderType.Role).Add(m => m.ProviderKey, _role));
+
+        var bar = matrix.WaitForElement("[data-testid='save-permissions']").Closest(".cw-sticky-actions");
+        bar.ShouldNotBeNull();
+        bar.GetAttribute("role").ShouldBe("toolbar");
+        matrix.Markup.ShouldContain("position: sticky; bottom: 0;");
+    }
+
+    [Fact]
     public void Read_only_matrix_has_no_save_button()
     {
         var matrix = Render<PermissionMatrix>(p => p.Add(m => m.ProviderType, PermissionProviderType.Role).Add(m => m.ProviderKey, _role).Add(m => m.ReadOnly, true));

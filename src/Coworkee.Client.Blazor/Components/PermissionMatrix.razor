@@ -50,6 +50,9 @@ else
 
     @if (!ReadOnly)
     {
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving" data-testid="save-permissions">@L["Save"]</MudButton>
+        @* after a long list the button is far down: it stays at the bottom of the screen *@
+        <StickyActions Label="@L["Actions"]" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="_saving" data-testid="save-permissions">@L["Save"]</MudButton>
+        </StickyActions>
     }
 }
