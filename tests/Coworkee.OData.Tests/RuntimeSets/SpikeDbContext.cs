@@ -24,9 +24,8 @@ public sealed class SpikeDbContext : CoworkeeDbContext
 
     private readonly SpikeGeneration? _generation;
 
-    internal SpikeDbContext(DbContextOptions<SpikeDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors, SpikeGeneration? generation)
-        // ponytail: the library's core mapping by the name of its internal contributor; the package needs a public way to map the core tables
-        : base(options, currentUser, contributors.Where(c => c.GetType().Name == "CoworkeeModelContributor")) => _generation = generation;
+    internal SpikeDbContext(DbContextOptions<SpikeDbContext> options, ICurrentUser currentUser, SpikeGeneration? generation)
+        : base(options, currentUser, []) => _generation = generation;
 
     internal SpikeGeneration? Generation => _generation;
 
@@ -48,11 +47,9 @@ public sealed class SpikeDbContext : CoworkeeDbContext
             }
         }
 
+        // the library's tables the save pipeline writes, out of this context's DDL
+        modelBuilder.MapCoworkeeTables();
         base.OnModelCreating(modelBuilder);
-        foreach (var other in modelBuilder.Model.GetEntityTypes().Where(t => t.ClrType != _generation?.Type && !t.IsMappedToJson()))
-        {
-            other.SetIsTableExcludedFromMigrations(true);
-        }
     }
 }
 
@@ -64,9 +61,9 @@ internal sealed class SpikeModelKey : IModelCacheKeyFactory
 
 /// <summary>
 /// The spike contexts of one scope, one per generation asked for: a request that started on the type of an older generation keeps a context whose model
-/// has that type. They share the connection of the app's context and join its transaction, also one that begins after they were opened.
+/// has that type. They share the connection of the app's context; the library puts them into its transaction, also one that begins after they were opened.
 /// </summary>
-internal sealed class SpikeContexts(IServiceProvider services, SpikeEfCache cache) : DbTransactionInterceptor, IDisposable
+internal sealed class SpikeContexts(IServiceProvider services, SpikeEfCache cache) : IDisposable
 {
     private readonly Dictionary<Type, SpikeDbContext> _opened = [];
 
@@ -80,20 +77,14 @@ internal sealed class SpikeContexts(IServiceProvider services, SpikeEfCache cach
         }
 
         var app = services.GetRequiredService<CoworkeeDbContext>();
-        var connection = app.Database.GetDbConnection();
         var options = new DbContextOptionsBuilder<SpikeDbContext>();
-        _ = app.Database.Provider() switch
-        {
-            DatabaseProviders.SqlServer => options.UseSqlServer(connection),
-            DatabaseProviders.Sqlite => options.UseSqlite(connection),
-            _ => options.UseNpgsql(connection),
-        };
-        options.UseApplicationServiceProvider(services)
+        options.UseConnectionOf(app)
+            .UseApplicationServiceProvider(services)
             .UseMemoryCache(cache.Cache)
             .ReplaceService<IModelCacheKeyFactory, SpikeModelKey>()
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning, SqliteEventId.SchemaConfiguredWarning))
             .AddCoworkeeInterceptors(services);
-        context = new SpikeDbContext(options.Options, services.GetRequiredService<ICurrentUser>(), services.GetServices<IModelContributor>(), generation);
+        context = new SpikeDbContext(options.Options, services.GetRequiredService<ICurrentUser>(), generation);
         if (app.Database.CurrentTransaction is { } transaction)
         {
             context.Database.UseTransaction(transaction.GetDbTransaction());
@@ -102,53 +93,11 @@ internal sealed class SpikeContexts(IServiceProvider services, SpikeEfCache cach
         return _opened[generation.Type] = context;
     }
 
-    public override DbTransaction TransactionStarted(DbConnection connection, TransactionEndEventData eventData, DbTransaction result)
-    {
-        Join(eventData.Context, result);
-        return result;
-    }
-
-    public override ValueTask<DbTransaction> TransactionStartedAsync(DbConnection connection, TransactionEndEventData eventData, DbTransaction result, CancellationToken cancellationToken = default)
-    {
-        Join(eventData.Context, result);
-        return ValueTask.FromResult(result);
-    }
-
-    public override void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) => Join(eventData.Context, null);
-
-    public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
-    {
-        Join(eventData.Context, null);
-        return Task.CompletedTask;
-    }
-
-    public override void TransactionRolledBack(DbTransaction transaction, TransactionEndEventData eventData) => Join(eventData.Context, null);
-
-    public override Task TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
-    {
-        Join(eventData.Context, null);
-        return Task.CompletedTask;
-    }
-
     public void Dispose()
     {
         foreach (var context in _opened.Values)
         {
             context.Dispose();
-        }
-    }
-
-    // the transaction of the app's context is the transaction of every context on its connection
-    private void Join(DbContext? owner, DbTransaction? transaction)
-    {
-        if (owner is SpikeDbContext)
-        {
-            return;
-        }
-
-        foreach (var context in _opened.Values)
-        {
-            context.Database.UseTransaction(transaction);
         }
     }
 }

@@ -20,6 +20,12 @@ public sealed class EntityDbContexts(IEnumerable<ExternalDbContextRegistration> 
         {
             if (source.For(services, entityType) is { } context)
             {
+                // a context opened inside a transaction of the app's context works in it
+                if (services.GetService<CoworkeeDbContext>() is { } app)
+                {
+                    PackageTransactions.Join(context, app);
+                }
+
                 return context;
             }
         }
@@ -32,6 +38,11 @@ public sealed class EntityDbContexts(IEnumerable<ExternalDbContextRegistration> 
             : null;
     }
 
+    internal bool HasSources => _sources.Length > 0;
+
+    /// <summary>The contexts the sources opened in this scope so far.</summary>
+    internal IEnumerable<DbContext> Opened(IServiceProvider services) => _sources.SelectMany(s => s.Opened(services));
+
     internal IEnumerable<DbContext> All(IServiceProvider services) =>
-        externals.Select(e => (DbContext)services.GetRequiredService(e.ContextType)).Concat(_sources.SelectMany(s => s.Opened(services)));
+        externals.Select(e => (DbContext)services.GetRequiredService(e.ContextType)).Concat(Opened(services));
 }

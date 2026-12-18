@@ -7,7 +7,6 @@ using Coworkee.Infrastructure.Versioning;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -35,11 +34,17 @@ public static class DbContextServiceCollectionExtensions
         services.TryAddSingleton<Application.Events.IEntityEvents>(provider => provider.GetRequiredService<Changes.EntityEvents>());
         services.AddScoped<SnapshotInterceptor>();
         services.AddScoped<OutboxInterceptor>();
+        // also without an external context: a package registers an IEntityDbContextSource for its own context
+        services.TryAddSingleton<EntityDbContexts>();
 
         services.AddDbContext<TContext>((provider, options) =>
         {
             configure(provider, options);
             options.AddCoworkeeInterceptors(provider);
+            if (provider.GetRequiredService<EntityDbContexts>() is { HasSources: true } contexts)
+            {
+                options.AddInterceptors(new PackageTransactions(provider, contexts));
+            }
         });
         services.AddScoped<CoworkeeDbContext>(provider => provider.GetRequiredService<TContext>());
         services.TryAddSingleton<IDistributedLock, DatabaseDistributedLock>();
@@ -52,26 +57,5 @@ public static class DbContextServiceCollectionExtensions
             new ConfigureOptions<KeyManagementOptions>(options => options.XmlRepository = provider.GetRequiredService<DbXmlRepository>()));
         services.AddScoped<IUnitOfWork>(provider => new CoworkeeUnitOfWork(provider, provider.GetRequiredService<TContext>()));
         return services;
-    }
-
-    /// <summary>
-    /// The interceptors of the app's context, in their order, from the scope <paramref name="provider"/>: for a second <see cref="CoworkeeDbContext"/> of
-    /// the same scope (a package's context on the app's connection) whose saves get tenant, audit fields, audit trail, snapshots, outbox and the change sinks.
-    /// </summary>
-    public static DbContextOptionsBuilder AddCoworkeeInterceptors(this DbContextOptionsBuilder options, IServiceProvider provider)
-    {
-        options.AddInterceptors(provider.GetServices<IPreparingInterceptor>());
-        options.AddInterceptors(
-            provider.GetRequiredService<SoftDeleteInterceptor>(),
-            provider.GetRequiredService<AuditablePropertiesInterceptor>(),
-            provider.GetRequiredService<MultiTenantInterceptor>(),
-            provider.GetRequiredService<Changes.EntityChangeCollector>(),
-            provider.GetRequiredService<SnapshotInterceptor>(),
-            provider.GetRequiredService<OutboxInterceptor>());
-        options.AddInterceptors(provider.GetServices<IInterceptor>());
-
-        // last: the sinks get the changes of the one scan with what every other interceptor did to the entries
-        options.AddInterceptors(provider.GetRequiredService<Changes.EntityChangeSinks>());
-        return options;
     }
 }

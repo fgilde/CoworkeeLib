@@ -57,7 +57,6 @@ internal sealed class SpikeSets(IServiceProvider services, IConfiguration config
         services.AddSingleton<SpikeSets>();
         services.AddSingleton<SpikeEfCache>();
         services.AddScoped<SpikeContexts>();
-        services.AddScoped<IInterceptor>(provider => provider.GetRequiredService<SpikeContexts>());
         services.AddSingleton<IEntityDbContextSource, SpikeSource>();
         services.AddSingleton<IStartupFilter, SpikeFollow>();
         services.AddSingleton<SpikeCompilations>();
