@@ -11,6 +11,7 @@ namespace Coworkee.OData;
 internal sealed class ODataModels(
     IServiceProvider services, ODataRoutes routes, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, IOptions<CoworkeeODataOptions> options)
 {
+    private readonly Lock _gate = new();
     private volatile Built _built = new(registry.Version);
 
     public IEdmModel Of(ODataRouteProfile profile)
@@ -24,8 +25,17 @@ internal sealed class ODataModels(
         var built = _built;
         if (built.Version != registry.Version)
         {
-            // a set was added or replaced at runtime: the models of the version before stay with the requests that hold them
-            _built = built = new Built(registry.Version);
+            // a set was added, replaced or removed at runtime: the models of the version before stay with the requests that hold them. Under the
+            // lock, so two callers of one version get the same models; the version is read before the sets (Build), never after.
+            lock (_gate)
+            {
+                if (_built.Version != registry.Version)
+                {
+                    _built = new Built(registry.Version);
+                }
+
+                built = _built;
+            }
         }
 
         return built.Models.GetOrAdd(profile.Prefix, _ => new Lazy<IEdmModel>(() => Build(profile))).Value;
@@ -48,9 +58,9 @@ internal sealed class ODataModels(
         return ODataModel.Build(profile, registry, computed, type => scope.ServiceProvider.DbContextFor(type).Model.FindEntityType(type), isDefault, logger);
     }
 
-    private sealed class Built(int version)
+    private sealed class Built(long version)
     {
-        public int Version { get; } = version;
+        public long Version { get; } = version;
 
         public ConcurrentDictionary<string, Lazy<IEdmModel>> Models { get; } = new(StringComparer.OrdinalIgnoreCase);
     }

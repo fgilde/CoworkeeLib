@@ -37,7 +37,18 @@ public sealed record ODataEntityRegistration(Type EntityType, string EntitySet, 
     /// Hidden properties the EDM keeps: a base type other sets share declares them, so they cannot leave the model of this set alone.
     /// They are denied to everyone on this set, like a <see cref="ProtectedProperties"/> entry nobody holds the permission of.
     /// </summary>
-    internal HashSet<string> SharedHidden { get; } = new(StringComparer.OrdinalIgnoreCase);
+    internal IReadOnlySet<string> SharedHidden => _sharedHidden;
+
+    // replaced, never changed in place: requests read it while a model is built again after a change of the sets at runtime
+    private volatile HashSet<string> _sharedHidden = new(StringComparer.OrdinalIgnoreCase);
+
+    internal void ShareHidden(string property)
+    {
+        for (var seen = _sharedHidden; !seen.Contains(property); seen = _sharedHidden)
+        {
+            Interlocked.CompareExchange(ref _sharedHidden, new HashSet<string>(seen, StringComparer.OrdinalIgnoreCase) { property }, seen);
+        }
+    }
 
     internal bool HasDenials => ProtectedProperties.Count > 0 || SharedHidden.Count > 0;
 }

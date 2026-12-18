@@ -11,7 +11,7 @@ using Nextended.Core.Facets;
 namespace Coworkee.Reporting.Querying;
 
 /// <summary>Reads fields from the EDM, so properties hidden from OData stay hidden from reports.</summary>
-internal sealed partial class ReportSchema(ODataEntityRegistry registry, IEdmModel model, IEnumerable<Sources.ReportSourceRegistration> computed)
+internal sealed partial class ReportSchema(ODataEntityRegistry registry, Func<IEdmModel> current, IEnumerable<Sources.ReportSourceRegistration> computed)
 {
     private readonly ConcurrentDictionary<string, ReportSource> _sources = new(StringComparer.OrdinalIgnoreCase);
     private readonly IReadOnlyList<Sources.ReportSourceRegistration> _computed = Unique(registry, computed);
@@ -40,6 +40,7 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, IEdmMod
     private ReportSource Build(ODataEntityRegistration entity)
     {
         var fields = new List<ReportField>();
+        var model = current(); // per build: the sets and with them the model change at runtime
         if (model.FindDeclaredType(entity.EntityType.FullName) is IEdmEntityType type)
         {
             fields.AddRange(Scalars(type, entity.EntityType, [], null, null, entity.ProtectedProperties, entity.HiddenProperties));

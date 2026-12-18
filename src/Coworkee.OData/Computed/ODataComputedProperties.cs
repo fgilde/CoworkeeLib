@@ -63,5 +63,5 @@ public sealed class ODataComputedProperties(ODataEntityRegistry registry, IEnume
         _ => EdmPrimitiveTypeKind.String,
     };
 
-    private sealed record Collected(int Version, IReadOnlyList<ODataComputedProperty> Properties);
+    private sealed record Collected(long Version, IReadOnlyList<ODataComputedProperty> Properties);
 }

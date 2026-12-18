@@ -188,7 +188,8 @@ internal sealed class SpikeSets(IServiceProvider services, IConfiguration config
         _generations = [.. _generations, generation];
         // contexts in use keep their model; whatever asks next builds the model of its generation again
         services.GetRequiredService<SpikeEfCache>().Cache.Clear();
-        services.GetRequiredService<ODataRuntimeSets>().AddOrReplace(new ODataEntityRegistration(generation.Type, EntitySet, ODataApp.ViewGadgets, []));
+        // the rebuild runs on this thread (ApplyAsync only waits for another change to finish)
+        ODataRuntime.ApplyAsync(services, registry => registry.AddOrReplace(new ODataEntityRegistration(generation.Type, EntitySet, ODataApp.ViewGadgets, []))).GetAwaiter().GetResult();
     }
 
     // ponytail: one scalar read per request on a connection of its own; the package reads through the app's context and may cache

@@ -286,6 +286,11 @@ public sealed class GadgetModule : CoworkeeModule
             RuntimeSets.SpikeSets.Register(context);
         }
 
+        if (context.Configuration[RuntimeSets.RuntimeModelTests.ComputedSetting] == "true")
+        {
+            context.Services.AddSingleton<Coworkee.OData.Computed.IODataComputedPropertySource, RuntimeSets.ExtraLabel>();
+        }
+
         context.Services.AddSingleton<Coworkee.Application.Authorization.IPermissionDefinitionContributor, GadgetPermissions>();
         // the tests start many apps in one process (StartAnotherAsync), each with its own EF service provider
         context.Services.AddCoworkeeDbContext<GadgetDbContext>((provider, options) =>

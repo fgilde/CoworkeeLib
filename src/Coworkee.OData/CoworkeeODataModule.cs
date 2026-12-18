@@ -30,6 +30,8 @@ public sealed class CoworkeeODataModule : CoworkeeModule, IWebModule
         services.AddSingleton<ODataModels>();
         // per resolve: the model of the registry's version (a set added or replaced at runtime builds it again)
         services.AddTransient<IEdmModel>(sp => sp.GetRequiredService<ODataModels>().Of((string?)null));
+        // for singletons: a model they keep would be the one of the sets at their first use
+        services.AddSingleton<Func<IEdmModel>>(sp => () => sp.GetRequiredService<ODataModels>().Of((string?)null));
         services.AddScoped<IODataQueries, ODataQueries>();
         services.AddMemoryCache(); // the sizes of the visible rows (ODataPipeline)
         services.AddSingleton<Microsoft.Extensions.Options.IConfigureOptions<ODataOptions>, Computed.ODataRoute>();

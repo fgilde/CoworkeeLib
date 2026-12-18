@@ -350,7 +350,10 @@ public sealed class RuntimeSetSpikeTests(ODataApp app) : IAsyncLifetime
         (await JsonAsync(Admin, "/odata/SpikeMoves?$filter=Reference eq null")).GetProperty("value").GetArrayLength().ShouldBe(1);
         Sets.Forget(collectible);
         var registry = _host.Services.GetRequiredService<ODataEntityRegistry>();
-        typeof(ODataEntityRegistry).GetField("_retired", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(registry, Array.Empty<ODataEntityRegistration>());
+        // the registry keeps the registration of a replaced type for good; drop it, so the test shows what else holds the type
+        var state = typeof(ODataEntityRegistry).GetField("_state", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(registry)!;
+        state.GetType().GetField("<Retired>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(state, Array.Empty<ODataEntityRegistration>());
+        registry.Find(collectible.Type).ShouldBeNull();
         return new WeakReference(collectible.Type);
     }
 
@@ -459,21 +462,19 @@ public sealed class RuntimeSetSpikeTests(ODataApp app) : IAsyncLifetime
             await context.SaveChangesAsync(Ct);
             return 0;
         }));
-        var runtime = _host.Services.GetRequiredService<ODataRuntimeSets>();
         var registration = _host.Services.GetRequiredService<ODataEntityRegistry>().Find(SpikeSets.EntitySet)!;
         await MeasureAsync("registry + EDM models + routes again, same type", () =>
         {
-            runtime.AddOrReplace(registration);
-            return Task.CompletedTask;
+            return ODataRuntime.ApplyAsync(_host.Services, registry => registry.AddOrReplace(registration));
         });
         await MeasureAsync("the same + one request", async () =>
         {
-            runtime.AddOrReplace(registration);
+            await ODataRuntime.ApplyAsync(_host.Services, registry => registry.AddOrReplace(registration));
             _ = await Admin.GetStringAsync("/odata/SpikeMoves?$filter=Volume gt 1&$orderby=Number", Ct);
         });
         await MeasureAsync("the same + one request to a compiled set", async () =>
         {
-            runtime.AddOrReplace(registration);
+            await ODataRuntime.ApplyAsync(_host.Services, registry => registry.AddOrReplace(registration));
             _ = await Admin.GetStringAsync("/odata/Gadgets?$filter=Price gt 1&$orderby=Name", Ct);
         });
         await MeasureAsync("a whole publish (new type, no new column) + one request", async () =>

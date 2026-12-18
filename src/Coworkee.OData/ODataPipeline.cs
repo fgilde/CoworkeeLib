@@ -68,7 +68,7 @@ internal static class ODataPipeline
         {
             // facet filters come from the client too: in the route's names
             var prefix = http.ODataFeature().RoutePrefix;
-            refused = ODataQueryGuard.Denies(options, denied) || FacetFilters(http.Request).Any(filter => ODataQueryGuard.Denies(services, typeof(TEntity), filter, denied, prefix));
+            refused = ODataQueryGuard.Denies(options, denied) || FacetFilters(http.Request).Any(filter => ODataQueryGuard.Denies(services, typeof(TEntity), filter, denied, prefix, options.Context.Model));
         }
         catch (ODataException exception)
         {

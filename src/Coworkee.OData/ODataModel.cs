@@ -99,7 +99,12 @@ internal static class ODataModel
             var type = (IEdmStructuredType)model.FindDeclaredType(entity.EntityType.FullName);
             foreach (var hidden in entity.HiddenProperties.Where(h => type.FindProperty(h) is not null))
             {
-                entity.SharedHidden.Add(hidden);
+                entity.ShareHidden(hidden);
+                if (!registry.FirstSharedHidden(entity.EntitySet, hidden))
+                {
+                    continue; // said at the first build; the model is built again when the sets change at runtime
+                }
+
                 logger?.LogWarning(
                     "{Set}: {Property} is declared on {Base}, a type the OData model shares with other sets, so Hide cannot remove it; it stays in the model and is refused on {Set} for everyone.",
                     entity.EntitySet, hidden, type.FindProperty(hidden).DeclaringType.FullTypeName(), entity.EntitySet);

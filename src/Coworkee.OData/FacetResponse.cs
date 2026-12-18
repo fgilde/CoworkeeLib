@@ -106,7 +106,7 @@ internal static class FacetResponse
 
         // the facets are built in CLR names; a route that renames properties gets its own names, which its filters understand
         return services.GetRequiredService<ODataRoutes>().Find(http.ODataFeature().RoutePrefix) is { RenamesProperties: true } route
-            ? ODataNames.ToRoute(result, services.GetRequiredService<ODataModels>().Of(route), typeof(T))
+            ? ODataNames.ToRoute(result, ODataPipeline.Model(http.Request), typeof(T))
             : result;
     }
 
@@ -250,7 +250,9 @@ internal static class FacetResponse
 
         var services = request.RequestServices;
         var prefix = clrNames ? null : request.ODataFeature().RoutePrefix;
-        var parsed = ODataQueryGuard.Request(services, QueryString.Create("$filter", filter), prefix).ODataQueryOptions<T>(services.GetRequiredService<ODataModels>().Of(prefix));
+        // the request's own model for its own names: the route's current model is another one once the sets changed at runtime
+        var model = clrNames ? services.GetRequiredService<ODataModels>().Of((string?)null) : ODataPipeline.Model(request.Request);
+        var parsed = ODataQueryGuard.Request(services, QueryString.Create("$filter", filter), prefix).ODataQueryOptions<T>(model);
         ODataLimits.Check(parsed, services);
         return await ScopeOf<T>(request).ApplyAsync(rows.ApplyODataFilter(parsed), cancellationToken);
     }
