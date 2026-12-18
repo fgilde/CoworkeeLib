@@ -3,11 +3,8 @@ namespace Coworkee.Contracts.DynamicEntities;
 /// <summary>The CLR type and the column length a property type has, the same on the server (record type, table) and in the client (row type).</summary>
 public static class DynamicClrTypes
 {
-    /// <summary>The length of a text column whose property names none.</summary>
-    public const int TextLength = 200;
-
-    /// <summary>The longest a text property may be; longer texts are <see cref="DynamicPropertyType.LongText"/>.</summary>
-    public const int TextMaxLength = 4000;
+    /// <summary>The length of every text column: what SQL Server can index (900 bytes). A longer text is a <see cref="DynamicPropertyType.LongText"/>.</summary>
+    public const int TextLength = 450;
 
     public const int EmailLength = 320;
 
@@ -41,16 +38,23 @@ public static class DynamicClrTypes
     };
 
     /// <summary>
-    /// The length of the column: a text's <paramref name="maxLength"/> (<see cref="TextLength"/> without one, <see cref="TextMaxLength"/> at most), a
-    /// fixed one for email, URL, phone and choice (a <c>MaxLength</c> there only limits the value), null for a long text and everything that is no text.
+    /// The length of the column of a type, always the same: a property's <c>MaxLength</c> only limits its values (per version) and is never above it.
+    /// Null for a long text and everything that is no text.
     /// </summary>
-    public static int? Length(DynamicPropertyType type, int? maxLength = null) => type switch
+    public static int? Length(DynamicPropertyType type) => type switch
     {
-        DynamicPropertyType.Text => Math.Clamp(maxLength ?? TextLength, 1, TextMaxLength),
+        DynamicPropertyType.Text => TextLength,
         DynamicPropertyType.Email => EmailLength,
         DynamicPropertyType.Url => UrlLength,
         DynamicPropertyType.Phone => PhoneLength,
         DynamicPropertyType.Choice => ChoiceLength,
         _ => null,
     };
+
+    /// <summary>
+    /// Whether a property of the type can be unique or indexed: one column of the table, of a size every database indexes. Not a long text, not a
+    /// URL (2000 characters), not money (two columns), not files; "belongs to" has the index of <c>OwnerId</c> already.
+    /// </summary>
+    public static bool CanIndex(DynamicPropertyType type, bool belongsTo = false) =>
+        DynamicNames.Columns("X", type, belongsTo).Count == 1 && type != DynamicPropertyType.LongText && Length(type) is null or <= TextLength;
 }

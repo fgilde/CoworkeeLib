@@ -102,6 +102,35 @@ public sealed class VersionDiffTests
     }
 
     [Fact]
+    public void A_member_of_a_group_this_library_does_not_know_is_not_cosmetic()
+    {
+        static DynamicSchemaDefinition With(string? collapsed) => new(
+            [new DynamicGroupDefinition("General", Texts("General"), 1) { Extra = collapsed is null ? null : new DynamicExtraMembers { ["collapsed"] = JsonSerializer.SerializeToElement(collapsed) } }], [Number]);
+
+        foreach (var (from, to) in new[] { (With(null), With("yes")), (With("yes"), With("no")), (With("yes"), With(null)), (new DynamicSchemaDefinition(properties: [Number with { Group = null }]), With("yes") with { Properties = [Number with { Group = null }] }) })
+        {
+            var diff = DynamicVersionDiff.Compare(from, to);
+
+            diff.Cosmetic.ShouldBeFalse();
+            diff.Changes.ShouldContain(c => c.Kind == DynamicChangeKind.RuleChanged && c.PropertyId == Guid.Empty && c.Name == "General" && !c.Cosmetic);
+        }
+
+        DynamicVersionDiff.Compare(With("yes"), With("yes")).Changes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_definition_of_a_newer_library_is_not_compared()
+    {
+        var newer = DynamicDefinitionJson.Parse(DynamicDefinitionJson.Serialize(Move()).Replace("\"format\":1", "\"format\":2", StringComparison.Ordinal));
+        newer.IsNewer.ShouldBeTrue();
+
+        // the same members: without the check it would be "nothing changed, cosmetic"
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicVersionDiff.Compare(newer, Move())).Code.ShouldBe("dynamic.definition_newer");
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicVersionDiff.Compare(Move(), newer));
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicVersionDiff.Compare(null, newer));
+    }
+
+    [Fact]
     public void A_change_says_what_it_was_and_what_it_is()
     {
         var diff = DynamicVersionDiff.Compare(Move(), Move(Number with { Name = "Reference", Required = RequiredMode.Block }, Volume with { Type = DynamicPropertyType.Number }));
@@ -123,6 +152,9 @@ public sealed class VersionDiffTests
 
         diff.Cosmetic.ShouldBeFalse();
         diff.Changes.Where(c => c.Kind == DynamicChangeKind.Added).Select(c => c.Name).ShouldBe(["Number", "Volume", "Customer"], ignoreOrder: true);
+        // also one without a property: there is no version it could be applied to
+        DynamicVersionDiff.Compare(null, DynamicSchemaDefinition.Empty).ShouldSatisfyAllConditions(d => d.Changes.ShouldBeEmpty(), d => d.First.ShouldBeTrue(), d => d.Cosmetic.ShouldBeFalse());
+        DynamicVersionDiff.Compare(DynamicSchemaDefinition.Empty, DynamicSchemaDefinition.Empty).Cosmetic.ShouldBeTrue();
     }
 
     [Fact]
@@ -137,6 +169,23 @@ public sealed class VersionDiffTests
         DynamicVersionDiff.Same(text, DynamicDefinitionJson.Serialize(Move())).Value.ShouldBeFalse();
         // the records themselves are never compared: two reads of one text are not equal as records
         DynamicDefinitionJson.Parse(text).ShouldNotBe(DynamicDefinitionJson.Parse(text));
+    }
+
+    [Fact]
+    public void The_columns_an_installation_gave_are_no_part_of_the_comparison()
+    {
+        // two installations published the same versions: each made its own column ids
+        string At(DynamicSchemaDefinition definition) => DynamicDefinitionJson.Serialize(definition with { Properties = [.. definition.Properties.Select(p => p with { ColumnId = Guid.CreateVersion7() })] });
+        var (one, two) = (Move(Number), Move(Number, Volume));
+        var (here, there) = ((string[])[At(one), At(two)], (string[])[At(one), At(two), At(Move())]);
+        here[0].ShouldNotBe(there[0]);
+
+        DynamicVersionDiff.Same(here[0], there[0]).Value.ShouldBeTrue();
+        DynamicVersionDiff.Same(here[0], there[1]).Value.ShouldBeFalse();
+        DynamicVersionDiff.IsPrefix(here, there).Value.ShouldBeTrue();
+        DynamicVersionDiff.IsPrefix(there, here).Value.ShouldBeFalse();
+        // the text itself keeps them
+        DynamicVersionDiff.Canonical(here[0]).Value.ShouldBe(here[0]);
     }
 
     [Theory]

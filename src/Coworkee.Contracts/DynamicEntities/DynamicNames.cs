@@ -14,7 +14,7 @@ public static partial class DynamicNames
     /// <summary>The name is a member every record has (<see cref="Reserved"/>).</summary>
     public const string IsReserved = "dynamic.name_reserved";
 
-    /// <summary>The name is a C# keyword, in whatever casing.</summary>
+    /// <summary>The name is a word the query languages read as an operator or a literal (<see cref="QueryWords"/>).</summary>
     public const string IsKeyword = "dynamic.name_keyword";
 
     /// <summary>What <see cref="Columns(DynamicColumn)"/> puts behind the name of a money column.</summary>
@@ -29,24 +29,27 @@ public static partial class DynamicNames
         "Schema", "Values", "GetValue", "SetValue", "Equals", "GetHashCode", "GetType", "ToString", "MemberwiseClone", "Finalize",
     };
 
-    // the reserved words of C#; contextual ones (value, record, ...) are names like any other
-    private static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
+    // Only what really cannot be asked for (NamesTests asks both parsers for every one of them, and for the names that are fine):
+    // OData reads "not" as its operator and, on a route with lower camel case, "true", "false" and "null" as literals, "INF" and "NaN" as numbers;
+    // System.Linq.Dynamic.Core (Where(string) of the developer API) reads the others as operators in any casing, also behind "it.".
+    // C# keywords are fine: the type is emitted, not compiled. "It", "Parent", "Root", "New", "Is", "As" work in Where(string) as "it.Parent".
+    private static readonly HashSet<string> Words = new(StringComparer.OrdinalIgnoreCase)
     {
-        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else",
-        "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long",
-        "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof",
-        "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void",
-        "volatile", "while",
+        "Not", "True", "False", "Null", "INF", "NaN",
+        "And", "Or", "Eq", "Ne", "Neq", "Lt", "Le", "Gt", "Ge", "Mod", "Equal", "NotEqual", "LessThan", "LessThanEqual", "GreaterThan", "GreaterThanEqual", "AndAlso", "OrElse",
     };
 
     /// <summary>The members every record has, in any casing: no property is named like one.</summary>
     public static IReadOnlySet<string> Reserved => ReservedNames;
 
-    /// <summary>Whether a property may have the name: null, or the code of what is wrong (<see cref="Invalid"/>, <see cref="IsReserved"/>, <see cref="IsKeyword"/>).</summary>
-    public static string? Check(string name) => CheckSchema(name) ?? (ReservedNames.Contains(name) ? IsReserved : null);
+    /// <summary>The names no property has because a filter could not ask for them, in any casing: operators and literals of OData and of <c>Where(string)</c>.</summary>
+    public static IReadOnlySet<string> QueryWords => Words;
 
-    /// <summary>Whether a schema key or an entity set may have the name: null, <see cref="Invalid"/> or <see cref="IsKeyword"/>. Whether another one has it is a rule of the server.</summary>
-    public static string? CheckSchema(string name) => name is null || !Name().IsMatch(name) ? Invalid : Keywords.Contains(name) ? IsKeyword : null;
+    /// <summary>Whether a property may have the name: null, or the code of what is wrong (<see cref="Invalid"/>, <see cref="IsReserved"/>, <see cref="IsKeyword"/>).</summary>
+    public static string? Check(string name) => CheckSchema(name) ?? (ReservedNames.Contains(name) ? IsReserved : Words.Contains(name) ? IsKeyword : null);
+
+    /// <summary>Whether a schema key or an entity set may have the name: null or <see cref="Invalid"/>. Whether another one has it is a rule of the server.</summary>
+    public static string? CheckSchema(string name) => name is null || !Name().IsMatch(name) ? Invalid : null;
 
     /// <summary>
     /// The members of the record type a property takes: its name; money also <c>NameCurrency</c>; a reference its key <c>NameId</c> and the navigation
@@ -74,6 +77,7 @@ public static partial class DynamicNames
     /// <inheritdoc cref="Columns(string, DynamicPropertyType, bool)"/>
     public static IReadOnlyList<string> Columns(DynamicColumn column) => Columns(column.Name, column.Type, column.BelongsTo);
 
-    [GeneratedRegex("^[A-Z][A-Za-z0-9]{0,59}$", RegexOptions.CultureInvariant)]
+    // \z, not $: a name with a line break behind it is none
+    [GeneratedRegex(@"^[A-Z][A-Za-z0-9]{0,59}\z", RegexOptions.CultureInvariant)]
     private static partial Regex Name();
 }

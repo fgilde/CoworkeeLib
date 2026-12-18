@@ -9,19 +9,26 @@ namespace Coworkee.DynamicEntities.Runtime;
 /// <param name="OtherKeys">The keys of the other schemas, archived ones included.</param>
 /// <param name="OtherEntitySets">The entity sets of the other schemas.</param>
 /// <param name="CompiledTypeNames">The CLR names of the app's compiled entities (audit and realtime name an entity by it, R4).</param>
-/// <param name="KnownTargets">What a reference may point to: schema keys and compiled entity sets, compared as the set compares.</param>
+/// <param name="KnownTargets">What a reference may point to: schema keys and compiled entity sets, by their exact name.</param>
 /// <param name="KnownPermissions">The permissions that exist, compared as the set compares.</param>
 public sealed record DynamicCheckContext(
     string Key, string EntitySet, IReadOnlySet<string> OtherKeys, IReadOnlySet<string> OtherEntitySets, IReadOnlySet<string> CompiledTypeNames, IReadOnlySet<string> KnownTargets,
     IReadOnlySet<string> KnownPermissions)
 {
-    private static readonly IReadOnlySet<string> None = new HashSet<string>();
-
     /// <summary>The names of the app's compiled entity sets.</summary>
-    public IReadOnlySet<string> CompiledEntitySets { get; init; } = None;
+    public required IReadOnlySet<string> CompiledEntitySets { get; init; }
 
     /// <summary>The names another feature reads as its own (<see cref="DynamicDefinitionRules.Reserved"/>).</summary>
-    public IReadOnlySet<string> ReservedNames { get; init; } = None;
+    public required IReadOnlySet<string> ReservedNames { get; init; }
+
+    /// <summary>Per other schema that belongs to one: its key and the key of the schema it belongs to (current version, else draft).</summary>
+    public required IReadOnlyDictionary<string, string> OwnerKeys { get; init; }
+
+    /// <summary>The columns the schema's table has (<c>DynamicSchema.Columns</c>); empty before the first publish.</summary>
+    public required IReadOnlyList<DynamicColumn> AppliedColumns { get; init; }
+
+    /// <summary>Whether the schema's table has a record, deleted ones included.</summary>
+    public required bool HasRecords { get; init; }
 
     public DynamicGroupingStyle GroupingStyle { get; init; }
 
@@ -64,10 +71,15 @@ public static class DynamicDefinitionRules
 
     public const string ChoicesInvalid = "dynamic.choices_invalid";
 
+    public const string IndexInvalid = "dynamic.index_invalid";
+
     /// <summary>The text is no definition (<see cref="DynamicVersionDiff.Same"/>).</summary>
     public const string DefinitionInvalid = "dynamic.definition_invalid";
 
     public const int GroupNameLength = 60;
+
+    /// <summary>Entity sets no schema has: the literal segments of the routes under <c>/api/v1/dynamic/</c> (<c>lookup/{target}</c>, <c>schemas</c>) beside <c>{set}</c>.</summary>
+    public static IReadOnlySet<string> RouteNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Lookup", "Schemas" };
 
     /// <summary>The answer to every attempt to save, publish, change, compare or export a definition of a newer library (<see cref="DynamicDefinitionJson.NewerCode"/>).</summary>
     public static Error Newer { get; } = Error.Conflict(
@@ -90,6 +102,7 @@ public static class DynamicDefinitionRules
             CheckProperty(property, definition, context, errors);
         }
 
+        CheckOwner(definition, context, errors);
         if (context.PermissionMode == DynamicPermissionMode.Owner && !definition.Properties.Any(p => p.Reference is { BelongsTo: true }))
         {
             errors.Add(Rule(OwnerMissing, "permissionMode", "The schema takes the permissions of the schema it belongs to, and belongs to none."));
@@ -111,9 +124,9 @@ public static class DynamicDefinitionRules
         {
             if (DynamicNames.CheckSchema(name) is { } code)
             {
-                errors.Add(Rule(code, field, $"'{name}' is no name for a schema: a capital letter, then letters and digits (60 at most), and no keyword of C#."));
+                errors.Add(Rule(code, field, $"'{name}' is no name for a schema: a capital letter, then letters and digits (60 at most)."));
             }
-            else if (new[] { context.OtherKeys, context.OtherEntitySets, context.CompiledTypeNames, context.CompiledEntitySets, context.ReservedNames }.Any(set => Has(set, name)))
+            else if (new[] { context.OtherKeys, context.OtherEntitySets, context.CompiledTypeNames, context.CompiledEntitySets, context.ReservedNames, RouteNames }.Any(set => Has(set, name)))
             {
                 // a key is a type name and a set a route: neither may be what an entity, an entity set, another schema or a feature of the app is called
                 errors.Add(Rule(NameTaken, field, $"The name '{name}' is taken already."));
@@ -157,7 +170,7 @@ public static class DynamicDefinitionRules
 
             if (DynamicNames.Check(property.Name) is { } code)
             {
-                errors.Add(Rule(code, property.Name, $"'{property.Name}' is no name for a property: a capital letter, then letters and digits (60 at most), no member every record has and no keyword of C#."));
+                errors.Add(Rule(code, property.Name, $"'{property.Name}' is no name for a property: a capital letter, then letters and digits (60 at most), no member every record has and no word a filter reads as its own (not, null, and, eq, ...)."));
             }
 
             // the name itself too: a files property has no member, but GetValue finds a property by its name
@@ -198,13 +211,13 @@ public static class DynamicDefinitionRules
             Refuse(TypeNotAvailable, "is a value of a value list; value lists are not available yet.");
         }
 
-        if (property.Type == DynamicPropertyType.Reference ? property.Reference is not { } reference || !context.KnownTargets.Contains(reference.Target) : property.Reference is not null)
+        if (property.Type == DynamicPropertyType.Reference ? property.Reference is not { } reference || !context.KnownTargets.Contains(reference.Target, StringComparer.Ordinal) : property.Reference is not null)
         {
             Refuse(ReferenceTarget, property.Type == DynamicPropertyType.Reference ? $"refers to '{property.Reference?.Target}', which is no schema and no entity set." : "is no reference and refers to something.");
         }
         else if (property.Reference is { BelongsTo: true } owner)
         {
-            if (!Has(context.OtherKeys, owner.Target))
+            if (!context.OtherKeys.Contains(owner.Target, StringComparer.Ordinal))
             {
                 // R6: the owner is a record of another schema; a compiled set is in another context, and a schema owning itself has no type to build first
                 Refuse(BelongsTo, $"belongs to '{owner.Target}', which is no other schema.");
@@ -225,10 +238,16 @@ public static class DynamicDefinitionRules
             Refuse(FormulaRequired, "is computed and cannot be required.");
         }
 
-        var longest = property.Type == DynamicPropertyType.Text ? DynamicClrTypes.TextMaxLength : DynamicClrTypes.Length(property.Type);
+        // the column of a type has one length for good; a longer text is a long text
+        var longest = DynamicClrTypes.Length(property.Type);
         if (property.MaxLength is { } length && (length < 1 || length > longest))
         {
             Refuse(LengthInvalid, $"has the length {length}; it is between 1 and {longest?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "any number"}.");
+        }
+
+        if ((property.Unique || property.Indexed) && !DynamicClrTypes.CanIndex(property.Type, property.Reference?.BelongsTo ?? false))
+        {
+            Refuse(IndexInvalid, "cannot be unique or indexed: that needs one column the database can index, so no long text, URL, money, files or \"belongs to\".");
         }
 
         if (property.Min > property.Max)
@@ -247,6 +266,43 @@ public static class DynamicDefinitionRules
                 || choices.Select(c => c.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() != choices.Count))
         {
             Refuse(ChoicesInvalid, $"needs choices, each with a value of its own of {DynamicClrTypes.ChoiceLength} characters at most.");
+        }
+    }
+
+    /// <summary>
+    /// "Belongs to" is stored in <c>OwnerId</c>, one column for every version: it means one property and one owner schema as long as the table has a
+    /// column record of it, and it is not switched on or off while there are records.
+    /// </summary>
+    private static void CheckOwner(DynamicSchemaDefinition definition, DynamicCheckContext context, List<Error> errors)
+    {
+        var owner = definition.Properties.FirstOrDefault(p => p.Type == DynamicPropertyType.Reference && p.Reference is { BelongsTo: true });
+        var applied = context.AppliedColumns.Where(column => column.BelongsTo).ToList();
+        if (owner is not null && applied.FirstOrDefault(column => column.PropertyId != owner.Id || !string.Equals(column.Target, owner.Reference!.Target, StringComparison.Ordinal)) is { } other)
+        {
+            errors.Add(Rule(BelongsTo, owner.Name, $"The property '{owner.Name}' cannot be what the record belongs to: records belong to '{other.Target}' through the column '{other.Name}'. Remove the unused columns first."));
+            return;
+        }
+
+        // what the current version says: the column added last for a property is the one it uses
+        bool IsOwnerNow(Guid propertyId) => context.AppliedColumns.Where(column => column.PropertyId == propertyId).OrderBy(column => column.SinceVersion).LastOrDefault() is { BelongsTo: true };
+        if (context.HasRecords && (owner is not null ? !IsOwnerNow(owner.Id) : applied.Any(column => IsOwnerNow(column.PropertyId))))
+        {
+            errors.Add(Rule(BelongsTo, owner?.Name ?? applied[0].Name, "\"Belongs to\" cannot be switched on or off while the schema has records."));
+        }
+
+        // a chain of owners that comes back to this schema has no end and no type to build first
+        var seen = new HashSet<string>(StringComparer.Ordinal) { context.Key };
+        for (var next = owner?.Reference!.Target; next is not null; next = context.OwnerKeys.GetValueOrDefault(next))
+        {
+            if (!seen.Add(next))
+            {
+                if (next == context.Key)
+                {
+                    errors.Add(Rule(BelongsTo, owner!.Name, $"The property '{owner.Name}' closes a circle: '{owner.Reference!.Target}' belongs, directly or through others, to this schema."));
+                }
+
+                break;
+            }
         }
     }
 

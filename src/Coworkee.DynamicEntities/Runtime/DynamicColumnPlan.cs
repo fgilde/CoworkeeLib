@@ -1,4 +1,5 @@
 using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Core.Results;
 
 namespace Coworkee.DynamicEntities.Runtime;
 
@@ -12,11 +13,14 @@ public sealed record DynamicColumnPlanResult(
 
 /// <summary>
 /// Which columns a schema's table has (R9). A column belongs to one property for good (by the property's id), is never changed and never taken by
-/// another property; what does not fit the column a property has gets a new one:
-/// another type, another reference target, "belongs to" switched, or a text longer than the column (no column is ever altered).
+/// another property; what does not fit the column a property has gets a new one: another type, another reference target, "belongs to" switched.
+/// The length of a column is that of its type (<see cref="DynamicClrTypes.Length"/>): a property's <c>MaxLength</c> never makes or changes a column.
 /// </summary>
 public static class DynamicColumnPlan
 {
+    /// <summary>The draft is no cosmetic change (<see cref="Cosmetic"/>).</summary>
+    public const string NotCosmetic = "dynamic.not_cosmetic";
+
     /// <summary>The longest name of a column record: with <c>_&lt;n&gt;</c> and <c>Currency</c> behind it the name in the table stays within the 63 characters of PostgreSQL.</summary>
     public const int ColumnNameLength = 50;
 
@@ -50,10 +54,11 @@ public static class DynamicColumnPlan
             if (last is null || !Holds(last, property))
             {
                 var column = new DynamicColumn(
-                    Guid.CreateVersion7(), property.Id, Free(property, taken), property.Type, DynamicClrTypes.Length(property.Type, property.MaxLength), nextVersion,
+                    Guid.CreateVersion7(), property.Id, Free(property, taken), property.Type, DynamicClrTypes.Length(property.Type), nextVersion,
                     property.Reference?.Target, property.Reference?.BelongsTo ?? false);
                 added.Add(column);
-                if (last is not null)
+                // the ids of another target mean other records: nothing to convert
+                if (last is not null && (last.Type != DynamicPropertyType.Reference || column.Type != DynamicPropertyType.Reference || string.Equals(last.Target, column.Target, StringComparison.Ordinal)))
                 {
                     conversions.Add(new(property.Id, last.Id, column.Id));
                 }
@@ -68,17 +73,26 @@ public static class DynamicColumnPlan
     }
 
     /// <summary>
+    /// The cosmetic path: the draft as the current version may be replaced by it, every property with the column the current version gave it (what
+    /// the draft says about columns is ignored). Fails with <see cref="NotCosmetic"/> when the draft needs a column the table does not have. The caller
+    /// has asked <see cref="DynamicVersionDiff.Compare"/> before; this is what it stores.
+    /// </summary>
+    public static Result<DynamicSchemaDefinition> Cosmetic(IReadOnlyList<DynamicColumn> applied, DynamicSchemaDefinition draft, int currentVersion)
+    {
+        var plan = Plan(applied, draft, currentVersion);
+        return plan.Added.Count == 0 ? plan.Definition : Error.Conflict(NotCosmetic, "The change needs a new column and therefore a new version: publish it.");
+    }
+
+    /// <summary>
     /// Column id to the member of the record type (R9): the name of the property of <paramref name="current"/> that uses the column; a column no
-    /// property of it uses is <c>Name_Old</c>, <c>Name_Old2</c>, ... in the order of the columns, by the name its property has now, or by the column's own name once the
-    /// property is gone. The members of the type follow with <see cref="DynamicNames.Members(string, DynamicPropertyType, bool)"/>. A "belongs to"
-    /// column no property uses has no member: its values are in <c>OwnerId</c>.
+    /// property of it uses is <c>&lt;column name&gt;_Old</c> (<c>Volume_Old</c>, <c>Volume_2_Old</c>): column names are unique and never change, so
+    /// neither a rename nor the removal of another column moves it. The members of the type follow with
+    /// <see cref="DynamicNames.Members(string, DynamicPropertyType, bool)"/>. A "belongs to" column no property uses has no member: its values are in <c>OwnerId</c>.
     /// </summary>
     public static IReadOnlyDictionary<Guid, string> Members(IReadOnlyList<DynamicColumn> columns, DynamicSchemaDefinition current)
     {
         var used = current.Properties.Where(p => p.ColumnId is not null).GroupBy(p => p.ColumnId!.Value).ToDictionary(g => g.Key, g => g.First().Name);
-        var names = current.Properties.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First().Name);
         var members = new Dictionary<Guid, string>();
-        var old = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var column in columns)
         {
             if (used.TryGetValue(column.Id, out var name))
@@ -87,11 +101,7 @@ public static class DynamicColumnPlan
             }
             else if (!column.BelongsTo)
             {
-                // no property has an underscore, so only the old ones can meet each other
-                var member = names.GetValueOrDefault(column.PropertyId, column.Name) + "_Old";
-                for (var n = 2; !old.Add(members[column.Id] = n == 2 ? member : member + (n - 1).ToString(System.Globalization.CultureInfo.InvariantCulture)); n++)
-                {
-                }
+                members[column.Id] = column.Name + "_Old";
             }
         }
 
@@ -105,12 +115,11 @@ public static class DynamicColumnPlan
         return [.. columns.Where(column => !used.Contains(column.Id))];
     }
 
-    /// <summary>Whether the property's values fit the column as it is in the table.</summary>
+    /// <summary>Whether the column is the one the property needs: the type, and for a reference what it refers to (the exact key) and how.</summary>
     private static bool Holds(DynamicColumn column, DynamicPropertyDefinition property) =>
         column.Type == property.Type
         && column.BelongsTo == (property.Reference?.BelongsTo ?? false)
-        && string.Equals(column.Target, property.Reference?.Target, StringComparison.OrdinalIgnoreCase)
-        && (column.MaxLength is null || DynamicClrTypes.Length(property.Type, property.MaxLength) <= column.MaxLength);
+        && string.Equals(column.Target, property.Reference?.Target, StringComparison.Ordinal);
 
     /// <summary>The property's name, or <c>Name_2</c>, <c>Name_3</c>, ... until neither it nor a column it gives is a name of the table.</summary>
     private static string Free(DynamicPropertyDefinition property, HashSet<string> taken)

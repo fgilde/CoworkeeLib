@@ -154,6 +154,48 @@ public sealed class DefinitionJsonTests
     }
 
     [Fact]
+    public void A_text_with_a_member_named_extra_is_refused_when_it_is_read()
+    {
+        // the serializer puts "extra" among the unknown members, under the name of the member that holds them
+        foreach (var text in new[]
+                 {
+                     """{"extra":1}""", """{"groups":[{"name":"General","titles":{},"order":1,"Extra":{}}]}""",
+                     """{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number","type":"Text","extra":null}]}""",
+                 })
+        {
+            Should.Throw<JsonException>(() => DynamicDefinitionJson.Parse(text)).Message.ShouldContain("xtra");
+        }
+
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.ParseColumns($$"""[{"id":"{{NumberId}}","propertyId":"{{VolumeId}}","name":"Number","type":"Text","maxLength":30,"sinceVersion":1,"extra":1}]""")).Message.ShouldContain("extra");
+    }
+
+    [Fact]
+    public void The_members_an_extra_key_may_not_be_named_like_are_all_members_of_the_record()
+    {
+        // written out for the trimmed client; this is what keeps the lists true
+        var known = (IReadOnlyDictionary<Type, string[]>)typeof(DynamicDefinitionJson).GetProperty("Known", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+
+        known.Keys.ShouldBe([typeof(DynamicSchemaDefinition), typeof(DynamicGroupDefinition), typeof(DynamicChoice), typeof(DynamicReference), typeof(DynamicColumn), typeof(DynamicPropertyDefinition)], ignoreOrder: true);
+        foreach (var (record, names) in known)
+        {
+            names.ShouldBe(record.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(p => p.Name), ignoreOrder: true, record.Name);
+        }
+    }
+
+    [Fact]
+    public void A_column_of_a_type_this_library_does_not_know_is_no_column_list()
+    {
+        var text = $$"""[{"id":"{{NumberId}}","propertyId":"{{VolumeId}}","name":"Number","type":"Hologram","maxLength":null,"sinceVersion":1}]""";
+
+        // the list has no format: "newer" is said by the definitions of the schema, never by its columns
+        var refused = Should.Throw<JsonException>(() => DynamicDefinitionJson.ParseColumns(text));
+        refused.GetType().ShouldBe(typeof(JsonException));
+        refused.Message.ShouldContain("Allowed: Text, LongText");
+        // and a definition in this library's format: the same plain exception
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.Parse($$"""{"properties":[{"id":"{{NumberId}}","name":"Number","type":"Hologram"}]}""")).GetType().ShouldBe(typeof(JsonException));
+    }
+
+    [Fact]
     public void A_column_keeps_members_a_newer_library_added()
     {
         var text = $$"""[{"id":"{{NumberId}}","propertyId":"{{VolumeId}}","name":"Number","type":"Text","maxLength":30,"sinceVersion":1,"belongsTo":false,"collation":"de","Zeta":[1]}]""";

@@ -32,11 +32,12 @@ public sealed class ColumnPlanTests
     public void The_first_version_gets_a_column_per_property()
     {
         var plan = Plan(null, 1, Number with { MaxLength = 30 }, Volume with { Type = DynamicPropertyType.Number });
+        // the length of a column is that of its type, not what the property asks for
 
         plan.Columns.ShouldBe(plan.Added);
         plan.Conversions.ShouldBeEmpty();
         plan.Columns.Select(c => (c.PropertyId, c.Name, c.Type, c.MaxLength, c.SinceVersion, c.Target, c.BelongsTo)).ShouldBe(
-            [(NumberId, "Number", DynamicPropertyType.Text, 30, 1, null, false), (VolumeId, "Volume", DynamicPropertyType.Number, null, 1, null, false)]);
+            [(NumberId, "Number", DynamicPropertyType.Text, 450, 1, null, false), (VolumeId, "Volume", DynamicPropertyType.Number, null, 1, null, false)]);
         plan.Columns.Select(c => c.Id).Distinct().Count().ShouldBe(2);
         plan.Columns.ShouldAllBe(c => c.Id != Guid.Empty);
         plan.Definition.Properties.Select(p => p.ColumnId).ShouldBe(plan.Columns.Select(c => (Guid?)c.Id));
@@ -77,7 +78,7 @@ public sealed class ColumnPlanTests
         var third = Plan(second, 3, Volume);
         Names(third.Columns).ShouldBe(["Volume", "Volume_2", "Volume_3"]);
         third.Conversions.ShouldBe([new DynamicConversion(VolumeId, second.Added[0].Id, third.Added[0].Id)]);
-        DynamicColumnPlan.Members(third.Columns, third.Definition).Values.ShouldBe(["Volume_Old", "Volume_Old2", "Volume"], ignoreOrder: true);
+        DynamicColumnPlan.Members(third.Columns, third.Definition).Values.ShouldBe(["Volume_Old", "Volume_2_Old", "Volume"], ignoreOrder: true);
         DynamicColumnPlan.Members(third.Columns, third.Definition)[first.Columns[0].Id].ShouldBe("Volume_Old");
     }
 
@@ -157,7 +158,8 @@ public sealed class ColumnPlanTests
 
         Names(second.Columns).ShouldBe(["Customer", "Customer_2"]);
         second.Added.ShouldHaveSingleItem().ShouldSatisfyAllConditions(c => c.Target.ShouldBe(target), c => c.BelongsTo.ShouldBe(belongsTo));
-        second.Conversions.ShouldBe([new DynamicConversion(CustomerId, first.Columns[0].Id, second.Added[0].Id)]);
+        // the ids of customers are no ids of suppliers: a conversion only where the target stays
+        second.Conversions.ShouldBe(target == "Customers" ? [new DynamicConversion(CustomerId, first.Columns[0].Id, second.Added[0].Id)] : []);
         ColumnOf(second, CustomerId).ShouldBe(second.Added[0].Id);
         // "belongs to" is stored in OwnerId: no column of the table
         DynamicNames.Columns(second.Added[0]).ShouldBe(belongsTo ? [] : ["Customer_2Id"]);
@@ -166,6 +168,24 @@ public sealed class ColumnPlanTests
         var members = DynamicColumnPlan.Members(second.Columns, second.Definition);
         members[second.Added[0].Id].ShouldBe("Customer");
         members[first.Columns[0].Id].ShouldBe("Customer_Old");
+    }
+
+    [Fact]
+    public void A_target_is_an_exact_key()
+    {
+        var first = Plan(null, 1, Customer());
+
+        Plan(first, 2, Customer("customers")).ShouldSatisfyAllConditions(p => Names(p.Added).ShouldBe(["Customer_2"]), p => p.Conversions.ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void A_reference_from_or_to_another_type_offers_a_conversion()
+    {
+        var first = Plan(null, 1, Volume);
+        var second = Plan(first, 2, Volume with { Type = DynamicPropertyType.Reference, Reference = new DynamicReference("Customers") });
+
+        second.Conversions.ShouldBe([new DynamicConversion(VolumeId, first.Columns[0].Id, second.Added[0].Id)]);
+        Plan(second, 3, Volume).Conversions.ShouldHaveSingleItem().FromColumn.ShouldBe(second.Added[0].Id);
     }
 
     [Fact]
@@ -180,22 +200,118 @@ public sealed class ColumnPlanTests
     }
 
     [Fact]
-    public void A_longer_text_than_the_column_holds_is_a_new_column_and_a_shorter_one_keeps_it()
+    public void Another_length_is_never_another_column()
     {
-        var first = Plan(null, 1, Number, Volume with { Type = DynamicPropertyType.LongText }, new DynamicPropertyDefinition(CustomerId, "Mail", DynamicPropertyType.Email));
-        first.Columns.Select(c => c.MaxLength).ShouldBe([200, null, 320]);
+        var mail = new DynamicPropertyDefinition(CustomerId, "Mail", DynamicPropertyType.Email);
+        var first = Plan(null, 1, Number with { MaxLength = 200 }, Volume with { Type = DynamicPropertyType.LongText }, mail);
+        first.Columns.Select(c => c.MaxLength).ShouldBe([450, null, 320]);
 
-        var shorter = Plan(first, 2, Number with { MaxLength = 50 }, Volume with { Type = DynamicPropertyType.LongText, MaxLength = 10 }, new DynamicPropertyDefinition(CustomerId, "Mail", DynamicPropertyType.Email) { MaxLength = 100 });
-        shorter.Added.ShouldBeEmpty();
-        shorter.Columns.ShouldBe(first.Columns);
+        foreach (var length in new int?[] { 201, 50, 450, null })
+        {
+            var next = Plan(first, 2, Number with { MaxLength = length }, Volume with { Type = DynamicPropertyType.LongText, MaxLength = length }, mail with { MaxLength = length });
 
-        var same = Plan(shorter, 3, Number with { MaxLength = 200 });
-        same.Added.ShouldBeEmpty();
+            next.Added.ShouldBeEmpty();
+            next.Conversions.ShouldBeEmpty();
+            next.Columns.ShouldBe(first.Columns);
+        }
+    }
 
-        var longer = Plan(same, 4, Number with { MaxLength = 201 });
-        Names(longer.Added).ShouldBe(["Number_2"]);
-        longer.Added[0].MaxLength.ShouldBe(201);
-        longer.Conversions.ShouldBe([new DynamicConversion(NumberId, first.Columns[0].Id, longer.Added[0].Id)]);
+    [Fact]
+    public void An_old_member_is_named_by_its_column_and_stays()
+    {
+        var first = Plan(null, 1, Number, Volume);
+        var second = Plan(first, 2, Number with { Type = DynamicPropertyType.Integer }, Volume with { Type = DynamicPropertyType.Number });
+        var (numberOld, volumeOld) = (first.Columns[0].Id, first.Columns[1].Id);
+        DynamicColumnPlan.Members(second.Columns, second.Definition).ShouldSatisfyAllConditions(m => m[numberOld].ShouldBe("Number_Old"), m => m[volumeOld].ShouldBe("Volume_Old"));
+
+        // the property gets another name: the old column keeps its member
+        var renamed = Plan(second, 3, Number with { Type = DynamicPropertyType.Integer }, Volume with { Type = DynamicPropertyType.Number, Name = "Size" });
+        DynamicColumnPlan.Members(renamed.Columns, renamed.Definition)[volumeOld].ShouldBe("Volume_Old");
+        DynamicColumnPlan.Members(renamed.Columns, renamed.Definition)[second.Added[1].Id].ShouldBe("Size");
+
+        // an earlier column is removed: the others keep theirs
+        IReadOnlyList<DynamicColumn> without = [.. renamed.Columns.Where(c => c.Id != numberOld)];
+        DynamicColumnPlan.Members(without, renamed.Definition)[volumeOld].ShouldBe("Volume_Old");
+
+        // a second old column of one property is named by its own column too
+        var third = Plan(renamed, 4, Volume with { Type = DynamicPropertyType.Date, Name = "Size" });
+        DynamicColumnPlan.Members(third.Columns, third.Definition).Values.ShouldBe(["Number_Old", "Volume_Old", "Number_2_Old", "Volume_2_Old", "Size"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void The_same_id_removed_and_added_again_has_its_column_again()
+    {
+        var first = Plan(null, 1, Number, Volume);
+        var second = Plan(first, 2, Volume);
+
+        var third = Plan(second, 3, Volume, Number with { Name = "Reference" });
+
+        third.Added.ShouldBeEmpty();
+        third.Conversions.ShouldBeEmpty();
+        ColumnOf(third, NumberId).ShouldBe(ColumnOf(first, NumberId));
+        DynamicColumnPlan.Members(third.Columns, third.Definition)[ColumnOf(first, NumberId)].ShouldBe("Reference");
+        // with another type it is a retype of that property, with the conversion
+        var retyped = Plan(second, 3, Volume, Number with { Type = DynamicPropertyType.Integer });
+        retyped.Conversions.ShouldBe([new DynamicConversion(NumberId, ColumnOf(first, NumberId), retyped.Added[0].Id)]);
+    }
+
+    [Fact]
+    public void Files_to_text_and_back_keeps_the_text_column()
+    {
+        var papers = new DynamicPropertyDefinition(NumberId, "Papers", DynamicPropertyType.Files);
+        var first = Plan(null, 1, papers);
+        first.Columns.ShouldBeEmpty();
+
+        var second = Plan(first, 2, papers with { Type = DynamicPropertyType.Text });
+        Names(second.Added).ShouldBe(["Papers"]);
+        second.Conversions.ShouldBeEmpty();
+
+        var third = Plan(second, 3, papers);
+        third.Added.ShouldBeEmpty();
+        third.Definition.Properties[0].ColumnId.ShouldBeNull();
+        DynamicColumnPlan.Members(third.Columns, third.Definition).Values.ShouldBe(["Papers_Old"]);
+        DynamicColumnPlan.Unused(third.Columns, [first.Definition, second.Definition, third.Definition]).ShouldBeEmpty();
+
+        var fourth = Plan(third, 4, papers with { Type = DynamicPropertyType.Text });
+        fourth.Added.ShouldBeEmpty();
+        ColumnOf(fourth, NumberId).ShouldBe(second.Added[0].Id);
+    }
+
+    [Fact]
+    public void A_rename_then_a_retype_names_the_new_column_by_the_new_name()
+    {
+        var first = Plan(null, 1, Number);
+        var second = Plan(first, 2, Number with { Name = "Reference" });
+
+        var third = Plan(second, 3, Number with { Name = "Reference", Type = DynamicPropertyType.Integer });
+
+        Names(third.Columns).ShouldBe(["Number", "Reference"]);
+        third.Conversions.ShouldBe([new DynamicConversion(NumberId, first.Columns[0].Id, third.Added[0].Id)]);
+        DynamicColumnPlan.Members(third.Columns, third.Definition).ShouldBe(new Dictionary<Guid, string> { [first.Columns[0].Id] = "Number_Old", [third.Added[0].Id] = "Reference" }, ignoreOrder: true);
+    }
+
+    [Fact]
+    public void The_cosmetic_path_takes_the_columns_of_the_current_version_and_never_those_of_the_draft()
+    {
+        var current = Plan(null, 1, Number, Volume);
+        var (numberColumn, volumeColumn) = (ColumnOf(current, NumberId), ColumnOf(current, VolumeId));
+        var title = new Dictionary<string, string> { ["en"] = "No." };
+
+        // a draft that only changes a title, but came back with the columns swapped, a made-up one, or none
+        foreach (var forged in new Guid?[] { volumeColumn, Guid.CreateVersion7(), null })
+        {
+            var stored = DynamicColumnPlan.Cosmetic(current.Columns, Definition(Number with { Titles = title, ColumnId = forged }, Volume with { ColumnId = numberColumn }), 1);
+
+            stored.IsSuccess.ShouldBeTrue();
+            stored.Value.Properties.Select(p => p.ColumnId).ShouldBe([numberColumn, volumeColumn]);
+            stored.Value.Properties[0].Titles.ShouldBe(title);
+        }
+
+        // what needs a column is no cosmetic change, whatever a diff said
+        var retyped = DynamicColumnPlan.Cosmetic(current.Columns, Definition(Number, Volume with { Type = DynamicPropertyType.Number }), 1);
+        retyped.IsSuccess.ShouldBeFalse();
+        retyped.Error!.ShouldSatisfyAllConditions(e => e.Code.ShouldBe("dynamic.not_cosmetic"), e => e.Kind.ShouldBe(Coworkee.Core.Results.ErrorKind.Conflict));
+        DynamicColumnPlan.Cosmetic(current.Columns, Definition(Number, Volume, new DynamicPropertyDefinition(CustomerId, "Note", DynamicPropertyType.Text)), 1).IsSuccess.ShouldBeFalse();
     }
 
     [Fact]
@@ -211,7 +327,7 @@ public sealed class ColumnPlanTests
         third.Columns.SelectMany(DynamicNames.Columns).ShouldBe(["Price", "PriceCurrency", "CustomerId", "Price_2", "Customer_2Id", "Price_3", "Price_3Currency"]);
         var members = DynamicColumnPlan.Members(third.Columns, third.Definition);
         third.Columns.SelectMany(c => DynamicNames.Members(members[c.Id], c.Type, c.BelongsTo)).ShouldBe(
-            ["Price_Old", "Price_OldCurrency", "Customer_OldId", "Customer_Old", "Price_Old2", "CustomerId", "Customer", "Price", "PriceCurrency"]);
+            ["Price_Old", "Price_OldCurrency", "Customer_OldId", "Customer_Old", "Price_2_Old", "CustomerId", "Customer", "Price", "PriceCurrency"]);
     }
 
     [Fact]

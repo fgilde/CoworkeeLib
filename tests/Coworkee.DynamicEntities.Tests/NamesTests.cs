@@ -15,7 +15,10 @@ public sealed class NamesTests
     private static IReadOnlySet<string> Set(params string[] names) => new HashSet<string>(names, StringComparer.Ordinal);
 
     private static DynamicCheckContext Context(string key = "Move", string entitySet = "Moves") =>
-        new(key, entitySet, Set("Trip"), Set("Trips"), Set("User"), Set("Trip", "Customers"), Set("Sales.View"));
+        new(key, entitySet, Set("Trip"), Set("Trips"), Set("User"), Set("Trip", "Customers"), Set("Sales.View"))
+        {
+            CompiledEntitySets = Set(), ReservedNames = Set(), OwnerKeys = new Dictionary<string, string>(), AppliedColumns = [], HasRecords = false,
+        };
 
     private static DynamicPropertyDefinition P(string name, DynamicPropertyType type = DynamicPropertyType.Text, Guid? id = null) => new(id ?? Guid.CreateVersion7(), name, type);
 
@@ -40,11 +43,13 @@ public sealed class NamesTests
     [InlineData("SchemaVersion", "dynamic.name_reserved")]
     [InlineData("GetHashCode", "dynamic.name_reserved")]
     [InlineData("class", "dynamic.name_invalid")]
-    [InlineData("Class", "dynamic.name_keyword")]
     [InlineData("int", "dynamic.name_invalid")]
-    [InlineData("INT", "dynamic.name_keyword")]
     [InlineData("event", "dynamic.name_invalid")]
-    [InlineData("Event", "dynamic.name_keyword")]
+    [InlineData("Not", "dynamic.name_keyword")]
+    [InlineData("NULL", "dynamic.name_keyword")]
+    [InlineData("AndAlso", "dynamic.name_keyword")]
+    [InlineData("Number\n", "dynamic.name_invalid")]
+    [InlineData("Number\r\n", "dynamic.name_invalid")]
     [InlineData("2nd", "dynamic.name_invalid")]
     [InlineData("my name", "dynamic.name_invalid")]
     [InlineData("With_Line", "dynamic.name_invalid")]
@@ -57,22 +62,25 @@ public sealed class NamesTests
     }
 
     [Theory]
-    [InlineData("a member named like its type")]
-    [InlineData("a reference beside its key")]
-    [InlineData("a reference whose key is a base member")]
-    [InlineData("money beside its currency")]
-    [InlineData("two names that differ in case")]
-    [InlineData("a key a compiled type has")]
-    [InlineData("a set another schema has")]
-    [InlineData("a key another schema has in other casing")]
-    [InlineData("a key a compiled set has")]
-    [InlineData("a set a compiled type has")]
-    [InlineData("a set another schema has as its key")]
-    [InlineData("a key another feature reserves")]
-    [InlineData("a set another feature reserves")]
-    [InlineData("a key that is a keyword")]
-    [InlineData("a set that is no name")]
-    public void Names_that_collide_with_each_other_or_with_the_app_are_refused(string what)
+    [InlineData("a member named like its type", "dynamic.name_taken", "Move")]
+    [InlineData("a reference beside its key", "dynamic.name_taken", "CustomerId")]
+    [InlineData("a reference whose key is a base member", "dynamic.name_reserved", "Tenant")]
+    [InlineData("money beside its currency", "dynamic.name_taken", "AmountCurrency")]
+    [InlineData("a files property named like another", "dynamic.name_taken", "Papers")]
+    [InlineData("a key a compiled type has", "dynamic.name_taken", "key")]
+    [InlineData("a set another schema has", "dynamic.name_taken", "entitySet")]
+    [InlineData("a key another schema has in other casing", "dynamic.name_taken", "key")]
+    [InlineData("a key a compiled set has", "dynamic.name_taken", "key")]
+    [InlineData("a set a compiled type has", "dynamic.name_taken", "entitySet")]
+    [InlineData("a set another schema has as its key", "dynamic.name_taken", "entitySet")]
+    [InlineData("a key another feature reserves", "dynamic.name_taken", "key")]
+    [InlineData("a set another feature reserves", "dynamic.name_taken", "entitySet")]
+    [InlineData("a set that is a route of the records", "dynamic.name_taken", "entitySet")]
+    [InlineData("a set that is the route of the schemas", "dynamic.name_taken", "entitySet")]
+    [InlineData("a set that is no name", "dynamic.name_invalid", "entitySet")]
+    [InlineData("a set with a line break", "dynamic.name_invalid", "entitySet")]
+    [InlineData("a key that is no name", "dynamic.name_invalid", "key")]
+    public void Names_that_collide_with_each_other_or_with_the_app_are_refused(string what, string code, string field)
     {
         var none = Definition(P("Number"));
         var errors = what switch
@@ -81,7 +89,7 @@ public sealed class NamesTests
             "a reference beside its key" => Check(Definition(Reference("Customer", "Customers"), P("CustomerId"))),
             "a reference whose key is a base member" => Check(Definition(Reference("Tenant", "Customers"))),
             "money beside its currency" => Check(Definition(P("Amount", DynamicPropertyType.Money), P("AmountCurrency"))),
-            "two names that differ in case" => Check(Definition(P("Number"), P("number"))),
+            "a files property named like another" => Check(Definition(P("PAPERS"), P("Papers", DynamicPropertyType.Files))),
             "a key a compiled type has" => Check(none, Context("Gadget") with { CompiledTypeNames = Set("Gadget") }),
             "a set another schema has" => Check(none, Context(entitySet: "Gadgets") with { OtherEntitySets = Set("gadgets") }),
             "a key another schema has in other casing" => Check(none, Context("Gadget") with { OtherKeys = Set("gadget") }),
@@ -90,13 +98,143 @@ public sealed class NamesTests
             "a set another schema has as its key" => Check(none, Context(entitySet: "Gadget") with { OtherKeys = Set("gadget") }),
             "a key another feature reserves" => Check(none, Context("Tallies") with { ReservedNames = Set("tallies") }),
             "a set another feature reserves" => Check(none, Context(entitySet: "Tallies") with { ReservedNames = Set("tallies") }),
-            "a key that is a keyword" => Check(none, Context("Class")),
+            "a set that is a route of the records" => Check(none, Context(entitySet: "Lookup")),
+            "a set that is the route of the schemas" => Check(none, Context(entitySet: "SCHEMAS")),
             "a set that is no name" => Check(none, Context(entitySet: "my moves")),
+            "a set with a line break" => Check(none, Context(entitySet: "Moves\n")),
+            "a key that is no name" => Check(none, Context("move")),
             _ => throw new ArgumentOutOfRangeException(nameof(what)),
         };
 
-        errors.ShouldNotBeEmpty();
-        errors.ShouldAllBe(e => e.Code == "dynamic.name_taken" || e.Code == "dynamic.name_reserved" || e.Code == "dynamic.name_keyword" || e.Code == "dynamic.name_invalid");
+        var error = errors.ShouldHaveSingleItem();
+        error.Code.ShouldBe(code);
+        error.Details!.Keys.ShouldBe([field]);
+    }
+
+    [Fact]
+    public void Two_names_that_differ_only_in_case_are_refused()
+    {
+        var errors = Check(Definition(P("Number"), P("NUMBER")));
+
+        errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(e => e.Code.ShouldBe("dynamic.name_taken"), e => e.Details!.Keys.ShouldBe(["NUMBER"]));
+    }
+
+    /// <summary>
+    /// The words no property is named: each is asked of the parsers that read a filter, as a property of that name. What they read as the property
+    /// is a name; what they do not is refused. C# keywords are names (the type is emitted, not compiled).
+    /// </summary>
+    [Theory]
+    [InlineData("Not", true)]
+    [InlineData("True", true)]
+    [InlineData("False", true)]
+    [InlineData("Null", true)]
+    [InlineData("INF", true)]
+    [InlineData("NaN", true)]
+    [InlineData("And", true)]
+    [InlineData("Or", true)]
+    [InlineData("Eq", true)]
+    [InlineData("Ne", true)]
+    [InlineData("Neq", true)]
+    [InlineData("Lt", true)]
+    [InlineData("Le", true)]
+    [InlineData("Gt", true)]
+    [InlineData("Ge", true)]
+    [InlineData("Mod", true)]
+    [InlineData("Equal", true)]
+    [InlineData("NotEqual", true)]
+    [InlineData("LessThan", true)]
+    [InlineData("LessThanEqual", true)]
+    [InlineData("GreaterThan", true)]
+    [InlineData("GreaterThanEqual", true)]
+    [InlineData("AndAlso", true)]
+    [InlineData("OrElse", true)]
+    [InlineData("It", false)]
+    [InlineData("Parent", false)]
+    [InlineData("Root", false)]
+    [InlineData("New", false)]
+    [InlineData("Is", false)]
+    [InlineData("As", false)]
+    [InlineData("In", false)]
+    [InlineData("Has", false)]
+    [InlineData("Add", false)]
+    [InlineData("Div", false)]
+    [InlineData("Iif", false)]
+    [InlineData("Cast", false)]
+    [InlineData("Case", false)]
+    [InlineData("Event", false)]
+    [InlineData("Class", false)]
+    [InlineData("Object", false)]
+    [InlineData("Default", false)]
+    [InlineData("String", false)]
+    [InlineData("Int", false)]
+    [InlineData("Guid", false)]
+    [InlineData("DateTime", false)]
+    [InlineData("Contains", false)]
+    [InlineData("Count", false)]
+    [InlineData("Any", false)]
+    [InlineData("Year", false)]
+    [InlineData("Key", false)]
+    [InlineData("Value", false)]
+    [InlineData("Number", false)]
+    public void A_word_a_filter_reads_as_its_own_is_no_name_and_every_other_word_is(string name, bool refused)
+    {
+        (ODataReads(name, lowerCamel: false, anyCase: false) && ODataReads(name, lowerCamel: false, anyCase: true) && ODataReads(name, lowerCamel: true, anyCase: false)
+            && ODataReads(name, lowerCamel: true, anyCase: true) && DynamicLinqReads(name)).ShouldBe(!refused);
+        DynamicNames.Check(name).ShouldBe(refused ? "dynamic.name_keyword" : null);
+        DynamicNames.QueryWords.Contains(name.ToUpperInvariant()).ShouldBe(refused);
+        // a schema is no property: nobody filters by its name
+        DynamicNames.CheckSchema(name).ShouldBeNull();
+    }
+
+    /// <summary>Where(string) of the developer API; "it." is how a property is asked for that is named like a keyword (It, Parent, New, ...).</summary>
+    private static bool DynamicLinqReads(string name)
+    {
+        var type = System.Linq.Dynamic.Core.DynamicClassFactory.CreateType([new System.Linq.Dynamic.Core.DynamicProperty(name, typeof(int?))]);
+        var row = Activator.CreateInstance(type)!;
+        type.GetProperty(name)!.SetValue(row, 1);
+        try
+        {
+            var rows = System.Linq.Dynamic.Core.DynamicQueryableExtensions.Where(System.Linq.Dynamic.Core.DynamicQueryableExtensions.Cast(new[] { row }.AsQueryable(), type), $"it.{name} == 1 && it.{name} != null");
+            return System.Linq.Dynamic.Core.DynamicQueryableExtensions.Count(System.Linq.Dynamic.Core.DynamicQueryableExtensions.OrderBy(rows, $"it.{name} desc")) == 1;
+        }
+        catch (Exception e) when (e is System.Linq.Dynamic.Core.Exceptions.ParseException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>$filter, $orderby and $select of a property of that name, as a route has it (lower camel case or not, names in any case or not).</summary>
+    private static bool ODataReads(string property, bool lowerCamel, bool anyCase)
+    {
+        var name = lowerCamel ? char.ToLowerInvariant(property[0]) + property[1..] : property;
+        var entity = new Microsoft.OData.Edm.EdmEntityType("Coworkee.Dynamic", "Probe");
+        entity.AddKeys(entity.AddStructuralProperty(lowerCamel ? "id" : "Id", Microsoft.OData.Edm.EdmPrimitiveTypeKind.Guid));
+        entity.AddStructuralProperty(name, Microsoft.OData.Edm.EdmPrimitiveTypeKind.Int32, true);
+        var model = new Microsoft.OData.Edm.EdmModel();
+        model.AddElement(entity);
+        var container = new Microsoft.OData.Edm.EdmEntityContainer("Coworkee.Dynamic", "Container");
+        model.AddElement(container);
+        var parser = new Microsoft.OData.UriParser.ODataQueryOptionParser(
+            model, entity, container.AddEntitySet("Probes", entity), new Dictionary<string, string> { ["$filter"] = $"{name} eq 1", ["$orderby"] = $"{name} desc", ["$select"] = name })
+        {
+            Resolver = new Microsoft.OData.UriParser.ODataUriResolver { EnableCaseInsensitive = anyCase },
+        };
+        try
+        {
+            parser.ParseOrderBy();
+            parser.ParseSelectAndExpand();
+            Microsoft.OData.UriParser.SingleValueNode? left = (parser.ParseFilter().Expression as Microsoft.OData.UriParser.BinaryOperatorNode)?.Left;
+            while (left is Microsoft.OData.UriParser.ConvertNode convert)
+            {
+                left = convert.Source;
+            }
+
+            return left is Microsoft.OData.UriParser.SingleValuePropertyAccessNode read && read.Property.Name == name;
+        }
+        catch (Microsoft.OData.ODataException)
+        {
+            return false;
+        }
     }
 
     [Fact]
@@ -110,7 +248,7 @@ public sealed class NamesTests
         var definition = new DynamicSchemaDefinition(
             [new DynamicGroupDefinition("General", new Dictionary<string, string>(), 1)],
             [
-                P("Number") with { Group = "General", MaxLength = 4000, Pattern = "^[A-Z]+$", ReadPermission = "Sales.View" },
+                P("Number") with { Group = "General", MaxLength = 450, Unique = true, Indexed = true, Pattern = "^[A-Z]+$", ReadPermission = "Sales.View" },
                 P("Volume2", DynamicPropertyType.Number) with { Min = 0, Max = 10, Formula = "1+1" },
                 Reference("CustomerRef", "Customers"),
                 Reference("Trip", "Trip", belongsTo: true),
@@ -139,6 +277,10 @@ public sealed class NamesTests
         // "belongs to" needs a schema as its target (R6), not a compiled set and not the schema itself
         ShouldRefuse(Check(Definition(Reference("Customer", "Customers", true))), "dynamic.belongs_to");
         ShouldRefuse(Check(Definition(Reference("Parent", "Move", true)), Context() with { KnownTargets = Set("Move") }), "dynamic.belongs_to");
+        // a target is the exact key, whatever the sets of the caller compare by
+        var loose = Context() with { KnownTargets = new HashSet<string>(["Trip", "Customers"], StringComparer.OrdinalIgnoreCase), OtherKeys = new HashSet<string>(["Trip"], StringComparer.OrdinalIgnoreCase) };
+        ShouldRefuse(Check(Definition(Reference("Customer", "customers")), loose), "dynamic.reference_target");
+        ShouldRefuse(Check(Definition(Reference("Trip", "Trip") with { Reference = new DynamicReference("trip", true) }), loose with { KnownTargets = Set("trip") }), "dynamic.belongs_to");
         Check(Definition(Reference("Trip", "Trip", true), Reference("Other", "Trip"))).ShouldBeEmpty();
 
         // the permissions of the owner need an owner
@@ -208,6 +350,7 @@ public sealed class NamesTests
     [Theory]
     [InlineData("a length below one")]
     [InlineData("a text longer than a column")]
+    [InlineData("a url longer than its column")]
     [InlineData("an email longer than its column")]
     [InlineData("a minimum above the maximum")]
     [InlineData("a pattern that is none")]
@@ -221,7 +364,8 @@ public sealed class NamesTests
         var (property, code) = what switch
         {
             "a length below one" => (P("Number") with { MaxLength = 0 }, "dynamic.length_invalid"),
-            "a text longer than a column" => (P("Number") with { MaxLength = 4001 }, "dynamic.length_invalid"),
+            "a text longer than a column" => (P("Number") with { MaxLength = 451 }, "dynamic.length_invalid"),
+            "a url longer than its column" => (P("Site", DynamicPropertyType.Url) with { MaxLength = 2001 }, "dynamic.length_invalid"),
             "an email longer than its column" => (P("Mail", DynamicPropertyType.Email) with { MaxLength = 321 }, "dynamic.length_invalid"),
             "a minimum above the maximum" => (P("Volume", DynamicPropertyType.Number) with { Min = 2, Max = 1 }, "dynamic.range_invalid"),
             "a pattern that is none" => (P("Number") with { Pattern = "(" }, "dynamic.pattern_invalid"),
@@ -284,16 +428,144 @@ public sealed class NamesTests
         DynamicClrTypes.Of(DynamicPropertyType.ValueList).ShouldBe(typeof(Guid?));
         Should.Throw<ArgumentOutOfRangeException>(() => DynamicClrTypes.Of(DynamicPropertyType.Files));
 
-        DynamicClrTypes.Length(DynamicPropertyType.Text).ShouldBe(200);
-        DynamicClrTypes.Length(DynamicPropertyType.Text, 30).ShouldBe(30);
-        DynamicClrTypes.Length(DynamicPropertyType.Text, 9000).ShouldBe(4000);
-        DynamicClrTypes.Length(DynamicPropertyType.Email, 30).ShouldBe(320);
+        // one length per type, whatever a property asks for; a text is what SQL Server indexes (900 bytes)
+        DynamicClrTypes.Length(DynamicPropertyType.Text).ShouldBe(450);
+        DynamicClrTypes.Length(DynamicPropertyType.Email).ShouldBe(320);
         DynamicClrTypes.Length(DynamicPropertyType.Url).ShouldBe(2000);
         DynamicClrTypes.Length(DynamicPropertyType.Phone).ShouldBe(50);
         DynamicClrTypes.Length(DynamicPropertyType.Choice).ShouldBe(100);
-        DynamicClrTypes.Length(DynamicPropertyType.LongText, 30).ShouldBeNull();
+        DynamicClrTypes.Length(DynamicPropertyType.LongText).ShouldBeNull();
         DynamicClrTypes.Length(DynamicPropertyType.Number).ShouldBeNull();
         (DynamicClrTypes.CurrencyLength, DynamicClrTypes.Precision, DynamicClrTypes.Scale).ShouldBe((3, 28, 8));
+    }
+
+    [Theory]
+    [InlineData(DynamicPropertyType.Text, true)]
+    [InlineData(DynamicPropertyType.LongText, false)]
+    [InlineData(DynamicPropertyType.Number, true)]
+    [InlineData(DynamicPropertyType.Integer, true)]
+    [InlineData(DynamicPropertyType.Money, false)]
+    [InlineData(DynamicPropertyType.Date, true)]
+    [InlineData(DynamicPropertyType.DateTime, true)]
+    [InlineData(DynamicPropertyType.Boolean, true)]
+    [InlineData(DynamicPropertyType.Choice, true)]
+    [InlineData(DynamicPropertyType.Reference, true)]
+    [InlineData(DynamicPropertyType.Files, false)]
+    [InlineData(DynamicPropertyType.Email, true)]
+    [InlineData(DynamicPropertyType.Url, false)]
+    [InlineData(DynamicPropertyType.Phone, true)]
+    public void Unique_and_indexed_need_one_column_the_database_can_index(DynamicPropertyType type, bool allowed)
+    {
+        var property = type switch
+        {
+            DynamicPropertyType.Reference => Reference("Thing", "Customers"),
+            DynamicPropertyType.Choice => P("Thing", type) with { Choices = [new DynamicChoice("a", new Dictionary<string, string>())] },
+            _ => P("Thing", type),
+        };
+
+        DynamicClrTypes.CanIndex(type).ShouldBe(allowed);
+        foreach (var asked in new[] { property with { Unique = true }, property with { Indexed = true } })
+        {
+            var errors = Check(Definition(asked));
+            if (allowed)
+            {
+                errors.ShouldBeEmpty();
+            }
+            else
+            {
+                errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(e => e.Code.ShouldBe("dynamic.index_invalid"), e => e.Details!.Keys.ShouldBe(["Thing"]));
+            }
+        }
+
+        Check(Definition(property)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Belongs_to_is_never_unique_or_indexed_of_its_own()
+    {
+        // OwnerId has its index; a second one per property would be a second shape of one column
+        ShouldRefuse(Check(Definition(Reference("Trip", "Trip", belongsTo: true) with { Indexed = true })), "dynamic.index_invalid");
+        ShouldRefuse(Check(Definition(Reference("Trip", "Trip", belongsTo: true) with { Unique = true })), "dynamic.index_invalid");
+    }
+
+    [Theory]
+    [InlineData("itself")]
+    [InlineData("two")]
+    [InlineData("three")]
+    public void A_circle_of_owners_is_refused(string what)
+    {
+        // Move belongs to Trip; who Trip belongs to decides
+        var owners = what switch
+        {
+            "two" => new Dictionary<string, string> { ["Trip"] = "Move" },
+            "three" => new Dictionary<string, string> { ["Trip"] = "Tour", ["Tour"] = "Move" },
+            _ => [],
+        };
+        var definition = Definition(Reference("Trip", what == "itself" ? "Move" : "Trip", belongsTo: true));
+        var context = Context() with { OtherKeys = Set("Trip", "Tour"), KnownTargets = Set("Trip", "Tour", "Move"), OwnerKeys = owners };
+
+        Check(definition, context).ShouldNotBeEmpty();
+        Check(definition, context).ShouldAllBe(e => e.Code == "dynamic.belongs_to" && e.Details!.ContainsKey("Trip"));
+
+        // a chain that ends, and a circle of others this schema is no part of, are fine
+        Check(Definition(Reference("Trip", "Trip", belongsTo: true)), context with { OwnerKeys = new Dictionary<string, string> { ["Trip"] = "Tour" } }).ShouldBeEmpty();
+        Check(Definition(Reference("Trip", "Trip", belongsTo: true)), context with { OwnerKeys = new Dictionary<string, string> { ["Trip"] = "Tour", ["Tour"] = "Trip" } }).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("moved to another property", false, false)]
+    [InlineData("another owner schema", false, false)]
+    [InlineData("moved, the old property now a plain reference", false, false)]
+    [InlineData("switched off", true, true)]
+    [InlineData("switched off, the property removed", true, true)]
+    [InlineData("switched on", true, true)]
+    [InlineData("switched on again", true, true)]
+    [InlineData("added as a new property", true, true)]
+    [InlineData("unchanged", false, true)]
+    [InlineData("renamed", false, true)]
+    public void What_a_record_belongs_to_stays_what_OwnerId_means(string what, bool onlyWithRecords, bool allowedWithoutRecords)
+    {
+        var (trip, customer) = (Guid.Parse("0196b2a0-0000-7000-8000-0000000000c1"), Guid.Parse("0196b2a0-0000-7000-8000-0000000000c2"));
+        DynamicPropertyDefinition Ref(Guid id, string name, string target, bool belongsTo) => Reference(name, target, belongsTo) with { Id = id };
+        // the versions so far, planned as a publish plans them
+        DynamicSchemaDefinition[] history = what switch
+        {
+            "switched on" or "added as a new property" => [Definition(Ref(trip, "Trip", "Trip", false))],
+            "switched on again" => [Definition(Ref(trip, "Trip", "Trip", true)), Definition(Ref(trip, "Trip", "Trip", false))],
+            _ => [Definition(Ref(trip, "Trip", "Trip", true))],
+        };
+        IReadOnlyList<DynamicColumn> applied = [];
+        foreach (var (version, index) in history.Select((version, index) => (version, index)))
+        {
+            applied = DynamicColumnPlan.Plan(applied, version, index + 1).Columns;
+        }
+
+        var next = what switch
+        {
+            "moved to another property" => Definition(Ref(customer, "Customer", "Trip", true)),
+            "another owner schema" => Definition(Ref(trip, "Trip", "Tour", true)),
+            "moved, the old property now a plain reference" => Definition(Ref(trip, "Trip", "Trip", false), Ref(customer, "Customer", "Tour", true)),
+            "switched off" => Definition(Ref(trip, "Trip", "Trip", false)),
+            "switched off, the property removed" => Definition(P("Number")),
+            "switched on" or "switched on again" => Definition(Ref(trip, "Trip", "Trip", true)),
+            "added as a new property" => Definition(Ref(trip, "Trip", "Trip", false), Ref(customer, "Customer", "Tour", true)),
+            "renamed" => Definition(Ref(trip, "Journey", "Trip", true)),
+            _ => history[^1],
+        };
+        var context = Context() with { OtherKeys = Set("Trip", "Tour"), KnownTargets = Set("Trip", "Tour"), AppliedColumns = applied };
+
+        foreach (var records in new[] { true, false })
+        {
+            var errors = Check(next, context with { HasRecords = records });
+            if (records ? !onlyWithRecords && allowedWithoutRecords : allowedWithoutRecords)
+            {
+                errors.ShouldBeEmpty($"{what}, records: {records}");
+            }
+            else
+            {
+                errors.ShouldHaveSingleItem().Code.ShouldBe("dynamic.belongs_to", $"{what}, records: {records}");
+            }
+        }
     }
 
     [Fact]

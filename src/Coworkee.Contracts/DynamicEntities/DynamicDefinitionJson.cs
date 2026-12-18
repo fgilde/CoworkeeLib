@@ -45,10 +45,10 @@ public static class DynamicDefinitionJson
         {
             read = JsonSerializer.Deserialize<DynamicSchemaDefinition>(text, Options) ?? throw new JsonException("The definition is empty.");
         }
-        catch (UnknownNameException) when (FormatOf(text) is > CurrentFormat and var format)
+        catch (UnknownNameException unknown)
         {
             // a converter does not know the format of the text it is in: only here an unknown name becomes "written by a newer library"
-            throw new DynamicDefinitionNewerException(format);
+            throw FormatOf(text) is > CurrentFormat and var format ? new DynamicDefinitionNewerException(format) : new JsonException(unknown.Message, unknown);
         }
 
         if (read.Format < 1 || HasNull(read.Groups) || HasNull(read.Properties) || read.Properties.Any(p => p.Choices is { } choices && HasNull(choices)))
@@ -64,8 +64,23 @@ public static class DynamicDefinitionJson
     public static string SerializeColumns(IReadOnlyList<DynamicColumn> columns) => JsonSerializer.Serialize(Checked(columns), Options);
 
     /// <summary>Reads a schema's applied columns, with what a newer library wrote kept.</summary>
-    public static IReadOnlyList<DynamicColumn> ParseColumns(string text) =>
-        JsonSerializer.Deserialize<IReadOnlyList<DynamicColumn>>(text, Options) is { } columns && !HasNull(columns) ? Checked(columns) : throw new JsonException("The column list is empty or has an empty element.");
+    /// <exception cref="JsonException">
+    /// It is no column list, also when a column has a type this library does not know: the list has no format of its own. Whether the schema is one of a
+    /// newer library say its definitions (<see cref="Parse"/>); read them first.
+    /// </exception>
+    public static IReadOnlyList<DynamicColumn> ParseColumns(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<IReadOnlyList<DynamicColumn>>(text, Options) is { } columns && !HasNull(columns)
+                ? Checked(columns)
+                : throw new JsonException("The column list is empty or has an empty element.");
+        }
+        catch (UnknownNameException unknown)
+        {
+            throw new JsonException(unknown.Message, unknown);
+        }
+    }
 
     private static DynamicSchemaDefinition Checked(DynamicSchemaDefinition definition)
     {
@@ -98,6 +113,35 @@ public static class DynamicDefinitionJson
         return columns;
     }
 
+    /// <summary>
+    /// The members each record has, written out: the client is trimmed, so nothing here asks a type for its properties. A test compares the lists
+    /// with the records.
+    /// </summary>
+    internal static IReadOnlyDictionary<Type, string[]> Known { get; } = new Dictionary<Type, string[]>
+    {
+        [typeof(DynamicSchemaDefinition)] =
+            [nameof(DynamicSchemaDefinition.Format), nameof(DynamicSchemaDefinition.Groups), nameof(DynamicSchemaDefinition.Properties), nameof(DynamicSchemaDefinition.IsNewer), nameof(DynamicSchemaDefinition.Extra)],
+        [typeof(DynamicGroupDefinition)] = [nameof(DynamicGroupDefinition.Name), nameof(DynamicGroupDefinition.Titles), nameof(DynamicGroupDefinition.Order), nameof(DynamicGroupDefinition.Extra)],
+        [typeof(DynamicChoice)] = [nameof(DynamicChoice.Value), nameof(DynamicChoice.Titles), nameof(DynamicChoice.Extra)],
+        [typeof(DynamicReference)] = [nameof(DynamicReference.Target), nameof(DynamicReference.BelongsTo), nameof(DynamicReference.Extra)],
+        [typeof(DynamicColumn)] =
+        [
+            nameof(DynamicColumn.Id), nameof(DynamicColumn.PropertyId), nameof(DynamicColumn.Name), nameof(DynamicColumn.Type), nameof(DynamicColumn.MaxLength), nameof(DynamicColumn.SinceVersion),
+            nameof(DynamicColumn.Target), nameof(DynamicColumn.BelongsTo), nameof(DynamicColumn.Extra),
+        ],
+        [typeof(DynamicPropertyDefinition)] =
+        [
+            nameof(DynamicPropertyDefinition.Id), nameof(DynamicPropertyDefinition.Name), nameof(DynamicPropertyDefinition.Type), nameof(DynamicPropertyDefinition.Titles),
+            nameof(DynamicPropertyDefinition.Descriptions), nameof(DynamicPropertyDefinition.Group), nameof(DynamicPropertyDefinition.Order), nameof(DynamicPropertyDefinition.Required),
+            nameof(DynamicPropertyDefinition.Default), nameof(DynamicPropertyDefinition.Unique), nameof(DynamicPropertyDefinition.Min), nameof(DynamicPropertyDefinition.Max),
+            nameof(DynamicPropertyDefinition.MaxLength), nameof(DynamicPropertyDefinition.Pattern), nameof(DynamicPropertyDefinition.ShowInList), nameof(DynamicPropertyDefinition.ShowInDialog),
+            nameof(DynamicPropertyDefinition.Facet), nameof(DynamicPropertyDefinition.Searchable), nameof(DynamicPropertyDefinition.Indexed), nameof(DynamicPropertyDefinition.Sensitive),
+            nameof(DynamicPropertyDefinition.ReadPermission), nameof(DynamicPropertyDefinition.WritePermission), nameof(DynamicPropertyDefinition.Choices), nameof(DynamicPropertyDefinition.Reference),
+            nameof(DynamicPropertyDefinition.ColumnId), nameof(DynamicPropertyDefinition.Formula), nameof(DynamicPropertyDefinition.ValueListId), nameof(DynamicPropertyDefinition.TimeSeries),
+            nameof(DynamicPropertyDefinition.Ai), nameof(DynamicPropertyDefinition.Extra),
+        ],
+    };
+
     /// <summary>Extra is a dictionary anyone can fill: a key named like a member would be written twice, and the last one wins at the next read.</summary>
     private static void CheckExtra(Type record, DynamicExtraMembers? extra)
     {
@@ -106,9 +150,7 @@ public static class DynamicDefinitionJson
             return;
         }
 
-        // the members are read without regard to case, and none has a name of its own in the text
-        var known = record.GetProperties();
-        if (extra.Keys.FirstOrDefault(key => known.Any(member => string.Equals(member.Name, key, StringComparison.OrdinalIgnoreCase))) is { } taken)
+        if (extra.Keys.FirstOrDefault(key => Known[record].Contains(key, StringComparer.OrdinalIgnoreCase)) is { } taken)
         {
             throw new JsonException($"'{taken}' is a member of {record.Name} and cannot be among the members this library does not know.");
         }
