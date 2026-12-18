@@ -81,6 +81,34 @@ public sealed class RuntimeHistoryTests(AuditApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_set_whose_type_no_context_maps_has_no_history()
+    {
+        await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(Stub), "Stubs", NotesModel.Manage, [])));
+        Source.Registrations.Add(EntityHistoryRegistration.Create(typeof(Stub), "Stubs", NotesModel.Manage, stub => new SaveSlip(((Stub)stub).Id, "")));
+        try
+        {
+            foreach (var address in new[] { $"/api/v1/history/Stubs/{Guid.CreateVersion7()}", "/api/v1/history/Stubs/deleted" })
+            {
+                var response = await Admin.GetAsync(address, Ct);
+                response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+                (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("history.unknown_set");
+            }
+        }
+        finally
+        {
+            Source.Registrations.Clear();
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Stubs"));
+        }
+    }
+
+    [Fact]
+    public void A_registration_made_at_runtime_needs_its_names()
+    {
+        Should.Throw<ArgumentException>(() => EntityHistoryRegistration.Create(typeof(Slip), " ", NotesModel.Manage, _ => new SaveSlip(Guid.Empty, "")));
+        Should.Throw<ArgumentException>(() => EntityHistoryRegistration.Create(typeof(Slip), "Slips", "", _ => new SaveSlip(Guid.Empty, "")));
+    }
+
+    [Fact]
     public void A_registration_made_at_runtime_needs_a_guid_id()
     {
         Should.Throw<InvalidOperationException>(() => EntityHistoryRegistration.Create(typeof(string), "Texts", NotesModel.Manage, _ => new SaveSlip(Guid.Empty, "")))
@@ -116,6 +144,16 @@ public sealed class Slip : AuditedAggregateRoot, IMultiTenant, ISoftDelete
 
     public Guid TenantId { get; set; }
 
+    public bool IsDeleted { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
+
+    public Guid? DeletedBy { get; set; }
+}
+
+/// <summary>Soft deleted like a slip, but no context maps it.</summary>
+public sealed class Stub : Entity, ISoftDelete
+{
     public bool IsDeleted { get; set; }
 
     public DateTimeOffset? DeletedAt { get; set; }

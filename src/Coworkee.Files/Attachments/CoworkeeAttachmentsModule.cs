@@ -19,10 +19,7 @@ public sealed class CoworkeeAttachmentsModule : CoworkeeModule, IWebModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         var services = context.Services;
-        if (!services.Any(d => d.ServiceType == typeof(RecordAttachmentOptions)))
-        {
-            services.AddSingleton(new RecordAttachmentOptions());
-        }
+        RecordAttachmentOptions.Of(services);
 
         services.AddSingleton<IModelContributor, RecordAttachmentModelContributor>();
         services.AddScoped<IRecordAttachments, RecordAttachments>();
@@ -36,8 +33,6 @@ public sealed class CoworkeeAttachmentsModule : CoworkeeModule, IWebModule
 
     public void ConfigureApplication(WebApplication app)
     {
-        var options = app.Services.GetRequiredService<RecordAttachmentOptions>();
-        options.Sources = [.. app.Services.GetServices<IRecordAttachmentTypeSource>()];
-        app.MapAttachmentEndpoints(options);
+        app.MapAttachmentEndpoints(app.Services.GetRequiredService<RecordAttachmentOptions>());
     }
 }

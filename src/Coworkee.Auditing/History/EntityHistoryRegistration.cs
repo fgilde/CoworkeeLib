@@ -22,6 +22,8 @@ public abstract class EntityHistoryRegistration(Type entityType, string entitySe
     public static EntityHistoryRegistration Create(Type entityType, string entitySet, string restorePermission, Func<object, IRequest<Result>> toCommand)
     {
         ArgumentNullException.ThrowIfNull(entityType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entitySet);
+        ArgumentException.ThrowIfNullOrWhiteSpace(restorePermission);
         ArgumentNullException.ThrowIfNull(toCommand);
         if (entityType.IsValueType || entityType.GetProperty("Id")?.PropertyType != typeof(Guid))
         {

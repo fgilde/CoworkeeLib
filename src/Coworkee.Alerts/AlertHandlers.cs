@@ -77,11 +77,14 @@ internal sealed class AlertHandlers(
         return sets;
     }
 
+    // the validator found the set; it may have gone since (ODataRuntime.ApplyAsync)
+    private static Error NoSet(string entitySet) => Error.Validation("entitySet", AlertRaiser.NoSet(entitySet));
+
     public async Task<Result<IReadOnlyList<DataFilterFieldDto>>> HandleAsync(GetAlertFieldsQuery query, CancellationToken cancellationToken)
     {
         if (entities.Find(query.EntitySet) is not { } set)
         {
-            return Error.Validation("entitySet", $"Rules cannot watch '{query.EntitySet}'.");
+            return NoSet(query.EntitySet);
         }
 
         if (!await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, cancellationToken))
@@ -109,7 +112,11 @@ internal sealed class AlertHandlers(
             return NoOwner;
         }
 
-        var set = entities.Find(query.Rule.EntitySet)!;
+        if (entities.Find(query.Rule.EntitySet) is not { } set)
+        {
+            return NoSet(query.Rule.EntitySet);
+        }
+
         var rule = new AlertRule { Name = query.Rule.Name, EntitySet = set.EntitySet, TenantId = currentUser.TenantId ?? Guid.Empty, OwnerId = me };
         Apply(rule, query.Rule, set, me);
         // the current user's rights, not an owner's: the editor never shows what its user may not read
@@ -124,7 +131,11 @@ internal sealed class AlertHandlers(
             return Task.FromResult<Result<Guid>>(NoOwner);
         }
 
-        var set = entities.Find(command.Rule.EntitySet)!;
+        if (entities.Find(command.Rule.EntitySet) is not { } set)
+        {
+            return Task.FromResult<Result<Guid>>(NoSet(command.Rule.EntitySet));
+        }
+
         var rule = new AlertRule { Name = command.Rule.Name, EntitySet = set.EntitySet, TenantId = tenant, OwnerId = me };
         rule.State = new AlertRuleState { Id = rule.Id, TenantId = tenant };
         Apply(rule, command.Rule, set, me);
@@ -144,7 +155,12 @@ internal sealed class AlertHandlers(
             return NotFound;
         }
 
-        Apply(rule, command.Rule, entities.Find(command.Rule.EntitySet)!, me);
+        if (entities.Find(command.Rule.EntitySet) is not { } set)
+        {
+            return NoSet(command.Rule.EntitySet);
+        }
+
+        Apply(rule, command.Rule, set, me);
         // the state always changes, so a check that read the rule before this save does not overwrite the new schedule (its save fails)
         db.Entry(rule.State).Property(s => s.NextRunAt).IsModified = true;
         return Result.Success();

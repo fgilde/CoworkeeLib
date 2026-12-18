@@ -275,7 +275,8 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
         var payloads = (await OutboxPayloadsAsync()).Select(p => JsonDocument.Parse(p).RootElement).Where(p => p.GetProperty("Key").GetString() == lamp.ToString()).ToList();
         payloads.Count.ShouldBe(2);
         payloads.ShouldAllBe(p => p.GetProperty("After").EnumerateObject().Select(v => v.Name).SequenceEqual(new[] { "Name" }));
-        payloads[1].GetProperty("Before").EnumerateObject().Select(v => v.Name).ShouldBe(["Name"]);
+        // the update is the one with a state before; both messages have the same moment, and SQL Server orders their ids its own way
+        payloads.Single(p => p.TryGetProperty("Before", out _)).GetProperty("Before").EnumerateObject().Select(v => v.Name).ShouldBe(["Name"]);
     }
 
     [Fact]

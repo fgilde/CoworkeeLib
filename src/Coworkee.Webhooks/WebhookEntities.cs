@@ -52,7 +52,14 @@ internal sealed class WebhookEntities(IOptions<WebhookOptions> options, ODataEnt
     /// <summary>The system links by their row type whose two sets both send events.</summary>
     public IReadOnlyDictionary<Type, WebhookLink> Links => Current.Links;
 
-    private Resolved Current
+    /// <summary>
+    /// The set a saved row counts as: the set of its type, or the set its type had before a replace when a set of that name is still there (a save
+    /// that began on the type before). Null when the type never had a set or the set is gone.
+    /// </summary>
+    public ODataEntityRegistration? SetOf(Type type) => registry.Find(type) is { } known ? registry.Find(known.EntitySet) : null;
+
+    /// <summary>The three lists of one registry version: read it once where more than one of them decides.</summary>
+    public Resolved Current
     {
         get
         {
@@ -97,5 +104,5 @@ internal sealed class WebhookEntities(IOptions<WebhookOptions> options, ODataEnt
     // an OData set with a Guid id: events name the row by it and read it through the set. The type a set had before it was replaced or removed is none.
     private bool IsEventSource(Type type) => registry.FindSet(type) is not null && type.GetProperty("Id")?.PropertyType == typeof(Guid);
 
-    private sealed record Resolved(long Version, IReadOnlySet<Type> Watched, IReadOnlySet<Type> Types, IReadOnlyDictionary<Type, WebhookLink> Links);
+    internal sealed record Resolved(long Version, IReadOnlySet<Type> Watched, IReadOnlySet<Type> Types, IReadOnlyDictionary<Type, WebhookLink> Links);
 }

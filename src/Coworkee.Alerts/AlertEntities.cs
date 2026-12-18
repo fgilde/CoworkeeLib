@@ -30,6 +30,13 @@ internal sealed class AlertEntities(IOptions<AlertOptions> options, ODataEntityR
         Sets.FirstOrDefault(s => string.Equals(s.EntitySet, name, StringComparison.OrdinalIgnoreCase))
         ?? Sets.FirstOrDefault(s => string.Equals(s.EntityType.Name, name, StringComparison.Ordinal));
 
+    /// <summary>
+    /// The set a saved row counts as, when rules may watch it: the set of its type, or the set its type had before a replace when a set of that
+    /// name is still there (a save that began on the type before).
+    /// </summary>
+    public ODataEntityRegistration? SetOf(Type type) =>
+        registry.Find(type) is { } known ? Sets.FirstOrDefault(s => string.Equals(s.EntitySet, known.EntitySet, StringComparison.OrdinalIgnoreCase)) : null;
+
     private List<ODataEntityRegistration> Resolve()
     {
         var code = options.Value;

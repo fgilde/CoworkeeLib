@@ -11,19 +11,22 @@ public abstract class RecordAttachmentType(string entityType)
 
     /// <summary>
     /// The attachments of a record type only known while the app runs, for an <see cref="IRecordAttachmentTypeSource"/>; what AddRecordAttachments
-    /// builds for a type of the app's code. Reading follows the visibility of the type's OData set.
+    /// builds for a type of the app's code. Reading follows the visibility of the type's OData set; while the type has no set
+    /// (it was removed, or the type is one a set had before), nobody reads or writes its attachments. Name its slots before a source hands it out:
+    /// it is read without a lock from then on.
     /// </summary>
     /// <param name="clrType">The entity type of the records; it needs a Guid Id.</param>
     /// <param name="entityType">The name in the address, usually the OData set name.</param>
     public static RecordAttachmentType Create(Type clrType, string entityType)
     {
         ArgumentNullException.ThrowIfNull(clrType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entityType);
         if (clrType.IsValueType || clrType.GetProperty("Id")?.PropertyType != typeof(Guid))
         {
             throw new InvalidOperationException($"Record attachments need a Guid Id property on {clrType.Name}; entities keyed otherwise cannot use it.");
         }
 
-        return (RecordAttachmentType)Activator.CreateInstance(typeof(RecordAttachmentType<>).MakeGenericType(clrType), entityType)!;
+        return (RecordAttachmentType)Activator.CreateInstance(typeof(RecordAttachmentType<>).MakeGenericType(clrType), entityType, true)!;
     }
 
     internal Dictionary<string, AttachmentSlot> Slots { get; } = new(StringComparer.Ordinal);

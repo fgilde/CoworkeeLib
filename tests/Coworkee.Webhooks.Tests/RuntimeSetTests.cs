@@ -4,7 +4,13 @@ using System.Reflection.Emit;
 using System.Text.Json;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Webhooks;
+using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Outbox;
 using Coworkee.OData;
+using Coworkee.OData.DataFilters;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Coworkee.Contracts.Query;
 
 namespace Coworkee.Webhooks.Tests;
 
@@ -53,6 +59,60 @@ public sealed class RuntimeSetTests(WebhooksApp app) : IAsyncLifetime
         await AddCrateAsync("Pine");
         await app.SettleAsync();
         app.Received.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_save_on_the_type_a_set_had_before_is_an_event_of_the_set()
+    {
+        await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(Crate), "Crates", GadgetPermissions.View, [])));
+        try
+        {
+            // the set gets another type while a request still saves rows of the one before
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(Barrel), "Crates", GadgetPermissions.View, [])));
+
+            var events = await app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, async db =>
+            {
+                // rolled back: only what the save wrote to the outbox is looked at
+                await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+                var crate = new Crate { Name = "Elm", TenantId = _setup.TenantId };
+                db.Add(crate);
+                await db.SaveChangesAsync(Ct);
+                var id = crate.Id.ToString();
+                var written = await db.Set<OutboxMessage>().IgnoreQueryFilters().Where(m => m.Payload.Contains(id)).Select(m => m.Payload).ToListAsync(Ct);
+                await transaction.RollbackAsync(Ct);
+                return written;
+            });
+
+            var change = JsonSerializer.Deserialize<WebhookEntityChanged>(events.ShouldHaveSingleItem(), JsonSerializerOptions.Web)!;
+            (change.EntityType, change.Action).ShouldBe(("Crates", WebhookNames.Created));
+        }
+        finally
+        {
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Crates"));
+        }
+    }
+
+    [Fact]
+    public async Task A_filter_on_a_property_the_set_lost_lets_nothing_through()
+    {
+        await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(Barrel), "Crates", GadgetPermissions.View, [])));
+        try
+        {
+            // stored when the set was of crates, which have a name
+            var filter = new WebhookRowFilter(
+                QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Name", Operator = QueryOperator.Equal, Value = "Oak" }] }), WebhookFilterMode.NewStateMatches);
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));
+            await using var scope = app.App.Services.CreateAsyncScope();
+            var set = scope.ServiceProvider.GetRequiredService<ODataEntityRegistry>().Find("Crates")!;
+            var change = new WebhookEntityChanged("Crates", Guid.CreateVersion7().ToString(), WebhookNames.Updated);
+
+            (await WebhookEntityData.ReadAsync(scope.ServiceProvider, set, change, filter, DateTimeOffset.UtcNow, Ct)).ShouldBeNull();
+            (await EntityQueryRules.UnreadableAsync(scope.ServiceProvider, set, ["Name"], Ct)).ShouldBeNull();
+        }
+        finally
+        {
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Crates"));
+        }
     }
 
     [Fact]

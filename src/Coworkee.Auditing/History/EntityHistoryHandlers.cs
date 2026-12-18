@@ -159,11 +159,8 @@ internal sealed class EntityHistoryHandlers(
             return (null, HistoryErrors.NotFound);
         }
 
-        // the context that maps the type: the app's for the sets of its code. Without one there is nothing to show (and nothing is guessed)
-        if (services.DbContextFor(registration.EntityType) is not CoworkeeDbContext owner || owner.Model.FindEntityType(registration.EntityType) is not { } type)
-        {
-            return (null, HistoryErrors.UnknownSet);
-        }
+        var owner = Owner(registration)!;
+        var type = owner.Model.FindEntityType(registration.EntityType)!;
 
         // properties the user may not read neither show their changes nor go back
         var hidden = (services.GetService<ODataEntityRegistry>()?.Find(registration.EntityType)?.HiddenProperties ?? [])
@@ -184,7 +181,8 @@ internal sealed class EntityHistoryHandlers(
         }
 
         if ((registrations.FirstOrDefault(r => string.Equals(r.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase))
-                ?? sources.Select(s => s.Find(entitySet)).FirstOrDefault(r => r is not null && HasSet(r))) is not { } registration)
+                ?? sources.Select(s => s.Find(entitySet)).FirstOrDefault(r => r is not null && HasSet(r))) is not { } registration
+            || Owner(registration) is null)
         {
             return (null, HistoryErrors.UnknownSet);
         }
@@ -194,6 +192,14 @@ internal sealed class EntityHistoryHandlers(
             && (!restore || await permissions.IsGrantedAsync(registration.RestorePermission, cancellationToken));
         return granted ? (registration, null) : (null, Error.Forbidden("auth.forbidden", "You may not see or restore this history."));
     }
+
+    // the context that maps the type: the app's for the sets of its code, or the one of a package on the app's connection (a restore works in
+    // the transaction of the app's context). Without one there is nothing to read or restore, and nothing is guessed
+    private CoworkeeDbContext? Owner(EntityHistoryRegistration registration) =>
+        services.DbContextFor(registration.EntityType) is CoworkeeDbContext owner && owner.Model.FindEntityType(registration.EntityType) is not null
+        && (ReferenceEquals(owner, db) || ReferenceEquals(owner.Database.GetDbConnection(), db.Database.GetDbConnection()))
+            ? owner
+            : null;
 
     // a registration of a source counts while a set has its type: without the set there is no permission to check it by
     private bool HasSet(EntityHistoryRegistration registration) => services.GetService<ODataEntityRegistry>()?.FindSet(registration.EntityType) is not null;

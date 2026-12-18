@@ -173,6 +173,7 @@ internal sealed class ParcelModel : IModelContributor
         parcel.ToTable("Parcels");
         modelBuilder.Entity<Crate>(crate => crate.ToTable("Crates"));
         modelBuilder.Entity<Drum>(drum => drum.ToTable("Drums"));
+        modelBuilder.Entity<Keg>(keg => keg.ToTable("Kegs"));
         modelBuilder.Entity<Pallet>(pallet =>
         {
             pallet.ToTable("Pallets");
@@ -232,6 +233,16 @@ internal sealed class BrokenCrateFilter : IODataEntityFilter<Crate>
 
 /// <summary>Mapped, but no set of the app's code: a test adds the set <c>Drums</c> while the app runs (RuntimeSetTests).</summary>
 public sealed class Drum : Entity, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+
+    public required string Name { get; set; }
+
+    public DateTimeOffset? Eta { get; set; }
+}
+
+/// <summary>Mapped, no set of the app's code and no Eta: the type a test gives the set <c>Drums</c> in place of <see cref="Drum"/>.</summary>
+public sealed class Keg : Entity, IMultiTenant
 {
     public Guid TenantId { get; set; }
 

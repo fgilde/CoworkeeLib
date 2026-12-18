@@ -217,6 +217,9 @@ public sealed class TestAuditModule : CoworkeeModule, IWebModule
         // history of sets added while the app runs (RuntimeHistoryTests): empty until a test fills it
         context.Services.AddSingleton<RuntimeHistory>();
         context.Services.AddSingleton<History.IEntityHistorySource>(sp => sp.GetRequiredService<RuntimeHistory>());
+        // a context of a package on the app's connection (PackageHistoryTests): opened when something asks for a chit
+        context.Services.AddScoped<Chits>();
+        context.Services.AddSingleton<IEntityDbContextSource, ChitsSource>();
         context.Services.AddCoworkeeDbContext<AuditTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }

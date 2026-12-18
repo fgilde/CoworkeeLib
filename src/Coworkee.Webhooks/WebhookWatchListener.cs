@@ -22,24 +22,26 @@ internal sealed partial class WebhookWatchListener(
 {
     public async ValueTask<bool> WantsAsync(Type entityType, CancellationToken cancellationToken)
     {
-        if (!entities.Watched.Contains(entityType) || !entities.Types.Contains(entityType))
+        if (Set(entityType) is not { } set)
         {
             return false;
         }
 
-        var set = registry.Find(entityType)!.EntitySet;
         var types = new[] { WebhookNames.EventType(set, WebhookNames.Created), WebhookNames.EventType(set, WebhookNames.Updated) };
         return (await endpoints.GetAsync(cancellationToken)).Endpoints.Any(e => types.Any(type => WebhookSubscription.Wants(e.Events, type)));
     }
 
+    // the name of the watched set when it sends events; the lists of one registry version, and no name of a set that is gone
+    private string? Set(Type entityType) =>
+        entities.Current is var sets && sets.Watched.Contains(entityType) && sets.Types.Contains(entityType) ? registry.FindSet(entityType)?.EntitySet : null;
+
     public async Task ChangedAsync(Type entityType, IReadOnlyList<RealtimeWatchChange> changes, CancellationToken cancellationToken)
     {
-        if (!entities.Watched.Contains(entityType) || !entities.Types.Contains(entityType))
+        if (Set(entityType) is not { } set)
         {
             return;
         }
 
-        var set = registry.Find(entityType)!.EntitySet;
         var active = (await endpoints.GetAsync(cancellationToken)).Endpoints;
         var system = new ImpersonatedUser(null, null);
         var messages = new List<OutboxMessage>();

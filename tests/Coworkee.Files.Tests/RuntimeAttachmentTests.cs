@@ -5,6 +5,7 @@ using System.Text;
 using Coworkee.Contracts.Attachments;
 using Coworkee.Contracts.Identity;
 using Coworkee.Files.Attachments;
+using Coworkee.OData;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Files.Tests;
@@ -49,6 +50,58 @@ public sealed class RuntimeAttachmentTests(FilesApp app) : IAsyncLifetime
 
         (await Admin.GetAsync($"/api/v1/attachments/Claims/{ticket}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task A_type_whose_set_is_gone_takes_and_shows_nothing()
+    {
+        var source = app.App.Services.GetRequiredService<RuntimeAttachments>();
+        var parcel = await app.InDbAsync(async db =>
+        {
+            var added = new Parcel { TenantId = _setup.TenantId };
+            db.Add(added);
+            await db.SaveChangesAsync(Ct);
+            return added.Id;
+        });
+        var papers = "/" + AttachmentUrls.Slot("Parcels", parcel, "papers");
+        source.Types["Parcels"] = RecordAttachmentType.Create(typeof(Parcel), "Parcels").MultiSlot("papers", 1024);
+        try
+        {
+            // the source knows the type, no set has it: a type without a set counts as visible to OData's checks, here it is not
+            (await UploadAsync(papers)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(Parcel), "Parcels", null, [])));
+            (await UploadAsync(papers)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+            // the set is removed, the source still has the type
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Parcels"));
+            (await UploadAsync(papers)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await Admin.GetAsync($"/api/v1/attachments/Parcels/{parcel}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        }
+        finally
+        {
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Parcels"));
+            source.Types.Clear();
+        }
+    }
+
+    [Fact]
+    public void A_source_is_read_without_a_web_host()
+    {
+        var source = new RuntimeAttachments();
+        var services = new ServiceCollection();
+        services.AddSingleton<IRecordAttachmentTypeSource>(source);
+        services.AddRecordAttachments<Ticket>("Tickets", a => a.Slot("proof"));
+        using var provider = services.BuildServiceProvider();
+        source.Types["Claims"] = RecordAttachmentType.Create(typeof(Ticket), "Claims");
+
+        var options = provider.GetRequiredService<RecordAttachmentOptions>();
+        options.Find("Claims").ShouldBe(source.Types["Claims"]);
+        options.Find("Tickets").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void A_type_named_at_runtime_needs_a_name() =>
+        Should.Throw<ArgumentException>(() => RecordAttachmentType.Create(typeof(Ticket), " "));
 
     [Fact]
     public void A_type_named_at_runtime_needs_a_guid_id() =>

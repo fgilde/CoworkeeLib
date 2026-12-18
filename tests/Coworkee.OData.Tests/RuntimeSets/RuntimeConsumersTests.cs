@@ -7,8 +7,12 @@ using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Search;
 using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
+using Coworkee.OData.ClientEntities;
+using Coworkee.OData.DataFilters;
 using Coworkee.OData.GlobalSearch;
 using Coworkee.OData.Transfer;
+using Coworkee.OData.Transfer.Import;
 using Coworkee.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -57,6 +61,53 @@ public sealed class RuntimeConsumersTests(ODataApp app)
         listed.Value.Select(s => s.Name).ShouldBe(sets.Select(s => s.Name));
         // and no column of it is exported or copied
         DataExport.Columns(extras.EntityType, scope.ServiceProvider.GetRequiredService<IEdmModel>(), new HashSet<string>()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task What_lists_the_sets_survives_sets_that_changed_between_two_reads()
+    {
+        var setup = await app.SetupAsync();
+        await using var host = await app.StartAnotherAsync(None);
+        await ODataRuntime.ApplyAsync(host.Services, sets => sets.AddOrReplace(Labels));
+        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(setup.AdminUserId, setup.TenantId));
+        await using var scope = host.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var registry = host.Services.GetRequiredService<ODataEntityRegistry>();
+
+        // one set more than the model has: the local copies offer the others, and it has no field a rule may name
+        var ahead = registry.Detach();
+        var extras = new ODataEntityRegistration(SpikeTypes.Emit("Extra", [("Number", typeof(string))]), "Extras", ODataApp.ViewGadgets, []);
+        ahead.AddOrReplace(extras);
+        var copies = host.Services.GetRequiredService<IOptionsMonitor<ClientEntityOptions>>().CurrentValue;
+        copies.For<BinLabel>();
+        copies.ForService(extras.EntityType, null);
+        (await ClientEntityEndpoints.SetsAsync(services, ahead, Ct)).Select(s => s.EntitySet).ShouldBe(
+            (await ClientEntityEndpoints.SetsAsync(services, registry, Ct)).Select(s => s.EntitySet));
+        (await ClientEntityEndpoints.SetsAsync(services, ahead, Ct)).ShouldContain(s => s.EntitySet == "Labels");
+        (await EntityQueryRules.FieldsAsync(services, extras, null, Ct)).ShouldBeEmpty();
+        (await EntityQueryRules.FieldsAsync(services, registry.Find("Labels")!, null, Ct)).ShouldContain(f => f.Name == "Text");
+
+        // one set less than the list of the data sets was read with: the transfer page leaves it out
+        var behind = registry.Detach();
+        behind.Remove("Labels");
+        var import = new ImportService(services, services.GetRequiredService<CoworkeeDbContext>(), behind, services.GetRequiredService<ICurrentUser>(), [], TimeProvider.System);
+        var listed = (await import.SetsAsync(Ct)).Select(s => s.EntitySet).ToList();
+        listed.ShouldNotContain("Labels");
+        listed.ShouldContain("Gadgets");
+    }
+
+    [Fact]
+    public async Task An_export_of_a_type_the_model_lacks_is_a_refused_query()
+    {
+        var setup = await app.SetupAsync();
+        await using var host = await app.StartAnotherAsync(None);
+        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(setup.AdminUserId, setup.TenantId));
+        await using var scope = host.Services.CreateAsyncScope();
+
+        // mapped, and no type of the model: what an export meets when its set went between the read of the set and of the model
+        var refused = await Should.ThrowAsync<Microsoft.OData.ODataException>(() =>
+            DataExport.WriteAsync<Coworkee.Infrastructure.Outbox.OutboxMessage>(scope.ServiceProvider, "Outbox", new Microsoft.AspNetCore.Http.QueryString("?format=csv"), null, null, Ct));
+        refused.Message.ShouldContain("Outbox");
     }
 
     [Fact]
@@ -147,6 +198,36 @@ public sealed class RuntimeConsumersTests(ODataApp app)
 
         source.Providers = [];
         (await admin.GetFromJsonAsync<GlobalSearchResult>("/api/v1/search?types=labels&q=frag", Ct))!.Hits.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_provider_older_than_the_sets_finds_nothing_the_set_hides_now_and_nothing_once_the_set_is_gone()
+    {
+        var setup = await app.SetupAsync();
+        await SeedAsync(setup.TenantId);
+        await using var host = await app.StartAnotherAsync(None);
+        var admin = host.GetTestClient().AsUser(setup.AdminUserId, setup.TenantId);
+        await ODataRuntime.ApplyAsync(host.Services, sets => sets.AddOrReplace(Labels, set => set.Search(nameof(BinLabel.Text))));
+        // built once and kept, as a source that missed a change of the sets would
+        host.Services.GetRequiredService<RuntimeSearch>().Providers = [ODataGlobalSearch.Provider(host.Services, typeof(BinLabel), "Labels", "Label", "/labels")];
+        (await FoundAsync(admin)).ShouldBe((1, 1));
+
+        // the set hides the field the provider searches
+        await ODataRuntime.ApplyAsync(host.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(BinLabel), "Labels", ODataApp.ViewGadgets, [nameof(BinLabel.Text)])));
+        (await FoundAsync(admin)).ShouldBe((0, 0));
+
+        await ODataRuntime.ApplyAsync(host.Services, sets => sets.AddOrReplace(Labels));
+        (await FoundAsync(admin)).ShouldBe((1, 1));
+
+        // the set is gone: its type has no permission, organisation or row filter of a set any more
+        await ODataRuntime.ApplyAsync(host.Services, sets => sets.Remove("Labels"));
+        (await FoundAsync(admin)).ShouldBe((0, 0));
+    }
+
+    private static async Task<(int Hits, long? Total)> FoundAsync(HttpClient client)
+    {
+        var result = (await client.GetFromJsonAsync<GlobalSearchResult>("/api/v1/search?types=labels&q=frag&totals=true", Ct))!;
+        return (result.Hits.Count, result.Providers.Single().Total);
     }
 
     [Fact]

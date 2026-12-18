@@ -83,6 +83,12 @@ public static class DataExport
         var route = Route(services, http.Request.Query["route"]);
         http.ODataFeature().RoutePrefix = route.Prefix;
         var model = services.GetRequiredService<ODataModels>().Of(route);
+        // the sets changed between the caller's read of the set and this model (ODataRuntime.ApplyAsync): a refused query, not a broken request
+        if (model.FindDeclaredType(typeof(TEntity).FullName) is not IEdmStructuredType edm)
+        {
+            throw new Microsoft.OData.ODataException($"The entity set {entitySet} changed while the export began; start it again.");
+        }
+
         if (ODataEntityAccess.HasAliases(http.Request.Query))
         {
             throw new Microsoft.OData.ODataException("Parameter aliases (@name) are not supported.");
@@ -125,7 +131,6 @@ public static class DataExport
 
         progress?.Report(new DataExportProgress(DataExportProgress.Writing, 80) { Rows = list.Count, Total = list.Count });
         var wanted = ExportColumns.Parse(http.Request.Query["columns"]);
-        var edm = model.FindDeclaredType(typeof(TEntity).FullName) as IEdmStructuredType;
         // documents for people (PDF, Word, HTML) name the columns like the import does, in the reader's language
         var translate = writer is null ? null : ReadableValues.Translator(services);
         var replaced = ODataDynamicColumns.Replaced(services, typeof(TEntity));
@@ -153,7 +158,7 @@ public static class DataExport
 
         // a computed column in the route's case (rt/odata: margin)
         string Named(string computedName) =>
-            edm?.StructuralProperties().FirstOrDefault(p => string.Equals(p.Name, computedName, StringComparison.OrdinalIgnoreCase))?.Name ?? computedName;
+            edm.StructuralProperties().FirstOrDefault(p => string.Equals(p.Name, computedName, StringComparison.OrdinalIgnoreCase))?.Name ?? computedName;
         if (writer is not null)
         {
             var registration = services.GetRequiredService<ODataEntityRegistry>().Find(entitySet);

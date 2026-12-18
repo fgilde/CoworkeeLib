@@ -15,7 +15,7 @@ public static class ODataGlobalSearch
     /// is the title, and a hit opens <paramref name="page"/> searched for its title. Hand it out through an <see cref="IGlobalSearchProviderSource"/>
     /// and build it again when the set gets another type.
     /// </summary>
-    /// <exception cref="InvalidOperationException">No set has the type, or the set declares no search fields.</exception>
+    /// <exception cref="InvalidOperationException">No set has the type, the set declares no search fields, or one of them is no string.</exception>
     public static IGlobalSearchProvider Provider(IServiceProvider services, Type entityType, string group, string icon, string page)
     {
         try
@@ -44,7 +44,13 @@ public static class ODataGlobalSearch
             throw new InvalidOperationException($"The global search of {typeof(T).Name} needs at least one field: declare the search fields of its set.");
         }
 
-        var options = new ODataSearchOptions<T>().Fields([.. declared.Cast<Expression<Func<T, string?>>>()]).Group(group).Icon(icon).Page(page);
+        var fields = declared.OfType<Expression<Func<T, string?>>>().ToArray();
+        if (fields.Length != declared.Length)
+        {
+            throw new InvalidOperationException($"The global search of {typeof(T).Name} reads string properties only: one of the search fields of its set is none.");
+        }
+
+        var options = new ODataSearchOptions<T>().Fields(fields).Group(group).Icon(icon).Page(page);
         return new ODataSearchProvider<T>(registry, options);
     }
 }
