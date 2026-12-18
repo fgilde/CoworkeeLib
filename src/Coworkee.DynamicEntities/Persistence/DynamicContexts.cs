@@ -30,6 +30,11 @@ public sealed class DynamicContexts : IEntityDbContextSource, IDisposable
     private readonly List<WeakReference<DynamicModelSnapshot>> _earlier = [];
     private volatile DynamicModelSnapshot _current = DynamicModelSnapshot.Empty;
 
+    /// <summary>
+    /// For tests that start many hosts in one process: each host has its cache and so its service provider of EF, and EF counts them per process.
+    /// </summary>
+    internal Action<DbContextOptionsBuilder>? Configure { get; set; }
+
     /// <summary>The snapshot new work begins with.</summary>
     public DynamicModelSnapshot Current => _current;
 
@@ -79,6 +84,7 @@ public sealed class DynamicContexts : IEntityDbContextSource, IDisposable
             .UseMemoryCache(_cache)
             .ReplaceService<IModelCacheKeyFactory, DynamicModelCacheKeyFactory>()
             .AddCoworkeeInterceptors(services);
+        Configure?.Invoke(options);
         return new DynamicEntitiesDbContext(options.Options, services.GetRequiredService<ICurrentUser>(), snapshot);
     }
 

@@ -4,7 +4,15 @@ using Coworkee.AspNetCore;
 using Coworkee.Auditing;
 using Coworkee.BackgroundJobs;
 using Coworkee.Core.Modularity;
+using Coworkee.Domain;
+using Coworkee.DynamicEntities.Consumers;
+using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Persistence;
+using Coworkee.DynamicEntities.Runtime;
+using Coworkee.OData;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Caching.Hybrid;
 using Coworkee.Files;
 using Coworkee.Files.Attachments;
 using Coworkee.Identity;
@@ -35,6 +43,22 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddSingleton<IEntityDbContextSource>(provider => provider.GetRequiredService<DynamicContexts>());
         services.AddScoped<DynamicScope>();
         services.AddScoped<DynamicDdl>();
+
+        // catalog, generation, activation: the published schemas are entity sets on every host, without a restart
+        services.AddSingleton<DynamicSchemaCatalog>();
+        services.AddSingleton<DynamicRuntime>();
+        services.AddSingleton<DynamicPermissionDefinitions>();
+        services.AddSingleton<IStoredPermissionDefinitions>(provider => provider.GetRequiredService<DynamicPermissionDefinitions>());
+        services.AddSingleton<IStartupFilter, DynamicGenerationFilter>();
+        services.AddHostedService<DynamicFollower>();
+        // after the library's handler: it knows its own exceptions, this one the two of a changed schema
+        services.AddExceptionHandler<DynamicExceptionHandler>();
+        services.AddScoped<IInterceptor>(provider => new CacheTagInterceptor<DynamicSchema>(provider.GetRequiredService<HybridCache>(), DynamicSchemaCatalog.CacheTag));
+        services.AddSingleton<IRealtimeTopicMapper, DynamicSchemaTopics>();
+        services.AddScoped(typeof(IODataEntityFilter<>), typeof(DynamicTenantFilter<>));
+        // first in the list: the hub asks the first authorizer that handles a topic, and the library's own takes every "type:" and "entity:" topic
+        // (it knows the app's model only and would deny these)
+        services.Insert(0, ServiceDescriptor.Scoped<IRealtimeTopicAuthorizer, DynamicTopicAuthorizer>());
     }
 
     public void ConfigureApplication(WebApplication app)

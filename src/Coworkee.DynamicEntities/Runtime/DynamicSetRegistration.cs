@@ -1,0 +1,120 @@
+using System.Reflection;
+using System.Text.Json;
+using Coworkee.Contracts.Data;
+using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Domain;
+using Coworkee.DynamicEntities.Domain;
+using Coworkee.OData;
+
+namespace Coworkee.DynamicEntities.Runtime;
+
+/// <summary>
+/// A published schema as an entity set of the library: what <see cref="ODataEntityRegistry.AddOrReplace"/> gets for it. This is the one place a
+/// set is described for the library; what else follows the sets (files, history, search, webhooks, alerts, reports, data transfer) reads the
+/// registry or is registered next to the call in <see cref="DynamicRuntime"/>.
+/// </summary>
+internal sealed class DynamicSetRegistration
+{
+    private readonly List<(string Member, FacetMode Mode)> _facets = [];
+    private readonly List<string> _search = [nameof(DynamicRecord.Display)];
+
+    public DynamicSetRegistration(DynamicSetModel set, DynamicModelSnapshot snapshot)
+    {
+        var schema = set.Schema;
+        var current = set.Definition(schema.CurrentVersion);
+        bool Has(string member) => set.ClrType.GetProperty(member) is not null;
+
+        // what no record can have a value in, and what the library keeps for itself
+        var hidden = new HashSet<string>(StringComparer.Ordinal) { nameof(DynamicRecord.ChildVersions) };
+        foreach (var column in DynamicColumnPlan.Unused(set.Columns, set.Definitions.Values))
+        {
+            if (set.Members.TryGetValue(column.Id, out var member))
+            {
+                hidden.UnionWith(DynamicNames.Members(member, column.Type, column.BelongsTo).Where(Has));
+            }
+        }
+
+        // an archived schema is no set: nothing leads to its records, the key stays
+        hidden.UnionWith(set.ClrType.GetProperties()
+            .Where(p => typeof(DynamicRecord).IsAssignableFrom(p.PropertyType) && snapshot.Find(p.PropertyType) is not { Schema.ArchivedAt: null })
+            .Select(p => p.Name));
+
+        // a column holds the values of all versions: the permission of the current property, else of the last version that asked for one
+        var guarded = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var column in set.Columns)
+        {
+            var permission = current.Properties.FirstOrDefault(p => p.ColumnId == column.Id) is { } now
+                ? now.ReadPermission
+                : set.Definitions.OrderByDescending(d => d.Key).SelectMany(d => d.Value.Properties).FirstOrDefault(p => p.ColumnId == column.Id && p.ReadPermission is not null)?.ReadPermission;
+            if (!string.IsNullOrWhiteSpace(permission) && set.Members.TryGetValue(column.Id, out var member))
+            {
+                foreach (var name in DynamicNames.Members(member, column.Type, column.BelongsTo).Where(n => Has(n) && !hidden.Contains(n)))
+                {
+                    guarded[name] = permission;
+                }
+            }
+        }
+
+        foreach (var property in current.Properties)
+        {
+            if (set.MemberOf(schema.CurrentVersion, property.Name) is not { } member || hidden.Contains(member))
+            {
+                continue;
+            }
+
+            if (property.Facet != FacetMode.Off)
+            {
+                _facets.Add((member, property.Facet));
+            }
+
+            if (property.Searchable && set.ClrType.GetProperty(member)?.PropertyType == typeof(string))
+            {
+                _search.Add(member);
+            }
+        }
+
+        Key = schema.Key;
+        ClrType = set.ClrType;
+        // the permission the type is sent with: the schema's own, or the one of the schema it belongs to
+        Registration = new ODataEntityRegistration(set.ClrType, schema.EntitySet, set.ClrType.GetCustomAttribute<RealtimeAttribute>()!.Permission, [.. hidden.Order(StringComparer.Ordinal)])
+        {
+            ProtectedProperties = guarded,
+            DisplayName = Title(schema),
+            Documents = schema.Documents,
+        };
+        Signature = string.Join('|', Registration.Permission, Registration.DisplayName, Registration.Documents, string.Join(',', Registration.HiddenProperties),
+            string.Join(',', guarded.OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}:{g.Value}")), string.Join(',', _facets), string.Join(',', _search));
+    }
+
+    public string Key { get; }
+
+    public Type ClrType { get; }
+
+    public ODataEntityRegistration Registration { get; }
+
+    /// <summary>Everything of the registration but the type: equal text and equal type, nothing to register again.</summary>
+    public string Signature { get; }
+
+    public void Configure(ODataRuntimeSet set)
+    {
+        foreach (var (member, mode) in _facets)
+        {
+            set.Facet(member, facet => facet.View = mode == FacetMode.Range ? FacetView.Range : FacetView.Auto);
+        }
+
+        set.Search([.. _search]);
+    }
+
+    /// <summary>The English title of a schema, as the library's texts are keyed; null without one.</summary>
+    internal static string? Title(DynamicSchema schema)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(schema.Titles, DynamicDefinitionJson.Options)?.GetValueOrDefault("en") is { Length: > 0 } title ? title : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}

@@ -6,6 +6,8 @@
     <ProjectReference Include="..\Coworkee.Files\Coworkee.Files.csproj" />
     <ProjectReference Include="..\Coworkee.OData\Coworkee.OData.csproj" />
     <ProjectReference Include="..\Coworkee.Auditing\Coworkee.Auditing.csproj" />
+    <!-- a schema limited to a feature asks the feature checker when the app has one -->
+    <ProjectReference Include="..\Coworkee.Features\Coworkee.Features.csproj" />
     <!-- Where(string, params object[]) of the developer API -->
     <PackageReference Include="System.Linq.Dynamic.Core" />
   </ItemGroup>

@@ -30,7 +30,8 @@ public sealed class DynamicApp : DatabaseFixture
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
-        App = Build();
+        // the shared app follows no generation in the background: its tests work with snapshots of their own
+        App = Build(builder => builder.Configuration["Coworkee:DynamicEntities:PollSeconds"] = "0");
         await using (var scope = App.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DynamicTestDbContext>().Database.EnsureCreatedAsync();
@@ -41,15 +42,15 @@ public sealed class DynamicApp : DatabaseFixture
     }
 
     /// <summary>A second host on the same database; the caller disposes it.</summary>
-    public async Task<WebApplication> StartAnotherAsync()
+    public async Task<WebApplication> StartAnotherAsync(Action<WebApplicationBuilder>? configure = null)
     {
-        var app = Build();
+        var app = Build(configure ?? (_ => { }));
         app.UseCoworkee();
         await app.StartAsync();
         return app;
     }
 
-    private WebApplication Build()
+    private WebApplication Build(Action<WebApplicationBuilder>? configure = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -61,6 +62,7 @@ public sealed class DynamicApp : DatabaseFixture
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
         builder.AddCoworkee<TestDynamicModule>();
         builder.Services.AddTestAuthentication();
+        configure?.Invoke(builder);
         return builder.Build();
     }
 
@@ -128,5 +130,7 @@ public sealed class TestDynamicModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context) =>
         context.Services.AddCoworkeeDbContext<DynamicTestDbContext>((provider, options) =>
-            options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
+            options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test")
+                // the tests start many apps in one process (StartAnotherAsync), each with its own EF service provider
+                .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning)));
 }
