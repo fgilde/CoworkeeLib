@@ -7,6 +7,7 @@ namespace Coworkee.Contracts.DynamicEntities;
 /// <param name="Draft">The definition being edited; null when nothing changed since the current version.</param>
 /// <param name="CurrentVersion">0: never published.</param>
 /// <param name="TenantIds">The tenants that have the schema; null: all.</param>
+/// <param name="ConcurrencyToken">The state the reader saw; a change sends it back and is refused when someone else changed the schema meanwhile.</param>
 /// <param name="Records">How many records it has; null when not counted.</param>
 public sealed record DynamicSchemaDto(
     Guid Id,
@@ -31,6 +32,7 @@ public sealed record DynamicSchemaDto(
     DateTimeOffset? ArchivedAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset? ModifiedAt,
+    uint ConcurrencyToken,
     long? Records = null);
 
 public sealed record DynamicSchemaVersionDto(int Number, DynamicSchemaDefinition Definition, DateTimeOffset PublishedAt, Guid? PublishedBy, string? Note);
@@ -58,7 +60,7 @@ public sealed record DynamicSchemaDescriptionDto(
     IReadOnlyList<DynamicSchemaVersionDescriptionDto> Versions,
     IReadOnlyList<DynamicColumn> Columns);
 
-[JsonConverter(typeof(JsonStringEnumConverter<DynamicSchemaJobKind>))]
+[JsonConverter(typeof(DynamicEnumConverter<DynamicSchemaJobKind>))]
 public enum DynamicSchemaJobKind
 {
     /// <summary>Records move to a newer version.</summary>
@@ -69,7 +71,7 @@ public enum DynamicSchemaJobKind
     RemoveColumns,
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter<DynamicSchemaJobStatus>))]
+[JsonConverter(typeof(DynamicEnumConverter<DynamicSchemaJobStatus>))]
 public enum DynamicSchemaJobStatus
 {
     Queued,

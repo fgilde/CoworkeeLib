@@ -8,7 +8,7 @@ namespace Coworkee.DynamicEntities.Domain;
 /// The JSON members are text written with <see cref="DynamicDefinitionJson.Options"/>.
 /// </summary>
 [Realtime(DynamicEntitiesPermissions.Schemas.Manage)]
-public sealed class DynamicSchema : AuditedEntity
+public sealed class DynamicSchema : AuditedEntity, IHasConcurrencyToken
 {
     public const int KeyLength = 60;
 
@@ -67,4 +67,7 @@ public sealed class DynamicSchema : AuditedEntity
     public int CurrentVersion { get; set; }
 
     public DateTimeOffset? ArchivedAt { get; set; }
+
+    /// <summary>The concurrency token: two administrators who change the same schema do not overwrite each other.</summary>
+    public uint Version { get; set; }
 }

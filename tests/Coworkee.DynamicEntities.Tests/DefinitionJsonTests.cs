@@ -72,14 +72,189 @@ public sealed class DefinitionJsonTests
     }
 
     [Fact]
-    public void Members_the_library_does_not_know_are_left_out()
+    public void Members_the_library_does_not_know_survive_at_every_level()
     {
-        var text = DynamicDefinitionJson.Serialize(Move());
+        const string written = """
+            {"format":1,"groups":[{"name":"General","titles":{"en":"General"},"order":1,"collapsed":true}],"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Customer","type":"Reference","choices":[{"value":"a","titles":{},"color":"red"}],"reference":{"target":"Customer","belongsTo":true,"onDelete":"keep"},"Zeta":1,"alpha":{"b":[1,2]}}],"later":{"a":1}}
+            """;
 
-        var read = DynamicDefinitionJson.Parse(text.Replace("\"groups\":", "\"later\":{\"a\":1},\"groups\":", StringComparison.Ordinal));
+        var read = DynamicDefinitionJson.Parse(written);
+        var text = DynamicDefinitionJson.Serialize(read);
 
+        text.ShouldEndWith("""
+            "choices":[{"value":"a","titles":{},"color":"red"}],"reference":{"target":"Customer","belongsTo":true,"onDelete":"keep"},"Zeta":1,"alpha":{"b":[1,2]}}],"later":{"a":1}}
+            """);
+        text.ShouldContain("\"order\":1,\"collapsed\":true}]");
+        read = DynamicDefinitionJson.Parse(text);
+        read.Extra!["later"].GetProperty("a").GetInt32().ShouldBe(1);
+        read.Groups[0].Extra!["collapsed"].GetBoolean().ShouldBeTrue();
+        read.Properties[0].Extra!.Keys.ShouldBe(["Zeta", "alpha"]);
+        read.Properties[0].Reference!.Extra!["onDelete"].GetString().ShouldBe("keep");
+        read.Properties[0].Choices![0].Extra!["color"].GetString().ShouldBe("red");
         DynamicDefinitionJson.Serialize(read).ShouldBe(text);
-        DynamicDefinitionJson.Parse("{}").ShouldSatisfyAllConditions(d => d.Groups.ShouldBeEmpty(), d => d.Properties.ShouldBeEmpty());
+        // a change of this library keeps them
+        DynamicDefinitionJson.Serialize(read with { Groups = [read.Groups[0] with { Order = 2 }] }).ShouldBe(text.Replace("\"order\":1", "\"order\":2", StringComparison.Ordinal));
+        // wherever a writer put them, they are written last and in ordinal order
+        var moved = text.Replace("\"Zeta\":1,\"alpha\":{\"b\":[1,2]}", "\"alpha\":{\"b\":[1,2]},\"Zeta\":1", StringComparison.Ordinal)
+            .Replace("{\"format\":1,", "{\"later\":{\"a\":1},\"format\":1,", StringComparison.Ordinal).Replace("}],\"later\":{\"a\":1}}", "}]}", StringComparison.Ordinal);
+        moved.ShouldNotBe(text);
+        moved.ShouldStartWith("{\"later\"");
+        moved.ShouldContain("\"alpha\":{\"b\":[1,2]},\"Zeta\":1");
+        DynamicDefinitionJson.Serialize(DynamicDefinitionJson.Parse(moved)).ShouldBe(text);
+    }
+
+    [Fact]
+    public void A_definition_without_lists_is_empty_and_has_the_current_format()
+    {
+        var read = DynamicDefinitionJson.Parse("{}");
+
+        read.ShouldSatisfyAllConditions(d => d.Groups.ShouldBeEmpty(), d => d.Properties.ShouldBeEmpty(), d => d.Format.ShouldBe(1), d => d.IsNewer.ShouldBeFalse(), d => d.Extra.ShouldBeNull());
+        DynamicDefinitionJson.Serialize(read).ShouldBe("{\"format\":1,\"groups\":[],\"properties\":[]}");
+        DynamicDefinitionJson.Serialize(DynamicSchemaDefinition.Empty).ShouldBe("{\"format\":1,\"groups\":[],\"properties\":[]}");
+    }
+
+    [Fact]
+    public void A_definition_of_a_higher_format_is_read_and_never_written()
+    {
+        const string text = """{"format":2,"groups":[],"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number","type":"Text","mask":"##"}],"views":[]}""";
+
+        var read = DynamicDefinitionJson.Parse(text);
+
+        read.ShouldSatisfyAllConditions(d => d.Format.ShouldBe(2), d => d.IsNewer.ShouldBeTrue(), d => d.Properties.ShouldHaveSingleItem().Name.ShouldBe("Number"));
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicDefinitionJson.Serialize(read)).Code.ShouldBe("dynamic.definition_newer");
+        // nor a change made here, cosmetic or not
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicDefinitionJson.Serialize(read with { Groups = [new DynamicGroupDefinition("General", new Dictionary<string, string>(), 1)] }));
+        DynamicDefinitionJson.NewerCode.ShouldBe("dynamic.definition_newer");
+        DynamicDefinitionJson.CurrentFormat.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("\"type\":\"Hologram\"")]
+    [InlineData("\"type\":\"text\"")]
+    [InlineData("\"type\":\"Text\",\"required\":\"Always\"")]
+    [InlineData("\"type\":\"Text\",\"facet\":\"Tree\"")]
+    public void A_name_of_an_enum_this_library_does_not_know_is_a_newer_definition(string members)
+    {
+        var text = $$"""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number",{{members}}}]}""";
+
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicDefinitionJson.Parse(text)).Code.ShouldBe("dynamic.definition_newer");
+    }
+
+    [Theory]
+    [InlineData("\"type\":99")]
+    [InlineData("\"type\":3")]
+    [InlineData("\"type\":\"3\"")]
+    [InlineData("\"type\":\"Text\",\"required\":2")]
+    [InlineData("\"type\":\"Text\",\"facet\":1")]
+    public void An_enum_written_as_a_number_is_refused_also_with_the_enum_converter_of_an_app(string members)
+    {
+        var text = $$"""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number",{{members}}}]}""";
+        var app = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.Parse(text));
+        Should.Throw<JsonException>(() => JsonSerializer.Deserialize<DynamicSchemaDefinition>(text, app));
+        Should.Throw<JsonException>(() => JsonSerializer.Deserialize<DynamicSchemaDefinition>(text, JsonSerializerOptions.Web));
+        if (!members.Contains("\"3\"", StringComparison.Ordinal))
+        {
+            Should.Throw<JsonException>(() => DynamicDefinitionJson.Parse(text)).ShouldNotBeOfType<DynamicDefinitionNewerException>();
+        }
+    }
+
+    [Fact]
+    public void An_undefined_enum_value_is_not_written()
+    {
+        var definition = new DynamicSchemaDefinition(properties: [new DynamicPropertyDefinition(NumberId, "Number", (DynamicPropertyType)99)]);
+
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.Serialize(definition));
+        Should.Throw<JsonException>(() => JsonSerializer.Serialize(DynamicSchemaJobStatus.Failed + 9, JsonSerializerOptions.Web));
+        JsonSerializer.Serialize(DynamicSchemaJobKind.RemoveColumns, JsonSerializerOptions.Web).ShouldBe("\"RemoveColumns\"");
+        Should.Throw<JsonException>(() => JsonSerializer.Deserialize<DynamicGroupingStyle>("1", JsonSerializerOptions.Web));
+    }
+
+    [Theory]
+    [InlineData("""{"properties":[{"name":"Number","type":"Text"}]}""")]
+    [InlineData("""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","type":"Text"}]}""")]
+    [InlineData("""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number"}]}""")]
+    [InlineData("""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":null,"type":"Text"}]}""")]
+    [InlineData("""{"properties":[{"id":null,"name":"Number","type":"Text"}]}""")]
+    [InlineData("""{"properties":[null]}""")]
+    [InlineData("""{"groups":[null]}""")]
+    [InlineData("""{"groups":[{"titles":{},"order":1}]}""")]
+    [InlineData("""{"groups":[{"name":"General","titles":{"en":null},"order":1}]}""")]
+    [InlineData("""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number","type":"Text","titles":null}]}""")]
+    [InlineData("""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number","type":"Choice","choices":[null]}]}""")]
+    [InlineData("""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number","type":"Reference","reference":{"belongsTo":true}}]}""")]
+    [InlineData("""{"format":0}""")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public void A_text_that_is_no_definition_is_refused(string text) =>
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.Parse(text)).ShouldNotBeOfType<DynamicDefinitionNewerException>();
+
+    [Fact]
+    public void The_other_stored_json_of_a_schema_round_trips_with_the_same_options()
+    {
+        var (a, b) = (Guid.Parse("0196b2a0-0000-7000-8000-0000000000a1"), Guid.Parse("0196b2a0-0000-7000-8000-0000000000a2"));
+        IReadOnlyList<DynamicColumn> columns =
+        [
+            new(a, NumberId, "Number", DynamicPropertyType.Text, 30, 1),
+            new(b, VolumeId, "Customer", DynamicPropertyType.Reference, null, 2, Target: "Customer", BelongsTo: true),
+        ];
+
+        var text = JsonSerializer.Serialize(columns, DynamicDefinitionJson.Options);
+
+        text.ShouldBe($$"""[{"id":"{{a}}","propertyId":"{{NumberId}}","name":"Number","type":"Text","maxLength":30,"sinceVersion":1,"belongsTo":false},{"id":"{{b}}","propertyId":"{{VolumeId}}","name":"Customer","type":"Reference","maxLength":null,"sinceVersion":2,"target":"Customer","belongsTo":true}]""");
+        JsonSerializer.Deserialize<IReadOnlyList<DynamicColumn>>(text, DynamicDefinitionJson.Options).ShouldBe(columns);
+        // a column list written before the reference members existed
+        JsonSerializer.Deserialize<IReadOnlyList<DynamicColumn>>(text.Replace(",\"belongsTo\":false", "", StringComparison.Ordinal), DynamicDefinitionJson.Options).ShouldBe(columns);
+        Should.Throw<JsonException>(() => JsonSerializer.Deserialize<IReadOnlyList<DynamicColumn>>("""[{"name":"Number","type":"Text","sinceVersion":1}]""", DynamicDefinitionJson.Options));
+
+        IReadOnlyList<Guid> tenants = [a, b];
+        JsonSerializer.Deserialize<IReadOnlyList<Guid>>(JsonSerializer.Serialize(tenants, DynamicDefinitionJson.Options), DynamicDefinitionJson.Options).ShouldBe(tenants);
+        var titles = new Dictionary<string, string> { ["en"] = "Move", ["de"] = "Umzug" };
+        var titleText = JsonSerializer.Serialize<IReadOnlyDictionary<string, string>>(titles, DynamicDefinitionJson.Options);
+        titleText.ShouldBe("""{"de":"Umzug","en":"Move"}""");
+        JsonSerializer.Deserialize<IReadOnlyDictionary<string, string>>(titleText, DynamicDefinitionJson.Options).ShouldBe(titles, ignoreOrder: true);
+    }
+
+    [Fact]
+    public void The_dtos_round_trip_as_an_api_sends_them()
+    {
+        var api = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+        var definition = Move();
+        var titles = new Dictionary<string, string> { ["en"] = "Move" };
+        var schema = new DynamicSchemaDto(Guid.NewGuid(), "Move", "Moves", titles, null, "{{Number}}", DynamicGroupingStyle.Tabs, DynamicPermissionMode.Owner, DynamicSchemaSource.Code,
+            true, true, false, true, true, JsonSerializer.SerializeToElement(new { sort = "Number" }), [VolumeId], null, definition, 2, null, DateTimeOffset.UnixEpoch, null, 17, 3);
+        var description = new DynamicSchemaDescriptionDto("Move", "Moves", titles, null, null, DynamicGroupingStyle.Dock,
+            new("Dynamic.Move.View", "Dynamic.Move.Create", "Dynamic.Move.Edit", "Dynamic.Move.Delete", "Dynamic.Move.Import", "Dynamic.Move.Export"),
+            true, false, true, null, 1,
+            [new(1, definition, new Dictionary<Guid, string> { [NumberId] = "Number", [VolumeId] = "Volume" })],
+            [new(Guid.NewGuid(), NumberId, "Number", DynamicPropertyType.Text, 30, 1)]);
+        var job = new DynamicSchemaJobDto(Guid.NewGuid(), DynamicSchemaJobKind.RemoveColumns, "Move", DynamicSchemaJobStatus.Completed, 3, 3, 0, null, DateTimeOffset.UnixEpoch, null, null);
+        var version = new DynamicSchemaVersionDto(1, definition, DateTimeOffset.UnixEpoch, NumberId, "first");
+
+        var schemaText = JsonSerializer.Serialize(schema, api);
+        var readSchema = JsonSerializer.Deserialize<DynamicSchemaDto>(schemaText, api)!;
+        readSchema.ShouldSatisfyAllConditions(
+            s => s.ConcurrencyToken.ShouldBe(17u),
+            s => s.Records.ShouldBe(3),
+            s => s.GroupingStyle.ShouldBe(DynamicGroupingStyle.Tabs),
+            s => s.TenantIds.ShouldBe([VolumeId]),
+            s => s.ListDefaults!.Value.GetProperty("sort").GetString().ShouldBe("Number"),
+            s => DynamicDefinitionJson.Serialize(s.Draft!).ShouldBe(DynamicDefinitionJson.Serialize(definition)));
+        schemaText.ShouldContain("\"groupingStyle\":\"Tabs\"");
+        JsonSerializer.Serialize(readSchema, api).ShouldBe(schemaText);
+
+        var descriptionText = JsonSerializer.Serialize(description, api);
+        var readDescription = JsonSerializer.Deserialize<DynamicSchemaDescriptionDto>(descriptionText, api)!;
+        readDescription.Versions.ShouldHaveSingleItem().Members.ShouldBe(new Dictionary<Guid, string> { [NumberId] = "Number", [VolumeId] = "Volume" }, ignoreOrder: true);
+        readDescription.Columns.ShouldBe(description.Columns);
+        readDescription.Permissions.ShouldBe(description.Permissions);
+        JsonSerializer.Serialize(readDescription, api).ShouldBe(descriptionText);
+
+        JsonSerializer.Deserialize<DynamicSchemaJobDto>(JsonSerializer.Serialize(job, api), api).ShouldBe(job);
+        JsonSerializer.Serialize(job, api).ShouldContain("\"status\":\"Completed\"");
+        var readVersion = JsonSerializer.Deserialize<DynamicSchemaVersionDto>(JsonSerializer.Serialize(version, api), api)!;
+        (readVersion with { Definition = definition }).ShouldBe(version);
     }
 
     [Fact]
@@ -121,6 +296,7 @@ public sealed class DefinitionJsonTests
     public void Permission_names_follow_the_schema_key()
     {
         DynamicEntitiesPermissions.Schemas.Manage.ShouldBe("DynamicEntities.Schemas.Manage");
+        DynamicEntitiesPermissions.Group("Move").ShouldBe("Dynamic.Move");
         new[]
         {
             DynamicEntitiesPermissions.View("Move"), DynamicEntitiesPermissions.Create("Move"), DynamicEntitiesPermissions.Edit("Move"),

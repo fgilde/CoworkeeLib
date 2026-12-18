@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Coworkee.Contracts.DynamicEntities;
 
-[JsonConverter(typeof(JsonStringEnumConverter<DynamicPropertyType>))]
+[JsonConverter(typeof(DynamicEnumConverter<DynamicPropertyType>))]
 public enum DynamicPropertyType
 {
     Text,
@@ -26,7 +26,7 @@ public enum DynamicPropertyType
 }
 
 /// <summary>Whether a record without a value is saved: always, with a warning, or not.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<RequiredMode>))]
+[JsonConverter(typeof(DynamicEnumConverter<RequiredMode>))]
 public enum RequiredMode
 {
     No,
@@ -34,7 +34,7 @@ public enum RequiredMode
     Block,
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter<FacetMode>))]
+[JsonConverter(typeof(DynamicEnumConverter<FacetMode>))]
 public enum FacetMode
 {
     Off,
@@ -43,7 +43,7 @@ public enum FacetMode
 }
 
 /// <summary>How the edit dialog shows the groups of a schema.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<DynamicGroupingStyle>))]
+[JsonConverter(typeof(DynamicEnumConverter<DynamicGroupingStyle>))]
 public enum DynamicGroupingStyle
 {
     Line,
@@ -52,37 +52,81 @@ public enum DynamicGroupingStyle
 }
 
 /// <summary>A schema has permissions of its own, or its records follow the permissions of the schema it belongs to.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<DynamicPermissionMode>))]
+[JsonConverter(typeof(DynamicEnumConverter<DynamicPermissionMode>))]
 public enum DynamicPermissionMode
 {
     Own,
     Owner,
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter<DynamicSchemaSource>))]
+[JsonConverter(typeof(DynamicEnumConverter<DynamicSchemaSource>))]
 public enum DynamicSchemaSource
 {
     Ui,
     Code,
 }
 
-/// <summary>What a version (or the draft) of a schema says: its groups and its properties. A published version never changes.</summary>
-public sealed record DynamicSchemaDefinition(IReadOnlyList<DynamicGroupDefinition> Groups, IReadOnlyList<DynamicPropertyDefinition> Properties)
+/// <summary>
+/// What a version (or the draft) of a schema says: its groups and its properties. A published version never changes. Members a newer library wrote
+/// and this one does not know stay in <see cref="Extra"/> and are written back.
+/// </summary>
+public sealed record DynamicSchemaDefinition
 {
-    public static DynamicSchemaDefinition Empty { get; } = new([], []);
+    [JsonConstructor]
+    public DynamicSchemaDefinition(IReadOnlyList<DynamicGroupDefinition>? groups = null, IReadOnlyList<DynamicPropertyDefinition>? properties = null) =>
+        (Groups, Properties) = (groups ?? [], properties ?? []);
+
+    public static DynamicSchemaDefinition Empty { get; } = new();
+
+    /// <summary>The format of the text; a library writes <see cref="DynamicDefinitionJson.CurrentFormat"/> and never a definition of a higher one.</summary>
+    [JsonPropertyOrder(-1)]
+    public int Format { get; init; } = DynamicDefinitionJson.CurrentFormat;
+
+    public IReadOnlyList<DynamicGroupDefinition> Groups { get; init; }
+
+    public IReadOnlyList<DynamicPropertyDefinition> Properties { get; init; }
+
+    /// <summary>Written by a newer library: it can be read and shown, but not saved, published, changed or exported by this one.</summary>
+    [JsonIgnore]
+    public bool IsNewer => Format > DynamicDefinitionJson.CurrentFormat;
+
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
+}
+
+/// <summary>The members of a definition this library does not know, by name in ordinal order, so the text stays the same when it is written back.</summary>
+public sealed class DynamicExtraMembers : SortedDictionary<string, JsonElement>
+{
+    public DynamicExtraMembers()
+        : base(StringComparer.Ordinal)
+    {
+    }
 }
 
 /// <param name="Titles">Title per language code; "en" is the fallback.</param>
-public sealed record DynamicGroupDefinition(string Name, IReadOnlyDictionary<string, string> Titles, int Order);
+public sealed record DynamicGroupDefinition(string Name, IReadOnlyDictionary<string, string> Titles, int Order)
+{
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
+}
 
-public sealed record DynamicChoice(string Value, IReadOnlyDictionary<string, string> Titles);
+public sealed record DynamicChoice(string Value, IReadOnlyDictionary<string, string> Titles)
+{
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
+}
 
 /// <param name="Target">The key of a schema or the name of a compiled entity set.</param>
 /// <param name="BelongsTo">The record belongs to the record it refers to; one reference per schema at most.</param>
-public sealed record DynamicReference(string Target, bool BelongsTo = false);
+public sealed record DynamicReference(string Target, bool BelongsTo = false)
+{
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
+}
 
 /// <param name="Id">Stays the same when the property is renamed or retyped.</param>
-public sealed record DynamicPropertyDefinition(Guid Id, string Name, DynamicPropertyType Type)
+/// <remarks>The converters on the enum members also hold where an app's own enum converter would take over (request bodies).</remarks>
+public sealed record DynamicPropertyDefinition(Guid Id, string Name, [property: JsonConverter(typeof(DynamicEnumConverter<DynamicPropertyType>))] DynamicPropertyType Type)
 {
     private static readonly IReadOnlyDictionary<string, string> NoTexts = new Dictionary<string, string>();
 
@@ -95,6 +139,7 @@ public sealed record DynamicPropertyDefinition(Guid Id, string Name, DynamicProp
 
     public int Order { get; init; }
 
+    [JsonConverter(typeof(DynamicEnumConverter<RequiredMode>))]
     public RequiredMode Required { get; init; }
 
     /// <summary>The value of a new record, in the JSON form of a record's value.</summary>
@@ -114,6 +159,7 @@ public sealed record DynamicPropertyDefinition(Guid Id, string Name, DynamicProp
 
     public bool ShowInDialog { get; init; } = true;
 
+    [JsonConverter(typeof(DynamicEnumConverter<FacetMode>))]
     public FacetMode Facet { get; init; }
 
     public bool Searchable { get; init; }
@@ -146,9 +192,15 @@ public sealed record DynamicPropertyDefinition(Guid Id, string Name, DynamicProp
 
     /// <summary>Stored only: how the value is found in documents.</summary>
     public JsonElement? Ai { get; init; }
+
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
 }
 
 /// <summary>A column of a schema's table. The table holds the columns of all published versions.</summary>
 /// <param name="Name">The physical name: the property's name when the column was added, kept when the property is renamed.</param>
 /// <param name="SinceVersion">The version that added it.</param>
-public sealed record DynamicColumn(Guid Id, Guid PropertyId, string Name, DynamicPropertyType Type, int? MaxLength, int SinceVersion);
+/// <param name="MaxLength">Always written, also when null: every member without a default must be in the text.</param>
+/// <param name="Target">A reference column: what it refers to. Another target is another column.</param>
+/// <param name="BelongsTo">A reference column: its records belong to the record they refer to.</param>
+public sealed record DynamicColumn(Guid Id, Guid PropertyId, string Name, [property: JsonConverter(typeof(DynamicEnumConverter<DynamicPropertyType>))] DynamicPropertyType Type, [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? MaxLength, int SinceVersion, string? Target = null, bool BelongsTo = false);

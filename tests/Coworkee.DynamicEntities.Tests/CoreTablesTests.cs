@@ -63,6 +63,61 @@ public sealed class CoreTablesTests(DynamicApp app)
     }
 
     [Fact]
+    public async Task Two_changes_of_a_schema_from_the_same_state_conflict()
+    {
+        await app.SetupAsync();
+        var schema = Schema("Move", "Moves");
+        await AddAsync(schema);
+        var seen = await app.WithDbAsync(db => db.Set<DynamicSchema>().AsNoTracking().Select(s => s.Version).SingleAsync());
+
+        Task<int> ChangeAsync(string icon) => app.WithDbAsync(db =>
+        {
+            var stale = new DynamicSchema { Key = "Move", EntitySet = "Moves" };
+            typeof(Coworkee.Domain.Entity).GetProperty(nameof(DynamicSchema.Id))!.SetValue(stale, schema.Id);
+            db.Attach(stale);
+            db.Entry(stale).Property(s => s.Version).OriginalValue = seen;
+            stale.Icon = icon;
+            return db.SaveChangesAsync();
+        });
+
+        (await ChangeAsync("first")).ShouldBeGreaterThan(0);
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => ChangeAsync("second"));
+        var read = await app.WithDbAsync(db => db.Set<DynamicSchema>().AsNoTracking().SingleAsync());
+        read.Icon.ShouldBe("first");
+        read.Version.ShouldNotBe(seen);
+    }
+
+    [Fact]
+    public async Task Schemas_and_versions_are_live_for_their_administrators_and_a_schema_is_audited()
+    {
+        await app.SetupAsync();
+        foreach (var type in new[] { typeof(DynamicSchema), typeof(DynamicSchemaVersion) })
+        {
+            ((Coworkee.Domain.RealtimeAttribute)Attribute.GetCustomAttribute(type, typeof(Coworkee.Domain.RealtimeAttribute))!).Permission.ShouldBe(DynamicEntitiesPermissions.Schemas.Manage);
+            Attribute.IsDefined(type, typeof(Coworkee.Domain.NotAuditedAttribute)).ShouldBeFalse();
+        }
+
+        var schema = Schema("Move", "Moves");
+        await AddAsync(schema);
+        await AddAsync(new DynamicSchemaVersion { SchemaId = schema.Id, Number = 1, Definition = "{}" });
+
+        var audited = await app.WithDbAsync(db => db.Set<Coworkee.Infrastructure.Auditing.AuditEntry>().AsNoTracking().Select(e => new { e.EntityType, e.EntityId }).ToListAsync());
+        audited.ShouldContain(new { EntityType = nameof(DynamicSchema), EntityId = schema.Id.ToString() });
+        audited.ShouldContain(e => e.EntityType == nameof(DynamicSchemaVersion));
+        audited.ShouldNotContain(e => e.EntityType == nameof(DynamicEntityState) || e.EntityType == nameof(DynamicSchemaJob));
+    }
+
+    [Fact]
+    public async Task Every_enum_column_holds_twenty_characters()
+    {
+        var lengths = await app.WithDbAsync(db => Task.FromResult(new[] { typeof(DynamicSchema), typeof(DynamicSchemaJob) }
+            .SelectMany(t => db.Model.FindEntityType(t)!.GetProperties()).Where(p => p.ClrType.IsEnum).Select(p => (p.Name, p.GetMaxLength())).ToList()));
+
+        lengths.Select(l => l.Name).ShouldBe(["GroupingStyle", "PermissionMode", "Source", "Kind", "Status"], ignoreOrder: true);
+        lengths.ShouldAllBe(l => l.Item2 == 20);
+    }
+
+    [Fact]
     public async Task The_state_is_one_row_and_a_job_names_its_owners_topic()
     {
         await app.SetupAsync();
@@ -110,6 +165,7 @@ public sealed class CoreTablesTests(DynamicApp app)
             await db.Database.ExecuteSqlRawAsync(
                 $"CREATE TABLE {app.RecordTable("Probes")} (\"Id\" int NOT NULL PRIMARY KEY, \"OwnerId\" int NULL REFERENCES {app.RecordTable("Owners")} (\"Id\"))");
             await db.Database.ExecuteSqlRawAsync($"INSERT INTO {app.RecordTable("Owners")} (\"Id\") VALUES (1)");
+            await db.Database.ExecuteSqlRawAsync($"INSERT INTO {app.RecordTable("Probes")} (\"Id\", \"OwnerId\") VALUES (1, 1)");
             db.Add(new DynamicEntityState { Generation = 7 });
             return await db.SaveChangesAsync();
         });

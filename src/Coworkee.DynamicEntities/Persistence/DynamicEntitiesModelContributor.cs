@@ -9,6 +9,8 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
 {
     public const string Schema = "cw";
 
+    private const int EnumLength = 20;
+
     public void Apply(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<DynamicSchema>(schema =>
@@ -18,9 +20,9 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             schema.Property(s => s.EntitySet).HasMaxLength(DynamicSchema.KeyLength);
             schema.Property(s => s.Icon).HasMaxLength(DynamicSchema.IconLength);
             schema.Property(s => s.DisplayTemplate).HasMaxLength(DynamicSchema.DisplayTemplateLength);
-            schema.Property(s => s.GroupingStyle).HasConversion<string>().HasMaxLength(10);
-            schema.Property(s => s.PermissionMode).HasConversion<string>().HasMaxLength(10);
-            schema.Property(s => s.Source).HasConversion<string>().HasMaxLength(10);
+            schema.Property(s => s.GroupingStyle).HasConversion<string>().HasMaxLength(EnumLength);
+            schema.Property(s => s.PermissionMode).HasConversion<string>().HasMaxLength(EnumLength);
+            schema.Property(s => s.Source).HasConversion<string>().HasMaxLength(EnumLength);
             schema.Property(s => s.Feature).HasMaxLength(DynamicSchema.FeatureLength);
             schema.HasIndex(s => s.Key).IsUnique();
             schema.HasIndex(s => s.EntitySet).IsUnique();
@@ -40,10 +42,10 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
         modelBuilder.Entity<DynamicSchemaJob>(job =>
         {
             job.ToTable("DynamicSchemaJobs", Schema);
-            job.Property(j => j.Kind).HasConversion<string>().HasMaxLength(20);
+            job.Property(j => j.Kind).HasConversion<string>().HasMaxLength(EnumLength);
             job.Property(j => j.SchemaKey).HasMaxLength(DynamicSchema.KeyLength);
             // a job that changed meanwhile is not overwritten
-            job.Property(j => j.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            job.Property(j => j.Status).HasConversion<string>().HasMaxLength(EnumLength).IsConcurrencyToken();
             job.Property(j => j.Message).HasMaxLength(DynamicSchemaJob.MessageLength);
             job.HasIndex(j => new { j.UserId, j.CreatedAt });
             job.HasIndex(j => new { j.SchemaKey, j.Status });
