@@ -3666,5 +3666,6 @@
   "There is no such property.": "Δεν υπάρχει τέτοια ιδιότητα.",
   "This is no value of the property's type.": "Αυτή δεν είναι τιμή του τύπου της ιδιότητας.",
   "The record it refers to does not exist.": "Η εγγραφή στην οποία παραπέμπει δεν υπάρχει.",
-  "The schema changed while you were editing. Close the dialog and open the record again.": "Το σχήμα άλλαξε ενώ επεξεργαζόσασταν. Κλείστε το παράθυρο διαλόγου και ανοίξτε ξανά την εγγραφή."
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Το σχήμα άλλαξε ενώ επεξεργαζόσασταν. Κλείστε το παράθυρο διαλόγου και ανοίξτε ξανά την εγγραφή.",
+  "The display template names '{0}', which not everyone who sees a record may read.": "Το πρότυπο εμφάνισης αναφέρει το '{0}', το οποίο δεν επιτρέπεται να διαβάσουν όλοι όσοι βλέπουν μια εγγραφή."
 }

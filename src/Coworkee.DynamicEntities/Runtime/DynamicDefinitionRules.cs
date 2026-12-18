@@ -38,6 +38,12 @@ public sealed record DynamicCheckContext(
     public DynamicPermissionMode PermissionMode { get; init; }
 
     public DynamicSchemaSource Source { get; init; }
+
+    /// <summary>The display template of the schema (<c>DynamicSchema.DisplayTemplate</c>).</summary>
+    public string? DisplayTemplate { get; init; }
+
+    /// <summary>Per published schema: the names of its current version that the display of a record must not show (<see cref="DynamicDefinitionRules.Restricted"/>).</summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>> RestrictedMembers { get; init; } = new Dictionary<string, IReadOnlySet<string>>();
 }
 
 /// <summary>
@@ -76,6 +82,12 @@ public static class DynamicDefinitionRules
 
     public const string IndexInvalid = "dynamic.index_invalid";
 
+    /// <summary>The default of a property is no value of its type.</summary>
+    public const string DefaultInvalid = "dynamic.default_invalid";
+
+    /// <summary>The display template names a property not everyone who sees a record may read.</summary>
+    public const string DisplayRestricted = "dynamic.display_restricted";
+
     /// <summary>The text is no definition (<see cref="DynamicVersionDiff.Same"/>).</summary>
     public const string DefinitionInvalid = "dynamic.definition_invalid";
 
@@ -106,6 +118,7 @@ public static class DynamicDefinitionRules
         }
 
         CheckOwner(definition, context, errors);
+        CheckDisplay(definition, context, errors);
         if (context.PermissionMode == DynamicPermissionMode.Owner && !definition.Properties.Any(p => p.Reference is { BelongsTo: true }))
         {
             errors.Add(Rule(OwnerMissing, "permissionMode", "The schema takes the permissions of the schema it belongs to, and belongs to none."));
@@ -120,6 +133,43 @@ public static class DynamicDefinitionRules
     /// </summary>
     public static IReadOnlySet<string> Reserved(IEnumerable<IEntitySetNameReservation> reservations, params string[] names) =>
         names.Where(name => reservations.Any(reservation => reservation.IsTaken(name))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The names of a definition whose values not everyone who sees a record may read: the properties with a read permission and the sensitive
+    /// ones (masked in the audit trail), money with its currency. Without regard to case.
+    /// </summary>
+    public static IReadOnlySet<string> Restricted(DynamicSchemaDefinition definition) =>
+        definition.Properties.Where(p => p.Sensitive || p.ReadPermission is { Length: > 0 })
+            .SelectMany(p => p.Type == DynamicPropertyType.Money ? new[] { p.Name, p.Name + DynamicNames.CurrencySuffix } : [p.Name])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The display of a record is one text for everyone who sees the record, and the audit trail keeps it as it is: it names no property with a
+    /// read permission and no sensitive one, of the record or of a record of another schema it refers to. (A compiled entity is asked when the
+    /// display is rendered.)
+    /// </summary>
+    private static void CheckDisplay(DynamicSchemaDefinition definition, DynamicCheckContext context, List<Error> errors)
+    {
+        if (context.DisplayTemplate is not { Length: > 0 } template)
+        {
+            return;
+        }
+
+        const string message = "The display template names '{0}', which not everyone who sees a record may read.";
+        var restricted = Restricted(definition);
+        foreach (var path in Records.RecordDisplay.Paths(template).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var dot = path.IndexOf('.', StringComparison.Ordinal);
+            var name = dot < 0 ? path : path[..dot];
+            if (restricted.Contains(name)
+                || (dot > 0 && definition.Properties.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Reference is { } reference
+                    && context.RestrictedMembers.GetValueOrDefault(reference.Target)?.Contains(path[(dot + 1)..]) == true))
+            {
+                var text = string.Format(System.Globalization.CultureInfo.InvariantCulture, message, path);
+                errors.Add(new(DisplayRestricted, text, ErrorKind.Validation, new Dictionary<string, string[]>(StringComparer.Ordinal) { ["displayTemplate"] = [text] }, message, [path]));
+            }
+        }
+    }
 
     private static void CheckSchema(DynamicCheckContext context, List<Error> errors)
     {
@@ -263,6 +313,11 @@ public static class DynamicDefinitionRules
             Refuse(PatternInvalid, "has a pattern that is no regular expression.");
         }
 
+        if (property.Default is { ValueKind: not (System.Text.Json.JsonValueKind.Null or System.Text.Json.JsonValueKind.Undefined) } value && !IsValue(property, value))
+        {
+            Refuse(DefaultInvalid, "has a default that is no value of its type.");
+        }
+
         if (property.Type == DynamicPropertyType.Choice
             && (property.Choices is not { Count: > 0 } choices
                 || choices.Any(c => string.IsNullOrWhiteSpace(c.Value) || c.Value.Length > DynamicClrTypes.ChoiceLength)
@@ -310,6 +365,20 @@ public static class DynamicDefinitionRules
     }
 
     private static bool Has(IReadOnlySet<string> names, string name) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsValue(DynamicPropertyDefinition property, System.Text.Json.JsonElement value)
+    {
+        try
+        {
+            Records.RecordValues.Read(property, value);
+            return true;
+        }
+        catch (Exception e) when (e is FormatException or ArgumentException)
+        {
+            // files: they are no value of a record
+            return false;
+        }
+    }
 
     private static bool IsPattern(string pattern)
     {

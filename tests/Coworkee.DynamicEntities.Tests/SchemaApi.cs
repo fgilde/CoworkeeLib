@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Coworkee.Application.Messaging;
 using Coworkee.BackgroundJobs;
 using Coworkee.Contracts.DynamicEntities;
 using Coworkee.Contracts.Identity;
@@ -33,7 +34,13 @@ internal static class SchemaApi
         builder.Services.AddSingleton<IBackgroundJobs>(provider => provider.GetRequiredService<TestJobs>());
         builder.Services.AddSingleton<Names>();
         builder.Services.AddSingleton<IEntitySetNameReservation>(provider => provider.GetRequiredService<Names>());
+        builder.Services.AddSingleton<AfterHandler>();
+        builder.Services.AddScoped<IRequestMiddleware>(provider => provider.GetRequiredService<AfterHandler>());
     });
+
+    /// <summary>Looks for the jobs nobody runs, as the host does when it starts and every few minutes.</summary>
+    public static Task<int> SweepJobsAsync(this DynamicHost host) =>
+        host.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<DynamicSchemaJobSweep>().Single().SweepAsync(Ct);
 
     public static string Token(uint? token) => token is null ? string.Empty : $"?concurrencyToken={token}";
 
@@ -122,10 +129,18 @@ internal sealed class TestJobs : IBackgroundJobs
 {
     public ConcurrentQueue<Guid> Queued { get; } = new();
 
+    /// <summary>The queue is not there: every job it is given is refused with this.</summary>
+    public Exception? Down { get; set; }
+
     public string Enqueue<TJob, TArgs>(TArgs args, string queue = "default")
         where TJob : IBackgroundJob<TArgs>
     {
         typeof(TJob).ShouldBe(typeof(DynamicSchemaJobRunner));
+        if (Down is not null)
+        {
+            throw Down;
+        }
+
         Queued.Enqueue((Guid)(object)args!);
         return Guid.NewGuid().ToString();
     }
@@ -146,5 +161,28 @@ internal sealed class Names : IEntitySetNameReservation
     {
         Asked?.Invoke();
         return Taken.Contains(name);
+    }
+}
+
+/// <summary>Lets a test act after the handler of a command and before the pipeline saves what it changed.</summary>
+internal sealed class AfterHandler : IRequestMiddleware
+{
+    /// <summary>Runs once, after the next command's handler.</summary>
+    public Func<Task>? Then { get; set; }
+
+    // inside the save of the pipeline
+    public int Order => MiddlewareOrder.UnitOfWork + 1;
+
+    public async Task<TResult> InvokeAsync<TRequest, TResult>(TRequest request, RequestHandlerDelegate<TResult> next, CancellationToken cancellationToken)
+        where TRequest : IRequest<TResult>
+    {
+        var result = await next();
+        if (request is ICommand<TResult> && Then is { } then)
+        {
+            Then = null;
+            await then();
+        }
+
+        return result;
     }
 }

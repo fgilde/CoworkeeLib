@@ -18,6 +18,7 @@ public static class RecordValidation
 
     public const string Length = "dynamic.length";
 
+    /// <summary>The value does not match the property's pattern, or is no e-mail address, link or phone number where the type is one.</summary>
     public const string Pattern = "dynamic.pattern";
 
     public const string Choice = "dynamic.choice";
@@ -124,12 +125,21 @@ public static class RecordValidation
                 var longest = Math.Min(property.MaxLength ?? int.MaxValue, DynamicClrTypes.Length(property.Type) ?? int.MaxValue);
                 return text.Length > longest ? Length
                     : property.Type == DynamicPropertyType.Choice && property.Choices?.Any(c => c.Value == text) != true ? Choice
-                    : property.Pattern is { } pattern && !Matches(pattern, text) ? Pattern
+                    : !Formed(property.Type, text) || (property.Pattern is { } pattern && !Matches(pattern, text)) ? Pattern
                     : null;
             default:
                 return null;
         }
     }
+
+    // what the type itself says about a text: an address someone can write to, a link someone can open, a number someone can dial
+    private static bool Formed(DynamicPropertyType type, string text) => type switch
+    {
+        DynamicPropertyType.Email => System.Net.Mail.MailAddress.TryCreate(text, out var address) && address.Address == text && address.Host.Contains('.', StringComparison.Ordinal),
+        DynamicPropertyType.Url => Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https",
+        DynamicPropertyType.Phone => text.Count(char.IsAsciiDigit) >= 3 && text.TrimStart('+').All(c => char.IsAsciiDigit(c) || c is ' ' or '-' or '.' or '/' or '(' or ')'),
+        _ => true,
+    };
 
     private static bool Matches(string pattern, string text)
     {

@@ -336,7 +336,7 @@ public sealed class PublishTests(DynamicApp app) : IAsyncLifetime
                 ddl.StatementLockTimeout = TimeSpan.FromMilliseconds(300);
                 await using var blocker = _host.Services.CreateAsyncScope();
                 var holding = blocker.ServiceProvider.GetRequiredService<CoworkeeDbContext>();
-                return await ddl.RemoveColumnsInStepsAsync("Move", [volume], context => _host.Runtime.BumpAsync(context, Ct), async () =>
+                return await ddl.RemoveColumnsInStepsAsync("Move", [volume], (context, token) => _host.Runtime.BumpAsync(context, token), async () =>
                 {
                     await holding.Database.BeginTransactionAsync(Ct);
                     await holding.Database.ExecuteSqlRawAsync($"UPDATE {app.RecordTable("Moves")} SET \"Number\" = 'held' WHERE \"Id\" = {{0}}", [id], Ct);
@@ -353,7 +353,7 @@ public sealed class PublishTests(DynamicApp app) : IAsyncLifetime
 
         (bool Listed, bool InTable, long Generation, bool Mapped) between = default;
         var removed = await _host.InScopeAsync(_setup.TenantId, services => services.GetRequiredService<DynamicDdl>().RemoveColumnsInStepsAsync(
-            "Move", [volume], context => _host.Runtime.BumpAsync(context, Ct), async () =>
+            "Move", [volume], (context, token) => _host.Runtime.BumpAsync(context, token), async () =>
             {
                 await _host.Runtime.EnsureCurrentAsync(Ct);
                 between = (
@@ -434,5 +434,132 @@ public sealed class PublishTests(DynamicApp app) : IAsyncLifetime
         {
             return false;
         }
+    }
+
+
+    [Fact]
+    public async Task Columns_come_back_into_the_list_whatever_stops_their_removal()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Volume));
+        await _host.SaveAsync("Move", _setup.TenantId, ("Number", "M-1"), ("Volume", 2m));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number));
+        await app.WithDbAsync(async db =>
+        {
+            await db.Set<DynamicSchemaVersion>().Where(v => v.Number == 1).ExecuteDeleteAsync(Ct);
+            return await _host.Runtime.BumpAsync(db, Ct);
+        });
+        await _host.Runtime.EnsureCurrentAsync(Ct);
+        var volume = (await _host.SchemaAsync("Move")).Columns.Single(c => c.Name == "Volume").Id;
+        var generation = await _host.GenerationAsync();
+
+        // the host cannot follow after the columns left the list
+        await Should.ThrowAsync<TimeoutException>(() => _host.InScopeAsync(_setup.TenantId, services => services.GetRequiredService<DynamicDdl>().RemoveColumnsInStepsAsync(
+            "Move", [volume], (context, token) => _host.Runtime.BumpAsync(context, token), () => throw new TimeoutException("the host cannot follow"), Ct)));
+        await BackAsync();
+
+        // the request is cancelled there (its client left): the undo is not cancelled with it
+        using var request = new CancellationTokenSource();
+        await Should.ThrowAsync<OperationCanceledException>(() => _host.InScopeAsync(_setup.TenantId, services => services.GetRequiredService<DynamicDdl>().RemoveColumnsInStepsAsync(
+            "Move", [volume], (context, token) => _host.Runtime.BumpAsync(context, token), request.CancelAsync, request.Token)));
+        await BackAsync();
+
+        // a later property of the name gets a column of its own, never the one with the old values
+        await _host.Runtime.EnsureCurrentAsync(Ct);
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Property(9, "Volume", DynamicPropertyType.Number)));
+        (await _host.JsonAsync("/odata/Moves")).GetProperty("value")[0].GetProperty("Volume").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+
+        async Task BackAsync()
+        {
+            (await HasColumnAsync("Volume")).ShouldBeTrue();
+            (await _host.SchemaAsync("Move")).Columns.Select(c => c.Name).ShouldBe(["Number", "Volume"], ignoreOrder: true);
+            // told twice: without the columns, and with them again
+            (await _host.GenerationAsync()).ShouldBe(generation += 2);
+        }
+    }
+
+    [Fact]
+    public async Task A_publish_whose_job_cannot_be_queued_is_published_and_the_job_is_queued_later()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Volume));
+        await _host.SaveAsync("Move", _setup.TenantId, ("Number", "M-1"), ("Volume", 2m));
+        await OkAsync<DynamicSchemaDto>(await _host.DraftAsync("Move", Definition(Number, VolumeAsText)));
+        var jobs = _host.Services.GetRequiredService<TestJobs>();
+        jobs.Down = new InvalidOperationException("the queue is down");
+
+        // the version is live: the answer says so, whatever became of the job
+        (await OkAsync<DynamicSchemaVersionDto>(await _host.PublishDraftAsync("Move", null, Volume.Id))).Number.ShouldBe(2);
+
+        jobs.Down = null;
+        var job = (await OkAsync<List<DynamicSchemaJobDto>>(await _host.Admin.GetAsync($"{Root}/jobs?key=Move", Ct))).ShouldHaveSingleItem();
+        job.Status.ShouldBe(DynamicSchemaJobStatus.Queued);
+        // a job that was queued a moment ago is someone's who is about to run it
+        (await _host.SweepJobsAsync()).ShouldBe(0);
+        jobs.Queued.ShouldBeEmpty();
+
+        await AgeAsync(job.Id, started: false);
+        (await _host.SweepJobsAsync()).ShouldBe(1);
+        jobs.Queued.ShouldBe([job.Id]);
+        await _host.RunJobsAsync();
+        (await OkAsync<DynamicSchemaJobDto>(await _host.Admin.GetAsync($"{Root}/jobs/{job.Id}", Ct))).Status.ShouldBe(DynamicSchemaJobStatus.Completed);
+        (await _host.JsonAsync("/odata/Moves")).GetProperty("value")[0].GetProperty("Volume").GetString().ShouldBe("2");
+        (await _host.SweepJobsAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_job_its_host_left_behind_is_run_again()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Volume));
+        foreach (var volume in new[] { 1m, 2m, 3m })
+        {
+            await _host.SaveAsync("Move", _setup.TenantId, ("Number", $"M-{volume}"), ("Volume", volume));
+        }
+
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, VolumeAsText), Volume.Id);
+        var jobs = _host.Services.GetRequiredService<TestJobs>();
+        jobs.Queued.TryDequeue(out var id).ShouldBeTrue();
+
+        // the host stops while the job runs: the job gives way, and its row waits again
+        using var stopping = new CancellationTokenSource();
+        await Should.ThrowAsync<OperationCanceledException>(() => _host.InScopeAsync(_setup.TenantId, async services =>
+        {
+            var ddl = services.GetRequiredService<DynamicDdl>();
+            ddl.BatchSize = 1;
+            ddl.AfterBatch = stopping.CancelAsync;
+            await ActivatorUtilities.CreateInstance<DynamicSchemaJobRunner>(services).ExecuteAsync(id, stopping.Token);
+            return 0;
+        }));
+        (await StatusAsync()).ShouldBe((DynamicSchemaJobStatus.Queued, null));
+
+        // a host that died left it running: nobody takes it from a host that may still be at it
+        DateTimeOffset? started = DateTimeOffset.UtcNow;
+        await app.WithDbAsync(db => db.Set<DynamicSchemaJob>().Where(j => j.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(j => j.Status, DynamicSchemaJobStatus.Running).SetProperty(j => j.StartedAt, started), Ct));
+        (await _host.SweepJobsAsync()).ShouldBe(0);
+        jobs.Queued.Enqueue(id);
+        await _host.RunJobsAsync();
+        (await StatusAsync()).Status.ShouldBe(DynamicSchemaJobStatus.Running);
+
+        // until it says so for too long
+        await AgeAsync(id, started: true);
+        (await _host.SweepJobsAsync()).ShouldBe(1);
+        jobs.Queued.ShouldBe([id]);
+        await _host.RunJobsAsync();
+        (await StatusAsync()).Status.ShouldBe(DynamicSchemaJobStatus.Completed);
+        (await _host.JsonAsync("/odata/Moves?$orderby=Number")).GetProperty("value").EnumerateArray().Select(r => r.GetProperty("Volume").GetString()).ShouldBe(["1", "2", "3"]);
+
+        async Task<(DynamicSchemaJobStatus Status, DateTimeOffset? StartedAt)> StatusAsync()
+        {
+            var job = await app.WithDbAsync(db => db.Set<DynamicSchemaJob>().AsNoTracking().SingleAsync(j => j.Id == id, Ct));
+            return (job.Status, job.StartedAt);
+        }
+    }
+
+    // a job as it is an hour later
+    private Task<int> AgeAsync(Guid id, bool started)
+    {
+        var then = DateTimeOffset.UtcNow.AddHours(-1);
+        return app.WithDbAsync(db => started
+            ? db.Set<DynamicSchemaJob>().Where(j => j.Id == id).ExecuteUpdateAsync(s => s.SetProperty(j => j.StartedAt, (DateTimeOffset?)then), Ct)
+            : db.Set<DynamicSchemaJob>().Where(j => j.Id == id).ExecuteUpdateAsync(s => s.SetProperty(j => j.CreatedAt, then), Ct));
     }
 }

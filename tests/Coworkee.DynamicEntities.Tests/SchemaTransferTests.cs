@@ -214,6 +214,38 @@ public sealed class SchemaTransferTests(DynamicApp app) : IAsyncLifetime
         (await _host.Admin.GetAsync($"{Root}/Other", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task An_import_changes_no_archived_schema_and_takes_no_definition_larger_than_a_draft_may_be()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Volume));
+        var first = await ExportAsync();
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, VolumeAsText));
+        var second = await ExportAsync();
+        await _host.DisposeAsync();
+        _setup = await app.SetupAsync();
+        _host = await StartAsync(app, _setup);
+        (await OkAsync<List<DynamicSchemaImportResult>>(await ImportAsync(first))).Single().Outcome.ShouldBe(DynamicSchemaImportOutcome.Created);
+
+        // archived, it is neither published nor given a draft, as by hand; a file that says what it has changes nothing anyway
+        await _host.ChangeAsync("Move", schema => schema.ArchivedAt = DateTimeOffset.UtcNow);
+        (await OkAsync<List<DynamicSchemaImportResult>>(await ImportAsync(first))).Single().Outcome.ShouldBe(DynamicSchemaImportOutcome.Unchanged);
+        var result = (await OkAsync<List<DynamicSchemaImportResult>>(await ImportAsync(second))).Single();
+        (result.Outcome, result.Problem!.Code).ShouldBe((DynamicSchemaImportOutcome.Failed, SchemaStore.ArchivedCode));
+        var diverged = second.Replace("\"name\":\"Number\"", "\"name\":\"Numbered\"", StringComparison.Ordinal);
+        (await OkAsync<List<DynamicSchemaImportResult>>(await ImportAsync(diverged))).Single().Problem!.Code.ShouldBe(SchemaStore.ArchivedCode);
+        (await app.StoredAsync("Move", (schema, versions) => (schema.CurrentVersion, versions.Count, schema.Draft))).ShouldBe((1, 1, null));
+        await _host.ChangeAsync("Move", schema => schema.ArchivedAt = null);
+        (await OkAsync<List<DynamicSchemaImportResult>>(await ImportAsync(second))).Single().Outcome.ShouldBe(DynamicSchemaImportOutcome.Appended);
+
+        // a file is held to the size a draft is
+        var many = string.Concat(Enumerable.Range(1, SaveDraftValidator.Properties).Select(i => $"{{\"id\":\"{new Guid(1000 + i, 0, 0, [0, 0, 0, 0, 0, 0, 0, 1])}\",\"name\":\"P{i}\",\"type\":\"Text\"}},"));
+        var large = first.Replace("\"properties\":[", "\"properties\":[" + many, StringComparison.Ordinal).Replace("\"key\":\"Move\"", "\"key\":\"Other\"", StringComparison.Ordinal)
+            .Replace("\"entitySet\":\"Moves\"", "\"entitySet\":\"Others\"", StringComparison.Ordinal);
+        var refused = (await OkAsync<List<DynamicSchemaImportResult>>(await ImportAsync(large))).Single();
+        (refused.Outcome, refused.Problem!.Code).ShouldBe((DynamicSchemaImportOutcome.Failed, DynamicDefinitionRules.DefinitionInvalid));
+        (await _host.Admin.GetAsync($"{Root}/Other", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private async Task<string> ExportAsync(string query = "")
     {
         var response = await _host.Admin.GetAsync($"{Root}/export{query}", Ct);

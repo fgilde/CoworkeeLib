@@ -2,10 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Identity;
+using Coworkee.Core.Security;
 using Coworkee.DynamicEntities.Records;
+using Coworkee.DynamicEntities.Runtime;
 using Coworkee.DynamicEntities.Schemas;
+using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static Coworkee.DynamicEntities.Tests.RecordApi;
 using static Coworkee.DynamicEntities.Tests.SchemaApi;
 using static Coworkee.DynamicEntities.Tests.TestSchemas;
@@ -196,5 +201,107 @@ public sealed class RecordCommandTests(DynamicApp app) : IAsyncLifetime
         await SchemaApi.RefusedAsync(await _host.PutRecordAsync("Moves", created.Id, Values(("Volume", 2)), token: created.ConcurrencyToken), HttpStatusCode.Conflict, SchemaStore.ConflictCode);
         (await _host.RowAsync("Move", created.Id))!.GetValue("Volume").ShouldBe(1m);
         (await _host.PutRecordAsync("Moves", created.Id, Values(("Volume", 2)), token: first.ConcurrencyToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+
+    [Fact]
+    public async Task The_display_shows_nothing_that_only_some_may_read()
+    {
+        var limit = Property(2, "Limit", DynamicPropertyType.Integer) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage };
+        await _host.PublishedAsync("Customer", "Customers", Definition(Property(1, "Name", DynamicPropertyType.Text), limit));
+        const string leaking = "{{Number}}|{{Secret}}|{{Customer.Limit}}|{{Customer.Name}}|{{Price}} {{PriceCurrency}}";
+        var price = Property(5, "Price", DynamicPropertyType.Money) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage };
+        var definition = Definition(Number, Reference(3, "Customer", "Customer"), Secret, price);
+
+        // a schema says so before it is stored: by its draft, and once published by its current version
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PostAsJsonAsync(Root, Request("Move", "Moves") with { DisplayTemplate = leaking }, Json, Ct));
+        var refused = await _host.DraftAsync("Move", definition);
+        var body = await refused.Content.ReadAsStringAsync(Ct);
+        await SchemaApi.RefusedAsync(refused, HttpStatusCode.BadRequest, DynamicDefinitionRules.DisplayRestricted);
+        foreach (var name in new[] { "Secret", "Customer.Limit", "PriceCurrency" })
+        {
+            body.ShouldContain(name);
+        }
+
+        body.ShouldNotContain("Customer.Name");
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PutAsJsonAsync($"{Root}/Move", Request("Move", "Moves") with { DisplayTemplate = "{{Number}}" }, Json, Ct));
+        await _host.PublishedAsync("Move", "Moves", definition);
+        await SchemaApi.RefusedAsync(
+            await _host.Admin.PutAsJsonAsync($"{Root}/Move", Request("Move", "Moves") with { DisplayTemplate = "{{Customer.Limit}}" }, Json, Ct),
+            HttpStatusCode.BadRequest, DynamicDefinitionRules.DisplayRestricted);
+
+        // a template that was stored before the rule (or past it) renders without them
+        await _host.ChangeAsync("Move", schema => schema.DisplayTemplate = leaking);
+        var acme = await _host.RecordAsync("Customers", ("Name", "Acme"), ("Limit", 98765));
+        var created = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Customer", acme.Id), ("Secret", "s3cr3t"), ("Price", 4321), ("PriceCurrency", "XTS"));
+
+        created.Display.ShouldBe("M-1|||Acme|");
+        (await _host.RowAsync("Move", created.Id))!.Display.ShouldBe("M-1|||Acme|");
+        (await _host.JsonAsync("/odata/Moves")).GetProperty("value")[0].GetProperty("Display").GetString().ShouldBe("M-1|||Acme|");
+        var audited = string.Join(' ', (await app.AuditAsync("Move")).SelectMany(e => e.Changes).Where(c => c.Property == "Display").Select(c => c.NewValue));
+        audited.ShouldContain("Acme");
+        foreach (var value in new[] { "s3cr3t", "98765", "4321", "XTS" })
+        {
+            audited.ShouldNotContain(value);
+        }
+    }
+
+    [Fact]
+    public async Task A_default_and_the_display_take_only_records_the_tenant_has()
+    {
+        await _host.PublishedAsync("Customer", "Customers", Definition(Property(1, "Name", DynamicPropertyType.Text)));
+        var acme = await _host.RecordAsync("Customers", ("Name", "Acme"));
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PostAsJsonAsync(Root, Request("Move", "Moves") with { DisplayTemplate = "{{Number}} - {{Customer.Name}}" }, Json, Ct));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Reference(3, "Customer", "Customer") with { Default = JsonSerializer.SerializeToElement(acme.Id) }));
+
+        // where the record is someone's the user may name, the default names it
+        var ours = await _host.RecordAsync("Moves", ("Number", "M-1"));
+        (ours.Values["Customer"].GetGuid(), ours.Display).ShouldBe((acme.Id, "M-1 - Acme"));
+
+        // the default is the schema's, the customer one tenant's: another tenant gets neither the reference nor its name
+        var beta = await _host.OtherTenantAsync(app);
+        var theirs = await OkAsync<DynamicRecordDto>(await _host.PostRecordAsync("Moves", Values(("Number", "M-1")), beta));
+        theirs.Values.GetValueOrDefault("Customer").ValueKind.ShouldBeOneOf(JsonValueKind.Undefined, JsonValueKind.Null);
+        theirs.Display.ShouldBe("M-1 -");
+
+        // a customer that is deleted since is no part of a display rendered after
+        (await _host.Admin.DeleteAsync($"{RecordsRoot}/Customers/{acme.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await OkAsync<DynamicRecordDto>(await _host.PutRecordAsync("Moves", ours.Id, Values(("Number", "M-2"))))).Display.ShouldBe("M-2 -");
+
+        // also when the scope that saves still holds the customer as it was before
+        var bolt = await _host.RecordAsync("Customers", ("Name", "Bolt"));
+        var held = await _host.RecordAsync("Moves", ("Number", "M-5"), ("Customer", bolt.Id));
+        held.Display.ShouldBe("M-5 - Bolt");
+        using (CurrentUserScope.Begin(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId)))
+        {
+            await using var scope = _host.Services.CreateAsyncScope();
+            var customers = _host.Runtime.Current.Find("Customer")!.ClrType;
+            (await scope.ServiceProvider.DbContextFor(customers).FindAsync(customers, [bolt.Id], Ct)).ShouldNotBeNull();
+            (await _host.Admin.DeleteAsync($"{RecordsRoot}/Customers/{bolt.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var changed = await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(
+                new UpdateDynamicRecordCommand("Moves", held.Id, new Dictionary<string, JsonElement> { ["Number"] = JsonSerializer.SerializeToElement("M-6") }), Ct);
+            changed.Error.ShouldBeNull();
+        }
+
+        (await _host.RowAsync("Move", held.Id))!.Display.ShouldBe("M-6 -");
+    }
+
+    [Fact]
+    public async Task Two_saves_of_one_unique_value_at_once_are_refused_as_the_check_refuses_them()
+    {
+        await MovesAsync();
+        var after = _host.Services.GetRequiredService<AfterHandler>();
+
+        // another save takes the number after the check of this one and before its save
+        after.Then = () => _host.SaveAsync("Move", _setup.TenantId, ("Number", "M-1"));
+        await RecordApi.RefusedAsync(await _host.PostRecordAsync("Moves", Values(("Number", "M-1"), ("Volume", 1))), RecordValidation.Unique, "Number");
+        (await _host.CountAsync("Moves")).ShouldBe(1);
+
+        // and a change
+        var other = await _host.RecordAsync("Moves", ("Number", "M-2"));
+        after.Then = () => _host.SaveAsync("Move", _setup.TenantId, ("Number", "M-3"));
+        await RecordApi.RefusedAsync(await _host.PutRecordAsync("Moves", other.Id, Values(("Number", "M-3"))), RecordValidation.Unique, "Number");
+        (await _host.RowAsync("Move", other.Id))!.GetValue("Number").ShouldBe("M-2");
+        (await _host.PutRecordAsync("Moves", other.Id, Values(("Number", "M-4")))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }

@@ -38,8 +38,12 @@ public sealed class RecordValidationTests(DynamicApp app) : IAsyncLifetime
             Property(6, "Day", DynamicPropertyType.Date),
             Property(7, "Count", DynamicPropertyType.Integer),
             Property(8, "Price", DynamicPropertyType.Money),
-            Property(9, "Papers", DynamicPropertyType.Files)));
-        var first = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Volume", 100), ("Kind", "air"), ("Hint", "h"), ("Day", "2026-03-04"), ("Count", "7"), ("Price", 1.5), ("PriceCurrency", "EUR"));
+            Property(9, "Papers", DynamicPropertyType.Files),
+            Property(10, "Mail", DynamicPropertyType.Email),
+            Property(11, "Site", DynamicPropertyType.Url),
+            Property(12, "Call", DynamicPropertyType.Phone)));
+        var first = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Volume", 100), ("Kind", "air"), ("Hint", "h"), ("Day", "2026-03-04"), ("Count", "7"), ("Price", 1.5), ("PriceCurrency", "EUR"),
+            ("Mail", "jo@acme.test"), ("Site", "https://acme.test/moves?id=1"), ("Call", "+49 (40) 123-456"));
         (first.Values["Day"].GetString(), first.Values["Count"].GetInt64(), first.Values["Price"].GetDecimal(), first.Warnings.Count).ShouldBe(("2026-03-04", 7, 1.5m, 0));
         first.Values.Keys.ShouldNotContain("Papers");
 
@@ -63,6 +67,11 @@ public sealed class RecordValidationTests(DynamicApp app) : IAsyncLifetime
             (Values(("Number", "M-2"), ("Count", 1.5)), RecordValidation.InvalidValue, "Count"),
             (Values(("Number", "M-2"), ("PriceCurrency", "EURO")), RecordValidation.Length, "Price"),
             (Values(("Number", "M-2"), ("Kind", new[] { "sea" })), RecordValidation.InvalidValue, "Kind"),
+            (Values(("Number", "M-2"), ("Mail", "jo at acme")), RecordValidation.Pattern, "Mail"),
+            (Values(("Number", "M-2"), ("Mail", "Jo <jo@acme.test>")), RecordValidation.Pattern, "Mail"),
+            (Values(("Number", "M-2"), ("Site", "acme.test")), RecordValidation.Pattern, "Site"),
+            (Values(("Number", "M-2"), ("Site", "javascript:alert(1)")), RecordValidation.Pattern, "Site"),
+            (Values(("Number", "M-2"), ("Call", "call me")), RecordValidation.Pattern, "Call"),
         ];
         foreach (var (values, code, property) in cases)
         {

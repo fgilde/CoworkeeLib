@@ -3,6 +3,7 @@ using System.Text.Json;
 using Coworkee.BackgroundJobs;
 using Coworkee.Contracts.DynamicEntities;
 using Coworkee.Contracts.Realtime;
+using Coworkee.Core.Security;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Persistence;
 using Coworkee.DynamicEntities.Runtime;
@@ -10,6 +11,8 @@ using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Realtime;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Coworkee.DynamicEntities.Schemas;
@@ -17,23 +20,30 @@ namespace Coworkee.DynamicEntities.Schemas;
 /// <summary>
 /// Runs a queued job on the records of a schema: the values of the properties that got a new type are converted into their new columns, in no
 /// transaction (every record is written on its own and the conversion can run again). Bulk work: the audit trail gets one entry for the job
-/// and the clients one message to load the records again, none per record. Never throws: a retry would only do the same again.
+/// and the clients one message to load the records again, none per record. It throws only when the host stops: the row is queued again then.
+/// A row that says it is running for longer than <see cref="StaleAfter"/> was left by a host that died: it is run again.
 /// </summary>
 internal sealed partial class DynamicSchemaJobRunner(
     CoworkeeDbContext db, DynamicDdl ddl, DynamicRuntime runtime, IRealtimePublisher realtime, TimeProvider clock, ILogger<DynamicSchemaJobRunner> logger)
     : IBackgroundJob<Guid>
 {
+    // ponytail: a conversion that takes longer than this gets a second runner from the sweep (the same values, the progress of the last one to
+    // save); a time the runner renews with every batch when tables are that large
+    internal static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
+
     public async Task ExecuteAsync(Guid id, CancellationToken cancellationToken)
     {
         // no row: it was erased with its user's data
-        if (await db.Set<DynamicSchemaJob>().SingleOrDefaultAsync(j => j.Id == id, cancellationToken) is not { Status: DynamicSchemaJobStatus.Queued, Kind: DynamicSchemaJobKind.Convert } job)
+        if (await db.Set<DynamicSchemaJob>().SingleOrDefaultAsync(j => j.Id == id, cancellationToken) is not { Kind: DynamicSchemaJobKind.Convert } job
+            || !(job.Status == DynamicSchemaJobStatus.Queued || (job.Status == DynamicSchemaJobStatus.Running && job.StartedAt < clock.GetUtcNow() - StaleAfter)))
         {
             return;
         }
 
         try
         {
-            (job.Status, job.StartedAt) = (DynamicSchemaJobStatus.Running, clock.GetUtcNow());
+            // a run that goes on after another one counts again what does not convert
+            (job.Status, job.StartedAt, job.Failed) = (DynamicSchemaJobStatus.Running, clock.GetUtcNow(), 0);
             await db.SaveChangesAsync(cancellationToken);
             await runtime.EnsureCurrentAsync(cancellationToken);
             foreach (var conversion in JsonSerializer.Deserialize<List<DynamicConversion>>(job.Args ?? "[]", DynamicDefinitionJson.Options) ?? [])
@@ -52,7 +62,7 @@ internal sealed partial class DynamicSchemaJobRunner(
                 EntityType = nameof(DynamicSchema),
                 EntityId = (await db.Set<DynamicSchema>().AsNoTracking().Where(s => s.Key == job.SchemaKey).Select(s => (Guid?)s.Id).SingleOrDefaultAsync(cancellationToken))?.ToString() ?? job.SchemaKey,
                 Action = AuditAction.Updated,
-                ActorId = job.UserId,
+                ActorId = job.UserId == Guid.Empty ? null : job.UserId,
                 OccurredAt = clock.GetUtcNow(),
                 Reason = "Values converted after a property got a new type.",
                 Changes =
@@ -87,8 +97,79 @@ internal sealed partial class DynamicSchemaJobRunner(
                 // the row is gone too
             }
         }
+        catch (OperationCanceledException)
+        {
+            // the host stops: the row waits again, for the job server's own retry or for the sweep. What was converted stays, the rest follows
+            (job.Status, job.StartedAt) = (DynamicSchemaJobStatus.Queued, null);
+            try
+            {
+                await db.SaveChangesAsync(CancellationToken.None);
+            }
+            catch (DbUpdateException)
+            {
+                // the row is gone
+            }
+
+            throw;
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The job {JobId} on the records of a schema failed.")]
     private partial void LogFailed(Exception exception, Guid jobId);
+}
+
+/// <summary>
+/// Queues the jobs nobody runs: a row that is queued for longer than <see cref="Every"/> (the queue did not take it after the publish, or the
+/// host stopped before it asked) and a row that is running for longer than <see cref="DynamicSchemaJobRunner.StaleAfter"/> (its host died).
+/// When the host starts and then every <see cref="Every"/>. A job queued twice runs once: the second runner finds it running.
+/// </summary>
+internal sealed partial class DynamicSchemaJobSweep(IServiceScopeFactory scopes, TimeProvider clock, ILogger<DynamicSchemaJobSweep> logger) : BackgroundService
+{
+    internal static readonly TimeSpan Every = TimeSpan.FromMinutes(5);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    await SweepAsync(stoppingToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    LogFailed(exception);
+                }
+
+                await Task.Delay(Every, clock, stoppingToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <returns>How many jobs were queued again.</returns>
+    internal async Task<int> SweepAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var now = clock.GetUtcNow();
+        // of every tenant: a job is the installation's work. The few rows that are not through are compared here, not by the database
+        // (SQLite does not compare times)
+        var open = await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<DynamicSchemaJob>().AsNoTracking()
+            .Where(j => j.Status == DynamicSchemaJobStatus.Queued || j.Status == DynamicSchemaJobStatus.Running).ToListAsync(cancellationToken);
+        var left = open.Where(j => j.Status == DynamicSchemaJobStatus.Queued ? j.CreatedAt < now - Every : j.StartedAt < now - DynamicSchemaJobRunner.StaleAfter).ToList();
+        foreach (var job in left)
+        {
+            // as who started it, like the publish queued it
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(job.UserId == Guid.Empty ? null : job.UserId, job.TenantId));
+            scope.ServiceProvider.GetRequiredService<IBackgroundJobs>().Enqueue<DynamicSchemaJobRunner, Guid>(job.Id);
+        }
+
+        return left.Count;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Looking for jobs on the records of schemas that nobody runs failed; it is tried again.")]
+    private partial void LogFailed(Exception exception);
 }

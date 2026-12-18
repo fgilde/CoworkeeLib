@@ -110,6 +110,16 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
 
         (await app.WithDbAsync(db => db.Set<DynamicSchema>().CountAsync(Ct))).ShouldBe(1);
         (await _host.SchemaAsync("Move")).Schema.Draft!.Properties.ShouldBeEmpty();
+
+        // two requests take a key at once: both pass the rules, and the second one is told the same as if it had come later
+        var names = _host.Services.GetRequiredService<Names>();
+        names.Asked = () =>
+        {
+            names.Asked = null;
+            Task.Run(async () => await OkAsync<DynamicSchemaDto>(await _host.CreateAsync("Trip", "Journeys"))).GetAwaiter().GetResult();
+        };
+        await RefusedAsync(await _host.CreateAsync("Trip", "Trips"), HttpStatusCode.BadRequest, DynamicDefinitionRules.NameTaken);
+        (await _host.SchemaAsync("Trip")).Schema.EntitySet.ShouldBe("Journeys");
     }
 
     [Fact]
@@ -123,6 +133,10 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
             HttpStatusCode.BadRequest, DynamicDefinitionRules.IdInvalid);
         await RefusedAsync(await _host.Admin.PutAsync($"{Root}/Trip/draft", Body("""{"properties":[null]}"""), Ct), HttpStatusCode.BadRequest, DynamicDefinitionRules.DefinitionInvalid);
         await RefusedAsync(await _host.Admin.PutAsync($"{Root}/Trip/draft", Body(Newer(Definition(Number))), Ct), HttpStatusCode.Conflict, DynamicDefinitionJson.NewerCode);
+
+        // a default that is no value of its type
+        await RefusedAsync(await _host.DraftAsync("Trip", Definition(Number, Property(4, "Day", DynamicPropertyType.Date) with { Default = JsonSerializer.SerializeToElement("soon") })),
+            HttpStatusCode.BadRequest, DynamicDefinitionRules.DefaultInvalid);
 
         // a permission nobody defined, a target that is no table, a published schema as target is one
         await RefusedAsync(await _host.DraftAsync("Trip", Definition(Number with { ReadPermission = "Nobody.Has.This" })), HttpStatusCode.BadRequest, DynamicDefinitionRules.PermissionUnknown);

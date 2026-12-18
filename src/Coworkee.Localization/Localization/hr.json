@@ -3666,5 +3666,6 @@
   "There is no such property.": "Nema takvog svojstva.",
   "This is no value of the property's type.": "Ovo nije vrijednost tipa tog svojstva.",
   "The record it refers to does not exist.": "Zapis na koji upućuje ne postoji.",
-  "The schema changed while you were editing. Close the dialog and open the record again.": "Shema se promijenila dok ste uređivali. Zatvorite dijalog i ponovno otvorite zapis."
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Shema se promijenila dok ste uređivali. Zatvorite dijalog i ponovno otvorite zapis.",
+  "The display template names '{0}', which not everyone who sees a record may read.": "Predložak prikaza navodi '{0}', što ne smije čitati svatko tko vidi zapis."
 }

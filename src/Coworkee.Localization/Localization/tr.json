@@ -3666,5 +3666,6 @@
   "There is no such property.": "Böyle bir özellik yok.",
   "This is no value of the property's type.": "Bu, özelliğin türünde bir değer değil.",
   "The record it refers to does not exist.": "Başvurduğu kayıt mevcut değil.",
-  "The schema changed while you were editing. Close the dialog and open the record again.": "Siz düzenlerken şema değişti. İletişim kutusunu kapatın ve kaydı yeniden açın."
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Siz düzenlerken şema değişti. İletişim kutusunu kapatın ve kaydı yeniden açın.",
+  "The display template names '{0}', which not everyone who sees a record may read.": "Görüntüleme şablonu '{0}' adını içeriyor; bunu bir kaydı gören herkes okuyamaz."
 }

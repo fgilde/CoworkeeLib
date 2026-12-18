@@ -41,13 +41,23 @@ internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, D
             var holder = snapshot.Sets.FirstOrDefault(s => DynamicEntitiesPermissions.View(s.Schema.Key) == view)?.Schema.Key ?? set.Schema.Key;
             // hidden members (columns no version uses, navigations to what is no set) and those whose read permission the user lacks
             var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.ClrType, cancellationToken);
-            descriptions.Add(Describe(set, holder, denied));
+            // and by the permission itself: a property without a member (files) is in no list of members
+            var lacking = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var permission in set.Definitions.Values.SelectMany(d => d.Properties).Select(p => p.ReadPermission).OfType<string>().Where(p => p.Length > 0).Distinct(StringComparer.Ordinal))
+            {
+                if (!await permissions.IsGrantedAsync(permission, cancellationToken))
+                {
+                    lacking.Add(permission);
+                }
+            }
+
+            descriptions.Add(Describe(set, holder, denied, lacking));
         }
 
         return descriptions;
     }
 
-    private static DynamicSchemaDescriptionDto Describe(DynamicSetModel set, string holder, IReadOnlySet<string> denied)
+    private static DynamicSchemaDescriptionDto Describe(DynamicSetModel set, string holder, IReadOnlySet<string> denied, IReadOnlySet<string> lacking)
     {
         var schema = set.Schema;
         var versions = new List<DynamicSchemaVersionDescriptionDto>();
@@ -59,7 +69,7 @@ internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, D
             foreach (var property in definition.Properties)
             {
                 var member = set.MemberOf(version.Number, property.Name);
-                if (member is not null && denied.Contains(member))
+                if ((member is not null && denied.Contains(member)) || (property.ReadPermission is { } read && lacking.Contains(read)))
                 {
                     continue;
                 }

@@ -186,6 +186,10 @@ internal sealed class SchemaStore(
             GroupingStyle = schema.GroupingStyle,
             PermissionMode = schema.PermissionMode,
             Source = schema.Source,
+            DisplayTemplate = schema.DisplayTemplate,
+            // of the schemas as this host serves them: what the display of a record must not take from a record it refers to
+            RestrictedMembers = runtime.Current.Sets.Where(s => s.Definitions.ContainsKey(s.Schema.CurrentVersion))
+                .ToDictionary(s => s.Schema.Key, s => DynamicDefinitionRules.Restricted(s.Definition(s.Schema.CurrentVersion)), StringComparer.Ordinal),
         };
     }
 
@@ -263,6 +267,12 @@ internal sealed class SchemaStore(
         {
             db.ChangeTracker.Clear();
             return Changed;
+        }
+        catch (DbUpdateException exception) when (DynamicDdl.Duplicate(exception) is not null)
+        {
+            // two requests took the same key or entity set at once: both passed the rules, and the index of the schemas refused the second
+            db.ChangeTracker.Clear();
+            return new Error(DynamicDefinitionRules.NameTaken, "The key or the entity set is taken already.", ErrorKind.Validation);
         }
 
         await runtime.EnsureCurrentAsync(cancellationToken);
@@ -351,7 +361,7 @@ internal sealed class SchemaStore(
         {
             return Changed;
         }
-        catch (InvalidOperationException exception) when (exception.Message.Contains("additive", StringComparison.Ordinal))
+        catch (DynamicNotAdditiveException exception)
         {
             // the tables would lose something: never run, whatever led here
             return Error.Conflict(DynamicDdl.Failed, exception.Message);

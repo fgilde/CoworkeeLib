@@ -9,6 +9,7 @@ using Coworkee.DynamicEntities.Persistence;
 using Coworkee.DynamicEntities.Runtime;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Coworkee.DynamicEntities.Schemas;
 
@@ -26,12 +27,13 @@ namespace Coworkee.DynamicEntities.Schemas;
 /// unique, a schema someone changed meanwhile: everything is rolled back. Another host published meanwhile (<see cref="DynamicDdl.Stale"/>):
 /// rolled back, and the steps run again from the first (three times at most).
 /// </item>
-/// <item>After the commit this host follows, so the answer is given by a host that serves the version. The job is queued.</item>
+/// <item>After the commit this host follows, so the answer is given by a host that serves the version. The job is queued; when that fails, later by the sweep.</item>
 /// </list>
 /// The handler runs in no transaction (the pipeline opens none) and saves nothing itself: the rows are saved inside step 5.
 /// </summary>
-internal sealed class PublishSchemaHandler(
-    CoworkeeDbContext db, SchemaStore store, DynamicDdl ddl, DynamicRuntime runtime, IBackgroundJobs jobs, ICurrentUser currentUser, TimeProvider clock)
+internal sealed partial class PublishSchemaHandler(
+    CoworkeeDbContext db, SchemaStore store, DynamicDdl ddl, DynamicRuntime runtime, IBackgroundJobs jobs, ICurrentUser currentUser, TimeProvider clock,
+    ILogger<PublishSchemaHandler> logger)
     : IHandler<PreviewPublishQuery, Result<PublishPreviewDto>>,
       IHandler<PublishSchemaCommand, Result<DynamicSchemaVersionDto>>
 {
@@ -121,13 +123,23 @@ internal sealed class PublishSchemaHandler(
 
         if (published.IsSuccess && job is not null)
         {
-            // after the commit: the job reads its row. ponytail: a host that stops right here leaves the row queued and nobody runs it; a sweep
-            // of queued rows at startup when that is seen
-            jobs.Enqueue<DynamicSchemaJobRunner, Guid>(job.Id);
+            // after the commit: the job reads its row. The version is live whatever becomes of the job: a queue that cannot take it now, or a
+            // host that stops right here, leaves the row queued, and the sweep (DynamicSchemaJobSweep) queues it again
+            try
+            {
+                jobs.Enqueue<DynamicSchemaJobRunner, Guid>(job.Id);
+            }
+            catch (Exception exception)
+            {
+                LogNotQueued(exception, job.Id);
+            }
         }
 
         return published;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The job {JobId} on the records of a schema could not be queued; it is queued again later.")]
+    private partial void LogNotQueued(Exception exception, Guid jobId);
 
     // the stored schema with its draft and what the rules say about the draft
     private async Task<Result<(StoredSchema Stored, DynamicSchemaDefinition Draft, IReadOnlyList<Error> Errors)>> PrepareAsync(string key, uint? token, CancellationToken cancellationToken)

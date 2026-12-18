@@ -58,6 +58,9 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddSingleton<IStoredPermissionDefinitions>(provider => provider.GetRequiredService<DynamicPermissionDefinitions>());
         services.AddSingleton<IStartupFilter, DynamicGenerationFilter>();
         services.AddHostedService<DynamicFollower>();
+        services.AddHostedService<Schemas.DynamicSchemaJobSweep>();
+        // outside the save of the pipeline: a unique value two saves took at once is the error of the check, not the database's
+        services.AddRequestMiddleware<Records.RecordUniqueMiddleware>();
         // after the library's handler: it knows its own exceptions, this one the two of a changed schema
         services.AddExceptionHandler<DynamicExceptionHandler>();
         services.AddScoped<IInterceptor>(provider => new CacheTagInterceptor<DynamicSchema>(provider.GetRequiredService<HybridCache>(), DynamicSchemaCatalog.CacheTag));

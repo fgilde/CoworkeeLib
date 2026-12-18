@@ -127,7 +127,7 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
     /// stored generation is another one, a host published since: the plan is empty and <see cref="DynamicDdlPlan.Stale"/>, because a candidate
     /// that is behind knows neither the columns nor the indexes the other host gave the tables.
     /// </remarks>
-    /// <exception cref="InvalidOperationException"><paramref name="next"/> takes something away from <paramref name="applied"/>: "... is not an additive change".</exception>
+    /// <exception cref="DynamicNotAdditiveException"><paramref name="next"/> takes something away from <paramref name="applied"/>.</exception>
     public async Task<DynamicDdlPlan> PlanAsync(DynamicModelSnapshot applied, DynamicModelSnapshot next, CancellationToken cancellationToken)
     {
         if (await GenerationAsync(cancellationToken) != next.Generation)
@@ -188,12 +188,14 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
     /// query that names a dropped column with a conflict (<c>dynamic.schema_changed</c>), never with wrong values. No publish of any host
     /// comes in between: it needs the same lock.
     /// </summary>
+    /// <param name="alongside">With the token of the step it runs in: the undo is not cancelled with the request.</param>
     /// <returns>
-    /// As <see cref="RemoveColumnsAsync"/>. When the drop fails, the columns are back in the list (with <paramref name="alongside"/> once more):
-    /// a column that is in the table and not in the list would be given to a later property of its name.
+    /// As <see cref="RemoveColumnsAsync"/>. When the columns are not dropped, whatever stopped it (<paramref name="told"/> threw, the request was
+    /// cancelled, the drop failed), they are back in the list (with <paramref name="alongside"/> once more) and what stopped it is thrown on:
+    /// a column that is in the table and not in the list would be given to a later property of its name, with the values it has.
     /// </returns>
     public async Task<Result> RemoveColumnsInStepsAsync(
-        string schemaKey, IReadOnlyList<Guid> columnIds, Func<CoworkeeDbContext, Task> alongside, Func<Task> told, CancellationToken cancellationToken)
+        string schemaKey, IReadOnlyList<Guid> columnIds, Func<CoworkeeDbContext, CancellationToken, Task> alongside, Func<Task> told, CancellationToken cancellationToken)
     {
         await using var held = await HoldAsync(cancellationToken);
         if (held is null)
@@ -202,17 +204,41 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
         }
 
         var left = new List<DynamicColumn>();
-        var listed = await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.FromList, cancellationToken), alongside, cancellationToken);
+        var listed = await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.FromList, cancellationToken), context => alongside(context, cancellationToken), cancellationToken);
         if (!listed.IsSuccess)
         {
             return listed;
         }
 
-        await told();
-        var dropped = await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.FromTable, cancellationToken), _ => Task.CompletedTask, cancellationToken);
+        // ponytail: a host that dies between the two steps has no one to undo them: the column stays in the table and out of the list. A plan
+        // that refuses a new column the table already has, when that is seen
+        Task<Result> UndoAsync() =>
+            TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.Undo, CancellationToken.None), context => alongside(context, CancellationToken.None), CancellationToken.None);
+
+        Result dropped;
+        try
+        {
+            await told();
+            dropped = await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.FromTable, cancellationToken), _ => Task.CompletedTask, cancellationToken);
+        }
+        catch
+        {
+            try
+            {
+                await UndoAsync();
+            }
+            catch (Exception undo)
+            {
+                // the database is gone too: what stopped the removal is the failure to report
+                LogNotUndone(undo, schemaKey);
+            }
+
+            throw;
+        }
+
         if (!dropped.IsSuccess)
         {
-            await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.Undo, CancellationToken.None), alongside, CancellationToken.None);
+            await UndoAsync();
         }
 
         return dropped;
@@ -631,9 +657,30 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
     [LoggerMessage(Level = LogLevel.Error, Message = "{Operation} on the tables of the dynamic entities failed and was rolled back (reference {Reference}).")]
     private partial void LogFailed(Exception exception, string operation, string reference);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Columns of the schema {Schema} left its column list and were neither dropped nor put back: put them back by hand before a property takes their names.")]
+    private partial void LogNotUndone(Exception exception, string schema);
+
     // PostgreSQL unique_violation, SQL Server 1505 "duplicate key was found", SQLite SQLITE_CONSTRAINT
     private static bool Repeats(DbException e) =>
         e.SqlState == "23505" || e is Microsoft.Data.SqlClient.SqlException { Number: 1505 } || e is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 19 };
+
+    /// <summary>
+    /// The unique index of a table refused a row a save wrote: PostgreSQL unique_violation, SQL Server 2601 (unique index) and 2627 (unique
+    /// constraint), SQLite SQLITE_CONSTRAINT_UNIQUE. Null: the save failed for another reason.
+    /// </summary>
+    internal static DbException? Duplicate(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is DbException e
+                && (e.SqlState == "23505" || e is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 } || e is Microsoft.Data.Sqlite.SqliteException { SqliteExtendedErrorCode: 2067 }))
+            {
+                return e;
+            }
+        }
+
+        return null;
+    }
 
     // a plain command, not ExecuteSqlRaw: that one reads braces in a statement as placeholders
     private async Task ExecuteAsync(string sql, CancellationToken cancellationToken)

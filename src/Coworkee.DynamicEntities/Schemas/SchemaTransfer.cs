@@ -117,15 +117,22 @@ internal sealed class SchemaTransfer(CoworkeeDbContext db, SchemaStore store, IC
             return prefix.Error!;
         }
 
-        // a schema that was never published here has no history the file could continue: it went its own way
-        if (!prefix.Value || existing.Count == 0)
-        {
-            return await DraftAsync(loaded.Value, item, incoming, cancellationToken);
-        }
-
-        if (incoming.Count == existing.Count)
+        var continues = prefix.Value && existing.Count > 0;
+        if (continues && incoming.Count == existing.Count)
         {
             return new DynamicSchemaImportResult(key, DynamicSchemaImportOutcome.Unchanged);
+        }
+
+        if (loaded.Value.Schema.ArchivedAt is not null)
+        {
+            // as a draft or a publish by hand: an archived schema gets neither
+            return SchemaStore.Archived;
+        }
+
+        // a schema that was never published here has no history the file could continue: it went its own way
+        if (!continues)
+        {
+            return await DraftAsync(loaded.Value, item, incoming, cancellationToken);
         }
 
         db.ChangeTracker.Clear();
@@ -148,7 +155,7 @@ internal sealed class SchemaTransfer(CoworkeeDbContext db, SchemaStore store, IC
 
     private async Task<Result<DynamicSchemaImportResult>> CreateAsync(DynamicSchemaExportItem item, List<DynamicSchemaExportVersion> incoming, CancellationToken cancellationToken)
     {
-        var draft = item.Draft is { } text ? SchemaStore.Normalise(text.GetRawText()) : incoming.Count == 0 ? Result<DynamicSchemaDefinition>.Success(DynamicSchemaDefinition.Empty) : null;
+        var draft = item.Draft is { } text ? Read(text) : incoming.Count == 0 ? Result<DynamicSchemaDefinition>.Success(DynamicSchemaDefinition.Empty) : null;
         if (draft is { IsSuccess: false })
         {
             return draft.Error!;
@@ -191,7 +198,7 @@ internal sealed class SchemaTransfer(CoworkeeDbContext db, SchemaStore store, IC
             return new DynamicSchemaImportResult(stored.Schema.Key, DynamicSchemaImportOutcome.Unchanged);
         }
 
-        var draft = SchemaStore.Normalise(text.GetRawText());
+        var draft = Read(text);
         if (!draft.IsSuccess)
         {
             return draft.Error!;
@@ -217,7 +224,7 @@ internal sealed class SchemaTransfer(CoworkeeDbContext db, SchemaStore store, IC
         var rows = new List<DynamicSchemaVersion>();
         foreach (var version in incoming)
         {
-            var definition = SchemaStore.Normalise(version.Definition.GetRawText());
+            var definition = Read(version.Definition);
             if (!definition.IsSuccess)
             {
                 return definition.Error!;
@@ -244,6 +251,15 @@ internal sealed class SchemaTransfer(CoworkeeDbContext db, SchemaStore store, IC
 
         (schema.Columns, schema.CurrentVersion) = (DynamicDefinitionJson.SerializeColumns(columns), incoming[^1].Number);
         return rows;
+    }
+
+    // a definition of a file, of the size a draft may have (SaveDraftValidator)
+    private static Result<DynamicSchemaDefinition> Read(JsonElement text)
+    {
+        var definition = SchemaStore.Normalise(text.GetRawText());
+        return definition.IsSuccess && (definition.Value.Properties.Count > SaveDraftValidator.Properties || definition.Value.Groups.Count > SaveDraftValidator.Groups)
+            ? SchemaStore.Invalid($"A schema has at most {SaveDraftValidator.Properties} properties and {SaveDraftValidator.Groups} groups.")
+            : definition;
     }
 
     // a draft names no columns: those are given by the publish, here

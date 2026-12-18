@@ -3666,5 +3666,6 @@
   "There is no such property.": "没有这样的属性。",
   "This is no value of the property's type.": "这不是该属性类型的值。",
   "The record it refers to does not exist.": "它所引用的记录不存在。",
-  "The schema changed while you were editing. Close the dialog and open the record again.": "编辑期间架构已更改。请关闭对话框并重新打开记录。"
+  "The schema changed while you were editing. Close the dialog and open the record again.": "编辑期间架构已更改。请关闭对话框并重新打开记录。",
+  "The display template names '{0}', which not everyone who sees a record may read.": "显示模板提到了“{0}”，但并非所有能看到记录的人都可以读取它。"
 }

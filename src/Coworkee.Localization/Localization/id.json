@@ -3666,5 +3666,6 @@
   "There is no such property.": "Properti tersebut tidak ada.",
   "This is no value of the property's type.": "Ini bukan nilai dari tipe properti tersebut.",
   "The record it refers to does not exist.": "Rekaman yang dirujuk tidak ada.",
-  "The schema changed while you were editing. Close the dialog and open the record again.": "Skema berubah saat Anda mengedit. Tutup dialog dan buka kembali rekaman tersebut."
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Skema berubah saat Anda mengedit. Tutup dialog dan buka kembali rekaman tersebut.",
+  "The display template names '{0}', which not everyone who sees a record may read.": "Templat tampilan menyebut '{0}', yang tidak boleh dibaca oleh semua orang yang melihat rekaman."
 }

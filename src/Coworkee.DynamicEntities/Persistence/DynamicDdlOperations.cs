@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
 namespace Coworkee.DynamicEntities.Persistence;
 
+/// <summary>A change would take something away from the table of a schema: it is never run.</summary>
+internal sealed class DynamicNotAdditiveException(string message) : InvalidOperationException(message);
+
 /// <summary>
 /// Which of the operations EF's differ gives are run on the tables of the records. A table only grows: it gets tables, columns, keys and indexes.
 /// The one thing taken away is an index that was there because a property was unique or indexed and no longer is: nothing is lost with it, and a
@@ -42,7 +45,7 @@ internal static class DynamicDdlOperations
     /// takes something away. A schema that left the snapshot (archived, or not readable on this host) keeps its table, and a key to it stays as it
     /// is in the table of the schema that refers to it.
     /// </summary>
-    /// <exception cref="InvalidOperationException">An operation is not additive.</exception>
+    /// <exception cref="DynamicNotAdditiveException">An operation is not additive.</exception>
     public static void Refuse(IReadOnlyList<MigrationOperation> difference, DynamicModelSnapshot next, bool sqlite)
     {
         var sets = Sets(next, sqlite);
@@ -64,7 +67,7 @@ internal static class DynamicDdlOperations
             };
             if (!additive)
             {
-                throw new InvalidOperationException(
+                throw new DynamicNotAdditiveException(
                     $"{Describe(operation)} is not an additive change: the table of a schema only gets columns, keys and indexes, and loses a column only when unused columns are removed.");
             }
         }
@@ -131,7 +134,7 @@ internal static class DynamicDdlOperations
 
                     break;
                 default:
-                    throw new InvalidOperationException($"{Describe(operation)} is not an additive change.");
+                    throw new DynamicNotAdditiveException($"{Describe(operation)} is not an additive change.");
             }
         }
 

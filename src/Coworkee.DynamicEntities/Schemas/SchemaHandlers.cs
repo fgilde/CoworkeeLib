@@ -247,7 +247,7 @@ internal sealed class SchemaHandlers(CoworkeeDbContext db, SchemaStore store, Dy
         // first the column list without them and the generation, and this host on it; only then the columns go: a host that still has the old
         // model is told before a query of it can name a column that is gone (one that asks in between answers 409 dynamic.schema_changed)
         var removed = await ddl.RemoveColumnsInStepsAsync(
-            command.Key, command.ColumnIds, context => runtime.BumpAsync(context, cancellationToken), () => runtime.EnsureCurrentAsync(cancellationToken), cancellationToken);
+            command.Key, command.ColumnIds, (context, token) => runtime.BumpAsync(context, token), () => runtime.EnsureCurrentAsync(cancellationToken), cancellationToken);
         await runtime.EnsureCurrentAsync(cancellationToken);
         return removed;
     }

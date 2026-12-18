@@ -259,7 +259,12 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
             {
                 try
                 {
-                    values[property.Name] = RecordValues.Read(property, property.Default!.Value);
+                    var value = RecordValues.Read(property, property.Default!.Value);
+                    // a default is the schema's, for every tenant: a record it names is taken only where the user could have named it themselves
+                    if (property.Reference is null || value is not Guid id || await SeenAsync(property.Reference.Target, id, cancellationToken))
+                    {
+                        values[property.Name] = value;
+                    }
                 }
                 catch (FormatException)
                 {
@@ -269,8 +274,7 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         }
 
         errors.AddRange(RecordValidation.Check(set, version, values, creating).Errors);
-        // ponytail: asked before the save; two saves of the same value at once meet the unique index of the table and one of them fails with the
-        // database's error (the index covers the unique properties of the current version). Map that error when it shows.
+        // asked before the save; of two saves of the same value at once the second meets the unique index of the table (RecordUniqueMiddleware)
         var db = services.DbContextFor(set.ClrType);
         foreach (var property in properties.Where(p => p.Unique))
         {
@@ -306,26 +310,31 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
     // ponytail: R11, the display of a record does not follow when a record it refers to is renamed; the recompute job of part 2 covers it
     private async Task<string> DisplayAsync(DynamicSetModel set, DynamicRecord record, int version, string template, CancellationToken cancellationToken)
     {
+        // one text for everyone who sees the record, kept by the audit trail: nothing of what only some of them may read
+        var restricted = DynamicDefinitionRules.Restricted(set.Definition(version));
         var referred = new Dictionary<Guid, object>();
-        foreach (var property in set.Definition(version).Properties.Where(p => p.Reference is not null && template.Contains(p.Name + ".", StringComparison.OrdinalIgnoreCase)))
+        foreach (var property in set.Definition(version).Properties.Where(p => p.Reference is not null && !restricted.Contains(p.Name) && template.Contains(p.Name + ".", StringComparison.OrdinalIgnoreCase)))
         {
             if (set.MemberOf(version, property.Name) is not null && record.GetValue(property.Name) is Guid id && TargetType(property.Reference!.Target) is { } type
-                && await services.DbContextFor(type).FindAsync(type, [id], cancellationToken) is { } target)
+                && type.GetProperty(nameof(Entity.Id))?.PropertyType == typeof(Guid)
+                && await Generic<object?>(nameof(ReferredAsync), type, services.DbContextFor(type), id, cancellationToken) is { } target)
             {
                 referred[id] = target;
             }
         }
 
-        return RecordDisplay.Render(template, record, (path, id) => referred.GetValueOrDefault(id) is { } target ? Title(target, path[(path.IndexOf('.', StringComparison.Ordinal) + 1)..]) : null);
+        return RecordDisplay.Render(
+            template, record, (path, id) => referred.GetValueOrDefault(id) is { } target ? Title(target, path[(path.IndexOf('.', StringComparison.Ordinal) + 1)..]) : null, restricted);
     }
 
-    // a member of the record a reference names: a property of a record, or a member of a compiled entity everyone who sees the set may read
+    // a member of the record a reference names that everyone who sees the set may read: a property of a record, or a member of a compiled entity
     private string? Title(object target, string member)
     {
         if (target is DynamicRecord record)
         {
-            return string.Equals(member, nameof(DynamicRecord.Display), StringComparison.OrdinalIgnoreCase)
-                ? record.Display
+            // by the version the record has, as its own display is
+            return string.Equals(member, nameof(DynamicRecord.Display), StringComparison.OrdinalIgnoreCase) ? record.Display
+                : runtime.Current.Find(record.GetType()) is not { } set || DynamicDefinitionRules.Restricted(set.Definition(Version(set, record))).Contains(member) ? null
                 : RecordDisplay.Text(((IDynamicRecord)record).Values.GetValueOrDefault(member));
         }
 
@@ -359,6 +368,12 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         return await (tracked ? visible.AsTracking() : visible).FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
     }
 
+    // the record a reference names as the context has it: of the user's tenant and not deleted, whoever of the tenant may see it (the display
+    // is the same text whoever saves)
+    private static async Task<object?> ReferredAsync<T>(DbContext db, Guid id, CancellationToken cancellationToken)
+        where T : class =>
+        await db.Set<T>().AsNoTracking().FirstOrDefaultAsync(e => EF.Property<Guid>(e, nameof(Entity.Id)) == id, cancellationToken);
+
     // a record the user may open: of their tenant, with the view permission of its set, past the data filters
     private static async Task<bool> SeesAsync<T>(IServiceProvider services, Guid id, CancellationToken cancellationToken)
         where T : class =>
@@ -374,5 +389,55 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         var box = Activator.CreateInstance(typeof(StrongBox<>).MakeGenericType(column.Type), value)!;
         var equal = Expression.Lambda<Func<T, bool>>(Expression.Equal(column, Expression.Field(Expression.Constant(box), nameof(StrongBox<int>.Value))), row);
         return db.Set<T>().Where(equal).AnyAsync(r => r.Id != id, cancellationToken);
+    }
+}
+
+/// <summary>
+/// The unique check of a record is a question before the save: two saves of the same value at once both pass it, and the unique index of the
+/// table refuses the second. Around the save of the pipeline, that refusal becomes the error of the check (<see cref="RecordValidation.Unique"/>)
+/// instead of the database's own.
+/// </summary>
+internal sealed class RecordUniqueMiddleware(DynamicRuntime runtime) : IRequestMiddleware
+{
+    public int Order => MiddlewareOrder.UnitOfWork - 1;
+
+    public async Task<TResult> InvokeAsync<TRequest, TResult>(TRequest request, RequestHandlerDelegate<TResult> next, CancellationToken cancellationToken)
+        where TRequest : IRequest<TResult>
+    {
+        if (request is not (CreateDynamicRecordCommand or UpdateDynamicRecordCommand))
+        {
+            return await next();
+        }
+
+        try
+        {
+            return await next();
+        }
+        catch (DbUpdateException exception)
+            when (Persistence.DynamicDdl.Duplicate(exception) is { } duplicate && exception.Entries.Select(e => e.Entity).OfType<DynamicRecord>().FirstOrDefault() is { } record)
+        {
+            // nothing of it is saved by a later save of the scope (an import goes on with its next row)
+            foreach (var entry in exception.Entries)
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            var error = RecordValidation.ToError([RecordValidation.Problem(RecordValidation.Unique, Property(record, duplicate.Message))]);
+            return (TResult)(object)(typeof(TResult) == typeof(Result) ? Result.Failure(error) : (Result<Guid>)error);
+        }
+    }
+
+    // ponytail: the database names the index, and the index its columns: the unique property whose column the message names, else the first one
+    // (an index name too long for the database is shortened and may not name it); the constraint's own name per provider when that is seen
+    private string Property(DynamicRecord record, string message)
+    {
+        if (runtime.Current.Find(record.GetType()) is not { } set || !set.Definitions.TryGetValue(record.SchemaVersion, out var definition))
+        {
+            return string.Empty;
+        }
+
+        var unique = definition.Properties.Where(p => p.Unique).ToList();
+        return (unique.Where(p => set.MemberOf(record.SchemaVersion, p.Name) is { } member && message.Contains(member, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => p.Name.Length).FirstOrDefault() ?? unique.FirstOrDefault())?.Name ?? string.Empty;
     }
 }
