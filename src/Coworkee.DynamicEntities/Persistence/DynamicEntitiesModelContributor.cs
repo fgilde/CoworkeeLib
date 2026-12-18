@@ -1,0 +1,52 @@
+using Coworkee.DynamicEntities.Domain;
+using Coworkee.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Coworkee.DynamicEntities.Persistence;
+
+/// <summary>The tables that describe the schemas. The tables of the records (<c>dyn</c>) are not part of the app's model: they are created at publish.</summary>
+internal sealed class DynamicEntitiesModelContributor : IModelContributor
+{
+    public const string Schema = "cw";
+
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<DynamicSchema>(schema =>
+        {
+            schema.ToTable("DynamicSchemas", Schema);
+            schema.Property(s => s.Key).HasMaxLength(DynamicSchema.KeyLength);
+            schema.Property(s => s.EntitySet).HasMaxLength(DynamicSchema.KeyLength);
+            schema.Property(s => s.Icon).HasMaxLength(DynamicSchema.IconLength);
+            schema.Property(s => s.DisplayTemplate).HasMaxLength(DynamicSchema.DisplayTemplateLength);
+            schema.Property(s => s.GroupingStyle).HasConversion<string>().HasMaxLength(10);
+            schema.Property(s => s.PermissionMode).HasConversion<string>().HasMaxLength(10);
+            schema.Property(s => s.Source).HasConversion<string>().HasMaxLength(10);
+            schema.Property(s => s.Feature).HasMaxLength(DynamicSchema.FeatureLength);
+            schema.HasIndex(s => s.Key).IsUnique();
+            schema.HasIndex(s => s.EntitySet).IsUnique();
+        });
+        modelBuilder.Entity<DynamicSchemaVersion>(version =>
+        {
+            version.ToTable("DynamicSchemaVersions", Schema);
+            version.Property(v => v.Note).HasMaxLength(DynamicSchemaVersion.NoteLength);
+            version.HasIndex(v => new { v.SchemaId, v.Number }).IsUnique();
+            version.HasOne<DynamicSchema>().WithMany().HasForeignKey(v => v.SchemaId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<DynamicEntityState>(state =>
+        {
+            state.ToTable("DynamicEntityStates", Schema);
+            state.Property(s => s.Id).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<DynamicSchemaJob>(job =>
+        {
+            job.ToTable("DynamicSchemaJobs", Schema);
+            job.Property(j => j.Kind).HasConversion<string>().HasMaxLength(20);
+            job.Property(j => j.SchemaKey).HasMaxLength(DynamicSchema.KeyLength);
+            // a job that changed meanwhile is not overwritten
+            job.Property(j => j.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            job.Property(j => j.Message).HasMaxLength(DynamicSchemaJob.MessageLength);
+            job.HasIndex(j => new { j.UserId, j.CreatedAt });
+            job.HasIndex(j => new { j.SchemaKey, j.Status });
+        });
+    }
+}

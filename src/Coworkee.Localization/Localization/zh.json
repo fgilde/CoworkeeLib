@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF 工具",
   "Use the PDF tools": "使用 PDF 工具",
   "Width of the card": "卡片宽度",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} 到 {1} 像素；留空则保持布局的宽度。"
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} 到 {1} 像素；留空则保持布局的宽度。",
+  "Dynamic data": "动态数据",
+  "Manage schemas": "管理架构"
 }

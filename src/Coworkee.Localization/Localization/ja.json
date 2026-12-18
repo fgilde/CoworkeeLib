@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF ツール",
   "Use the PDF tools": "PDF ツールを使用",
   "Width of the card": "カードの幅",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0}～{1} ピクセル。空の場合はレイアウトの幅のままです。"
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0}～{1} ピクセル。空の場合はレイアウトの幅のままです。",
+  "Dynamic data": "動的データ",
+  "Manage schemas": "スキーマを管理"
 }

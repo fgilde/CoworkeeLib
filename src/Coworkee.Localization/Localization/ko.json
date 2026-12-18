@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF 도구",
   "Use the PDF tools": "PDF 도구 사용",
   "Width of the card": "카드 너비",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0}~{1}픽셀. 비워 두면 레이아웃의 너비를 유지합니다."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0}~{1}픽셀. 비워 두면 레이아웃의 너비를 유지합니다.",
+  "Dynamic data": "동적 데이터",
+  "Manage schemas": "스키마 관리"
 }

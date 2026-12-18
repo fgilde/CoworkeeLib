@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF-værktøjer",
   "Use the PDF tools": "Brug PDF-værktøjerne",
   "Width of the card": "Kortets bredde",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} til {1} pixels; tom beholder layoutets bredde."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} til {1} pixels; tom beholder layoutets bredde.",
+  "Dynamic data": "Dynamiske data",
+  "Manage schemas": "Administrer skemaer"
 }

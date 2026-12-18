@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF araçları",
   "Use the PDF tools": "PDF araçlarını kullan",
   "Width of the card": "Kart genişliği",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} ile {1} piksel arası; boş bırakılırsa düzenin genişliği kalır."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} ile {1} piksel arası; boş bırakılırsa düzenin genişliği kalır.",
+  "Dynamic data": "Dinamik veriler",
+  "Manage schemas": "Şemaları yönet"
 }

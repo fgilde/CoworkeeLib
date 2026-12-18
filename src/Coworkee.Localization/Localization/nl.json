@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF-hulpmiddelen",
   "Use the PDF tools": "De PDF-hulpmiddelen gebruiken",
   "Width of the card": "Breedte van de kaart",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} tot {1} pixels; leeg behoudt de breedte van de lay-out."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} tot {1} pixels; leeg behoudt de breedte van de lay-out.",
+  "Dynamic data": "Dynamische gegevens",
+  "Manage schemas": "Schema's beheren"
 }

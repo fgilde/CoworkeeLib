@@ -38,6 +38,8 @@ public sealed partial class PersonalDataCoverageTests
         ["Comment.AuthorId"] = "SocialPersonalData",
         ["DashboardReport.UserId"] = "ReportPersonalData",
         ["DataTransferJob.UserId"] = "DataTransferPersonalData",
+        ["DynamicSchemaJob.UserId"] = "DynamicEntitiesPersonalData",
+        ["DynamicSchemaVersion.PublishedBy"] = "DynamicEntitiesPersonalData (tombstone)",
         ["ExportSchedule.Recipients"] = "DataTransferPersonalData (address removed)",
         ["ExportSchedule.UserId"] = "DataTransferPersonalData",
         ["StoredExtraction.ReviewedBy"] = "ExtractionPersonalData (tombstone)",

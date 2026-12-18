@@ -3638,5 +3638,7 @@
   "PDF tools": "Herramientas PDF",
   "Use the PDF tools": "Usar las herramientas PDF",
   "Width of the card": "Ancho de la tarjeta",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "De {0} a {1} píxeles; vacío mantiene el ancho del diseño."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "De {0} a {1} píxeles; vacío mantiene el ancho del diseño.",
+  "Dynamic data": "Datos dinámicos",
+  "Manage schemas": "Gestionar esquemas"
 }

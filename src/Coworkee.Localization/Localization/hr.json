@@ -3638,5 +3638,7 @@
   "PDF tools": "PDF alati",
   "Use the PDF tools": "Korištenje PDF alata",
   "Width of the card": "Širina kartice",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} do {1} piksela; prazno zadržava širinu rasporeda."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} do {1} piksela; prazno zadržava širinu rasporeda.",
+  "Dynamic data": "Dinamički podaci",
+  "Manage schemas": "Upravljanje shemama"
 }

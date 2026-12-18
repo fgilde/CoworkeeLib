@@ -3638,5 +3638,7 @@
   "PDF tools": "Nástroje PDF",
   "Use the PDF tools": "Používat nástroje PDF",
   "Width of the card": "Šířka karty",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} až {1} pixelů; prázdné ponechá šířku rozvržení."
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} až {1} pixelů; prázdné ponechá šířku rozvržení.",
+  "Dynamic data": "Dynamická data",
+  "Manage schemas": "Spravovat schémata"
 }

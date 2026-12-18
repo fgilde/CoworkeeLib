@@ -3638,5 +3638,7 @@
   "PDF tools": "ឧបករណ៍ PDF",
   "Use the PDF tools": "ប្រើឧបករណ៍ PDF",
   "Width of the card": "ទទឹងកាត",
-  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} ដល់ {1} ភីកសែល; ទទេរក្សាទទឹងរបស់ប្លង់។"
+  "{0} to {1} pixels; empty keeps the width of the layout.": "{0} ដល់ {1} ភីកសែល; ទទេរក្សាទទឹងរបស់ប្លង់។",
+  "Dynamic data": "ទិន្នន័យឌីណាមិក",
+  "Manage schemas": "គ្រប់គ្រងគ្រោងការណ៍"
 }

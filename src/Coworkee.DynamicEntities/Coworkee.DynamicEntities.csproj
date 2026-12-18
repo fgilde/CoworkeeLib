@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Coworkee.Identity\Coworkee.Identity.csproj" />
+    <ProjectReference Include="..\Coworkee.BackgroundJobs\Coworkee.BackgroundJobs.csproj" />
+    <ProjectReference Include="..\Coworkee.Realtime\Coworkee.Realtime.csproj" />
+    <ProjectReference Include="..\Coworkee.Files\Coworkee.Files.csproj" />
+    <ProjectReference Include="..\Coworkee.OData\Coworkee.OData.csproj" />
+    <ProjectReference Include="..\Coworkee.Auditing\Coworkee.Auditing.csproj" />
+    <!-- Where(string, params object[]) of the developer API -->
+    <PackageReference Include="System.Linq.Dynamic.Core" />
+  </ItemGroup>
+</Project>
