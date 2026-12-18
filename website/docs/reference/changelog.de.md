@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unveröffentlicht
+## 0.1.59 (2026-12-18)
 
 - Fix (Azure-Deploy): Eine App mit einem Anmeldeanbieter (`UseGoogleSignIn`, `UseSignInProvider`, ...), dessen Parameter leer waren, ließ sich nicht in Azure Container Apps bereitstellen (`ContainerAppSecretInvalid`: ein Secret braucht einen Wert). Ein Anbieter gehört jetzt nur zu einer Azure-Bereitstellung, wenn alle seine Parameter Werte haben; Docker Compose und Kubernetes behalten die optionalen Parameter.
 - Navigation: Die Admin-Seite *Anmeldung* steht unter *Administration > Identität* (nach *Eigene Berechtigungen*) statt unter *Administration > System*. Eine unter *Administration > Navigation* angeordnete Navigation behält den gespeicherten Platz; den Eintrag dort verschieben oder die Navigation zurücksetzen.

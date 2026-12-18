@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.59 (2026-12-18)
 
 - Fix (Azure deploy): an app with a sign-in provider (`UseGoogleSignIn`, `UseSignInProvider`, ...) whose parameters were empty failed to deploy to Azure Container Apps (`ContainerAppSecretInvalid`: a secret needs a value). A provider is now part of an Azure deployment only when all its parameters have values; Docker Compose and Kubernetes keep the optional parameters.
 - Navigation: the admin page *Sign-in* sits under *Administration > Identity* (after *Custom permissions*) instead of *Administration > System*. A navigation arranged on *Administration > Navigation* keeps the place it saved; move the entry there or reset the navigation.
