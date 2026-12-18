@@ -29,6 +29,11 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddSingleton<IModelContributor, DynamicEntitiesModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, DynamicEntitiesPermissionDefinitions>();
         services.AddScoped<IPersonalDataContributor, DynamicEntitiesPersonalData>();
+
+        // the source is a singleton (EntityDbContexts is one); the context it hands out belongs to the scope
+        services.AddSingleton<DynamicContexts>();
+        services.AddSingleton<IEntityDbContextSource>(provider => provider.GetRequiredService<DynamicContexts>());
+        services.AddScoped<DynamicScope>();
     }
 
     public void ConfigureApplication(WebApplication app)
