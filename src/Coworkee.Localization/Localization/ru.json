@@ -3640,5 +3640,16 @@
   "Width of the card": "Ширина карточки",
   "{0} to {1} pixels; empty keeps the width of the layout.": "От {0} до {1} пикселей; пустое значение сохраняет ширину макета.",
   "Dynamic data": "Динамические данные",
-  "Manage schemas": "Управление схемами"
+  "Manage schemas": "Управление схемами",
+  "There is no such schema.": "Такой схемы нет.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Схему тем временем изменил кто-то другой. Загрузите её снова.",
+  "The schema is archived. Restore it first.": "Схема в архиве. Сначала восстановите её.",
+  "There is nothing to publish: the schema has no draft.": "Публиковать нечего: у схемы нет черновика.",
+  "The key and the entity set of a schema cannot change after it was published.": "Ключ и набор сущностей схемы нельзя изменить после публикации.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Схему нельзя архивировать, пока записи {0} принадлежат её записям.",
+  "This file is no export of schemas this version can read.": "Этот файл не является экспортом схем, который может прочитать эта версия.",
+  "Only properties whose type changes can be converted.": "Преобразовать можно только свойства, тип которых меняется.",
+  "There is no such job.": "Такого задания нет.",
+  "Only columns no version of the schema uses can be removed.": "Удалить можно только столбцы, которые не использует ни одна версия схемы.",
+  "The conversion failed unexpectedly. What was converted stays.": "Преобразование неожиданно завершилось ошибкой. Преобразованное сохраняется."
 }

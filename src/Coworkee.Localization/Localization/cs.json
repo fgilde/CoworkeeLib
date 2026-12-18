@@ -3640,5 +3640,16 @@
   "Width of the card": "Šířka karty",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} až {1} pixelů; prázdné ponechá šířku rozvržení.",
   "Dynamic data": "Dynamická data",
-  "Manage schemas": "Spravovat schémata"
+  "Manage schemas": "Spravovat schémata",
+  "There is no such schema.": "Takové schéma neexistuje.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Schéma mezitím změnil někdo jiný. Načtěte ho znovu.",
+  "The schema is archived. Restore it first.": "Schéma je archivováno. Nejprve ho obnovte.",
+  "There is nothing to publish: the schema has no draft.": "Není co publikovat: schéma nemá koncept.",
+  "The key and the entity set of a schema cannot change after it was published.": "Klíč a sadu entit schématu nelze po publikování změnit.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Schéma nelze archivovat, dokud k jeho záznamům patří záznamy {0}.",
+  "This file is no export of schemas this version can read.": "Tento soubor není export schémat, který tato verze dokáže přečíst.",
+  "Only properties whose type changes can be converted.": "Převést lze jen vlastnosti, jejichž typ se mění.",
+  "There is no such job.": "Taková úloha neexistuje.",
+  "Only columns no version of the schema uses can be removed.": "Odebrat lze jen sloupce, které nepoužívá žádná verze schématu.",
+  "The conversion failed unexpectedly. What was converted stays.": "Převod neočekávaně selhal. Co bylo převedeno, zůstává."
 }

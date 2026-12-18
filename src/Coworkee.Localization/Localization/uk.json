@@ -3640,5 +3640,16 @@
   "Width of the card": "Ширина картки",
   "{0} to {1} pixels; empty keeps the width of the layout.": "Від {0} до {1} пікселів; порожнє значення зберігає ширину макета.",
   "Dynamic data": "Динамічні дані",
-  "Manage schemas": "Керування схемами"
+  "Manage schemas": "Керування схемами",
+  "There is no such schema.": "Такої схеми немає.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Схему тим часом змінив хтось інший. Завантажте її знову.",
+  "The schema is archived. Restore it first.": "Схема в архіві. Спершу відновіть її.",
+  "There is nothing to publish: the schema has no draft.": "Публікувати нічого: схема не має чернетки.",
+  "The key and the entity set of a schema cannot change after it was published.": "Ключ і набір сутностей схеми не можна змінити після публікації.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Схему не можна архівувати, доки записи {0} належать до її записів.",
+  "This file is no export of schemas this version can read.": "Цей файл не є експортом схем, який може прочитати ця версія.",
+  "Only properties whose type changes can be converted.": "Перетворити можна лише властивості, тип яких змінюється.",
+  "There is no such job.": "Такого завдання немає.",
+  "Only columns no version of the schema uses can be removed.": "Вилучити можна лише стовпці, які не використовує жодна версія схеми.",
+  "The conversion failed unexpectedly. What was converted stays.": "Перетворення несподівано не вдалося. Перетворене залишається."
 }

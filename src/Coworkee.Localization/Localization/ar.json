@@ -3640,5 +3640,16 @@
   "Width of the card": "عرض البطاقة",
   "{0} to {1} pixels; empty keeps the width of the layout.": "من {0} إلى {1} بكسل؛ القيمة الفارغة تُبقي عرض التخطيط.",
   "Dynamic data": "البيانات الديناميكية",
-  "Manage schemas": "إدارة المخططات"
+  "Manage schemas": "إدارة المخططات",
+  "There is no such schema.": "لا يوجد مخطط كهذا.",
+  "The schema was changed by someone else meanwhile. Load it again.": "غيّر شخص آخر المخطط في هذه الأثناء. أعد تحميله.",
+  "The schema is archived. Restore it first.": "المخطط مؤرشف. استعده أولاً.",
+  "There is nothing to publish: the schema has no draft.": "لا يوجد ما يُنشر: ليس للمخطط مسودة.",
+  "The key and the entity set of a schema cannot change after it was published.": "لا يمكن تغيير مفتاح المخطط ومجموعة كياناته بعد نشره.",
+  "The schema cannot be archived while records of {0} belong to its records.": "لا يمكن أرشفة المخطط ما دامت سجلات من {0} تنتمي إلى سجلاته.",
+  "This file is no export of schemas this version can read.": "هذا الملف ليس تصديراً لمخططات يمكن لهذا الإصدار قراءته.",
+  "Only properties whose type changes can be converted.": "لا يمكن تحويل إلا الخصائص التي يتغير نوعها.",
+  "There is no such job.": "لا توجد مهمة كهذه.",
+  "Only columns no version of the schema uses can be removed.": "لا يمكن إزالة إلا الأعمدة التي لا يستخدمها أي إصدار من المخطط.",
+  "The conversion failed unexpectedly. What was converted stays.": "فشل التحويل على نحو غير متوقع. ما تم تحويله يبقى."
 }

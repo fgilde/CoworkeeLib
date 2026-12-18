@@ -5,46 +5,6 @@ using Coworkee.Core.Results;
 
 namespace Coworkee.DynamicEntities.Runtime;
 
-/// <summary>What changed. From <see cref="TitleChanged"/> on a change is cosmetic: it needs no new version.</summary>
-public enum DynamicChangeKind
-{
-    Added,
-    Removed,
-    Renamed,
-    Retyped,
-    RequiredChanged,
-
-    /// <summary>Everything else that changes what a value may be or where it shows: default, unique, range, length, pattern, choices, facet, search, index, permissions, and members this library does not know.</summary>
-    RuleChanged,
-
-    /// <summary>The target of a reference or its "belongs to".</summary>
-    RelationChanged,
-    FormulaChanged,
-    TitleChanged,
-    DescriptionChanged,
-    OrderChanged,
-
-    /// <summary>The group of a property, or a group itself (then without a property id, named by the group).</summary>
-    GroupChanged,
-
-    /// <summary>Whether the property is a column of the list.</summary>
-    ListDefaultChanged,
-    AiHintChanged,
-}
-
-/// <param name="PropertyId">Empty for a change of a group or of the definition itself.</param>
-/// <param name="Name">The name the property has now (a removed one: had).</param>
-/// <param name="From">What it was: a name, a type, or the JSON of the member; null: nothing.</param>
-/// <param name="Cosmetic">Applies to the draft and the current version at once.</param>
-public sealed record DynamicChange(DynamicChangeKind Kind, Guid PropertyId, string Name, string? From, string? To, bool Cosmetic);
-
-/// <param name="First">There was no version before: publishing the first one is never cosmetic, whatever it holds.</param>
-public sealed record DynamicDiff(IReadOnlyList<DynamicChange> Changes, bool First = false)
-{
-    /// <summary>No change needs a new version (also: no change at all).</summary>
-    public bool Cosmetic => !First && Changes.All(change => change.Cosmetic);
-}
-
 /// <summary>Compares definitions. Never as records (their lists and texts compare by reference): member by member in their stored form, or the whole canonical text.</summary>
 public static class DynamicVersionDiff
 {

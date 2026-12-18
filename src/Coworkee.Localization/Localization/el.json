@@ -3640,5 +3640,16 @@
   "Width of the card": "Πλάτος της κάρτας",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} έως {1} pixel· κενό διατηρεί το πλάτος της διάταξης.",
   "Dynamic data": "Δυναμικά δεδομένα",
-  "Manage schemas": "Διαχείριση σχημάτων"
+  "Manage schemas": "Διαχείριση σχημάτων",
+  "There is no such schema.": "Δεν υπάρχει τέτοιο σχήμα.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Το σχήμα άλλαξε στο μεταξύ από κάποιον άλλον. Φορτώστε το ξανά.",
+  "The schema is archived. Restore it first.": "Το σχήμα είναι αρχειοθετημένο. Επαναφέρετέ το πρώτα.",
+  "There is nothing to publish: the schema has no draft.": "Δεν υπάρχει κάτι για δημοσίευση: το σχήμα δεν έχει πρόχειρο.",
+  "The key and the entity set of a schema cannot change after it was published.": "Το κλειδί και το σύνολο οντοτήτων ενός σχήματος δεν αλλάζουν μετά τη δημοσίευσή του.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Το σχήμα δεν μπορεί να αρχειοθετηθεί όσο εγγραφές του {0} ανήκουν στις εγγραφές του.",
+  "This file is no export of schemas this version can read.": "Αυτό το αρχείο δεν είναι εξαγωγή σχημάτων που μπορεί να διαβάσει αυτή η έκδοση.",
+  "Only properties whose type changes can be converted.": "Μόνο ιδιότητες των οποίων αλλάζει ο τύπος μπορούν να μετατραπούν.",
+  "There is no such job.": "Δεν υπάρχει τέτοια εργασία.",
+  "Only columns no version of the schema uses can be removed.": "Μόνο στήλες που δεν χρησιμοποιεί καμία έκδοση του σχήματος μπορούν να αφαιρεθούν.",
+  "The conversion failed unexpectedly. What was converted stays.": "Η μετατροπή απέτυχε απροσδόκητα. Ό,τι μετατράπηκε παραμένει."
 }

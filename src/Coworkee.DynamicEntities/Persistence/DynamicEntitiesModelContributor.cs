@@ -1,5 +1,6 @@
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.Infrastructure.Auditing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.DynamicEntities.Persistence;
@@ -24,6 +25,9 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             schema.Property(s => s.PermissionMode).HasConversion<string>().HasMaxLength(EnumLength);
             schema.Property(s => s.Source).HasConversion<string>().HasMaxLength(EnumLength);
             schema.Property(s => s.Feature).HasMaxLength(DynamicSchema.FeatureLength);
+            // a draft is saved again and again and is a whole definition each time: the audit trail says that it changed, not the two texts.
+            // What a version says stays in the trail in full (it is written once, and a cosmetic change of it has no other history)
+            schema.Property(s => s.Draft).IsSensitive();
             // unique for good: a schema is archived, never deleted, so no later schema gets the key of an earlier one, nor what was granted for it
             // (Dynamic.<Key>.* grants) or said about it (audit trail, topics)
             schema.HasIndex(s => s.Key).IsUnique();

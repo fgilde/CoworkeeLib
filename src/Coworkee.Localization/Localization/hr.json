@@ -3640,5 +3640,16 @@
   "Width of the card": "Širina kartice",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} do {1} piksela; prazno zadržava širinu rasporeda.",
   "Dynamic data": "Dinamički podaci",
-  "Manage schemas": "Upravljanje shemama"
+  "Manage schemas": "Upravljanje shemama",
+  "There is no such schema.": "Takva shema ne postoji.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Shemu je u međuvremenu promijenio netko drugi. Učitajte je ponovno.",
+  "The schema is archived. Restore it first.": "Shema je arhivirana. Najprije je vratite.",
+  "There is nothing to publish: the schema has no draft.": "Nema se što objaviti: shema nema nacrt.",
+  "The key and the entity set of a schema cannot change after it was published.": "Ključ i skup entiteta sheme ne mogu se mijenjati nakon objave.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Shema se ne može arhivirati dok zapisi iz {0} pripadaju njezinim zapisima.",
+  "This file is no export of schemas this version can read.": "Ova datoteka nije izvoz shema koji ova verzija može pročitati.",
+  "Only properties whose type changes can be converted.": "Pretvoriti se mogu samo svojstva kojima se mijenja tip.",
+  "There is no such job.": "Takav posao ne postoji.",
+  "Only columns no version of the schema uses can be removed.": "Ukloniti se mogu samo stupci koje ne koristi nijedna verzija sheme.",
+  "The conversion failed unexpectedly. What was converted stays.": "Pretvorba neočekivano nije uspjela. Ono što je pretvoreno ostaje."
 }

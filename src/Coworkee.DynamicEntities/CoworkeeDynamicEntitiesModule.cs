@@ -20,6 +20,8 @@ using Coworkee.Infrastructure.Persistence;
 using Coworkee.Realtime;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Coworkee.Application.Messaging;
 
 namespace Coworkee.DynamicEntities;
 
@@ -44,6 +46,11 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddScoped<DynamicScope>();
         services.AddScoped<DynamicDdl>();
 
+        // the schema administration: requests, their validators, and what they share
+        services.AddMessagingFromAssembly(typeof(CoworkeeDynamicEntitiesModule).Assembly);
+        services.AddScoped<Schemas.SchemaStore>();
+        services.TryAddSingleton(TimeProvider.System);
+
         // catalog, generation, activation: the published schemas are entity sets on every host, without a restart
         services.AddSingleton<DynamicSchemaCatalog>();
         services.AddSingleton<DynamicRuntime>();
@@ -61,7 +68,5 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.Insert(0, ServiceDescriptor.Scoped<IRealtimeTopicAuthorizer, DynamicTopicAuthorizer>());
     }
 
-    public void ConfigureApplication(WebApplication app)
-    {
-    }
+    public void ConfigureApplication(WebApplication app) => Schemas.SchemaEndpoints.Map(app);
 }

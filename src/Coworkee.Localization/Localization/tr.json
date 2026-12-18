@@ -3640,5 +3640,16 @@
   "Width of the card": "Kart genişliği",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} ile {1} piksel arası; boş bırakılırsa düzenin genişliği kalır.",
   "Dynamic data": "Dinamik veriler",
-  "Manage schemas": "Şemaları yönet"
+  "Manage schemas": "Şemaları yönet",
+  "There is no such schema.": "Böyle bir şema yok.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Şema bu arada başka biri tarafından değiştirildi. Yeniden yükleyin.",
+  "The schema is archived. Restore it first.": "Şema arşivlendi. Önce geri yükleyin.",
+  "There is nothing to publish: the schema has no draft.": "Yayımlanacak bir şey yok: şemanın taslağı yok.",
+  "The key and the entity set of a schema cannot change after it was published.": "Bir şemanın anahtarı ve varlık kümesi yayımlandıktan sonra değiştirilemez.",
+  "The schema cannot be archived while records of {0} belong to its records.": "{0} kayıtları bu şemanın kayıtlarına ait olduğu sürece şema arşivlenemez.",
+  "This file is no export of schemas this version can read.": "Bu dosya, bu sürümün okuyabildiği bir şema dışa aktarımı değil.",
+  "Only properties whose type changes can be converted.": "Yalnızca türü değişen özellikler dönüştürülebilir.",
+  "There is no such job.": "Böyle bir iş yok.",
+  "Only columns no version of the schema uses can be removed.": "Yalnızca şemanın hiçbir sürümünün kullanmadığı sütunlar kaldırılabilir.",
+  "The conversion failed unexpectedly. What was converted stays.": "Dönüştürme beklenmedik biçimde başarısız oldu. Dönüştürülenler kalır."
 }

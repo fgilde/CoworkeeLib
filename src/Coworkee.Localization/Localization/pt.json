@@ -3640,5 +3640,16 @@
   "Width of the card": "Largura do cartão",
   "{0} to {1} pixels; empty keeps the width of the layout.": "De {0} a {1} píxeis; vazio mantém a largura do esquema.",
   "Dynamic data": "Dados dinâmicos",
-  "Manage schemas": "Gerir esquemas"
+  "Manage schemas": "Gerir esquemas",
+  "There is no such schema.": "Este esquema não existe.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Entretanto, o esquema foi alterado por outra pessoa. Carregue-o novamente.",
+  "The schema is archived. Restore it first.": "O esquema está arquivado. Restaure-o primeiro.",
+  "There is nothing to publish: the schema has no draft.": "Não há nada para publicar: o esquema não tem rascunho.",
+  "The key and the entity set of a schema cannot change after it was published.": "A chave e o conjunto de entidades de um esquema não podem mudar depois de publicado.",
+  "The schema cannot be archived while records of {0} belong to its records.": "O esquema não pode ser arquivado enquanto registos de {0} pertencerem aos seus registos.",
+  "This file is no export of schemas this version can read.": "Este ficheiro não é uma exportação de esquemas que esta versão consiga ler.",
+  "Only properties whose type changes can be converted.": "Só as propriedades cujo tipo muda podem ser convertidas.",
+  "There is no such job.": "Esta tarefa não existe.",
+  "Only columns no version of the schema uses can be removed.": "Só podem ser removidas as colunas que nenhuma versão do esquema usa.",
+  "The conversion failed unexpectedly. What was converted stays.": "A conversão falhou inesperadamente. O que foi convertido mantém-se."
 }

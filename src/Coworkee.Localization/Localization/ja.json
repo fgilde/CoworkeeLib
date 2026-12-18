@@ -3640,5 +3640,16 @@
   "Width of the card": "カードの幅",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0}～{1} ピクセル。空の場合はレイアウトの幅のままです。",
   "Dynamic data": "動的データ",
-  "Manage schemas": "スキーマを管理"
+  "Manage schemas": "スキーマを管理",
+  "There is no such schema.": "そのスキーマはありません。",
+  "The schema was changed by someone else meanwhile. Load it again.": "スキーマはその間に他のユーザーによって変更されました。再読み込みしてください。",
+  "The schema is archived. Restore it first.": "スキーマはアーカイブされています。先に復元してください。",
+  "There is nothing to publish: the schema has no draft.": "公開するものがありません。スキーマに下書きがありません。",
+  "The key and the entity set of a schema cannot change after it was published.": "スキーマのキーとエンティティ セットは、公開後は変更できません。",
+  "The schema cannot be archived while records of {0} belong to its records.": "{0} のレコードがこのスキーマのレコードに属している間は、スキーマをアーカイブできません。",
+  "This file is no export of schemas this version can read.": "このファイルは、このバージョンで読み取れるスキーマのエクスポートではありません。",
+  "Only properties whose type changes can be converted.": "変換できるのは、型が変わるプロパティだけです。",
+  "There is no such job.": "そのジョブはありません。",
+  "Only columns no version of the schema uses can be removed.": "削除できるのは、スキーマのどのバージョンも使用していない列だけです。",
+  "The conversion failed unexpectedly. What was converted stays.": "変換が予期せず失敗しました。変換済みのものはそのまま残ります。"
 }

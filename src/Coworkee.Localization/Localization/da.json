@@ -3640,5 +3640,16 @@
   "Width of the card": "Kortets bredde",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} til {1} pixels; tom beholder layoutets bredde.",
   "Dynamic data": "Dynamiske data",
-  "Manage schemas": "Administrer skemaer"
+  "Manage schemas": "Administrer skemaer",
+  "There is no such schema.": "Dette skema findes ikke.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Skemaet er i mellemtiden blevet ændret af en anden. Indlæs det igen.",
+  "The schema is archived. Restore it first.": "Skemaet er arkiveret. Gendan det først.",
+  "There is nothing to publish: the schema has no draft.": "Der er intet at udgive: skemaet har ingen kladde.",
+  "The key and the entity set of a schema cannot change after it was published.": "Nøglen og entitetssættet for et skema kan ikke ændres, efter at det er udgivet.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Skemaet kan ikke arkiveres, så længe poster fra {0} hører til dets poster.",
+  "This file is no export of schemas this version can read.": "Denne fil er ikke en eksport af skemaer, som denne version kan læse.",
+  "Only properties whose type changes can be converted.": "Kun egenskaber, hvis type ændres, kan konverteres.",
+  "There is no such job.": "Dette job findes ikke.",
+  "Only columns no version of the schema uses can be removed.": "Kun kolonner, som ingen version af skemaet bruger, kan fjernes.",
+  "The conversion failed unexpectedly. What was converted stays.": "Konverteringen mislykkedes uventet. Det, der blev konverteret, bliver."
 }

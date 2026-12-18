@@ -3640,5 +3640,16 @@
   "Width of the card": "Breite der Karte",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} bis {1} Pixel; leer behält die Breite des Layouts.",
   "Dynamic data": "Dynamische Daten",
-  "Manage schemas": "Schemas verwalten"
+  "Manage schemas": "Schemas verwalten",
+  "There is no such schema.": "Dieses Schema gibt es nicht.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Das Schema wurde inzwischen von jemand anderem geändert. Laden Sie es neu.",
+  "The schema is archived. Restore it first.": "Das Schema ist archiviert. Stellen Sie es zuerst wieder her.",
+  "There is nothing to publish: the schema has no draft.": "Es gibt nichts zu veröffentlichen: Das Schema hat keinen Entwurf.",
+  "The key and the entity set of a schema cannot change after it was published.": "Schlüssel und Entity-Set eines Schemas lassen sich nach der Veröffentlichung nicht mehr ändern.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Das Schema kann nicht archiviert werden, solange Datensätze von {0} zu seinen Datensätzen gehören.",
+  "This file is no export of schemas this version can read.": "Diese Datei ist kein Export von Schemas, den diese Version lesen kann.",
+  "Only properties whose type changes can be converted.": "Nur Eigenschaften, deren Typ sich ändert, können umgewandelt werden.",
+  "There is no such job.": "Diesen Auftrag gibt es nicht.",
+  "Only columns no version of the schema uses can be removed.": "Nur Spalten, die keine Version des Schemas verwendet, können entfernt werden.",
+  "The conversion failed unexpectedly. What was converted stays.": "Die Umwandlung ist unerwartet fehlgeschlagen. Was umgewandelt wurde, bleibt."
 }

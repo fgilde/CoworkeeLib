@@ -3640,5 +3640,16 @@
   "Width of the card": "Ширина на картата",
   "{0} to {1} pixels; empty keeps the width of the layout.": "От {0} до {1} пиксела; празно запазва ширината на оформлението.",
   "Dynamic data": "Динамични данни",
-  "Manage schemas": "Управление на схемите"
+  "Manage schemas": "Управление на схемите",
+  "There is no such schema.": "Няма такава схема.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Междувременно схемата е променена от друг. Заредете я отново.",
+  "The schema is archived. Restore it first.": "Схемата е архивирана. Първо я възстановете.",
+  "There is nothing to publish: the schema has no draft.": "Няма какво да се публикува: схемата няма чернова.",
+  "The key and the entity set of a schema cannot change after it was published.": "Ключът и наборът от обекти на схема не могат да се променят след публикуването ѝ.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Схемата не може да бъде архивирана, докато записи от {0} принадлежат към нейните записи.",
+  "This file is no export of schemas this version can read.": "Този файл не е експорт на схеми, който тази версия може да прочете.",
+  "Only properties whose type changes can be converted.": "Могат да се преобразуват само свойства, чийто тип се променя.",
+  "There is no such job.": "Няма такава задача.",
+  "Only columns no version of the schema uses can be removed.": "Могат да се премахват само колони, които никоя версия на схемата не използва.",
+  "The conversion failed unexpectedly. What was converted stays.": "Преобразуването неочаквано се провали. Преобразуваното остава."
 }

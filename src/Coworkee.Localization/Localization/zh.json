@@ -3640,5 +3640,16 @@
   "Width of the card": "卡片宽度",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} 到 {1} 像素；留空则保持布局的宽度。",
   "Dynamic data": "动态数据",
-  "Manage schemas": "管理架构"
+  "Manage schemas": "管理架构",
+  "There is no such schema.": "没有这样的架构。",
+  "The schema was changed by someone else meanwhile. Load it again.": "架构在此期间已被其他人更改。请重新加载。",
+  "The schema is archived. Restore it first.": "架构已归档。请先还原。",
+  "There is nothing to publish: the schema has no draft.": "没有可发布的内容：架构没有草稿。",
+  "The key and the entity set of a schema cannot change after it was published.": "架构发布后，其键和实体集不能再更改。",
+  "The schema cannot be archived while records of {0} belong to its records.": "只要 {0} 的记录属于此架构的记录，就无法归档该架构。",
+  "This file is no export of schemas this version can read.": "此文件不是此版本可以读取的架构导出。",
+  "Only properties whose type changes can be converted.": "只有类型发生变化的属性才能转换。",
+  "There is no such job.": "没有这样的作业。",
+  "Only columns no version of the schema uses can be removed.": "只能移除架构的任何版本都未使用的列。",
+  "The conversion failed unexpectedly. What was converted stays.": "转换意外失败。已转换的内容保持不变。"
 }

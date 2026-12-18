@@ -3640,5 +3640,16 @@
   "Width of the card": "Breedte van de kaart",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} tot {1} pixels; leeg behoudt de breedte van de lay-out.",
   "Dynamic data": "Dynamische gegevens",
-  "Manage schemas": "Schema's beheren"
+  "Manage schemas": "Schema's beheren",
+  "There is no such schema.": "Dit schema bestaat niet.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Het schema is intussen door iemand anders gewijzigd. Laad het opnieuw.",
+  "The schema is archived. Restore it first.": "Het schema is gearchiveerd. Herstel het eerst.",
+  "There is nothing to publish: the schema has no draft.": "Er is niets te publiceren: het schema heeft geen concept.",
+  "The key and the entity set of a schema cannot change after it was published.": "De sleutel en de entiteitenset van een schema kunnen na publicatie niet meer veranderen.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Het schema kan niet worden gearchiveerd zolang records van {0} bij zijn records horen.",
+  "This file is no export of schemas this version can read.": "Dit bestand is geen export van schema's die deze versie kan lezen.",
+  "Only properties whose type changes can be converted.": "Alleen eigenschappen waarvan het type verandert, kunnen worden omgezet.",
+  "There is no such job.": "Deze taak bestaat niet.",
+  "Only columns no version of the schema uses can be removed.": "Alleen kolommen die geen enkele versie van het schema gebruikt, kunnen worden verwijderd.",
+  "The conversion failed unexpectedly. What was converted stays.": "De omzetting is onverwacht mislukt. Wat is omgezet, blijft."
 }

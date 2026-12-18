@@ -3640,5 +3640,16 @@
   "Width of the card": "ទទឹងកាត",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} ដល់ {1} ភីកសែល; ទទេរក្សាទទឹងរបស់ប្លង់។",
   "Dynamic data": "ទិន្នន័យឌីណាមិក",
-  "Manage schemas": "គ្រប់គ្រងគ្រោងការណ៍"
+  "Manage schemas": "គ្រប់គ្រងគ្រោងការណ៍",
+  "There is no such schema.": "គ្មានគ្រោងការណ៍បែបនេះទេ។",
+  "The schema was changed by someone else meanwhile. Load it again.": "គ្រោងការណ៍ត្រូវបានអ្នកផ្សេងកែប្រែក្នុងពេលនេះ។ សូមផ្ទុកវាឡើងវិញ។",
+  "The schema is archived. Restore it first.": "គ្រោងការណ៍ត្រូវបានទុកក្នុងប័ណ្ណសារ។ សូមស្ដារវាជាមុនសិន។",
+  "There is nothing to publish: the schema has no draft.": "គ្មានអ្វីត្រូវផ្សព្វផ្សាយទេ៖ គ្រោងការណ៍គ្មានសេចក្ដីព្រាង។",
+  "The key and the entity set of a schema cannot change after it was published.": "សោ និងសំណុំអង្គភាពរបស់គ្រោងការណ៍មិនអាចផ្លាស់ប្ដូរបានទេ បន្ទាប់ពីផ្សព្វផ្សាយរួច។",
+  "The schema cannot be archived while records of {0} belong to its records.": "គ្រោងការណ៍មិនអាចទុកក្នុងប័ណ្ណសារបានទេ ខណៈដែលកំណត់ត្រារបស់ {0} ជាកម្មសិទ្ធិនៃកំណត់ត្រារបស់វា។",
+  "This file is no export of schemas this version can read.": "ឯកសារនេះមិនមែនជាការនាំចេញគ្រោងការណ៍ដែលកំណែនេះអាចអានបានទេ។",
+  "Only properties whose type changes can be converted.": "មានតែលក្ខណៈសម្បត្តិដែលប្រភេទផ្លាស់ប្ដូរប៉ុណ្ណោះដែលអាចបំប្លែងបាន។",
+  "There is no such job.": "គ្មានការងារបែបនេះទេ។",
+  "Only columns no version of the schema uses can be removed.": "មានតែជួរឈរដែលគ្មានកំណែណាមួយនៃគ្រោងការណ៍ប្រើប៉ុណ្ណោះដែលអាចដកចេញបាន។",
+  "The conversion failed unexpectedly. What was converted stays.": "ការបំប្លែងបានបរាជ័យដោយមិនបានរំពឹងទុក។ អ្វីដែលបានបំប្លែងរួចនៅដដែល។"
 }

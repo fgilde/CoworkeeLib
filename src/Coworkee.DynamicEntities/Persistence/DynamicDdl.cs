@@ -178,7 +178,56 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
     /// column ever goes. Whether they are unused is asked of the stored schema inside the lock. <paramref name="alongside"/> as in <see cref="ApplyAsync"/>.
     /// </summary>
     /// <returns><see cref="ColumnInUse"/> when one of <paramref name="columnIds"/> is used by a version or is no column of the schema: none is removed then.</returns>
-    public Task<Result> RemoveColumnsAsync(string schemaKey, IReadOnlyList<Guid> columnIds, Func<CoworkeeDbContext, Task> alongside, CancellationToken cancellationToken) => ChangeAsync(async () =>
+    public Task<Result> RemoveColumnsAsync(string schemaKey, IReadOnlyList<Guid> columnIds, Func<CoworkeeDbContext, Task> alongside, CancellationToken cancellationToken) =>
+        ChangeAsync(() => RemoveAsync(schemaKey, columnIds, [], RemoveStep.All, cancellationToken), alongside, cancellationToken);
+
+    /// <summary>
+    /// <see cref="RemoveColumnsAsync"/> in two transactions under the one lock, for hosts that serve requests meanwhile: first the columns leave
+    /// the schema's list, together with <paramref name="alongside"/> (the generation); then <paramref name="told"/> runs (the caller's host follows,
+    /// the others do with their next request to a set); only then the columns are dropped. A host that has not followed by then answers a
+    /// query that names a dropped column with a conflict (<c>dynamic.schema_changed</c>), never with wrong values. No publish of any host
+    /// comes in between: it needs the same lock.
+    /// </summary>
+    /// <returns>
+    /// As <see cref="RemoveColumnsAsync"/>. When the drop fails, the columns are back in the list (with <paramref name="alongside"/> once more):
+    /// a column that is in the table and not in the list would be given to a later property of its name.
+    /// </returns>
+    public async Task<Result> RemoveColumnsInStepsAsync(
+        string schemaKey, IReadOnlyList<Guid> columnIds, Func<CoworkeeDbContext, Task> alongside, Func<Task> told, CancellationToken cancellationToken)
+    {
+        await using var held = await HoldAsync(cancellationToken);
+        if (held is null)
+        {
+            return Locked;
+        }
+
+        var left = new List<DynamicColumn>();
+        var listed = await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.FromList, cancellationToken), alongside, cancellationToken);
+        if (!listed.IsSuccess)
+        {
+            return listed;
+        }
+
+        await told();
+        var dropped = await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.FromTable, cancellationToken), _ => Task.CompletedTask, cancellationToken);
+        if (!dropped.IsSuccess)
+        {
+            await TransactAsync(() => RemoveAsync(schemaKey, columnIds, left, RemoveStep.Undo, CancellationToken.None), alongside, CancellationToken.None);
+        }
+
+        return dropped;
+    }
+
+    private enum RemoveStep
+    {
+        All,
+        FromList,
+        FromTable,
+        Undo,
+    }
+
+    /// <param name="left">The columns <see cref="RemoveStep.FromList"/> took out of the list: what the later steps are about.</param>
+    private async Task<Error?> RemoveAsync(string schemaKey, IReadOnlyList<Guid> columnIds, List<DynamicColumn> left, RemoveStep step, CancellationToken cancellationToken)
     {
         var schema = await db.Set<DynamicSchema>().SingleOrDefaultAsync(s => s.Key == schemaKey, cancellationToken);
         if (schema is null)
@@ -207,7 +256,14 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
             return new Error(DynamicDefinitionRules.DefinitionInvalid, $"The columns of the schema '{schemaKey}' cannot be read.", ErrorKind.Validation);
         }
 
-        var remove = DynamicColumnPlan.Unused(columns, definitions).Where(c => columnIds.Contains(c.Id)).ToList();
+        if (step == RemoveStep.Undo)
+        {
+            schema.Columns = DynamicDefinitionJson.SerializeColumns([.. columns, .. left.Where(l => columns.All(c => c.Id != l.Id))]);
+            return null;
+        }
+
+        // after the first step the list no longer has them: they are unused when no version names them
+        var remove = DynamicColumnPlan.Unused(step == RemoveStep.FromTable ? left : columns, definitions).Where(c => columnIds.Contains(c.Id)).ToList();
         if (remove.Count != columnIds.Distinct().Count())
         {
             return Error.Conflict(ColumnInUse, "Only columns no version of the schema uses can be removed.");
@@ -232,15 +288,16 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
                 .Select(name => new DropColumnOperation { Schema = tableSchema, Table = table, Name = name }));
         }
 
-        var failed = await RunAsync(Plan(operations, null), cancellationToken);
-        if (failed is null)
+        var failed = step == RemoveStep.FromList ? null : await RunAsync(Plan(operations, null), cancellationToken);
+        if (failed is null && step != RemoveStep.FromTable)
         {
             // the others as they are: what a newer library wrote into a column record stays
             schema.Columns = DynamicDefinitionJson.SerializeColumns([.. columns.Except(remove)]);
+            left.AddRange(remove);
         }
 
         return failed;
-    }, alongside, cancellationToken);
+    }
 
     /// <summary>
     /// How many values of a column would become values of another type, before anything is published: the column of the new type need not exist.
@@ -460,21 +517,28 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
     private async Task<long> GenerationAsync(CancellationToken cancellationToken) =>
         await db.Set<DynamicEntityState>().AsNoTracking().Where(s => s.Id == DynamicEntityState.SingleId).Select(s => (long?)s.Generation).FirstOrDefaultAsync(cancellationToken) ?? 0;
 
+    private static readonly Error Locked = Error.Conflict(Busy, "The schemas are being changed by someone else right now. Try again in a moment.");
+
     // the lock, the transaction, the statements, the caller's rows, the commit; whatever fails, nothing of it stays
     private async Task<Result> ChangeAsync(Func<Task<Error?>> statements, Func<CoworkeeDbContext, Task> alongside, CancellationToken cancellationToken)
+    {
+        // held until the transaction is over: declared first, released last
+        await using var held = await HoldAsync(cancellationToken);
+        return held is null ? Locked : await TransactAsync(statements, alongside, cancellationToken);
+    }
+
+    private async Task<IAsyncDisposable?> HoldAsync(CancellationToken cancellationToken)
     {
         if (db.Database.CurrentTransaction is not null)
         {
             throw new InvalidOperationException("The tables of the records change in a transaction of their own: none may be open on the context.");
         }
 
-        // held until the transaction is over: declared first, released last
-        await using var held = await locks.AcquireAsync(LockName, LockTimeout, cancellationToken);
-        if (held is null)
-        {
-            return Error.Conflict(Busy, "The schemas are being changed by someone else right now. Try again in a moment.");
-        }
+        return await locks.AcquireAsync(LockName, LockTimeout, cancellationToken);
+    }
 
+    private async Task<Result> TransactAsync(Func<Task<Error?>> statements, Func<CoworkeeDbContext, Task> alongside, CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {

@@ -3640,5 +3640,16 @@
   "Width of the card": "Kortets bredd",
   "{0} to {1} pixels; empty keeps the width of the layout.": "{0} till {1} pixlar; tomt behåller layoutens bredd.",
   "Dynamic data": "Dynamiska data",
-  "Manage schemas": "Hantera scheman"
+  "Manage schemas": "Hantera scheman",
+  "There is no such schema.": "Det här schemat finns inte.",
+  "The schema was changed by someone else meanwhile. Load it again.": "Schemat har under tiden ändrats av någon annan. Läs in det igen.",
+  "The schema is archived. Restore it first.": "Schemat är arkiverat. Återställ det först.",
+  "There is nothing to publish: the schema has no draft.": "Det finns inget att publicera: schemat har inget utkast.",
+  "The key and the entity set of a schema cannot change after it was published.": "Nyckeln och entitetsuppsättningen för ett schema kan inte ändras efter att det har publicerats.",
+  "The schema cannot be archived while records of {0} belong to its records.": "Schemat kan inte arkiveras så länge poster i {0} hör till dess poster.",
+  "This file is no export of schemas this version can read.": "Den här filen är ingen export av scheman som den här versionen kan läsa.",
+  "Only properties whose type changes can be converted.": "Endast egenskaper vars typ ändras kan konverteras.",
+  "There is no such job.": "Det här jobbet finns inte.",
+  "Only columns no version of the schema uses can be removed.": "Endast kolumner som ingen version av schemat använder kan tas bort.",
+  "The conversion failed unexpectedly. What was converted stays.": "Konverteringen misslyckades oväntat. Det som konverterades finns kvar."
 }
