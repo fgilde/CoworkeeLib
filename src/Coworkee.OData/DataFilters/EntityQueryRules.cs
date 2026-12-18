@@ -151,7 +151,8 @@ public static class EntityQueryRules
             owner = (owner?.FindProperty(navigation) as IEdmNavigationProperty)?.ToEntityType();
         }
 
-        var other = registry.Entities.FirstOrDefault(e => e.EntityType.Name == owner?.Name);
+        // also the type of a set that was removed, which the navigation of another set still reaches
+        var other = registry.Entities.Concat(registry.Retired.Reverse()).FirstOrDefault(e => e.EntityType.Name == owner?.Name);
         var property = name[(dot + 1)..];
         return other is not null && (other.ProtectedProperties.ContainsKey(property) || other.SharedHidden.Contains(property));
     }

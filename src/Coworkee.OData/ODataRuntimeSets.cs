@@ -26,7 +26,9 @@ internal sealed class ODataRuntimeSets(ODataEntityRegistry registry, ODataModels
         await _gate.WaitAsync();
         try
         {
-            // on a copy: nothing a request reads changes while the change runs, and nothing at all when it throws or a model does not build
+            // on a copy: nothing a request reads changes while the change runs, and nothing at all when it throws or a model does not build.
+            // The registry itself takes no change but this one from here on (also when no model was asked for yet).
+            registry.Serve();
             var changed = registry.Detach();
             change(changed);
             if (changed.Version != registry.Version)
@@ -34,8 +36,7 @@ internal sealed class ODataRuntimeSets(ODataEntityRegistry registry, ODataModels
                 models.Publish(changed);
             }
 
-            // also when the change did nothing: routes of other models than the registry's are what an earlier call left when its refresh threw,
-            // or what a change of the app's registry outside this method left (then the models are built here, and a set that does not build throws)
+            // also when the change did nothing: routes of other models than the registry's are what an earlier call left when its refresh threw
             if (_unsignalled || !ReferenceEquals(options.Value.RouteComponents[routes.Default.Prefix].EdmModel, models.Of(routes.Default)))
             {
                 Refresh();
@@ -53,14 +54,14 @@ internal sealed class ODataRuntimeSets(ODataEntityRegistry registry, ODataModels
         // startup (ODataRoute with the models of the registry's version, the query settings, what the app configures).
         var built = factory.Create(Options.DefaultName).RouteComponents;
 
-        // Each route of the live options gets the new model and container; the entry itself stays, so the dictionary keeps its structure under the
-        // requests that read it (Dictionary writes an existing key in place; requests only look a prefix up, nothing enumerates it but MVC's
-        // rebuild below).
-        // ponytail: the pair is two references, not written atomically, and a request routed just before this line resolves from the new
-        // container with the model of its endpoint anyway. The container registers the route's model as a singleton; what serves a request here
-        // reads the model from the request (the endpoint's), not from the container, which Requests_never_fail_while_sets_come_go_and_fail pins.
-        // Do not enable $batch (or anything else that resolves IEdmModel from the route container) without revisiting this. A snapshot
-        // dictionary needs ODataOptions to let its RouteComponents be replaced.
+        // Each route of the live options gets the new model and container in place, under the requests that read the dictionary.
+        // ponytail: verified against the decompiled Microsoft.AspNetCore.OData 9.5.0 and .NET 10.0.16, and to be checked again on every bump
+        // of the OData package: Dictionary overwrites an existing key without a version bump or a resize, so concurrent lookups stay valid;
+        // a request takes only the container from the pair (ODataOptions.GetRouteServices) and its model from the endpoint's metadata
+        // (ODataRoutingMatcherPolicy); only $batch reads IEdmModel from the container. So the pair being two references that are not written
+        // atomically does no harm: a request routed just before this line resolves from the new container with the model of its endpoint
+        // (Requests_never_fail_while_sets_come_go_and_fail pins it). Do not enable $batch, or anything else that resolves IEdmModel from the
+        // route container, without revisiting this. A snapshot dictionary needs ODataOptions to let its RouteComponents be replaced.
         // ponytail: the container of the model before is not disposed. Requests in flight resolve from it, ODataRoute adds no disposable service
         // to it, and it goes with the garbage collector once they are done.
         _unsignalled = true;

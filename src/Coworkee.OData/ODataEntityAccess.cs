@@ -24,7 +24,15 @@ public static class ODataEntityAccess
     {
         var denied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         _ = services.GetService<IEdmModel>(); // building it finds the hidden properties a shared base type keeps
-        if (services.GetRequiredService<ODataEntityRegistry>().Find(entityType) is { HasDenials: true } registration)
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
+        if (registry.Find(entityType) is { } retired && registry.FindSet(entityType) is null)
+        {
+            // the type of a set that was replaced or removed: the models built since do not take its hidden properties out (a navigation of
+            // another set may still reach the type), so they are denied to everyone
+            denied.UnionWith(retired.HiddenProperties);
+        }
+
+        if (registry.Find(entityType) is { HasDenials: true } registration)
         {
             denied.UnionWith(registration.SharedHidden);
             foreach (var (name, permission) in registration.ProtectedProperties)
@@ -172,10 +180,14 @@ public static class ODataEntityAccess
     {
         var registry = services.GetRequiredService<ODataEntityRegistry>();
 
-        // a member read from a type: hidden or denied on any set of that type, its bases or derived types (the row may be one of them)
-        bool Hidden(Type type, string name) => registry.Entities
-            .Where(e => e.EntityType.IsAssignableTo(type) || type.IsAssignableTo(e.EntityType))
-            .Any(e => e.HiddenProperties.Contains(name) || (denied.TryGetValue(e.EntityType.FullName!, out var names) && names.Contains(name)));
+        // a member read from a type: hidden or denied on the type itself (also one whose set was replaced or removed since the request was
+        // routed: registry.Find keeps its registration, and denied has it under its own name), or on any set of its bases or derived types
+        // (the row may be one of them)
+        bool Hidden(Type type, string name) =>
+            (denied.TryGetValue(type.FullName!, out var own) && own.Contains(name))
+            || registry.Entities.Append(registry.Find(type)).OfType<ODataEntityRegistration>()
+                .Where(e => e.EntityType.IsAssignableTo(type) || type.IsAssignableTo(e.EntityType))
+                .Any(e => e.HiddenProperties.Contains(name) || (denied.TryGetValue(e.EntityType.FullName!, out var names) && names.Contains(name)));
 
         var fields = new List<System.Linq.Expressions.Expression<Func<TEntity, string?>>>();
         foreach (var field in candidates)

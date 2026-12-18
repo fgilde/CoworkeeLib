@@ -9,8 +9,8 @@ namespace Coworkee.OData;
 
 /// <summary>
 /// The EDM model of each route, built once per <see cref="ODataEntityRegistry.Version"/> from one state of the registry: the routes differ in names
-/// only. At startup a model is built when it is first asked for; a change of the sets at runtime builds all of them before the sets are shown
-/// (<see cref="Publish"/>).
+/// only. The models of the startup's sets are built when one is first asked for, and from then on the registry takes changes through
+/// <see cref="Publish"/> only, which builds all models before the sets are shown: no reader ever finds sets whose models are not built.
 /// </summary>
 internal sealed class ODataModels(
     IServiceProvider services, ODataRoutes routes, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, IOptions<CoworkeeODataOptions> options)
@@ -45,7 +45,7 @@ internal sealed class ODataModels(
 
         lock (_gate)
         {
-            // under the lock a reader takes when the version it sees is not the version of the models: sets, computed properties and models are one step
+            // sets, computed properties and models are one step; a reader between two of these lines has the models before, whole
             computed.Publish(next.Computed, () => registry.Adopt(changed));
             _built = next;
         }
@@ -53,24 +53,23 @@ internal sealed class ODataModels(
 
     private Built Current()
     {
-        var built = _built;
-        if (built is null || built.Version != registry.Version)
+        if (_built is { } built)
         {
-            // startup, or the registry was changed without ODataRuntime.ApplyAsync: the models of the version before stay with the requests that hold them
-            lock (_gate)
-            {
-                if (_built is null || _built.Version != registry.Version)
-                {
-                    // one state for everything the models are built from
-                    var sets = registry.Detach();
-                    _built = new Built(sets, computed.For(sets));
-                }
-
-                built = _built;
-            }
+            return built;
         }
 
-        return built;
+        lock (_gate)
+        {
+            if (_built is null)
+            {
+                // the first model: the registry stops taking changes of its own before the one state is read that the models are built from
+                registry.Serve();
+                var sets = registry.Detach();
+                _built = new Built(sets, computed.For(sets));
+            }
+
+            return _built;
+        }
     }
 
     private IEdmModel Model(Built built, ODataRouteProfile profile)
@@ -80,7 +79,8 @@ internal sealed class ODataModels(
             return model;
         }
 
-        // one build per route; a build that throws is not kept, the next caller builds again
+        // one build per route. A build that throws is not kept: at runtime that is a change Publish refuses, so only the sets of the startup
+        // can fail for a reader, which is the app's code to fix
         lock (built)
         {
             if (built.Models.TryGetValue(profile.Prefix, out model))

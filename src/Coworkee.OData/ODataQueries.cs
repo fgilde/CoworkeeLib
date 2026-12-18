@@ -258,7 +258,7 @@ internal sealed class ODataQueries(
     {
         var shown = Shown(type, model, denied);
         var entity = services.DbContextFor(type).Model.FindEntityType(type);
-        var restricted = new HashSet<string>(registry.Entities.Where(e => e.EntityType.IsAssignableFrom(type)).SelectMany(e => e.HiddenProperties), StringComparer.OrdinalIgnoreCase);
+        var restricted = new HashSet<string>(registry.Entities.Append(registry.Find(type)).OfType<ODataEntityRegistration>().Where(e => e.EntityType.IsAssignableFrom(type)).SelectMany(e => e.HiddenProperties), StringComparer.OrdinalIgnoreCase);
         for (var t = type; t is not null; t = t.BaseType)
         {
             restricted.UnionWith(denied.GetValueOrDefault(t.FullName ?? string.Empty) ?? new HashSet<string>());

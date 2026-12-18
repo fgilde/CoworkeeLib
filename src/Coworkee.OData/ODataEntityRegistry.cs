@@ -19,16 +19,16 @@ public sealed class ODataEntityRegistry
     private volatile State _state;
     private volatile CancellationTokenSource _changed = new();
 
-    // a detached copy: the state it was taken from
-    private readonly State? _origin;
+    // the app's registry once its first models are built: sets then change through ODataRuntime.ApplyAsync only. Written under the gate.
+    private volatile bool _served;
 
     public ODataEntityRegistry()
-        : this(new(0, [], [], [], [], [], [], []), null, new())
+        : this(new(0, [], [], [], [], [], [], []), new())
     {
     }
 
-    private ODataEntityRegistry(State state, State? origin, System.Collections.Concurrent.ConcurrentDictionary<(string Set, string Property), byte> sharedHiddenSeen) =>
-        (_state, _origin, _sharedHiddenSeen) = (state, origin, sharedHiddenSeen);
+    private ODataEntityRegistry(State state, System.Collections.Concurrent.ConcurrentDictionary<(string Set, string Property), byte> sharedHiddenSeen) =>
+        (_state, _sharedHiddenSeen) = (state, sharedHiddenSeen);
 
     /// <summary>The sets, as they are now: the list never changes, a change of the sets gives a new list.</summary>
     public IReadOnlyList<ODataEntityRegistration> Entities => _state.EntityList;
@@ -79,12 +79,12 @@ public sealed class ODataEntityRegistry
     /// the facets and search fields of <paramref name="registration"/>'s type are gone unless given again. A set of the app's code (<c>AddODataEntity</c>)
     /// keeps its type, and with it what the startup configured (<c>ConfigureFacet</c>, <c>SearchFields</c>, <c>AddODataImport</c>);
     /// <paramref name="configure"/> adds to that or replaces single entries.
-    /// After startup call it inside <see cref="ODataRuntime.ApplyAsync"/>, on the registry that call hands out: that builds the models first and
-    /// then shows sets, models and routes together. A call on the app's registry itself is only served after the next <see cref="ODataRuntime.ApplyAsync"/>.
+    /// Once the app serves its sets (the first OData model is built), call it inside <see cref="ODataRuntime.ApplyAsync"/>, on the registry that call
+    /// hands out: that builds the models first and then shows sets, models and routes together. The app's registry itself refuses the call then.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The type is the type of another set, has no key property, the set is one of the app's code and would get another type, or an import that
-    /// updates rows meets a key that is not a Guid; nothing changed.
+    /// The type is the type of another set, has no key property, the set is one of the app's code and would get another type, an import that
+    /// updates rows meets a key that is not a Guid, or it is the app's registry and the app serves its sets already; nothing changed.
     /// </exception>
     public void AddOrReplace(ODataEntityRegistration registration, Action<ODataRuntimeSet>? configure = null)
     {
@@ -94,6 +94,7 @@ public sealed class ODataEntityRegistry
         _ = registration.KeyType; // throws without the key property: found here, not when every route builds its model
         lock (_gate)
         {
+            RefuseWhenServed();
             var state = _state;
             ODataEntityRegistration[] entities = [.. state.Entities.Where(e => !IsSet(e.EntitySet, registration.EntitySet)), registration];
             if (entities.Count(e => e.EntityType == registration.EntityType) > 1)
@@ -127,11 +128,16 @@ public sealed class ODataEntityRegistry
         }
     }
 
-    /// <summary>Removes a set and its import while the app runs; false when there is no set of that name. After startup call it inside <see cref="ODataRuntime.ApplyAsync"/>, like <see cref="AddOrReplace"/>.</summary>
+    /// <summary>
+    /// Removes a set and its import while the app runs; false when there is no set of that name. Once the app serves its sets, call it inside
+    /// <see cref="ODataRuntime.ApplyAsync"/>, like <see cref="AddOrReplace"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It is the app's registry and the app serves its sets already.</exception>
     public bool Remove(string entitySet)
     {
         lock (_gate)
         {
+            RefuseWhenServed();
             var state = _state;
             var entities = state.Entities.Where(e => !IsSet(e.EntitySet, entitySet)).ToArray();
             if (entities.Length == state.Entities.Length)
@@ -217,22 +223,29 @@ public sealed class ODataEntityRegistry
     /// A copy of its own with the sets as they are now: what is built from the sets reads one state from it, and a change at runtime is made on
     /// one and shown with <see cref="Adopt"/> once the models built.
     /// </summary>
-    internal ODataEntityRegistry Detach()
+    internal ODataEntityRegistry Detach() => new(_state, _sharedHiddenSeen);
+
+    /// <summary>
+    /// From here on <see cref="AddOrReplace"/> and <see cref="Remove"/> on this registry throw (a <see cref="Detach"/>ed copy takes them): models
+    /// are built from its sets, and a change that does not go through <see cref="ODataRuntime.ApplyAsync"/> would leave sets without models, or with
+    /// models that do not build. A call that is changing the sets right now ends first.
+    /// </summary>
+    internal void Serve()
     {
-        var state = _state;
-        return new(state, state, _sharedHiddenSeen);
+        lock (_gate)
+        {
+            _served = true;
+        }
     }
 
-    /// <summary>The sets of <paramref name="changed"/>, a <see cref="Detach"/>ed copy of this registry, become this registry's, in one step.</summary>
+    /// <summary>
+    /// The sets of <paramref name="changed"/>, a <see cref="Detach"/>ed copy of this registry, become this registry's, in one step. Nothing else
+    /// changed the sets since the copy was taken: the registry is served (<see cref="Serve"/>) and <see cref="ODataRuntime.ApplyAsync"/> runs one call at a time.
+    /// </summary>
     internal void Adopt(ODataEntityRegistry changed)
     {
         lock (_gate)
         {
-            if (!ReferenceEquals(_state, changed._origin))
-            {
-                throw new InvalidOperationException("The entity sets changed outside ODataRuntime.ApplyAsync while it ran; nothing was applied.");
-            }
-
             _state = changed._state;
         }
     }
@@ -240,20 +253,23 @@ public sealed class ODataEntityRegistry
     /// <summary>The models and routes of the changed sets are in place: <see cref="ChangeToken"/> fires (MVC builds its controllers and endpoints again inside this call).</summary>
     internal void Signal()
     {
+        // not disposed: ChangeToken() may have read the source just before the swap, and a source without timer or wait handle holds nothing
         var changed = _changed;
         _changed = new CancellationTokenSource();
-        try
-        {
-            changed.Cancel();
-        }
-        finally
-        {
-            changed.Dispose();
-        }
+        changed.Cancel();
     }
 
     /// <summary>True the first time a hidden property a shared base keeps is found for a set: its warning is logged once, not at every build of the model.</summary>
     internal bool FirstSharedHidden(string entitySet, string property) => _sharedHiddenSeen.TryAdd((entitySet, property), 0);
+
+    private void RefuseWhenServed()
+    {
+        if (_served)
+        {
+            throw new InvalidOperationException(
+                "The app serves its entity sets already: call AddOrReplace and Remove inside ODataRuntime.ApplyAsync, on the registry that call hands out. It builds the models before it shows the sets.");
+        }
+    }
 
     private static bool IsSet(string entitySet, string other) => string.Equals(entitySet, other, StringComparison.OrdinalIgnoreCase);
 

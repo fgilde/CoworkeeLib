@@ -441,26 +441,37 @@ public sealed class RuntimeModelTests(ODataApp app)
     }
 
     [Fact]
-    public async Task A_change_of_the_registry_outside_apply_is_served_by_the_next_apply()
+    public async Task A_change_of_the_registry_outside_apply_is_refused_once_the_app_serves_its_sets()
     {
         var setup = await app.SetupAsync();
         await using var host = await app.StartAnotherAsync(None);
         var admin = host.GetTestClient().AsUser(setup.AdminUserId, setup.TenantId);
         var registry = host.Services.GetRequiredService<ODataEntityRegistry>();
         _ = await admin.GetStringAsync("/odata/$metadata", Ct);
+        var version = registry.Version;
 
-        registry.AddOrReplace(Extras());
+        // a set that would not build its model (it hides a property the type does not have): on the app's registry it would fail every request
+        var broken = new ODataEntityRegistration(SpikeTypes.Emit("Broken", [("Number", typeof(string))]), "Brokens", null, ["Nope"]);
+        Should.Throw<InvalidOperationException>(() => registry.AddOrReplace(broken)).Message.ShouldContain("inside ODataRuntime.ApplyAsync");
+        Should.Throw<InvalidOperationException>(() => registry.AddOrReplace(Extras())).Message.ShouldContain("inside ODataRuntime.ApplyAsync");
+        Should.Throw<InvalidOperationException>(() => registry.Remove("Gadgets")).Message.ShouldContain("inside ODataRuntime.ApplyAsync");
+        Should.Throw<InvalidOperationException>(() => registry.Remove("No such set")).Message.ShouldContain("inside ODataRuntime.ApplyAsync");
 
-        // the sets have it, the routes and endpoints not yet
-        registry.Find("Extras").ShouldNotBeNull();
-        (await admin.GetStringAsync("/odata/$metadata", Ct)).ShouldNotContain("EntitySet Name=\"Extras\"");
+        registry.Version.ShouldBe(version);
+        registry.Find("Extras").ShouldBeNull();
+        registry.Find("Gadgets").ShouldNotBeNull();
         (await admin.GetAsync("/odata/Gadgets", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await ODataRuntime.ApplyAsync(host.Services, _ => { });
-
+        // the registry ApplyAsync hands out takes them
+        await ODataRuntime.ApplyAsync(host.Services, r => r.AddOrReplace(Extras()));
         (await admin.GetStringAsync("/odata/$metadata", Ct)).ShouldContain("EntitySet Name=\"Extras\"");
-        (await admin.GetStringAsync("/rt/odata/$metadata", Ct)).ShouldContain("EntitySet Name=\"Extras\"");
         host.Services.GetRequiredService<IOptions<ODataOptions>>().Value.RouteComponents[CoworkeeODataModule.RoutePrefix].EdmModel.ShouldBeSameAs(host.Services.GetRequiredService<IEdmModel>());
+
+        // also before any model was asked for: the first ApplyAsync is where the app starts to serve
+        await using var early = await app.StartAnotherAsync(None);
+        var other = early.Services.GetRequiredService<ODataEntityRegistry>();
+        await ODataRuntime.ApplyAsync(early.Services, _ => { });
+        Should.Throw<InvalidOperationException>(() => other.Remove("Gadgets")).Message.ShouldContain("inside ODataRuntime.ApplyAsync");
     }
 
     [Fact]
@@ -501,28 +512,33 @@ public sealed class RuntimeModelTests(ODataApp app)
     {
         var setup = await app.SetupAsync();
         ODataEntityRegistry? live = null;
-        // while the first model of the host is built (it asks EF for each entity type), a set is added to the app's registry
+        Task? applied = null;
+        var adopted = false;
+        // while the first model of the host is built (it asks EF for each entity type), another thread adds a set, as an app does: through
+        // ApplyAsync. The build goes on once the registry has the set.
         ModelBuildGate.During = services =>
         {
             live = services.GetRequiredService<ODataEntityRegistry>();
             // with a hidden property: the build looks those up in the model, which does not have this set's type
-            live.AddOrReplace(Extras() with { HiddenProperties = ["Number"] });
+            applied = Task.Run(() => ODataRuntime.ApplyAsync(services, r => r.AddOrReplace(Extras() with { HiddenProperties = ["Number"] })), Ct);
+            adopted = SpinWait.SpinUntil(() => live.Find("Extras") is not null || applied.IsCompleted, TimeSpan.FromSeconds(30));
         };
         try
         {
             await using var host = await app.StartAnotherAsync(new Dictionary<string, string>(Gated) { ["Coworkee:OData:ModelFromEntityFramework"] = "true" });
             var admin = host.GetTestClient().AsUser(setup.AdminUserId, setup.TenantId);
 
-            // the model that was being built has the sets it started with, whole
+            // the model that was being built got the sets it started with, whole: its build did not throw, and what it found holds
             var metadata = await admin.GetStringAsync("/odata/$metadata", Ct);
             live.ShouldBeSameAs(host.Services.GetRequiredService<ODataEntityRegistry>());
+            adopted.ShouldBeTrue("the set was to be in the registry while the first model was still being built");
             metadata.ShouldContain("EntitySet Name=\"Gadgets\"");
-            metadata.ShouldNotContain("EntitySet Name=\"Extras\"");
             (await admin.GetAsync("/odata/Boxes?$filter=Code eq 'B1'", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
-            // and the set added meanwhile is served after the next apply
-            await ODataRuntime.ApplyAsync(host.Services, _ => { });
+            // and the set added meanwhile is served once its apply is through
+            await applied!;
             (await admin.GetStringAsync("/odata/$metadata", Ct)).ShouldContain("EntitySet Name=\"Extras\"");
+            (await admin.GetAsync("/odata/Boxes?$filter=Code eq 'B1'", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         }
         finally
         {
@@ -560,10 +576,38 @@ public sealed class RuntimeModelTests(ODataApp app)
         await using var second = await app.StartAnotherAsync(Gated);
         RoutedGate.During = () => ODataRuntime.ApplyAsync(second.Services, r => r.Remove("Gadgets"));
         (await second.GetTestClient().AsUser(viewer, setup.TenantId).GetAsync("/odata/Gadgets?$filter=Category eq 'Tools'", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        // a type no set has any more keeps its rules for whatever still reaches it
+        // a type no set has any more keeps its rules for whatever still reaches it: what its set protected, and what it hid (the models built
+        // since do not take SerialCode out of a type without a set)
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(viewer, setup.TenantId));
         await using var scope = second.Services.CreateAsyncScope();
-        (await ODataEntityAccess.DeniedByTypeAsync(scope.ServiceProvider, Ct))[typeof(Gadget).FullName!].ShouldContain("Category");
+        var denied = (await ODataEntityAccess.DeniedByTypeAsync(scope.ServiceProvider, Ct))[typeof(Gadget).FullName!];
+        denied.ShouldContain("Category");
+        denied.ShouldContain("SerialCode");
+    }
+
+    [Fact]
+    public async Task A_search_routed_before_its_set_was_removed_does_not_look_in_what_the_user_may_not_read()
+    {
+        var setup = await app.SetupAsync();
+        await app.InDbAsync(setup.TenantId, async db =>
+        {
+            db.Add(new Gadget { Name = "Drill", Category = "Tools", SerialCode = "SN-77", Price = 99, TenantId = setup.TenantId });
+            return await db.SaveChangesAsync(Ct);
+        });
+        var viewer = await UserWithAsync(setup, ODataApp.ViewGadgets);
+        await using var host = await app.StartAnotherAsync(Gated);
+        var client = host.GetTestClient().AsUser(viewer, setup.TenantId);
+        (await client.GetFromJsonAsync<JsonElement>("/odata/Gadgets?$search=Drill", Ct)).GetProperty("value").GetArrayLength().ShouldBe(1);
+        // Category is HideUnless(Gadgets.Categories), which the viewer does not hold: no search finds the row by it
+        (await client.GetFromJsonAsync<JsonElement>("/odata/Gadgets?$search=Tools", Ct)).GetProperty("value").GetArrayLength().ShouldBe(0);
+
+        // routed to the set, then the set goes: the search still leaves the property out, so it is no oracle for its values
+        RoutedGate.During = () => ODataRuntime.ApplyAsync(host.Services, r => r.Remove("Gadgets").ShouldBeTrue());
+        using var response = await client.GetAsync("/odata/Gadgets?$search=Tools", Ct);
+
+        RoutedGate.During.ShouldBeNull();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("value").GetArrayLength().ShouldBe(0);
     }
 
     [Fact]

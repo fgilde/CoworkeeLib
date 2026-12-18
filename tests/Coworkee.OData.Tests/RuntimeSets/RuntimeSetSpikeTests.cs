@@ -317,25 +317,13 @@ public sealed class RuntimeSetSpikeTests(ODataApp app) : IAsyncLifetime
         requests.ShouldBeGreaterThan(50);
     }
 
-    /// <summary>R3: what a collectible assembly (<c>RunAndCollect</c>) gives. EF Core and OData work with it, and nothing ever unloads it.</summary>
+    /// <summary>
+    /// R3: EF Core and OData work with a type of a collectible assembly (<c>RunAndCollect</c>), and it is replaced like any other. That it is
+    /// never unloaded is no claim of this test: the registry keeps the registration of a replaced type by design (requests in flight), and the
+    /// spike measured that EF's model and query caches, MVC and OData hold the type for the life of the process anyway.
+    /// </summary>
     [Fact]
-    public async Task A_collectible_type_works_and_is_never_unloaded()
-    {
-        var type = await ServeACollectibleTypeAndReplaceItAsync();
-
-        for (var i = 0; i < 10; i++)
-        {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-        }
-
-        // the spike's catalog let go of it. The registry keeps the registration of a replaced type by design (requests in flight); the spike measured
-        // the same with that reference dropped: EF's model and query caches, MVC and OData hold the type for the life of the process
-        type.IsAlive.ShouldBeTrue();
-    }
-
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private async Task<WeakReference> ServeACollectibleTypeAndReplaceItAsync()
+    public async Task A_collectible_type_is_served_and_replaced()
     {
         var collectible = (await Sets.PublishAsync(First, Ct, collectible: true)).Generation;
         collectible.Type.Assembly.IsCollectible.ShouldBeTrue();
@@ -350,7 +338,6 @@ public sealed class RuntimeSetSpikeTests(ODataApp app) : IAsyncLifetime
         await Sets.PublishAsync(Second, Ct);
         (await JsonAsync(Admin, "/odata/SpikeMoves?$filter=Reference eq null")).GetProperty("value").GetArrayLength().ShouldBe(1);
         Sets.Forget(collectible);
-        return new WeakReference(collectible.Type);
     }
 
     /// <summary>
