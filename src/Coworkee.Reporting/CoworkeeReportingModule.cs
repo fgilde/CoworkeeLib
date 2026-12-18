@@ -30,6 +30,7 @@ public sealed class CoworkeeReportingModule : CoworkeeModule, IWebModule
         services.AddSingleton<IModelContributor, ReportModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, ReportPermissionDefinitions>();
         services.AddSingleton<ReportSchema>();
+        services.AddSingleton<IEntitySetNameReservation, ReportSourceNames>();
         services.AddScoped<ReportQueries>();
         services.AddScoped<ReportDefinitionCheck>();
         services.AddScoped<ReportAccess>();

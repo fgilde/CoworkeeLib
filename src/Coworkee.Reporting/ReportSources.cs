@@ -10,5 +10,11 @@ public static class ReportSources
     /// while the app runs never shows in reports, so whoever publishes sets refuses such a name.
     /// </summary>
     public static bool IsReportSource(this IServiceProvider services, string name) =>
-        services.GetServices<ReportSourceRegistration>().Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+        new ReportSourceNames(services.GetServices<ReportSourceRegistration>()).IsTaken(name);
+}
+
+/// <summary>The same for whoever publishes sets without knowing reports: the names of the own sources are taken.</summary>
+internal sealed class ReportSourceNames(IEnumerable<ReportSourceRegistration> sources) : OData.IEntitySetNameReservation
+{
+    public bool IsTaken(string name) => sources.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
 }
