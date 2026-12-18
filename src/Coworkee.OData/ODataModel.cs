@@ -45,6 +45,7 @@ internal static class ODataModel
 
         builder.OnModelCreating += b =>
         {
+            RemoveRetiredHidden(b, registry);
             if (entityFramework is not null)
             {
                 PropertiesFromEntityFramework(b, registry, entityFramework, findShared ? logger : null);
@@ -80,6 +81,22 @@ internal static class ODataModel
         }
 
         return model;
+    }
+
+    // a type whose set was replaced or removed at runtime and that a navigation of another set still reaches stays in the model as a type
+    // without a set: what its last set hid stays out of it (the values are denied anyway, this keeps the names out of $metadata)
+    private static void RemoveRetiredHidden(ODataConventionModelBuilder builder, ODataEntityRegistry registry)
+    {
+        foreach (var type in builder.StructuralTypes.Where(t => registry.FindSet(t.ClrType) is null).ToList())
+        {
+            foreach (var hidden in registry.Find(type.ClrType)?.HiddenProperties ?? [])
+            {
+                if (type.Properties.FirstOrDefault(p => p.PropertyInfo?.Name == hidden)?.PropertyInfo is { } property)
+                {
+                    type.RemoveProperty(property);
+                }
+            }
+        }
     }
 
     // names match regardless of case in URIs: two members of one name would leave it to the parser which one a query reads

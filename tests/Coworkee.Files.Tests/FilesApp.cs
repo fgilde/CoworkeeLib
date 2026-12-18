@@ -200,6 +200,9 @@ public sealed class TestFilesModule : CoworkeeModule
             .Slot("proof", 1024, "application/pdf", "image/*")
             .MultiSlot("docs")
             .WriteRequires(Contracts.Files.FilePermissions.Upload));
+        // record types that take attachments from a source (RuntimeAttachmentTests): none until a test names one
+        context.Services.AddSingleton<RuntimeAttachments>();
+        context.Services.AddSingleton<IRecordAttachmentTypeSource>(sp => sp.GetRequiredService<RuntimeAttachments>());
         context.Services.AddCoworkeeDbContext<FilesTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }

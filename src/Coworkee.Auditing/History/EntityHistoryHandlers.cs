@@ -13,8 +13,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coworkee.Auditing.History;
 
 internal sealed class EntityHistoryHandlers(
-    CoworkeeDbContext db, IEnumerable<EntityHistoryRegistration> registrations, IPermissionChecker permissions, ICurrentUser currentUser,
-    IDispatcher dispatcher, IServiceProvider services)
+    CoworkeeDbContext db, IEnumerable<EntityHistoryRegistration> registrations, IEnumerable<IEntityHistorySource> sources, IPermissionChecker permissions,
+    ICurrentUser currentUser, IDispatcher dispatcher, IServiceProvider services)
     : IHandler<GetEntityHistory, Result<EntityHistoryDto>>,
       IHandler<PreviewEntityRestore, Result<EntityHistoryPreviewDto>>,
       IHandler<RestoreEntity, Result>,
@@ -90,11 +90,12 @@ internal sealed class EntityHistoryHandlers(
             return HistoryErrors.Changed;
         }
 
-        // the undelete has to reach the database before the update command looks the record up through the soft delete filter
+        // the undelete has to reach the database before the update command looks the record up through the soft delete filter. It is made in
+        // the context that maps the type: the app's, or the one of a package on the app's connection, which works in this transaction
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (record.IsDeleted && await record.Registration.UndeleteAsync(db, command.Id, cancellationToken))
+        if (record.IsDeleted && await record.Registration.UndeleteAsync(record.Owner, command.Id, cancellationToken))
         {
-            await db.SaveChangesAsync(cancellationToken);
+            await record.Owner.SaveChangesAsync(cancellationToken);
         }
 
         record.Fields.Write(record.Entity, target!);
@@ -132,7 +133,7 @@ internal sealed class EntityHistoryHandlers(
             return Result<IReadOnlyList<EntityHistorySetDto>>.Success(sets);
         }
 
-        foreach (var registration in registrations)
+        foreach (var registration in registrations.Concat(sources.SelectMany(s => s.All).Where(HasSet)))
         {
             if (await ODataEntityAccess.IsGrantedAsync(services, registration.EntityType, cancellationToken))
             {
@@ -158,7 +159,12 @@ internal sealed class EntityHistoryHandlers(
             return (null, HistoryErrors.NotFound);
         }
 
-        var type = db.Model.FindEntityType(registration.EntityType)!;
+        // the context that maps the type: the app's for the sets of its code. Without one there is nothing to show (and nothing is guessed)
+        if (services.DbContextFor(registration.EntityType) is not CoworkeeDbContext owner || owner.Model.FindEntityType(registration.EntityType) is not { } type)
+        {
+            return (null, HistoryErrors.UnknownSet);
+        }
+
         // properties the user may not read neither show their changes nor go back
         var hidden = (services.GetService<ODataEntityRegistry>()?.Find(registration.EntityType)?.HiddenProperties ?? [])
             .Concat(await ODataEntityAccess.DeniedPropertiesAsync(services, registration.EntityType, cancellationToken)).ToList();
@@ -167,7 +173,7 @@ internal sealed class EntityHistoryHandlers(
             .OrderBy(e => e.OccurredAt).ThenBy(e => e.Id)
             .ToListAsync(cancellationToken);
         var fields = new EntityHistoryFields(type, hidden);
-        return (new EntityHistoryRecord(registration, entity, fields, new EntityHistoryTexts(db, services, type), entries), null);
+        return (new EntityHistoryRecord(registration, entity, fields, new EntityHistoryTexts(owner, services, type), entries) { Owner = owner }, null);
     }
 
     private async Task<(EntityHistoryRegistration? Registration, Error? Error)> AuthorizeAsync(string entitySet, bool restore, CancellationToken cancellationToken)
@@ -177,7 +183,8 @@ internal sealed class EntityHistoryHandlers(
             return (null, Error.Unauthorized("auth.required", "Authentication is required."));
         }
 
-        if (registrations.FirstOrDefault(r => string.Equals(r.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase)) is not { } registration)
+        if ((registrations.FirstOrDefault(r => string.Equals(r.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase))
+                ?? sources.Select(s => s.Find(entitySet)).FirstOrDefault(r => r is not null && HasSet(r))) is not { } registration)
         {
             return (null, HistoryErrors.UnknownSet);
         }
@@ -187,6 +194,9 @@ internal sealed class EntityHistoryHandlers(
             && (!restore || await permissions.IsGrantedAsync(registration.RestorePermission, cancellationToken));
         return granted ? (registration, null) : (null, Error.Forbidden("auth.forbidden", "You may not see or restore this history."));
     }
+
+    // a registration of a source counts while a set has its type: without the set there is no permission to check it by
+    private bool HasSet(EntityHistoryRegistration registration) => services.GetService<ODataEntityRegistry>()?.FindSet(registration.EntityType) is not null;
 
     private async Task<IQueryable<AuditEntry>> AuditAsync(CancellationToken cancellationToken)
     {

@@ -41,27 +41,43 @@ internal sealed class WebhookEntities(IOptions<WebhookOptions> options, ODataEnt
         new(typeof(UserGroupRole), typeof(UserGroup), nameof(UserGroupRole.GroupId), "group", typeof(Role), nameof(UserGroupRole.RoleId), "role", "role_added", "role_removed"),
     ];
 
-    private IReadOnlySet<Type>? _watched;
-    private IReadOnlySet<Type>? _types;
-    private IReadOnlyDictionary<Type, WebhookLink>? _links;
+    // built from the sets of one registry version; sets are added, replaced and removed while the app runs (ODataRuntime.ApplyAsync)
+    private volatile Resolved? _resolved;
 
     /// <summary>Sets watched with AddRealtimeWatch: their changes come from the watch, not from the app's saves.</summary>
-    public IReadOnlySet<Type> Watched => _watched ??= realtime.Where(r => r.Watched && IsEventSource(r.EntityType)).Select(r => r.EntityType).ToHashSet();
+    public IReadOnlySet<Type> Watched => Current.Watched;
 
-    public IReadOnlySet<Type> Types => _types ??= Resolve();
+    public IReadOnlySet<Type> Types => Current.Types;
 
     /// <summary>The system links by their row type whose two sets both send events.</summary>
-    public IReadOnlyDictionary<Type, WebhookLink> Links => _links ??=
-        AllLinks.Where(l => options.Value.SystemEntities && Types.Contains(l.Entity) && Types.Contains(l.Linked)).ToDictionary(l => l.Type);
+    public IReadOnlyDictionary<Type, WebhookLink> Links => Current.Links;
 
-    private HashSet<Type> Resolve()
+    private Resolved Current
+    {
+        get
+        {
+            // the version first, then the sets: a change in between is found at the next read
+            var version = registry.Version;
+            if (_resolved is not { } resolved || resolved.Version != version)
+            {
+                var watched = realtime.Where(r => r.Watched && IsEventSource(r.EntityType)).Select(r => r.EntityType).ToHashSet();
+                var types = Resolve(watched);
+                _resolved = resolved = new Resolved(version, watched, types,
+                    AllLinks.Where(l => options.Value.SystemEntities && types.Contains(l.Entity) && types.Contains(l.Linked)).ToDictionary(l => l.Type));
+            }
+
+            return resolved;
+        }
+    }
+
+    private HashSet<Type> Resolve(HashSet<Type> watched)
     {
         var code = options.Value;
         var types = new HashSet<Type>(code.Entities);
         if (code.AllEntities)
         {
             types.UnionWith(registry.Entities.Select(e => e.EntityType).Where(t => !IsLibrary(t) && IsEventSource(t)));
-            types.UnionWith(Watched);
+            types.UnionWith(watched);
         }
 
         // a host without one of the sets (no features module, no Tenants set) simply has no events of it
@@ -74,9 +90,12 @@ internal sealed class WebhookEntities(IOptions<WebhookOptions> options, ODataEnt
         return types;
     }
 
-    // the library's own sets (users, files, audit entries): every library assembly carries this metadata (src/Directory.Build.props)
-    private static bool IsLibrary(Type type) => type.Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == "Coworkee.Library");
+    // the library's own sets (users, files, audit entries): every library assembly carries this metadata (src/Directory.Build.props).
+    // A type emitted at runtime (a schema) lives in an assembly without it, and is a set of the app.
+    internal static bool IsLibrary(Type type) => type.Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == "Coworkee.Library");
 
-    // an OData set with a Guid id: events name the row by it and read it through the set
-    private bool IsEventSource(Type type) => registry.Find(type) is not null && type.GetProperty("Id")?.PropertyType == typeof(Guid);
+    // an OData set with a Guid id: events name the row by it and read it through the set. The type a set had before it was replaced or removed is none.
+    private bool IsEventSource(Type type) => registry.FindSet(type) is not null && type.GetProperty("Id")?.PropertyType == typeof(Guid);
+
+    private sealed record Resolved(long Version, IReadOnlySet<Type> Watched, IReadOnlySet<Type> Types, IReadOnlyDictionary<Type, WebhookLink> Links);
 }

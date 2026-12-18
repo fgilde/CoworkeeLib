@@ -66,7 +66,8 @@ internal sealed class OrphanedAttachmentRetention(CoworkeeDbContext db, RecordAt
             : throw new RetentionIncompleteException(total, $"{failed.Count} blobs could not be deleted:{Environment.NewLine}{string.Join(Environment.NewLine, failed.Take(20))}");
     }
 
-    // ponytail: attachments of records in an external database are never cleaned up; one query cannot span two databases, compare ids in batches if they pile up
+    // ponytail: attachments of records in an external database are never cleaned up; one query cannot span two databases, compare ids in batches if they pile up.
+    // Those of the types of an IRecordAttachmentTypeSource neither: the source is asked by name and this job knows no names. Let the source list its types when they pile up.
     private IEnumerable<RecordAttachmentType> Local() => options.Types.Values.Where(t => t.ExistingIds(db) is not null);
 
     private IQueryable<RecordAttachment> Orphans(RecordAttachmentType type, DateTimeOffset before)

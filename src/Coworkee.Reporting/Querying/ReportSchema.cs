@@ -13,7 +13,8 @@ namespace Coworkee.Reporting.Querying;
 /// <summary>Reads fields from the EDM, so properties hidden from OData stay hidden from reports.</summary>
 internal sealed partial class ReportSchema(ODataEntityRegistry registry, Func<IEdmModel> current, IEnumerable<Sources.ReportSourceRegistration> computed)
 {
-    private readonly ConcurrentDictionary<string, ReportSource> _sources = new(StringComparer.OrdinalIgnoreCase);
+    // the sources built from the sets of one registry version: a set replaced while the app runs (ODataRuntime.ApplyAsync) has other fields
+    private volatile Built _built = new(registry.Version);
     private readonly IReadOnlyList<Sources.ReportSourceRegistration> _computed = Unique(registry, computed);
 
     public IEnumerable<ReportSource> All => registry.Entities.Select(Source).Concat(_computed.Select(Source));
@@ -23,10 +24,28 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, Func<IE
         : _computed.FirstOrDefault(c => string.Equals(c.Name, entitySet, StringComparison.OrdinalIgnoreCase)) is { } source ? Source(source)
         : null;
 
-    private ReportSource Source(ODataEntityRegistration entity) => _sources.GetOrAdd(entity.EntitySet, _ => Build(entity));
+    private ConcurrentDictionary<string, ReportSource> Current
+    {
+        get
+        {
+            // the version first, then the sets: a source built from the sets before is dropped with its version
+            var version = registry.Version;
+            var built = _built;
+            if (built.Version != version)
+            {
+                _built = built = new Built(version);
+            }
+
+            return built.Sources;
+        }
+    }
+
+    // by type too: a set that got another type between the read of the version and of the set is built again, not kept under the old version
+    private ReportSource Source(ODataEntityRegistration entity) =>
+        Current.GetOrAdd(entity.EntitySet, _ => Build(entity)) is { } source && source.RowType == entity.EntityType ? source : Build(entity);
 
     private ReportSource Source(Sources.ReportSourceRegistration source) =>
-        _sources.GetOrAdd(source.Name, _ => new ReportSource(source.Name, source.RowType, source.Permission, source.Label,
+        Current.GetOrAdd(source.Name, _ => new ReportSource(source.Name, source.RowType, source.Permission, source.Label,
             [.. Scalars(source.EdmType, source.RowType, [], null, null, new Dictionary<string, string>())], source));
 
     private static List<Sources.ReportSourceRegistration> Unique(ODataEntityRegistry registry, IEnumerable<Sources.ReportSourceRegistration> computed)
@@ -111,4 +130,11 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, Func<IE
 
     [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])|_")]
     private static partial Regex Words();
+
+    private sealed class Built(long version)
+    {
+        public long Version { get; } = version;
+
+        public ConcurrentDictionary<string, ReportSource> Sources { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
 }

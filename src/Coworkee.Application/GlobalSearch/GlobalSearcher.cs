@@ -10,15 +10,18 @@ namespace Coworkee.Application.GlobalSearch;
 
 /// <summary>Runs the providers the current user may use side by side and hands out their hits as they come.</summary>
 public sealed class GlobalSearcher(
-    IEnumerable<IGlobalSearchProvider> providers, IServiceProvider services, IServiceScopeFactory scopes, IOptions<GlobalSearchOptions> options,
+    IEnumerable<IGlobalSearchProvider> registered, IServiceProvider services, IServiceScopeFactory scopes, IOptions<GlobalSearchOptions> options,
     ILogger<GlobalSearcher> logger)
 {
+    // the registered providers and those of the sources as they are now (IGlobalSearchProviderSource), read once per searcher: one search, one list
+    private readonly List<IGlobalSearchProvider> _providers = [.. registered, .. services.GetServices<IGlobalSearchProviderSource>().SelectMany(s => s.Providers)];
+
     public async Task<IReadOnlyList<IGlobalSearchProvider>> AvailableAsync(CancellationToken cancellationToken)
     {
         // resolved on use like the authorization middleware: hosts without the identity module still build
         var permissions = services.GetRequiredService<IPermissionChecker>();
         var available = new List<IGlobalSearchProvider>();
-        foreach (var provider in providers)
+        foreach (var provider in _providers)
         {
             if (provider.Permission is null || await permissions.IsGrantedAsync(provider.Permission, cancellationToken))
             {
@@ -72,7 +75,7 @@ public sealed class GlobalSearcher(
     {
         var hits = new List<GlobalSearchHit>();
         var states = new List<GlobalSearchProviderStatus>();
-        var groups = providers.DistinctBy(p => p.Name).ToDictionary(p => p.Name, p => p.Group);
+        var groups = _providers.DistinctBy(p => p.Name).ToDictionary(p => p.Name, p => p.Group);
         await foreach (var found in StreamAsync(text, types, limit, skip, totals, cancellationToken))
         {
             if (found.Hit is { } hit)

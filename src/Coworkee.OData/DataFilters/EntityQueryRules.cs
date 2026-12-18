@@ -94,7 +94,12 @@ public static class EntityQueryRules
     {
         var model = services.GetRequiredService<IEdmModel>();
         var registry = services.GetRequiredService<ODataEntityRegistry>();
-        var type = model.EntityContainer.FindEntitySet(entity.EntitySet)!.EntityType;
+        // a set the model lacks (the sets changed between the caller's read and this one, ODataRuntime.ApplyAsync) has no field a rule may name
+        if (model.EntityContainer.FindEntitySet(entity.EntitySet)?.EntityType is not { } type)
+        {
+            return [];
+        }
+
         var db = services.GetRequiredService<CoworkeeDbContext>();
         // an app without the data filter tables has no links
         var links = db.Model.FindEntityType(typeof(DataFilterLink)) is null

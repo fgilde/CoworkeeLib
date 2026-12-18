@@ -49,7 +49,9 @@ internal static class ClientEntityEndpoints
         // the copy tracks rows by their Guid Id: sets keyed otherwise stay on the server
         foreach (var entity in services.GetRequiredService<ODataEntityRegistry>().Entities.Where(e => e.HasGuidId))
         {
-            if (options.Resolve(entity.EntityType, entity.EntitySet) is { } settings && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, http.RequestAborted))
+            // a set the model lacks (the sets changed between the two reads, ODataRuntime.ApplyAsync) is not offered: the next manifest has it
+            if (model.FindDeclaredType(entity.EntityType.FullName) is not null
+                && options.Resolve(entity.EntityType, entity.EntitySet) is { } settings && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, http.RequestAborted))
             {
                 // a [Realtime] entity or a watched set (RealtimeEntityRegistration): the copy updates when the server reports a change
                 var realtime = entity.EntityType.GetCustomAttribute<RealtimeAttribute>(inherit: false) is not null

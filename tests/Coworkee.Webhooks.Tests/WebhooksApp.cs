@@ -240,6 +240,14 @@ public sealed class Widget : Entity, IMultiTenant
     public required string Name { get; set; }
 }
 
+/// <summary>Mapped, but no set of the app's code: a test adds the set <c>Crates</c> while the app runs (RuntimeSetTests).</summary>
+public sealed class Crate : Entity, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+
+    public required string Name { get; set; }
+}
+
 /// <summary>Rows another system writes, of every tenant: a watch finds them by their date (AddRealtimeWatch).</summary>
 public sealed class Parcel : Entity
 {
@@ -258,6 +266,7 @@ internal sealed class GadgetModel : IModelContributor
         modelBuilder.Entity<Gadget>(gadget => gadget.ToTable("Gadgets"));
         modelBuilder.Entity<Widget>(widget => widget.ToTable("Widgets"));
         modelBuilder.Entity<Parcel>(parcel => parcel.ToTable("Parcels"));
+        modelBuilder.Entity<Crate>(crate => crate.ToTable("Crates"));
     }
 }
 

@@ -24,6 +24,8 @@ internal static class AttachmentEndpoints
         group.MapGet("/{entityType}/{entityId:guid}/{slot}/{id:guid}", ContentAsync);
         // the file viewer asks with HEAD for type and size first
         group.MapMethods("/{entityType}/{entityId:guid}/{slot}/{id:guid}", [HttpMethods.Head], ContentAsync).ExcludeFromDescription();
+        // ponytail: the request limit is the largest slot of the types of the app's code (10 MB without any); a type of a source
+        // (IRecordAttachmentTypeSource) with a larger slot is capped by it. Read the limit per request when a schema needs larger files.
         var largest = options.Types.Values.SelectMany(t => t.Slots.Values).Select(s => s.MaxBytes).DefaultIfEmpty(RecordAttachmentType.DefaultMaxBytes).Max();
         group.MapPost("/{entityType}/{entityId:guid}/{slot}/{id:guid}/token", TokenAsync);
         group.MapGet("/token/{token}/{name}", TokenContentAsync).AllowAnonymous().RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Tokens);

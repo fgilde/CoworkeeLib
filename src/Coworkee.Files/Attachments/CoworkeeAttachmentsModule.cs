@@ -34,5 +34,10 @@ public sealed class CoworkeeAttachmentsModule : CoworkeeModule, IWebModule
         services.TryAddSingleton(TimeProvider.System);
     }
 
-    public void ConfigureApplication(WebApplication app) => app.MapAttachmentEndpoints(app.Services.GetRequiredService<RecordAttachmentOptions>());
+    public void ConfigureApplication(WebApplication app)
+    {
+        var options = app.Services.GetRequiredService<RecordAttachmentOptions>();
+        options.Sources = [.. app.Services.GetServices<IRecordAttachmentTypeSource>()];
+        app.MapAttachmentEndpoints(options);
+    }
 }

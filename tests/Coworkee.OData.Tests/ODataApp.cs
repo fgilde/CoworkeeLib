@@ -297,6 +297,9 @@ public sealed class GadgetModule : CoworkeeModule
             context.Services.AddSingleton<Coworkee.OData.Computed.IODataComputedPropertySource, RuntimeSets.ExtraLabel>();
         }
 
+        // the global search of sets added while the app runs (RuntimeConsumersTests): no provider until a test names one
+        context.Services.AddSingleton<RuntimeSets.RuntimeSearch>();
+        context.Services.AddSingleton<Coworkee.Application.GlobalSearch.IGlobalSearchProviderSource>(sp => sp.GetRequiredService<RuntimeSets.RuntimeSearch>());
         context.Services.AddSingleton<Coworkee.Application.Authorization.IPermissionDefinitionContributor, GadgetPermissions>();
         // the tests start many apps in one process (StartAnotherAsync), each with its own EF service provider
         context.Services.AddCoworkeeDbContext<GadgetDbContext>((provider, options) =>
