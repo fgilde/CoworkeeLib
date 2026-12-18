@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Hanya properti yang tipenya berubah yang dapat dikonversi.",
   "There is no such job.": "Pekerjaan tersebut tidak ada.",
   "Only columns no version of the schema uses can be removed.": "Hanya kolom yang tidak dipakai versi mana pun dari skema yang dapat dihapus.",
-  "The conversion failed unexpectedly. What was converted stays.": "Konversi gagal secara tak terduga. Yang sudah dikonversi tetap ada."
+  "The conversion failed unexpectedly. What was converted stays.": "Konversi gagal secara tak terduga. Yang sudah dikonversi tetap ada.",
+  "There is no such entity set.": "Kumpulan entitas tersebut tidak ada.",
+  "There is no such record.": "Rekaman tersebut tidak ada.",
+  "The record was changed by someone else meanwhile. Load it again.": "Rekaman telah diubah oleh orang lain sementara itu. Muat ulang.",
+  "A value is required.": "Nilai wajib diisi.",
+  "The value is outside the allowed range.": "Nilai berada di luar rentang yang diizinkan.",
+  "The value is too long.": "Nilai terlalu panjang.",
+  "The value does not have the expected form.": "Nilai tidak memiliki bentuk yang diharapkan.",
+  "The value is not one of the choices.": "Nilai bukan salah satu pilihan.",
+  "Another record has this value already.": "Rekaman lain sudah memiliki nilai ini.",
+  "The value cannot be changed.": "Nilai tidak dapat diubah.",
+  "You may not change this value.": "Anda tidak boleh mengubah nilai ini.",
+  "There is no such property.": "Properti tersebut tidak ada.",
+  "This is no value of the property's type.": "Ini bukan nilai dari tipe properti tersebut.",
+  "The record it refers to does not exist.": "Rekaman yang dirujuk tidak ada."
 }

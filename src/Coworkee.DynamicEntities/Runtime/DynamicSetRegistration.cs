@@ -104,6 +104,7 @@ internal sealed class DynamicSetRegistration
         }
 
         set.Search([.. _search]);
+        set.Import(Records.DynamicImport.For(Registration.EntitySet, ClrType));
     }
 
     /// <summary>The English title of a schema, as the library's texts are keyed; null without one.</summary>

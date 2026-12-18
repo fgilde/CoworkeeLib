@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Kun egenskaber, hvis type ændres, kan konverteres.",
   "There is no such job.": "Dette job findes ikke.",
   "Only columns no version of the schema uses can be removed.": "Kun kolonner, som ingen version af skemaet bruger, kan fjernes.",
-  "The conversion failed unexpectedly. What was converted stays.": "Konverteringen mislykkedes uventet. Det, der blev konverteret, bliver."
+  "The conversion failed unexpectedly. What was converted stays.": "Konverteringen mislykkedes uventet. Det, der blev konverteret, bliver.",
+  "There is no such entity set.": "Der findes ikke et sådant entitetssæt.",
+  "There is no such record.": "Der findes ikke en sådan post.",
+  "The record was changed by someone else meanwhile. Load it again.": "Posten er i mellemtiden blevet ændret af en anden. Indlæs den igen.",
+  "A value is required.": "En værdi er påkrævet.",
+  "The value is outside the allowed range.": "Værdien ligger uden for det tilladte område.",
+  "The value is too long.": "Værdien er for lang.",
+  "The value does not have the expected form.": "Værdien har ikke den forventede form.",
+  "The value is not one of the choices.": "Værdien er ikke en af valgmulighederne.",
+  "Another record has this value already.": "En anden post har allerede denne værdi.",
+  "The value cannot be changed.": "Værdien kan ikke ændres.",
+  "You may not change this value.": "Du må ikke ændre denne værdi.",
+  "There is no such property.": "Der findes ikke en sådan egenskab.",
+  "This is no value of the property's type.": "Dette er ikke en værdi af egenskabens type.",
+  "The record it refers to does not exist.": "Posten, der henvises til, findes ikke."
 }

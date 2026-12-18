@@ -68,5 +68,9 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.Insert(0, ServiceDescriptor.Scoped<IRealtimeTopicAuthorizer, DynamicTopicAuthorizer>());
     }
 
-    public void ConfigureApplication(WebApplication app) => Schemas.SchemaEndpoints.Map(app);
+    public void ConfigureApplication(WebApplication app)
+    {
+        Schemas.SchemaEndpoints.Map(app);
+        Records.RecordEndpoints.Map(app);
+    }
 }

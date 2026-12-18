@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "只有类型发生变化的属性才能转换。",
   "There is no such job.": "没有这样的作业。",
   "Only columns no version of the schema uses can be removed.": "只能移除架构的任何版本都未使用的列。",
-  "The conversion failed unexpectedly. What was converted stays.": "转换意外失败。已转换的内容保持不变。"
+  "The conversion failed unexpectedly. What was converted stays.": "转换意外失败。已转换的内容保持不变。",
+  "There is no such entity set.": "没有这样的实体集。",
+  "There is no such record.": "没有这样的记录。",
+  "The record was changed by someone else meanwhile. Load it again.": "该记录在此期间已被其他人更改。请重新加载。",
+  "A value is required.": "必须提供一个值。",
+  "The value is outside the allowed range.": "该值超出了允许的范围。",
+  "The value is too long.": "该值太长。",
+  "The value does not have the expected form.": "该值不符合预期的格式。",
+  "The value is not one of the choices.": "该值不是可选项之一。",
+  "Another record has this value already.": "另一条记录已具有此值。",
+  "The value cannot be changed.": "该值无法更改。",
+  "You may not change this value.": "您无权更改此值。",
+  "There is no such property.": "没有这样的属性。",
+  "This is no value of the property's type.": "这不是该属性类型的值。",
+  "The record it refers to does not exist.": "它所引用的记录不存在。"
 }

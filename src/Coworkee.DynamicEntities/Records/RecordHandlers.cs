@@ -1,0 +1,378 @@
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Coworkee.Application.Authorization;
+using Coworkee.Application.Groups;
+using Coworkee.Application.Messaging;
+using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Core.Results;
+using Coworkee.Core.Security;
+using Coworkee.Domain;
+using Coworkee.DynamicEntities.Api;
+using Coworkee.DynamicEntities.Consumers;
+using Coworkee.DynamicEntities.Domain;
+using Coworkee.DynamicEntities.Runtime;
+using Coworkee.Infrastructure.Persistence;
+using Coworkee.OData;
+using Coworkee.OData.DataFilters;
+using Microsoft.EntityFrameworkCore;
+
+namespace Coworkee.DynamicEntities.Records;
+
+/// <summary>
+/// The records of a set through commands: a new record is of the schema's current version, a change follows the names and the rules of the version
+/// the record has. The handlers only change the tracked record; the pipeline saves it, so audit trail, realtime, webhooks and history follow as
+/// for a compiled entity. A record is read and found as the set's list shows it (tenant, the limits of the schema, data filters).
+/// </summary>
+internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime runtime, IPermissionChecker permissions, ICurrentUser user, ODataEntityRegistry registry)
+    : IHandler<CreateDynamicRecordCommand, Result<Guid>>,
+      IHandler<UpdateDynamicRecordCommand, Result>,
+      IHandler<DeleteDynamicRecordCommand, Result>,
+      IHandler<GetDynamicRecordQuery, Result<DynamicRecordDto>>
+{
+    public const string SetNotFoundCode = "dynamic.set_not_found";
+
+    public const string RecordNotFoundCode = "dynamic.record_not_found";
+
+    private static readonly Error SetNotFound = Error.NotFound(SetNotFoundCode, "There is no such entity set.");
+
+    private static readonly Error RecordNotFound = Error.NotFound(RecordNotFoundCode, "There is no such record.");
+
+    public async Task<Result<Guid>> HandleAsync(CreateDynamicRecordCommand command, CancellationToken cancellationToken)
+    {
+        var found = await SetAsync(command.Set, DynamicEntitiesPermissions.Create, command.Import, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var set = found.Value;
+        if (user.TenantId is not { } tenant)
+        {
+            // a record is one of a tenant
+            return Forbidden(DynamicEntitiesPermissions.Create(set.Schema.Key));
+        }
+
+        var record = (DynamicRecord)Activator.CreateInstance(set.ClrType)!;
+        (record.TenantId, record.SchemaVersion) = (tenant, set.Schema.CurrentVersion);
+        var values = Named(command.Values);
+        if (command.OwnerId is { } owner)
+        {
+            if (set.Definition(record.SchemaVersion).Properties.FirstOrDefault(p => p.Reference is { BelongsTo: true }) is not { } belongs)
+            {
+                return RecordValidation.ToError([RecordValidation.Problem(RecordValidation.UnknownProperty, nameof(DynamicRecord.OwnerId))]);
+            }
+
+            values.TryAdd(belongs.Name, RecordValues.Write(owner));
+        }
+
+        if (await WriteAsync(set, record, values, creating: true, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
+        services.DbContextFor(set.ClrType).Add(record);
+        return record.Id;
+    }
+
+    public async Task<Result> HandleAsync(UpdateDynamicRecordCommand command, CancellationToken cancellationToken)
+    {
+        var found = await SetAsync(command.Set, DynamicEntitiesPermissions.Edit, command.Import, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        if (await FindAsync(found.Value, command.Id, tracked: true, cancellationToken) is not { } record)
+        {
+            return RecordNotFound;
+        }
+
+        // a change between this read and the save is refused by the save itself: the token is the row's concurrency token
+        return command.ConcurrencyToken is { } token && token != record.Version
+            ? Error.Conflict(Schemas.SchemaStore.ConflictCode, "The record was changed by someone else meanwhile. Load it again.")
+            : await WriteAsync(found.Value, record, Named(command.Values), creating: false, cancellationToken) is { } refused ? refused : Result.Success();
+    }
+
+    public async Task<Result> HandleAsync(DeleteDynamicRecordCommand command, CancellationToken cancellationToken)
+    {
+        var found = await SetAsync(command.Set, DynamicEntitiesPermissions.Delete, import: false, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        if (await FindAsync(found.Value, command.Id, tracked: true, cancellationToken) is not { } record)
+        {
+            return RecordNotFound;
+        }
+
+        // the record is ISoftDelete: the save keeps the row
+        services.DbContextFor(found.Value.ClrType).Remove(record);
+        return Result.Success();
+    }
+
+    public async Task<Result<DynamicRecordDto>> HandleAsync(GetDynamicRecordQuery query, CancellationToken cancellationToken)
+    {
+        var found = await SetAsync(query.Set, DynamicEntitiesPermissions.View, import: false, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var set = found.Value;
+        if (await FindAsync(set, query.Id, tracked: false, cancellationToken) is not { } record)
+        {
+            return RecordNotFound;
+        }
+
+        var version = Version(set, record);
+        // by the member behind each name: a column has the read permission of its property
+        var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.ClrType, cancellationToken);
+        bool Readable(string? name) => name is not null && set.MemberOf(version, name) is { } member && !denied.Contains(member);
+        var all = ((IDynamicRecord)record).Values;
+        return new DynamicRecordDto(
+            record.Id, version, record.Version, record.Display, record.OwnerId,
+            all.Where(v => Readable(v.Key)).ToDictionary(v => v.Key, v => RecordValues.Write(v.Value), StringComparer.Ordinal),
+            [.. RecordValidation.Check(set, version, all, creating: true).Warnings.Where(w => Readable(w.Name))]);
+    }
+
+    // the version a record's values are named and checked by: its own; a host that does not know it yet is behind (409, as for any change it meets)
+    private static int Version(DynamicSetModel set, DynamicRecord record)
+    {
+        var version = record.SchemaVersion == 0 ? set.Schema.CurrentVersion : record.SchemaVersion;
+        return set.Definitions.ContainsKey(version) ? version : throw new DynamicSchemaChangedException();
+    }
+
+    // names without regard to case, as the record's own names are; of two that differ by case only the last one counts
+    private static Dictionary<string, JsonElement> Named(IReadOnlyDictionary<string, JsonElement> values)
+    {
+        var named = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, value) in values)
+        {
+            named[name] = value;
+        }
+
+        return named;
+    }
+
+    /// <summary>
+    /// The set a request names (entity set or key) when it is served, the user holds <paramref name="permission"/> for it and the user's tenant
+    /// has the schema (R16). The permissions are the schema's own or those of the schema it takes them from.
+    /// </summary>
+    private async Task<Result<DynamicSetModel>> SetAsync(string name, Func<string, string> permission, bool import, CancellationToken cancellationToken)
+    {
+        var snapshot = runtime.Current;
+        if (snapshot.Find(name) is not { } set || runtime.Served(set.Schema.Key) is not { } served)
+        {
+            return SetNotFound;
+        }
+
+        // the set is registered with the view permission of the schema that holds its permissions
+        var holder = snapshot.Sets.FirstOrDefault(s => DynamicEntitiesPermissions.View(s.Schema.Key) == served.Registration.Permission)?.Schema.Key ?? set.Schema.Key;
+        foreach (var needed in import ? [permission(holder), DynamicEntitiesPermissions.Import(holder)] : new[] { permission(holder) })
+        {
+            if (!await permissions.IsGrantedAsync(needed, cancellationToken))
+            {
+                return Forbidden(needed);
+            }
+        }
+
+        return await DynamicTenants.AllowsAsync(services, set.Schema, cancellationToken) ? set : Forbidden(permission(holder));
+    }
+
+    private static Error Forbidden(string permission) =>
+        new("auth.forbidden", $"Permission '{permission}' is required.", ErrorKind.Forbidden, null, "Permission '{0}' is required.", [permission]);
+
+    /// <summary>
+    /// Reads <paramref name="json"/> as values of the record's version, checks them and, when nothing is wrong, sets them and the display. Nothing
+    /// of the record changes when anything is refused.
+    /// </summary>
+    private async Task<Error?> WriteAsync(DynamicSetModel set, DynamicRecord record, Dictionary<string, JsonElement> json, bool creating, CancellationToken cancellationToken)
+    {
+        var version = Version(set, record);
+        var properties = set.Definition(version).Properties.Where(p => set.MemberOf(version, p.Name) is not null).ToList();
+        var errors = new List<DynamicProblemDto>();
+        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        IReadOnlySet<string>? denied = null;
+        foreach (var (key, element) in json)
+        {
+            var property = properties.FirstOrDefault(p => string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase));
+            var money = property is null
+                ? properties.FirstOrDefault(p => p.Type == DynamicPropertyType.Money && string.Equals(p.Name + DynamicNames.CurrencySuffix, key, StringComparison.OrdinalIgnoreCase))
+                : null;
+            if ((property ?? money) is not { } written)
+            {
+                // the check names it
+                values[key] = null;
+                continue;
+            }
+
+            var name = property?.Name ?? money!.Name + DynamicNames.CurrencySuffix;
+            object? value;
+            try
+            {
+                value = property is not null ? RecordValues.Read(property, element) : Currency(element);
+            }
+            catch (FormatException)
+            {
+                errors.Add(RecordValidation.Problem(RecordValidation.InvalidValue, written.Name));
+                continue;
+            }
+
+            var same = Equals(record.GetValue(name), value);
+            if (written.WritePermission is { Length: > 0 } permission && !await permissions.IsGrantedAsync(permission, cancellationToken))
+            {
+                // the value the property has is no write: a form and an import send every value. Not so for a value the user may not see: the
+                // answer would tell it
+                if (!same || (denied ??= await ODataEntityAccess.DeniedPropertiesAsync(services, set.ClrType, cancellationToken)).Contains(set.MemberOf(version, name)!))
+                {
+                    errors.Add(RecordValidation.Problem(RecordValidation.Forbidden, written.Name));
+                }
+
+                continue;
+            }
+
+            if (property?.Reference is { } reference && !same)
+            {
+                if (reference.BelongsTo && !creating)
+                {
+                    // a record stays with the record it belongs to
+                    errors.Add(RecordValidation.Problem(RecordValidation.ReadOnly, written.Name));
+                    continue;
+                }
+
+                if (value is Guid id && !await SeenAsync(reference.Target, id, cancellationToken))
+                {
+                    errors.Add(RecordValidation.Problem(RecordValidation.ReferenceNotFound, written.Name));
+                    continue;
+                }
+            }
+
+            values[name] = value;
+        }
+
+        if (creating)
+        {
+            foreach (var property in properties.Where(p => p.Default is not null && p.Formula is null && !json.ContainsKey(p.Name)))
+            {
+                try
+                {
+                    values[property.Name] = RecordValues.Read(property, property.Default!.Value);
+                }
+                catch (FormatException)
+                {
+                    // a default that is no value of the type is none
+                }
+            }
+        }
+
+        errors.AddRange(RecordValidation.Check(set, version, values, creating).Errors);
+        // ponytail: asked before the save; two saves of the same value at once meet the unique index of the table and one of them fails with the
+        // database's error (the index covers the unique properties of the current version). Map that error when it shows.
+        var db = services.DbContextFor(set.ClrType);
+        foreach (var property in properties.Where(p => p.Unique))
+        {
+            if (values.GetValueOrDefault(property.Name) is { } value && !Equals(record.GetValue(property.Name), value)
+                && await Generic<bool>(nameof(TakenAsync), set.ClrType, db, set.MemberOf(version, property.Name)!, value, record.Id, cancellationToken))
+            {
+                errors.Add(RecordValidation.Problem(RecordValidation.Unique, property.Name));
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return RecordValidation.ToError(errors);
+        }
+
+        record.SchemaVersion = version;
+        foreach (var (name, value) in values)
+        {
+            record.SetValue(name, value);
+        }
+
+        record.Display = set.Schema.DisplayTemplate is { Length: > 0 } template ? await DisplayAsync(set, record, version, template, cancellationToken) : null;
+        return null;
+    }
+
+    private static string? Currency(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => null,
+        JsonValueKind.String => value.GetString() is { Length: > 0 } text ? text : null,
+        _ => throw new FormatException("A currency is a text."),
+    };
+
+    // ponytail: R11, the display of a record does not follow when a record it refers to is renamed; the recompute job of part 2 covers it
+    private async Task<string> DisplayAsync(DynamicSetModel set, DynamicRecord record, int version, string template, CancellationToken cancellationToken)
+    {
+        var referred = new Dictionary<Guid, object>();
+        foreach (var property in set.Definition(version).Properties.Where(p => p.Reference is not null && template.Contains(p.Name + ".", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (set.MemberOf(version, property.Name) is not null && record.GetValue(property.Name) is Guid id && TargetType(property.Reference!.Target) is { } type
+                && await services.DbContextFor(type).FindAsync(type, [id], cancellationToken) is { } target)
+            {
+                referred[id] = target;
+            }
+        }
+
+        return RecordDisplay.Render(template, record, (path, id) => referred.GetValueOrDefault(id) is { } target ? Title(target, path[(path.IndexOf('.', StringComparison.Ordinal) + 1)..]) : null);
+    }
+
+    // a member of the record a reference names: a property of a record, or a member of a compiled entity everyone who sees the set may read
+    private string? Title(object target, string member)
+    {
+        if (target is DynamicRecord record)
+        {
+            return string.Equals(member, nameof(DynamicRecord.Display), StringComparison.OrdinalIgnoreCase)
+                ? record.Display
+                : RecordDisplay.Text(((IDynamicRecord)record).Values.GetValueOrDefault(member));
+        }
+
+        var property = target.GetType().GetProperty(member, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+        return property is null || !OData.Transfer.Import.ImportField.IsSimple(property.PropertyType) || property.IsDefined(typeof(SensitiveAttribute))
+            || registry.Find(target.GetType()) is not { } registration || registration.HiddenProperties.Contains(property.Name) || registration.ProtectedProperties.ContainsKey(property.Name)
+            ? null
+            : RecordDisplay.Text(property.GetValue(target));
+    }
+
+    // a schema of the snapshot (also an archived one: its records are still referred to), else a compiled entity set
+    private Type? TargetType(string target) => runtime.Current.ByKey(target)?.ClrType ?? registry.Find(target)?.EntityType;
+
+    private async Task<bool> SeenAsync(string target, Guid id, CancellationToken cancellationToken) =>
+        TargetType(target) is { } type && type.GetProperty(nameof(Entity.Id))?.PropertyType == typeof(Guid)
+        && await Generic<bool>(nameof(SeesAsync), type, services, id, cancellationToken);
+
+    private Task<DynamicRecord?> FindAsync(DynamicSetModel set, Guid id, bool tracked, CancellationToken cancellationToken) =>
+        Generic<DynamicRecord?>(nameof(FindRecordAsync), set.ClrType, services, id, tracked, cancellationToken);
+
+    private static Task<TResult> Generic<TResult>(string method, Type type, params object?[] arguments) =>
+        (Task<TResult>)typeof(RecordHandlers).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(type).Invoke(null, arguments)!;
+
+    // as the set shows it to the user, whatever groups they selected, and as a read by key of the data filters
+    private static async Task<DynamicRecord?> FindRecordAsync<T>(IServiceProvider services, Guid id, bool tracked, CancellationToken cancellationToken)
+        where T : DynamicRecord
+    {
+        using var unnarrowed = GroupScope.Unnarrowed();
+        using var byKey = DataFilterScope.ByKey();
+        var visible = await ODataEntityAccess.VisibleAsync<T>(services, cancellationToken);
+        return await (tracked ? visible.AsTracking() : visible).FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+    }
+
+    // a record the user may open: of their tenant, with the view permission of its set, past the data filters
+    private static async Task<bool> SeesAsync<T>(IServiceProvider services, Guid id, CancellationToken cancellationToken)
+        where T : class =>
+        await ODataEntityAccess.VisibleIdsAsync<T>(services, cancellationToken) is { } ids && await ids.ContainsAsync(id, cancellationToken);
+
+    // among the records of the tenant that are not deleted (the filters of the context), whatever the user may see of them
+    private static Task<bool> TakenAsync<T>(DbContext db, string member, object value, Guid id, CancellationToken cancellationToken)
+        where T : DynamicRecord
+    {
+        var row = Expression.Parameter(typeof(T), "r");
+        var column = Expression.Property(row, member);
+        // a field of an object, not a constant: the value is a parameter of the statement and the query is compiled once per member
+        var box = Activator.CreateInstance(typeof(StrongBox<>).MakeGenericType(column.Type), value)!;
+        var equal = Expression.Lambda<Func<T, bool>>(Expression.Equal(column, Expression.Field(Expression.Constant(box), nameof(StrongBox<int>.Value))), row);
+        return db.Set<T>().Where(equal).AnyAsync(r => r.Id != id, cancellationToken);
+    }
+}

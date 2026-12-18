@@ -1,0 +1,22 @@
+using System.Text.Json;
+
+namespace Coworkee.Contracts.DynamicEntities;
+
+/// <summary>A record of a schema as <c>/api/v1/dynamic/{set}</c> answers it.</summary>
+/// <param name="SchemaVersion">The version of the schema the record has: its values are named and checked by that version.</param>
+/// <param name="ConcurrencyToken">Sent back with a change (<c>?concurrencyToken=</c>): a record changed since is a conflict.</param>
+/// <param name="Values">
+/// By the names of the properties of the record's version, without those the reader may not see: a reference its key, money its amount and
+/// <c>NameCurrency</c> its currency.
+/// </param>
+/// <param name="Warnings">What the record lacks without being refused (a property that is required with a warning).</param>
+public sealed record DynamicRecordDto(
+    Guid Id, int SchemaVersion, uint ConcurrencyToken, string? Display, Guid? OwnerId, IReadOnlyDictionary<string, JsonElement> Values, IReadOnlyList<DynamicProblemDto> Warnings);
+
+/// <summary>The body of a save of a record.</summary>
+/// <param name="Values">
+/// By property name, in the JSON form of a value: a text, a number, true/false, a date as ISO text, a reference as the key of its record, money
+/// as its amount with the currency under <c>NameCurrency</c>. A change names only what changes.
+/// </param>
+/// <param name="OwnerId">A new record: the record it belongs to, unless <paramref name="Values"/> names it.</param>
+public sealed record DynamicRecordRequest(IReadOnlyDictionary<string, JsonElement> Values, Guid? OwnerId = null);

@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Μόνο ιδιότητες των οποίων αλλάζει ο τύπος μπορούν να μετατραπούν.",
   "There is no such job.": "Δεν υπάρχει τέτοια εργασία.",
   "Only columns no version of the schema uses can be removed.": "Μόνο στήλες που δεν χρησιμοποιεί καμία έκδοση του σχήματος μπορούν να αφαιρεθούν.",
-  "The conversion failed unexpectedly. What was converted stays.": "Η μετατροπή απέτυχε απροσδόκητα. Ό,τι μετατράπηκε παραμένει."
+  "The conversion failed unexpectedly. What was converted stays.": "Η μετατροπή απέτυχε απροσδόκητα. Ό,τι μετατράπηκε παραμένει.",
+  "There is no such entity set.": "Δεν υπάρχει τέτοιο σύνολο οντοτήτων.",
+  "There is no such record.": "Δεν υπάρχει τέτοια εγγραφή.",
+  "The record was changed by someone else meanwhile. Load it again.": "Η εγγραφή άλλαξε στο μεταξύ από κάποιον άλλο. Φορτώστε την ξανά.",
+  "A value is required.": "Απαιτείται τιμή.",
+  "The value is outside the allowed range.": "Η τιμή είναι εκτός του επιτρεπόμενου εύρους.",
+  "The value is too long.": "Η τιμή είναι πολύ μεγάλη.",
+  "The value does not have the expected form.": "Η τιμή δεν έχει την αναμενόμενη μορφή.",
+  "The value is not one of the choices.": "Η τιμή δεν είναι μία από τις επιλογές.",
+  "Another record has this value already.": "Μια άλλη εγγραφή έχει ήδη αυτή την τιμή.",
+  "The value cannot be changed.": "Η τιμή δεν μπορεί να αλλάξει.",
+  "You may not change this value.": "Δεν επιτρέπεται να αλλάξετε αυτή την τιμή.",
+  "There is no such property.": "Δεν υπάρχει τέτοια ιδιότητα.",
+  "This is no value of the property's type.": "Αυτή δεν είναι τιμή του τύπου της ιδιότητας.",
+  "The record it refers to does not exist.": "Η εγγραφή στην οποία παραπέμπει δεν υπάρχει."
 }

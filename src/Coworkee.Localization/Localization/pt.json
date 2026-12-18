@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Só as propriedades cujo tipo muda podem ser convertidas.",
   "There is no such job.": "Esta tarefa não existe.",
   "Only columns no version of the schema uses can be removed.": "Só podem ser removidas as colunas que nenhuma versão do esquema usa.",
-  "The conversion failed unexpectedly. What was converted stays.": "A conversão falhou inesperadamente. O que foi convertido mantém-se."
+  "The conversion failed unexpectedly. What was converted stays.": "A conversão falhou inesperadamente. O que foi convertido mantém-se.",
+  "There is no such entity set.": "Esse conjunto de entidades não existe.",
+  "There is no such record.": "Esse registo não existe.",
+  "The record was changed by someone else meanwhile. Load it again.": "O registo foi entretanto alterado por outra pessoa. Carregue-o novamente.",
+  "A value is required.": "É necessário um valor.",
+  "The value is outside the allowed range.": "O valor está fora do intervalo permitido.",
+  "The value is too long.": "O valor é demasiado longo.",
+  "The value does not have the expected form.": "O valor não tem a forma esperada.",
+  "The value is not one of the choices.": "O valor não é uma das opções.",
+  "Another record has this value already.": "Outro registo já tem este valor.",
+  "The value cannot be changed.": "O valor não pode ser alterado.",
+  "You may not change this value.": "Não pode alterar este valor.",
+  "There is no such property.": "Essa propriedade não existe.",
+  "This is no value of the property's type.": "Isto não é um valor do tipo da propriedade.",
+  "The record it refers to does not exist.": "O registo a que se refere não existe."
 }

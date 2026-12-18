@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Преобразовать можно только свойства, тип которых меняется.",
   "There is no such job.": "Такого задания нет.",
   "Only columns no version of the schema uses can be removed.": "Удалить можно только столбцы, которые не использует ни одна версия схемы.",
-  "The conversion failed unexpectedly. What was converted stays.": "Преобразование неожиданно завершилось ошибкой. Преобразованное сохраняется."
+  "The conversion failed unexpectedly. What was converted stays.": "Преобразование неожиданно завершилось ошибкой. Преобразованное сохраняется.",
+  "There is no such entity set.": "Такого набора сущностей нет.",
+  "There is no such record.": "Такой записи нет.",
+  "The record was changed by someone else meanwhile. Load it again.": "Запись тем временем изменил кто-то другой. Загрузите её заново.",
+  "A value is required.": "Требуется значение.",
+  "The value is outside the allowed range.": "Значение вне допустимого диапазона.",
+  "The value is too long.": "Значение слишком длинное.",
+  "The value does not have the expected form.": "Значение не имеет ожидаемого вида.",
+  "The value is not one of the choices.": "Значение не входит в число вариантов выбора.",
+  "Another record has this value already.": "У другой записи уже есть это значение.",
+  "The value cannot be changed.": "Значение нельзя изменить.",
+  "You may not change this value.": "Вам нельзя изменять это значение.",
+  "There is no such property.": "Такого свойства нет.",
+  "This is no value of the property's type.": "Это не значение типа данного свойства.",
+  "The record it refers to does not exist.": "Запись, на которую оно ссылается, не существует."
 }

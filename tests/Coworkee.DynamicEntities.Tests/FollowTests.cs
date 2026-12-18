@@ -70,7 +70,7 @@ public sealed class FollowTests(DynamicApp app) : IAsyncLifetime
             (await _b.Admin.GetAsync("/odata/Blocked?$top=1", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
             (await nobody.GetAsync("/odata/Moves", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
             (await nobody.GetAsync("/odata/Nothing", Ct)).StatusCode.ShouldBeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound);
-            (await nobody.GetAsync("/api/v1/dynamic/schemas", Ct)).StatusCode.ShouldBeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound);
+            (await nobody.GetAsync($"/api/v1/dynamic/Moves/{Guid.Empty}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
 
         // 120 requests: the remembered number, read once and again after each second that passed

@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "変換できるのは、型が変わるプロパティだけです。",
   "There is no such job.": "そのジョブはありません。",
   "Only columns no version of the schema uses can be removed.": "削除できるのは、スキーマのどのバージョンも使用していない列だけです。",
-  "The conversion failed unexpectedly. What was converted stays.": "変換が予期せず失敗しました。変換済みのものはそのまま残ります。"
+  "The conversion failed unexpectedly. What was converted stays.": "変換が予期せず失敗しました。変換済みのものはそのまま残ります。",
+  "There is no such entity set.": "そのようなエンティティ セットはありません。",
+  "There is no such record.": "そのようなレコードはありません。",
+  "The record was changed by someone else meanwhile. Load it again.": "このレコードはその間に他のユーザーによって変更されました。読み込み直してください。",
+  "A value is required.": "値が必要です。",
+  "The value is outside the allowed range.": "値が許可された範囲外です。",
+  "The value is too long.": "値が長すぎます。",
+  "The value does not have the expected form.": "値が想定された形式ではありません。",
+  "The value is not one of the choices.": "値が選択肢のいずれでもありません。",
+  "Another record has this value already.": "別のレコードが既にこの値を持っています。",
+  "The value cannot be changed.": "この値は変更できません。",
+  "You may not change this value.": "この値を変更する権限がありません。",
+  "There is no such property.": "そのようなプロパティはありません。",
+  "This is no value of the property's type.": "これはプロパティの型の値ではありません。",
+  "The record it refers to does not exist.": "参照先のレコードが存在しません。"
 }

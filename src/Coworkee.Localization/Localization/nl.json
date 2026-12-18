@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Alleen eigenschappen waarvan het type verandert, kunnen worden omgezet.",
   "There is no such job.": "Deze taak bestaat niet.",
   "Only columns no version of the schema uses can be removed.": "Alleen kolommen die geen enkele versie van het schema gebruikt, kunnen worden verwijderd.",
-  "The conversion failed unexpectedly. What was converted stays.": "De omzetting is onverwacht mislukt. Wat is omgezet, blijft."
+  "The conversion failed unexpectedly. What was converted stays.": "De omzetting is onverwacht mislukt. Wat is omgezet, blijft.",
+  "There is no such entity set.": "Deze entiteitenset bestaat niet.",
+  "There is no such record.": "Dit record bestaat niet.",
+  "The record was changed by someone else meanwhile. Load it again.": "Het record is intussen door iemand anders gewijzigd. Laad het opnieuw.",
+  "A value is required.": "Een waarde is verplicht.",
+  "The value is outside the allowed range.": "De waarde ligt buiten het toegestane bereik.",
+  "The value is too long.": "De waarde is te lang.",
+  "The value does not have the expected form.": "De waarde heeft niet de verwachte vorm.",
+  "The value is not one of the choices.": "De waarde is geen van de keuzes.",
+  "Another record has this value already.": "Een ander record heeft deze waarde al.",
+  "The value cannot be changed.": "De waarde kan niet worden gewijzigd.",
+  "You may not change this value.": "U mag deze waarde niet wijzigen.",
+  "There is no such property.": "Deze eigenschap bestaat niet.",
+  "This is no value of the property's type.": "Dit is geen waarde van het type van de eigenschap.",
+  "The record it refers to does not exist.": "Het record waarnaar wordt verwezen, bestaat niet."
 }

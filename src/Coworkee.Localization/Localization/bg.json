@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Могат да се преобразуват само свойства, чийто тип се променя.",
   "There is no such job.": "Няма такава задача.",
   "Only columns no version of the schema uses can be removed.": "Могат да се премахват само колони, които никоя версия на схемата не използва.",
-  "The conversion failed unexpectedly. What was converted stays.": "Преобразуването неочаквано се провали. Преобразуваното остава."
+  "The conversion failed unexpectedly. What was converted stays.": "Преобразуването неочаквано се провали. Преобразуваното остава.",
+  "There is no such entity set.": "Няма такъв набор от обекти.",
+  "There is no such record.": "Няма такъв запис.",
+  "The record was changed by someone else meanwhile. Load it again.": "Записът междувременно е променен от друг. Заредете го отново.",
+  "A value is required.": "Изисква се стойност.",
+  "The value is outside the allowed range.": "Стойността е извън позволения диапазон.",
+  "The value is too long.": "Стойността е твърде дълга.",
+  "The value does not have the expected form.": "Стойността не е в очаквания вид.",
+  "The value is not one of the choices.": "Стойността не е сред възможностите за избор.",
+  "Another record has this value already.": "Друг запис вече има тази стойност.",
+  "The value cannot be changed.": "Стойността не може да се променя.",
+  "You may not change this value.": "Нямате право да променяте тази стойност.",
+  "There is no such property.": "Няма такова свойство.",
+  "This is no value of the property's type.": "Това не е стойност от типа на свойството.",
+  "The record it refers to does not exist.": "Записът, към който сочи, не съществува."
 }

@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Převést lze jen vlastnosti, jejichž typ se mění.",
   "There is no such job.": "Taková úloha neexistuje.",
   "Only columns no version of the schema uses can be removed.": "Odebrat lze jen sloupce, které nepoužívá žádná verze schématu.",
-  "The conversion failed unexpectedly. What was converted stays.": "Převod neočekávaně selhal. Co bylo převedeno, zůstává."
+  "The conversion failed unexpectedly. What was converted stays.": "Převod neočekávaně selhal. Co bylo převedeno, zůstává.",
+  "There is no such entity set.": "Taková sada entit neexistuje.",
+  "There is no such record.": "Takový záznam neexistuje.",
+  "The record was changed by someone else meanwhile. Load it again.": "Záznam mezitím změnil někdo jiný. Načtěte jej znovu.",
+  "A value is required.": "Hodnota je povinná.",
+  "The value is outside the allowed range.": "Hodnota je mimo povolený rozsah.",
+  "The value is too long.": "Hodnota je příliš dlouhá.",
+  "The value does not have the expected form.": "Hodnota nemá očekávaný tvar.",
+  "The value is not one of the choices.": "Hodnota není jednou z možností.",
+  "Another record has this value already.": "Tuto hodnotu už má jiný záznam.",
+  "The value cannot be changed.": "Hodnotu nelze změnit.",
+  "You may not change this value.": "Tuto hodnotu nesmíte měnit.",
+  "There is no such property.": "Taková vlastnost neexistuje.",
+  "This is no value of the property's type.": "Toto není hodnota typu této vlastnosti.",
+  "The record it refers to does not exist.": "Záznam, na který odkazuje, neexistuje."
 }

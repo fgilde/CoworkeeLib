@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Перетворити можна лише властивості, тип яких змінюється.",
   "There is no such job.": "Такого завдання немає.",
   "Only columns no version of the schema uses can be removed.": "Вилучити можна лише стовпці, які не використовує жодна версія схеми.",
-  "The conversion failed unexpectedly. What was converted stays.": "Перетворення несподівано не вдалося. Перетворене залишається."
+  "The conversion failed unexpectedly. What was converted stays.": "Перетворення несподівано не вдалося. Перетворене залишається.",
+  "There is no such entity set.": "Такого набору сутностей немає.",
+  "There is no such record.": "Такого запису немає.",
+  "The record was changed by someone else meanwhile. Load it again.": "Запис тим часом змінив хтось інший. Завантажте його знову.",
+  "A value is required.": "Потрібне значення.",
+  "The value is outside the allowed range.": "Значення поза дозволеним діапазоном.",
+  "The value is too long.": "Значення задовге.",
+  "The value does not have the expected form.": "Значення не має очікуваного вигляду.",
+  "The value is not one of the choices.": "Значення не є одним із варіантів вибору.",
+  "Another record has this value already.": "Інший запис уже має це значення.",
+  "The value cannot be changed.": "Значення не можна змінити.",
+  "You may not change this value.": "Вам не можна змінювати це значення.",
+  "There is no such property.": "Такої властивості немає.",
+  "This is no value of the property's type.": "Це не значення типу цієї властивості.",
+  "The record it refers to does not exist.": "Запис, на який воно посилається, не існує."
 }

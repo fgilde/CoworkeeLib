@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "유형이 바뀌는 속성만 변환할 수 있습니다.",
   "There is no such job.": "해당 작업이 없습니다.",
   "Only columns no version of the schema uses can be removed.": "스키마의 어떤 버전도 사용하지 않는 열만 제거할 수 있습니다.",
-  "The conversion failed unexpectedly. What was converted stays.": "변환이 예기치 않게 실패했습니다. 변환된 내용은 그대로 유지됩니다."
+  "The conversion failed unexpectedly. What was converted stays.": "변환이 예기치 않게 실패했습니다. 변환된 내용은 그대로 유지됩니다.",
+  "There is no such entity set.": "그런 엔터티 집합이 없습니다.",
+  "There is no such record.": "그런 레코드가 없습니다.",
+  "The record was changed by someone else meanwhile. Load it again.": "그동안 다른 사용자가 레코드를 변경했습니다. 다시 불러오세요.",
+  "A value is required.": "값이 필요합니다.",
+  "The value is outside the allowed range.": "값이 허용된 범위를 벗어났습니다.",
+  "The value is too long.": "값이 너무 깁니다.",
+  "The value does not have the expected form.": "값이 예상된 형식이 아닙니다.",
+  "The value is not one of the choices.": "값이 선택 항목 중 하나가 아닙니다.",
+  "Another record has this value already.": "다른 레코드에 이미 이 값이 있습니다.",
+  "The value cannot be changed.": "이 값은 변경할 수 없습니다.",
+  "You may not change this value.": "이 값을 변경할 권한이 없습니다.",
+  "There is no such property.": "그런 속성이 없습니다.",
+  "This is no value of the property's type.": "속성 유형의 값이 아닙니다.",
+  "The record it refers to does not exist.": "참조하는 레코드가 존재하지 않습니다."
 }

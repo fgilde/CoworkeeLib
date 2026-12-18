@@ -1,0 +1,39 @@
+using System.Text.Json;
+using Coworkee.Application.Messaging;
+using Coworkee.AspNetCore.Http;
+using Coworkee.Contracts.DynamicEntities;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace Coworkee.DynamicEntities.Records;
+
+internal static class RecordEndpoints
+{
+    /// <summary>
+    /// The records of a set under <c>/api/v1/dynamic/{set}</c> (the entity set or the key of the schema); the list is the OData set. A save
+    /// answers with the record as it is stored, its warnings included.
+    /// </summary>
+    public static void Map(WebApplication app)
+    {
+        var api = app.MapCoworkeeApi("/api/v1/dynamic/{set}").WithTags("Dynamic entities").RequireAuthorization();
+        api.MapPost("/", async (string set, DynamicRecordRequest body, IDispatcher d, CancellationToken ct) =>
+        {
+            var created = await d.SendAsync(new CreateDynamicRecordCommand(set, body.Values, body.OwnerId), ct);
+            return created.IsSuccess ? await SavedAsync(d, set, created.Value, ct) : created.Error!.ToProblem();
+        }).Produces<DynamicRecordDto>();
+        api.MapGet("/{id:guid}", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetDynamicRecordQuery(set, id), ct).ToHttpResult());
+        api.MapPut("/{id:guid}", async (string set, Guid id, uint? concurrencyToken, DynamicRecordRequest body, IDispatcher d, CancellationToken ct) =>
+        {
+            var updated = await d.SendAsync(new UpdateDynamicRecordCommand(set, id, body.Values, concurrencyToken), ct);
+            return updated.IsSuccess ? await SavedAsync(d, set, id, ct) : updated.Error!.ToProblem();
+        }).Produces<DynamicRecordDto>();
+        api.MapDelete("/{id:guid}", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteDynamicRecordCommand(set, id), ct).ToHttpResult());
+    }
+
+    // a record its own data filter hides from who saved it is saved all the same: then the answer is its key alone
+    private static async Task<IResult> SavedAsync(IDispatcher dispatcher, string set, Guid id, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await dispatcher.SendAsync(new GetDynamicRecordQuery(set, id), cancellationToken) is { IsSuccess: true } read
+            ? read.Value
+            : new DynamicRecordDto(id, 0, 0, null, null, new Dictionary<string, JsonElement>(), []));
+}

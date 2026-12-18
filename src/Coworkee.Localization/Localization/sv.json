@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Endast egenskaper vars typ ändras kan konverteras.",
   "There is no such job.": "Det här jobbet finns inte.",
   "Only columns no version of the schema uses can be removed.": "Endast kolumner som ingen version av schemat använder kan tas bort.",
-  "The conversion failed unexpectedly. What was converted stays.": "Konverteringen misslyckades oväntat. Det som konverterades finns kvar."
+  "The conversion failed unexpectedly. What was converted stays.": "Konverteringen misslyckades oväntat. Det som konverterades finns kvar.",
+  "There is no such entity set.": "Det finns ingen sådan entitetsuppsättning.",
+  "There is no such record.": "Det finns ingen sådan post.",
+  "The record was changed by someone else meanwhile. Load it again.": "Posten har under tiden ändrats av någon annan. Läs in den igen.",
+  "A value is required.": "Ett värde krävs.",
+  "The value is outside the allowed range.": "Värdet ligger utanför det tillåtna intervallet.",
+  "The value is too long.": "Värdet är för långt.",
+  "The value does not have the expected form.": "Värdet har inte den förväntade formen.",
+  "The value is not one of the choices.": "Värdet är inte ett av valen.",
+  "Another record has this value already.": "En annan post har redan det här värdet.",
+  "The value cannot be changed.": "Värdet kan inte ändras.",
+  "You may not change this value.": "Du får inte ändra det här värdet.",
+  "There is no such property.": "Det finns ingen sådan egenskap.",
+  "This is no value of the property's type.": "Det här är inget värde av egenskapens typ.",
+  "The record it refers to does not exist.": "Posten som den hänvisar till finns inte."
 }

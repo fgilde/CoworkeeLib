@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Seules les propriétés dont le type change peuvent être converties.",
   "There is no such job.": "Cette tâche n'existe pas.",
   "Only columns no version of the schema uses can be removed.": "Seules les colonnes qu'aucune version du schéma n'utilise peuvent être supprimées.",
-  "The conversion failed unexpectedly. What was converted stays.": "La conversion a échoué de manière inattendue. Ce qui a été converti est conservé."
+  "The conversion failed unexpectedly. What was converted stays.": "La conversion a échoué de manière inattendue. Ce qui a été converti est conservé.",
+  "There is no such entity set.": "Ce jeu d'entités n'existe pas.",
+  "There is no such record.": "Cet enregistrement n'existe pas.",
+  "The record was changed by someone else meanwhile. Load it again.": "L'enregistrement a été modifié entre-temps par quelqu'un d'autre. Rechargez-le.",
+  "A value is required.": "Une valeur est requise.",
+  "The value is outside the allowed range.": "La valeur est en dehors de la plage autorisée.",
+  "The value is too long.": "La valeur est trop longue.",
+  "The value does not have the expected form.": "La valeur n'a pas la forme attendue.",
+  "The value is not one of the choices.": "La valeur ne fait pas partie des choix.",
+  "Another record has this value already.": "Un autre enregistrement a déjà cette valeur.",
+  "The value cannot be changed.": "La valeur ne peut pas être modifiée.",
+  "You may not change this value.": "Vous n'êtes pas autorisé à modifier cette valeur.",
+  "There is no such property.": "Cette propriété n'existe pas.",
+  "This is no value of the property's type.": "Ce n'est pas une valeur du type de la propriété.",
+  "The record it refers to does not exist.": "L'enregistrement auquel elle renvoie n'existe pas."
 }

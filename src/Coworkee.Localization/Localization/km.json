@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "មានតែលក្ខណៈសម្បត្តិដែលប្រភេទផ្លាស់ប្ដូរប៉ុណ្ណោះដែលអាចបំប្លែងបាន។",
   "There is no such job.": "គ្មានការងារបែបនេះទេ។",
   "Only columns no version of the schema uses can be removed.": "មានតែជួរឈរដែលគ្មានកំណែណាមួយនៃគ្រោងការណ៍ប្រើប៉ុណ្ណោះដែលអាចដកចេញបាន។",
-  "The conversion failed unexpectedly. What was converted stays.": "ការបំប្លែងបានបរាជ័យដោយមិនបានរំពឹងទុក។ អ្វីដែលបានបំប្លែងរួចនៅដដែល។"
+  "The conversion failed unexpectedly. What was converted stays.": "ការបំប្លែងបានបរាជ័យដោយមិនបានរំពឹងទុក។ អ្វីដែលបានបំប្លែងរួចនៅដដែល។",
+  "There is no such entity set.": "មិនមានសំណុំអង្គភាពបែបនេះទេ។",
+  "There is no such record.": "មិនមានកំណត់ត្រាបែបនេះទេ។",
+  "The record was changed by someone else meanwhile. Load it again.": "កំណត់ត្រានេះត្រូវបានអ្នកផ្សេងផ្លាស់ប្ដូរក្នុងពេលនេះ។ សូមផ្ទុកវាឡើងវិញ។",
+  "A value is required.": "តម្រូវឱ្យមានតម្លៃ។",
+  "The value is outside the allowed range.": "តម្លៃនៅក្រៅចន្លោះដែលអនុញ្ញាត។",
+  "The value is too long.": "តម្លៃវែងពេក។",
+  "The value does not have the expected form.": "តម្លៃមិនមានទម្រង់ដែលរំពឹងទុកទេ។",
+  "The value is not one of the choices.": "តម្លៃមិនមែនជាជម្រើសណាមួយទេ។",
+  "Another record has this value already.": "កំណត់ត្រាផ្សេងមានតម្លៃនេះរួចហើយ។",
+  "The value cannot be changed.": "តម្លៃនេះមិនអាចផ្លាស់ប្ដូរបានទេ។",
+  "You may not change this value.": "អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យផ្លាស់ប្ដូរតម្លៃនេះទេ។",
+  "There is no such property.": "មិនមានលក្ខណៈសម្បត្តិបែបនេះទេ។",
+  "This is no value of the property's type.": "នេះមិនមែនជាតម្លៃនៃប្រភេទរបស់លក្ខណៈសម្បត្តិទេ។",
+  "The record it refers to does not exist.": "កំណត់ត្រាដែលវាយោងទៅមិនមានទេ។"
 }

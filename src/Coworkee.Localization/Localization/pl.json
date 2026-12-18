@@ -3651,5 +3651,19 @@
   "Only properties whose type changes can be converted.": "Przekonwertować można tylko właściwości, których typ się zmienia.",
   "There is no such job.": "Nie ma takiego zadania.",
   "Only columns no version of the schema uses can be removed.": "Usunąć można tylko kolumny, których nie używa żadna wersja schematu.",
-  "The conversion failed unexpectedly. What was converted stays.": "Konwersja nieoczekiwanie się nie powiodła. To, co przekonwertowano, pozostaje."
+  "The conversion failed unexpectedly. What was converted stays.": "Konwersja nieoczekiwanie się nie powiodła. To, co przekonwertowano, pozostaje.",
+  "There is no such entity set.": "Nie ma takiego zbioru encji.",
+  "There is no such record.": "Nie ma takiego rekordu.",
+  "The record was changed by someone else meanwhile. Load it again.": "Rekord został w międzyczasie zmieniony przez kogoś innego. Wczytaj go ponownie.",
+  "A value is required.": "Wartość jest wymagana.",
+  "The value is outside the allowed range.": "Wartość jest poza dozwolonym zakresem.",
+  "The value is too long.": "Wartość jest za długa.",
+  "The value does not have the expected form.": "Wartość nie ma oczekiwanej postaci.",
+  "The value is not one of the choices.": "Wartość nie jest jedną z opcji do wyboru.",
+  "Another record has this value already.": "Inny rekord ma już tę wartość.",
+  "The value cannot be changed.": "Wartości nie można zmienić.",
+  "You may not change this value.": "Nie możesz zmieniać tej wartości.",
+  "There is no such property.": "Nie ma takiej właściwości.",
+  "This is no value of the property's type.": "To nie jest wartość typu tej właściwości.",
+  "The record it refers to does not exist.": "Rekord, do którego się odwołuje, nie istnieje."
 }
