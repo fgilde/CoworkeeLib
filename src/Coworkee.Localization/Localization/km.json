@@ -3665,5 +3665,6 @@
   "You may not change this value.": "អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យផ្លាស់ប្ដូរតម្លៃនេះទេ។",
   "There is no such property.": "មិនមានលក្ខណៈសម្បត្តិបែបនេះទេ។",
   "This is no value of the property's type.": "នេះមិនមែនជាតម្លៃនៃប្រភេទរបស់លក្ខណៈសម្បត្តិទេ។",
-  "The record it refers to does not exist.": "កំណត់ត្រាដែលវាយោងទៅមិនមានទេ។"
+  "The record it refers to does not exist.": "កំណត់ត្រាដែលវាយោងទៅមិនមានទេ។",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "គ្រោងការណ៍បានផ្លាស់ប្ដូរខណៈពេលដែលអ្នកកំពុងកែសម្រួល។ សូមបិទប្រអប់ ហើយបើកកំណត់ត្រាម្ដងទៀត។"
 }

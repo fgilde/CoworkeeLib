@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Anda tidak boleh mengubah nilai ini.",
   "There is no such property.": "Properti tersebut tidak ada.",
   "This is no value of the property's type.": "Ini bukan nilai dari tipe properti tersebut.",
-  "The record it refers to does not exist.": "Rekaman yang dirujuk tidak ada."
+  "The record it refers to does not exist.": "Rekaman yang dirujuk tidak ada.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Skema berubah saat Anda mengedit. Tutup dialog dan buka kembali rekaman tersebut."
 }

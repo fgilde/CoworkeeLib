@@ -1,0 +1,15 @@
+@if (_set is { } set)
+{
+    <OptionalODataPicker EntitySet="@set" TextProperty="@nameof(DynamicRow.Display)" Value="Value" ValueChanged="ValueChanged" Label="@(Required ? Label + " *" : Label)"
+                         Disabled="ReadOnly" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    @if ((Error ?? HelperText) is { } note)
+    {
+        <MudText Typo="Typo.caption" Color="@(Error is null ? Color.Default : Color.Error)" Class="d-block ms-3" data-testid="reference-note">@note</MudText>
+    }
+}
+else
+{
+    @* ponytail: a record of a compiled set has no title here; the title lookup of the references task makes it a picker *@
+    <MudTextField T="string" Label="@Label" Value="@Value?.ToString()" Disabled="true" HelperText="@HelperText" Error="Error is not null" ErrorText="@Error"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+}

@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Вам не можна змінювати це значення.",
   "There is no such property.": "Такої властивості немає.",
   "This is no value of the property's type.": "Це не значення типу цієї властивості.",
-  "The record it refers to does not exist.": "Запис, на який воно посилається, не існує."
+  "The record it refers to does not exist.": "Запис, на який воно посилається, не існує.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Схема змінилася, поки ви редагували. Закрийте діалог і відкрийте запис знову."
 }

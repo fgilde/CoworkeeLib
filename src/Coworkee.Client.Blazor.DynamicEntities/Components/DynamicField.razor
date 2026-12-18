@@ -1,0 +1,14 @@
+@implements IDisposable
+
+<div data-property="@Name">
+    @if (Property.Type == DynamicPropertyType.Reference && Name == Property.Name)
+    {
+        <ReferencePicker Target="@(Property.Reference?.Target ?? string.Empty)" Value="@(Value as Guid?)" ValueChanged="v => SetAsync(v)" Label="@Label" HelperText="@HelperText"
+                         Required="Required" ReadOnly="ReadOnly" Error="@Error" />
+    }
+    else
+    {
+        <FieldInput Kind="Kind" Value="Value" ValueChanged="SetAsync" Label="@Label" HelperText="@HelperText" Required="Required" ReadOnly="ReadOnly"
+                    Min="@(Name == Property.Name ? Property.Min : null)" Max="@(Name == Property.Name ? Property.Max : null)" MaxLength="MaxLength" Choices="Choices" Error="@Error" />
+    }
+</div>

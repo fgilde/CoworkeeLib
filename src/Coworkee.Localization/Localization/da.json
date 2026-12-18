@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Du må ikke ændre denne værdi.",
   "There is no such property.": "Der findes ikke en sådan egenskab.",
   "This is no value of the property's type.": "Dette er ikke en værdi af egenskabens type.",
-  "The record it refers to does not exist.": "Posten, der henvises til, findes ikke."
+  "The record it refers to does not exist.": "Posten, der henvises til, findes ikke.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Skemaet blev ændret, mens du redigerede. Luk dialogen, og åbn posten igen."
 }

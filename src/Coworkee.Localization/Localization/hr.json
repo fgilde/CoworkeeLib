@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Ne smijete mijenjati ovu vrijednost.",
   "There is no such property.": "Nema takvog svojstva.",
   "This is no value of the property's type.": "Ovo nije vrijednost tipa tog svojstva.",
-  "The record it refers to does not exist.": "Zapis na koji upućuje ne postoji."
+  "The record it refers to does not exist.": "Zapis na koji upućuje ne postoji.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Shema se promijenila dok ste uređivali. Zatvorite dijalog i ponovno otvorite zapis."
 }

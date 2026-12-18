@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Tuto hodnotu nesmíte měnit.",
   "There is no such property.": "Taková vlastnost neexistuje.",
   "This is no value of the property's type.": "Toto není hodnota typu této vlastnosti.",
-  "The record it refers to does not exist.": "Záznam, na který odkazuje, neexistuje."
+  "The record it refers to does not exist.": "Záznam, na který odkazuje, neexistuje.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Schéma se během úprav změnilo. Zavřete dialog a otevřete záznam znovu."
 }

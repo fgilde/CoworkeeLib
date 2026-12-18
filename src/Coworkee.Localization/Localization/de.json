@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Sie dürfen diesen Wert nicht ändern.",
   "There is no such property.": "Diese Eigenschaft gibt es nicht.",
   "This is no value of the property's type.": "Das ist kein Wert vom Typ der Eigenschaft.",
-  "The record it refers to does not exist.": "Den Datensatz, auf den verwiesen wird, gibt es nicht."
+  "The record it refers to does not exist.": "Den Datensatz, auf den verwiesen wird, gibt es nicht.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Das Schema wurde geändert, während Sie bearbeitet haben. Schließen Sie den Dialog und öffnen Sie den Datensatz erneut."
 }

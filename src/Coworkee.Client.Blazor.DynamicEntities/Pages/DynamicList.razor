@@ -1,0 +1,16 @@
+@implements IDisposable
+
+@if (_set is not null)
+{
+    <PageHeader Title="@DynamicTexts.Title(_set.Schema, L)" />
+    <DynamicTable Set="@_set.Schema.EntitySet" />
+}
+else if (_loaded)
+{
+    @* no such set, or none for this user: the server tells no difference *@
+    <NotAllowed />
+}
+else
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}

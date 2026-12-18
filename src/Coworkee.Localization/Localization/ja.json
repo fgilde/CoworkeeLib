@@ -3665,5 +3665,6 @@
   "You may not change this value.": "この値を変更する権限がありません。",
   "There is no such property.": "そのようなプロパティはありません。",
   "This is no value of the property's type.": "これはプロパティの型の値ではありません。",
-  "The record it refers to does not exist.": "参照先のレコードが存在しません。"
+  "The record it refers to does not exist.": "参照先のレコードが存在しません。",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "編集中にスキーマが変更されました。ダイアログを閉じて、レコードをもう一度開いてください。"
 }

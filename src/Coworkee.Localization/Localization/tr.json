@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Bu değeri değiştirme izniniz yok.",
   "There is no such property.": "Böyle bir özellik yok.",
   "This is no value of the property's type.": "Bu, özelliğin türünde bir değer değil.",
-  "The record it refers to does not exist.": "Başvurduğu kayıt mevcut değil."
+  "The record it refers to does not exist.": "Başvurduğu kayıt mevcut değil.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Siz düzenlerken şema değişti. İletişim kutusunu kapatın ve kaydı yeniden açın."
 }

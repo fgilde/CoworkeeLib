@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Нямате право да променяте тази стойност.",
   "There is no such property.": "Няма такова свойство.",
   "This is no value of the property's type.": "Това не е стойност от типа на свойството.",
-  "The record it refers to does not exist.": "Записът, към който сочи, не съществува."
+  "The record it refers to does not exist.": "Записът, към който сочи, не съществува.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Схемата се промени, докато редактирахте. Затворете диалога и отворете записа отново."
 }

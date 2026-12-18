@@ -28,6 +28,16 @@ public sealed class DynamicSchemaStore(IDynamicEntitiesApi api, RealtimeClient r
         // a load the server did not answer is asked again by the next question
         _load is null || (_failed && _load.IsCompleted) ? _load = LoadAsync() : _load;
 
+    /// <summary>Loads the schemas unless they are loaded, and raises <see cref="Changed"/> once they are: for who can only read <see cref="Loaded"/>.</summary>
+    public async Task StartAsync()
+    {
+        if (_load is null)
+        {
+            await AllAsync();
+            Changed?.Invoke();
+        }
+    }
+
     /// <summary>By entity set, else by the key of the schema; without regard to case, as the server finds a set.</summary>
     public async Task<DynamicSchemaDescriptionDto?> FindAsync(string set)
     {

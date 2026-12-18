@@ -3665,5 +3665,6 @@
   "You may not change this value.": "لا يُسمح لك بتغيير هذه القيمة.",
   "There is no such property.": "لا توجد خاصية كهذه.",
   "This is no value of the property's type.": "هذه ليست قيمة من نوع الخاصية.",
-  "The record it refers to does not exist.": "السجل الذي تشير إليه غير موجود."
+  "The record it refers to does not exist.": "السجل الذي تشير إليه غير موجود.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "تغيّر المخطط أثناء التحرير. أغلق مربع الحوار وافتح السجل مرة أخرى."
 }

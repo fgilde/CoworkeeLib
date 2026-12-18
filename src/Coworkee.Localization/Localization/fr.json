@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Vous n'êtes pas autorisé à modifier cette valeur.",
   "There is no such property.": "Cette propriété n'existe pas.",
   "This is no value of the property's type.": "Ce n'est pas une valeur du type de la propriété.",
-  "The record it refers to does not exist.": "L'enregistrement auquel elle renvoie n'existe pas."
+  "The record it refers to does not exist.": "L'enregistrement auquel elle renvoie n'existe pas.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Le schéma a changé pendant la modification. Fermez la boîte de dialogue et rouvrez l'enregistrement."
 }

@@ -3665,5 +3665,6 @@
   "You may not change this value.": "Nie możesz zmieniać tej wartości.",
   "There is no such property.": "Nie ma takiej właściwości.",
   "This is no value of the property's type.": "To nie jest wartość typu tej właściwości.",
-  "The record it refers to does not exist.": "Rekord, do którego się odwołuje, nie istnieje."
+  "The record it refers to does not exist.": "Rekord, do którego się odwołuje, nie istnieje.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Schemat zmienił się podczas edycji. Zamknij okno dialogowe i otwórz rekord ponownie."
 }

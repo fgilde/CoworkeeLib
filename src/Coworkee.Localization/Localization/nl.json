@@ -3665,5 +3665,6 @@
   "You may not change this value.": "U mag deze waarde niet wijzigen.",
   "There is no such property.": "Deze eigenschap bestaat niet.",
   "This is no value of the property's type.": "Dit is geen waarde van het type van de eigenschap.",
-  "The record it refers to does not exist.": "Het record waarnaar wordt verwezen, bestaat niet."
+  "The record it refers to does not exist.": "Het record waarnaar wordt verwezen, bestaat niet.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "Het schema is gewijzigd terwijl u aan het bewerken was. Sluit het dialoogvenster en open het record opnieuw."
 }

@@ -3665,5 +3665,6 @@
   "You may not change this value.": "이 값을 변경할 권한이 없습니다.",
   "There is no such property.": "그런 속성이 없습니다.",
   "This is no value of the property's type.": "속성 유형의 값이 아닙니다.",
-  "The record it refers to does not exist.": "참조하는 레코드가 존재하지 않습니다."
+  "The record it refers to does not exist.": "참조하는 레코드가 존재하지 않습니다.",
+  "The schema changed while you were editing. Close the dialog and open the record again.": "편집하는 동안 스키마가 변경되었습니다. 대화 상자를 닫고 레코드를 다시 여세요."
 }

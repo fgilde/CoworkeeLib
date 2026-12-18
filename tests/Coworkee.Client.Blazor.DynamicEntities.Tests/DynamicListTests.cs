@@ -1,0 +1,163 @@
+using Bunit;
+using Coworkee.Client.Blazor.DynamicEntities.Api;
+using Coworkee.Client.Blazor.DynamicEntities.Components;
+using Coworkee.Client.Blazor.DynamicEntities.Pages;
+using Coworkee.Contracts.DynamicEntities;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
+using NSubstitute;
+
+namespace Coworkee.Client.Blazor.DynamicEntities.Tests;
+
+public sealed class DynamicListTests : DynamicTestBase
+{
+    private static readonly Guid First = Guid.Parse("6f1b7c1e-3a59-4c43-9d55-0d7c3f0c2a11");
+
+    public DynamicListTests()
+    {
+        OData.Rows["Moves"] =
+        [
+            $$"""{"Id":"{{First}}","SchemaVersion":2,"Display":"M-1","Number":"M-1","Volume":7,"Reference":"R-1","Customer":{"Id":"{{Guid.NewGuid()}}","Display":"Acme"},"Internal":"not-a-column"}""",
+        ];
+        Render<MudPopoverProvider>();
+    }
+
+    private IRenderedComponent<DynamicList> List(string set = "Moves") => Render<DynamicList>(p => p.Add(l => l.Set, set));
+
+    private static string[] Headers(IRenderedComponent<DynamicList> list) =>
+        [.. list.FindAll("th.mud-table-cell .sortable-column-header").Select(h => h.TextContent.Trim()).Where(t => t.Length > 0)];
+
+    private int RowQueries => OData.Queries.Count(q => q.Set == "Moves");
+
+    [Fact]
+    public void The_table_shows_the_list_properties_in_schema_order_with_translated_titles()
+    {
+        var list = List();
+
+        list.WaitForAssertion(() => Headers(list).ShouldBe(["Number", "Volume", "Reference", "Customer", "Price", "Day", "Total", "Secret"]));
+        // a property that is no column of the list has none, and the page has the schema's title
+        list.Markup.ShouldNotContain("not-a-column");
+        list.Find("[data-testid='page-header']").TextContent.ShouldContain("Moves");
+        // the record a reference leads to shows by its display, which the query expands
+        list.WaitForAssertion(() => list.Markup.ShouldContain("Acme"));
+        OData.Queries.First(q => q.Set == "Moves").Query.Expand.ShouldBe("Customer");
+        list.Markup.ShouldContain("R-1");
+    }
+
+    [Fact]
+    public async Task Titles_follow_the_users_language_with_english_as_fallback()
+    {
+        var l = Services.GetRequiredService<Localization.CoworkeeLocalizer>();
+        try
+        {
+            await l.UseAsync("de");
+            var list = List();
+
+            list.WaitForAssertion(() => Headers(list).Take(3).ShouldBe(["Nummer", "Volumen", "Reference"]));
+            list.Find("[data-testid='page-header']").TextContent.ShouldContain("Umzüge");
+        }
+        finally
+        {
+            await l.UseAsync("en");
+        }
+    }
+
+    [Fact]
+    public async Task A_change_in_another_session_reloads_the_rows()
+    {
+        var list = List();
+        list.WaitForAssertion(() => list.Markup.ShouldContain("R-1"));
+        var before = RowQueries;
+        OData.Rows["Moves"].Add($$"""{"Id":"{{Guid.NewGuid()}}","SchemaVersion":2,"Number":"M-2","Reference":"R-2"}""");
+
+        Realtime.Push("type:Move");
+
+        await EventuallyAsync(() => RowQueries > before, "the rows were not asked for again");
+        list.WaitForAssertion(() => list.Markup.ShouldContain("R-2"));
+    }
+
+    [Fact]
+    public void A_schema_change_rebuilds_the_columns_without_reload_of_the_page()
+    {
+        var list = List();
+        list.WaitForAssertion(() => Headers(list).ShouldContain("Reference"));
+        Headers(list).ShouldNotContain("Weight");
+
+        // published in another session: a new property, and a new title of an old one
+        Described[0] = Schemas.Move(more: Schemas.Property(40, "Weight", DynamicPropertyType.Number) with { Order = 9 });
+        Realtime.Push(DynamicEntitiesTopics.Schemas);
+        list.WaitForAssertion(() => Headers(list).ShouldContain("Weight"));
+
+        // a cosmetic change keeps the row type and the table: only the title follows
+        var renamed = Schemas.Move(more: Schemas.Property(40, "Weight", DynamicPropertyType.Number) with { Order = 9, Titles = new Dictionary<string, string> { ["en"] = "Gross weight" } });
+        Described[0] = renamed;
+        Realtime.Push(DynamicEntitiesTopics.Schemas);
+        list.WaitForAssertion(() => Headers(list).ShouldContain("Gross weight"));
+    }
+
+    [Fact]
+    public void Without_view_the_page_shows_not_allowed_and_queries_nothing()
+    {
+        // the server describes only what the user may view
+        Described.RemoveAt(0);
+
+        var list = List();
+
+        list.WaitForAssertion(() => list.Find("[data-testid='not-allowed']"));
+        list.FindAll("[data-testid='data-table']").ShouldBeEmpty();
+        OData.Queries.ShouldBeEmpty();
+
+        // granted in another session: the page appears by itself
+        Described.Insert(0, Schemas.Move());
+        Realtime.Push(DynamicEntitiesTopics.Schemas);
+        list.WaitForAssertion(() => list.Find("[data-testid='data-table']"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Create_edit_and_delete_buttons_follow_the_permissions(bool granted)
+    {
+        if (!granted)
+        {
+            Granted.RemoveWhere(p => p != DynamicEntitiesPermissions.View("Move"));
+            Grant();
+        }
+
+        var list = List();
+
+        list.WaitForAssertion(() => list.Markup.ShouldContain("R-1"));
+        list.WaitForAssertion(() => (list.FindAll("[data-testid='create']").Count, list.FindAll("[data-testid='edit-row']").Count, list.FindAll("[data-testid='delete-row']").Count)
+            .ShouldBe(granted ? (1, 1, 1) : (0, 0, 0)));
+        // the row leads to its page
+        list.Find("[data-testid='open-row']").GetAttribute("href").ShouldBe($"/data/Moves/{First}");
+    }
+
+    [Fact]
+    public void A_table_under_its_owner_shows_only_the_owners_records_and_keeps_its_own_state()
+    {
+        var owner = Guid.NewGuid();
+
+        var table = Render<DynamicTable>(p => p.Add(t => t.Set, "Move").Add(t => t.OwnerId, owner).Add(t => t.OwnerProperty, "Customer"));
+
+        table.WaitForAssertion(() => OData.Queries.ShouldContain(q => q.Set == "Moves" && q.Query.Filter != null && q.Query.Filter.Contains($"OwnerId eq {owner}")));
+        table.Find("[data-guide-table]").GetAttribute("data-guide-table").ShouldBe("moves-customer");
+    }
+
+    [Fact]
+    public async Task Delete_asks_the_api_for_each_record_and_a_set_nobody_has_says_so()
+    {
+        var list = List();
+        list.WaitForAssertion(() => list.Find("[data-testid='delete-row']"));
+        var table = list.FindComponent<DynamicTable>();
+        var grid = table.FindComponents<Microsoft.AspNetCore.Components.IComponent>().Select(c => c.Instance).Single(c => c.GetType().Name.StartsWith("CoworkeeDataTable", StringComparison.Ordinal));
+        var delete = (Delegate)grid.GetType().GetProperty("OnDelete")!.GetValue(grid)!;
+        var rows = Array.CreateInstance(grid.GetType().GetGenericArguments()[0], 1);
+        rows.SetValue(Client.Row((await Client.SetAsync("Moves"))!, new DynamicRecordDto(First, 2, 1, null, null, new Dictionary<string, System.Text.Json.JsonElement>(), [])), 0);
+
+        await list.InvokeAsync(() => (Task)delete.DynamicInvoke(rows)!);
+
+        await Api.Received(1).DeleteRecordAsync("Moves", First, Arg.Any<CancellationToken>());
+        Render<DynamicTable>(p => p.Add(t => t.Set, "Nothing")).WaitForAssertion(() => Render<DynamicTable>(p => p.Add(t => t.Set, "Nothing")).Find("[data-testid='dynamic-no-set']"));
+    }
+}

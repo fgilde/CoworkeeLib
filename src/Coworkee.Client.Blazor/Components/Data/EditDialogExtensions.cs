@@ -13,16 +13,19 @@ namespace Coworkee.Client.Blazor.Components.Data;
 public static class EditDialogExtensions
 {
     /// <summary>Asks for the values only; the caller saves them.</summary>
-    public static async Task<TModel?> ShowEditAsync<TModel>(this IDialogService dialogs, string title, TModel model, Action<ObjectEditMeta<TModel>>? meta = null)
+    /// <param name="grouping">How the groups of the meta show (<c>WithGroup</c>); null: as the object editor shows them by default.</param>
+    public static async Task<TModel?> ShowEditAsync<TModel>(this IDialogService dialogs, string title, TModel model, Action<ObjectEditMeta<TModel>>? meta = null, GroupingStyle? grouping = null)
     {
-        var (cancelled, result) = await dialogs.EditObjectAsync(model, title, await SideSheetAsync(), null, Parameters(model, meta));
+        var (cancelled, result) = await dialogs.EditObjectAsync(model, title, await SideSheetAsync(), null, Parameters(model, meta, grouping));
         return cancelled ? default : result;
     }
 
     /// <summary>Saves inside the dialog: it stays open with the messages of the API when saving fails.</summary>
-    public static async Task<bool> ShowEditAsync<TModel>(this IDialogService dialogs, string title, TModel model, Func<TModel, Task> save, Action<ObjectEditMeta<TModel>>? meta = null)
+    /// <param name="grouping">How the groups of the meta show (<c>WithGroup</c>); null: as the object editor shows them by default.</param>
+    public static async Task<bool> ShowEditAsync<TModel>(
+        this IDialogService dialogs, string title, TModel model, Func<TModel, Task> save, Action<ObjectEditMeta<TModel>>? meta = null, GroupingStyle? grouping = null)
     {
-        var (cancelled, _) = await dialogs.EditObjectAsync(model, title, (value, _) => SaveAsync(save, value), await SideSheetAsync(), null, Parameters(model, meta));
+        var (cancelled, _) = await dialogs.EditObjectAsync(model, title, (value, _) => SaveAsync(save, value), await SideSheetAsync(), null, Parameters(model, meta, grouping));
         return !cancelled;
     }
 
@@ -79,7 +82,7 @@ public static class EditDialogExtensions
 
     // the meta is configured before the dialog renders: MudEx applies a MetaConfiguration only after its editors took their labels
     // a new object has nothing to go back to, so it gets no reset
-    private static DialogParameters Parameters<TModel>(TModel model, Action<ObjectEditMeta<TModel>>? meta)
+    private static DialogParameters Parameters<TModel>(TModel model, Action<ObjectEditMeta<TModel>>? meta, GroupingStyle? grouping)
     {
         var existing = Exists(model);
         var parameters = new DialogParameters
@@ -90,6 +93,11 @@ public static class EditDialogExtensions
         if (!existing)
         {
             parameters.Add(nameof(MudExObjectEditDialog<TModel>.GlobalResetSettings), new GlobalResetSettings { AllowReset = false });
+        }
+
+        if (grouping is { } style)
+        {
+            parameters.Add(nameof(MudExObjectEditDialog<TModel>.GroupingStyle), style);
         }
 
         return parameters;

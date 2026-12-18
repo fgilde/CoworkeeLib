@@ -1,0 +1,88 @@
+using System.Linq.Expressions;
+using System.Reflection;
+using Coworkee.Client.Blazor.DynamicEntities.Runtime;
+using Coworkee.Client.Blazor.Localization;
+using Coworkee.Contracts.DynamicEntities;
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
+
+namespace Coworkee.Client.Blazor.DynamicEntities.Components;
+
+/// <summary>The columns of a set's list: the properties of the current version that show in lists, in the order of the schema.</summary>
+public static class DynamicColumns
+{
+    private static readonly MethodInfo TextCell = typeof(DynamicColumns).GetMethod(nameof(Cell), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    /// <summary>
+    /// One <c>PropertyColumn</c> per listed property, its title in the user's language (English as fallback). A reference to a schema among
+    /// <paramref name="schemas"/> (keys) shows the display of its record (ask for it with <see cref="Expand"/>); a switch shows yes or no, a choice its
+    /// title, money two decimals.
+    /// </summary>
+    public static RenderFragment Build(Type rowType, DynamicSchemaDescriptionDto schema, CoworkeeLocalizer l, IReadOnlyCollection<string>? schemas = null) => builder =>
+    {
+        foreach (var (property, path) in Listed(rowType, schema, schemas ?? []))
+        {
+            var row = Expression.Parameter(rowType, "r");
+            var value = path.Aggregate((Expression)row, Expression.Property);
+            builder.OpenComponent(0, typeof(PropertyColumn<,>).MakeGenericType(rowType, value.Type));
+            builder.SetKey(property.Id);
+            builder.AddComponentParameter(1, "Property", Expression.Lambda(value, row));
+            builder.AddComponentParameter(2, "Title", DynamicTexts.Title(property, l));
+            if (property.Type is DynamicPropertyType.Money)
+            {
+                builder.AddComponentParameter(3, "Format", "N2");
+            }
+            else if (property.Type is DynamicPropertyType.DateTime)
+            {
+                builder.AddComponentParameter(3, "Format", "g");
+            }
+
+            if (Text(property, l) is { } text)
+            {
+                builder.AddComponentParameter(4, "CellTemplate", TextCell.MakeGenericMethod(rowType).Invoke(null, [path[0], text]));
+            }
+
+            builder.CloseComponent();
+        }
+    };
+
+    /// <summary>The <c>$expand</c> the columns of <see cref="Build"/> need: the navigations of the listed references to <paramref name="schemas"/>; null without any.</summary>
+    public static string? Expand(Type rowType, DynamicSchemaDescriptionDto schema, IReadOnlyCollection<string> schemas) =>
+        string.Join(',', Listed(rowType, schema, schemas).Where(c => c.Path.Count == 2).Select(c => c.Path[0].Name)) is { Length: > 0 } expand ? expand : null;
+
+    private static IEnumerable<(DynamicPropertyDefinition Property, IReadOnlyList<PropertyInfo> Path)> Listed(Type rowType, DynamicSchemaDescriptionDto schema, IReadOnlyCollection<string> schemas)
+    {
+        var version = schema.Versions.First(v => v.Number == schema.CurrentVersion);
+        foreach (var property in version.Definition.Properties.Where(p => p.ShowInList).OrderBy(p => p.Order))
+        {
+            // files have no value in the record; "belongs to" is the list's own filter under its owner
+            if (!version.Members.TryGetValue(property.Id, out var name) || property.Reference is { BelongsTo: true } || rowType.GetProperty(name) is not { } member)
+            {
+                continue;
+            }
+
+            if (property.Type != DynamicPropertyType.Reference)
+            {
+                yield return (property, [member]);
+            }
+            else if (schemas.Contains(property.Reference?.Target ?? string.Empty) && DynamicRowTypes.Navigation(name) is { } navigation && rowType.GetProperty(navigation) is { } target)
+            {
+                yield return (property, [target, typeof(DynamicRowTitle).GetProperty(nameof(DynamicRowTitle.Display))!]);
+            }
+
+            // ponytail: a reference to a compiled set has only its key in the record and no column; the title lookup of the references task adds it
+        }
+    }
+
+    // what a cell shows instead of the stored value
+    private static Func<object?, string?>? Text(DynamicPropertyDefinition property, CoworkeeLocalizer l) => property.Type switch
+    {
+        DynamicPropertyType.Boolean => value => value is bool flag ? l[flag ? "Yes" : "No"] : null,
+        DynamicPropertyType.Choice when property.Choices is { Count: > 0 } choices =>
+            value => choices.FirstOrDefault(c => c.Value == value as string) is { } choice ? DynamicTexts.Of(choice.Titles, l, choice.Value) : value as string,
+        _ => null,
+    };
+
+    private static RenderFragment<CellContext<TRow>> Cell<TRow>(PropertyInfo member, Func<object?, string?> text) =>
+        context => builder => builder.AddContent(0, text(member.GetValue(context.Item)));
+}
