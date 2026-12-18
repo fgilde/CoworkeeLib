@@ -42,8 +42,10 @@ public static class CoworkeeInterceptors
     /// <c>Database.UseTransaction(app.Database.CurrentTransaction?.GetDbTransaction())</c>.
     /// </summary>
     /// <remarks>
-    /// One connection for both: a query of one context cannot be enumerated while the other runs a command, and a transaction of the unit of work needs an
-    /// execution strategy that does not retry (the default).
+    /// One connection for both: a query of one context cannot be enumerated while the other runs a command. Transactions begin on
+    /// <paramref name="app"/> only (never on the context built here, <paramref name="app"/> would not know of it), without an ambient
+    /// <c>TransactionScope</c> and without an execution strategy that retries. Only the provider and the connection are taken over: what the app set in
+    /// its own provider options (NodaTime, NetTopologySuite, command timeout, split queries, ...) is set again by the caller where its model needs it.
     /// </remarks>
     public static DbContextOptionsBuilder UseConnectionOf(this DbContextOptionsBuilder options, CoworkeeDbContext app)
     {

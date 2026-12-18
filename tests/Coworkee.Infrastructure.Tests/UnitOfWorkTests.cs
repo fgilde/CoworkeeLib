@@ -91,6 +91,46 @@ public sealed class UnitOfWorkTests(DatabaseFixture database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_failed_save_of_the_apps_context_alone_keeps_its_changes()
+    {
+        await using var provider = Services();
+        await using var scope = provider.CreateAsyncScope();
+        var app = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        app.Add(new Parcel { Code = "Still pending" });
+        var draft = app.Add(new Draft { Name = FailingSave.Trigger });
+        await Should.ThrowAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(Ct));
+
+        // without a context on its connection the unit of work never empties the change tracker: a handler may correct and save again
+        draft.Entity.Name = "does not fail";
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(Ct);
+        await using var read = provider.CreateAsyncScope();
+        (await read.ServiceProvider.GetRequiredService<TestDbContext>().Set<Parcel>().CountAsync(p => p.Code == "Still pending", Ct)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_external_context_on_the_apps_connection_is_saved_in_one_transaction_and_leaves_it()
+    {
+        await using var provider = Services(onTheAppsConnection: true);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var memos = scope.ServiceProvider.GetRequiredService<MemoContext>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            memos.Add(new Memo { Text = "Shared, failed" });
+            scope.ServiceProvider.GetRequiredService<TestDbContext>().Add(new Draft { Name = FailingSave.Trigger });
+            await Should.ThrowAsync<InvalidOperationException>(() => unitOfWork.SaveChangesAsync(Ct));
+            memos.Database.CurrentTransaction.ShouldBeNull();
+
+            memos.Add(new Memo { Text = "Shared" });
+            scope.ServiceProvider.GetRequiredService<TestDbContext>().Add(new Parcel { Code = "Shared" });
+            await unitOfWork.SaveChangesAsync(Ct);
+
+            // no interceptor takes this context out of the transaction: a command of its own after the commit would fail on SQL Server
+            memos.Database.CurrentTransaction.ShouldBeNull();
+            (await memos.Memos.Where(m => m.Text.StartsWith("Shared")).Select(m => m.Text).ToListAsync(Ct)).ShouldBe(["Shared"]);
+        }
+    }
+
+    [Fact]
     public async Task The_owner_of_a_type_is_its_external_context_and_otherwise_the_apps_context()
     {
         await using var provider = Services();
@@ -101,11 +141,13 @@ public sealed class UnitOfWorkTests(DatabaseFixture database) : IAsyncLifetime
         scope.ServiceProvider.DbContextFor(typeof(string)).ShouldBeSameAs(scope.ServiceProvider.GetRequiredService<TestDbContext>());
     }
 
-    private ServiceProvider Services() => database.CreateServices(_user, new FakeTimeProvider(), services =>
+    private ServiceProvider Services(bool onTheAppsConnection = false) => database.CreateServices(_user, new FakeTimeProvider(), services =>
     {
         services.AddScoped<IEntityChangeSink>(_ => _sink);
         services.AddSingleton<IInterceptor, FailingSave>();
-        services.AddDbContext<MemoContext>(options => options.UseCoworkeeDatabase(database.Provider, database.ConnectionString));
+        services.AddDbContext<MemoContext>((provider, options) => _ = onTheAppsConnection
+            ? options.UseConnectionOf(provider.GetRequiredService<CoworkeeDbContext>())
+            : options.UseCoworkeeDatabase(database.Provider, database.ConnectionString));
         services.AddCoworkeeExternalDbContext<MemoContext>();
     });
 }

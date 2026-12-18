@@ -74,6 +74,79 @@ public sealed class PackageContextTests(DatabaseFixture database) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task A_failed_save_leaves_nothing_to_a_second_save_in_the_same_scope()
+    {
+        await using var provider = Services();
+        var note = new Note { Text = "Phantom" };
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var notes = scope.ServiceProvider.GetRequiredService<Notes>().Get();
+            var app = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            notes.Add(note);
+            app.Add(new Parcel { Code = "Without its note" });
+            var draft = app.Add(new Draft { Name = FailingSave.Trigger });
+            await Should.ThrowAsync<InvalidOperationException>(() => unitOfWork.SaveChangesAsync(Ct));
+
+            // the package context had accepted the note, the app's context still held the parcel: a second save would write the parcel alone
+            notes.ChangeTracker.Entries().ShouldBeEmpty();
+            app.ChangeTracker.Entries().ShouldBeEmpty();
+            (await notes.Notes.FindAsync([note.Id], Ct)).ShouldBeNull();
+            draft.Entity.Name = "does not fail";
+            await unitOfWork.SaveChangesAsync(Ct);
+        }
+
+        (await NotesAsync(provider, note.Id)).ShouldBeEmpty();
+        await using var read = provider.CreateAsyncScope();
+        (await read.ServiceProvider.GetRequiredService<TestDbContext>().Set<Parcel>().CountAsync(p => p.Code == "Without its note", Ct)).ShouldBe(0);
+        (await AuditAsync(provider)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failed_save_in_a_transaction_of_the_caller_is_undone_also_when_the_caller_commits()
+    {
+        await using var provider = Services();
+        Note before = new() { Text = "Before" }, failed = new() { Text = "Failed" };
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var notes = scope.ServiceProvider.GetRequiredService<Notes>().Get();
+            var app = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            await using var transaction = await app.Database.BeginTransactionAsync(Ct);
+            notes.Add(before);
+            await unitOfWork.SaveChangesAsync(Ct);
+
+            notes.Add(failed);
+            app.Add(new Draft { Name = FailingSave.Trigger });
+            await Should.ThrowAsync<InvalidOperationException>(() => unitOfWork.SaveChangesAsync(Ct));
+            notes.ChangeTracker.Entries().ShouldBeEmpty();
+            await transaction.CommitAsync(Ct);
+        }
+
+        // what the caller saved before stays, the save that failed is gone as a whole (savepoint)
+        (await NotesAsync(provider, before.Id, failed.Id)).ShouldHaveSingleItem().Id.ShouldBe(before.Id);
+        (await AuditAsync(provider)).ShouldHaveSingleItem().EntityId.ShouldBe(before.Id.ToString());
+    }
+
+    [Fact]
+    public async Task A_failed_save_of_the_apps_context_alone_leaves_an_opened_package_context_out_of_its_transaction()
+    {
+        await using var provider = Services();
+        await using var scope = provider.CreateAsyncScope();
+        var notes = scope.ServiceProvider.GetRequiredService<Notes>().Get();
+        var id = Guid.CreateVersion7();
+        (await notes.Notes.CountAsync(n => n.Id == id, Ct)).ShouldBe(0);
+        var app = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+
+        // the database refuses the row (no code) inside the transaction EF began for the save, which the package context had joined
+        app.Add(new Parcel { Code = null! });
+        await Should.ThrowAsync<DbUpdateException>(() => app.SaveChangesAsync(Ct));
+
+        notes.Database.CurrentTransaction.ShouldBeNull();
+        (await notes.Notes.CountAsync(n => n.Id == id, Ct)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task A_save_of_a_package_context_writes_one_audit_entry_with_the_tenant()
     {
         await using var provider = Services();
