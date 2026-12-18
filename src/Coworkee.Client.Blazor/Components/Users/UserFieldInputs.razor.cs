@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Coworkee.Client.Blazor.Components.Fields;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
@@ -190,11 +191,37 @@ public partial class UserFieldInputs
 
     private static JsonNode? Node(string? text) => string.IsNullOrWhiteSpace(text) ? null : JsonValue.Create(text);
 
-    private static InputType InputTypeOf(UserFieldType type) => type switch
+    // the stored form of what a FieldInput hands back: a date as ISO text, a switch always as a value
+    private static JsonNode? Node(UserFieldDefinition field, object? value) => value switch
     {
-        UserFieldType.Phone => InputType.Telephone,
-        UserFieldType.Email => InputType.Email,
-        UserFieldType.Url => InputType.Url,
-        _ => InputType.Text,
+        null => field.Type == UserFieldType.Boolean ? JsonValue.Create(false) : null,
+        decimal number => JsonValue.Create(number),
+        bool flag => JsonValue.Create(flag),
+        DateOnly date => JsonValue.Create(date.ToString(DateFormat, CultureInfo.InvariantCulture)),
+        _ => Node(value.ToString()),
+    };
+
+    private object? Shown(UserFieldDefinition field) => field.Type switch
+    {
+        UserFieldType.Number => Number(field.Key),
+        UserFieldType.Date => Date(field.Key),
+        UserFieldType.Boolean => Flag(field.Key),
+        _ => Text(field.Key),
+    };
+
+    private IReadOnlyList<(string Value, string Label)>? Choices(UserFieldDefinition field) =>
+        field.Type == UserFieldType.Choice ? [.. field.Choices.Select(c => (c.Value, L[c.Label]))] : null;
+
+    private static FieldInputKind KindOf(UserFieldType type) => type switch
+    {
+        UserFieldType.MultilineText => FieldInputKind.MultilineText,
+        UserFieldType.Number => FieldInputKind.Number,
+        UserFieldType.Date => FieldInputKind.Date,
+        UserFieldType.Boolean => FieldInputKind.Boolean,
+        UserFieldType.Choice => FieldInputKind.Choice,
+        UserFieldType.Phone => FieldInputKind.Phone,
+        UserFieldType.Email => FieldInputKind.Email,
+        UserFieldType.Url => FieldInputKind.Url,
+        _ => FieldInputKind.Text,
     };
 }

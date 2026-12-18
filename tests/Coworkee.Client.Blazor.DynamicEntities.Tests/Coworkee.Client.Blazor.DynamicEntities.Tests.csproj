@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Coworkee.Client.Blazor.DynamicEntities\Coworkee.Client.Blazor.DynamicEntities.csproj" />
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+</Project>

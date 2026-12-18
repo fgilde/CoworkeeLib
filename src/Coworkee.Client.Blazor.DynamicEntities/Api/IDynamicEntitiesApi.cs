@@ -1,0 +1,63 @@
+using Coworkee.Contracts.DynamicEntities;
+
+namespace Coworkee.Client.Blazor.DynamicEntities.Api;
+
+/// <summary>
+/// The dynamic entities of the server: the descriptions every signed-in user gets, the records of a set (their list is the OData set) and the
+/// schema administration (needs <see cref="DynamicEntitiesPermissions.Schemas.Manage"/>). A refused call is an <see cref="Coworkee.Client.Blazor.Api.ApiException"/>.
+/// </summary>
+public interface IDynamicEntitiesApi
+{
+    /// <summary>Answered 409 when the server's schemas changed under the request: load the descriptions again, then ask again.</summary>
+    const string SchemaChanged = "dynamic.schema_changed";
+
+    /// <summary>The published schemas whose records the user may see, without the properties they may not read.</summary>
+    Task<IReadOnlyList<DynamicSchemaDescriptionDto>> GetDescriptionsAsync(CancellationToken cancellationToken = default);
+
+    /// <param name="set">The entity set or the key of the schema, here and below.</param>
+    Task<DynamicRecordDto> GetRecordAsync(string set, Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>A new record on the current version; the answer is the stored record with its warnings.</summary>
+    Task<DynamicRecordDto> CreateRecordAsync(string set, DynamicRecordRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes the named values. With <paramref name="concurrencyToken"/> a record changed since is refused (409 <c>concurrency.conflict</c>).</summary>
+    Task<DynamicRecordDto> UpdateRecordAsync(string set, Guid id, DynamicRecordRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task DeleteRecordAsync(string set, Guid id, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DynamicSchemaDto>> GetSchemasAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>A schema with its versions and the columns of its table.</summary>
+    Task<DynamicSchemaDetailDto> GetSchemaAsync(string key, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaDto> CreateSchemaAsync(SchemaRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Here and below: with <paramref name="concurrencyToken"/> a schema changed since is refused (409 <c>concurrency.conflict</c>).</summary>
+    Task<DynamicSchemaDto> UpdateSchemaAsync(string key, SchemaRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the draft; a change that needs no new version applies at once (the answer has no draft then).</summary>
+    Task<DynamicSchemaDto> SaveDraftAsync(string key, DynamicSchemaDefinition draft, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaDto> DiscardDraftAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task<PublishPreviewDto> PreviewPublishAsync(string key, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaVersionDto> PublishAsync(string key, PublishSchemaRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaDto> ArchiveAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaDto> RestoreAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<UnusedColumnDto>> GetUnusedColumnsAsync(string key, CancellationToken cancellationToken = default);
+
+    Task RemoveColumnsAsync(string key, RemoveColumnsRequest request, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DynamicSchemaJobDto>> GetJobsAsync(string? key = null, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaJobDto> GetJobAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default);
+
+    /// <param name="json">The file of an export, as it is.</param>
+    Task<IReadOnlyList<DynamicSchemaImportResult>> ImportAsync(string json, CancellationToken cancellationToken = default);
+}

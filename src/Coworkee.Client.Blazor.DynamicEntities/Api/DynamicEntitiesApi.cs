@@ -1,0 +1,88 @@
+using System.Net.Http.Json;
+using System.Text;
+using Coworkee.Client.Blazor.Api;
+using Coworkee.Contracts;
+using Coworkee.Contracts.DynamicEntities;
+
+namespace Coworkee.Client.Blazor.DynamicEntities.Api;
+
+internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http), IDynamicEntitiesApi
+{
+    private const string Records = "api/v1/dynamic";
+    private const string Schemas = "api/v1/dynamic-schemas";
+
+    public async Task<IReadOnlyList<DynamicSchemaDescriptionDto>> GetDescriptionsAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicSchemaDescriptionDto[]>($"{Records}/schemas", cancellationToken);
+
+    public Task<DynamicRecordDto> GetRecordAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
+        GetAsync<DynamicRecordDto>($"{Records}/{Name(set)}/{id}", cancellationToken);
+
+    public Task<DynamicRecordDto> CreateRecordAsync(string set, DynamicRecordRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicRecordDto>(HttpMethod.Post, $"{Records}/{Name(set)}", request, cancellationToken);
+
+    public Task<DynamicRecordDto> UpdateRecordAsync(string set, Guid id, DynamicRecordRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicRecordDto>(HttpMethod.Put, $"{Records}/{Name(set)}/{id}{Token(concurrencyToken)}", request, cancellationToken);
+
+    public Task DeleteRecordAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"{Records}/{Name(set)}/{id}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicSchemaDto>> GetSchemasAsync(CancellationToken cancellationToken = default) => await GetAsync<DynamicSchemaDto[]>(Schemas, cancellationToken);
+
+    public Task<DynamicSchemaDetailDto> GetSchemaAsync(string key, CancellationToken cancellationToken = default) =>
+        GetAsync<DynamicSchemaDetailDto>($"{Schemas}/{Name(key)}", cancellationToken);
+
+    public Task<DynamicSchemaDto> CreateSchemaAsync(SchemaRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicSchemaDto>(HttpMethod.Post, Schemas, request, cancellationToken);
+
+    public Task<DynamicSchemaDto> UpdateSchemaAsync(string key, SchemaRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicSchemaDto>(HttpMethod.Put, $"{Schemas}/{Name(key)}{Token(concurrencyToken)}", request, cancellationToken);
+
+    // the definition in its own form (DynamicDefinitionJson), not the one of the API's options: what a newer library wrote stays in the text
+    public async Task<DynamicSchemaDto> SaveDraftAsync(string key, DynamicSchemaDefinition draft, uint? concurrencyToken = null, CancellationToken cancellationToken = default)
+    {
+        using var content = new StringContent(DynamicDefinitionJson.Serialize(draft), Encoding.UTF8, "application/json");
+        using var response = await SendContentAsync(HttpMethod.Put, $"{Schemas}/{Name(key)}/draft{Token(concurrencyToken)}", content, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<DynamicSchemaDto>(CoworkeeJson.Web, cancellationToken))!;
+    }
+
+    public Task<DynamicSchemaDto> DiscardDraftAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicSchemaDto>(HttpMethod.Delete, $"{Schemas}/{Name(key)}/draft{Token(concurrencyToken)}", null, cancellationToken);
+
+    public Task<PublishPreviewDto> PreviewPublishAsync(string key, CancellationToken cancellationToken = default) =>
+        GetAsync<PublishPreviewDto>($"{Schemas}/{Name(key)}/publish-preview", cancellationToken);
+
+    public Task<DynamicSchemaVersionDto> PublishAsync(string key, PublishSchemaRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicSchemaVersionDto>(HttpMethod.Post, $"{Schemas}/{Name(key)}/publish{Token(concurrencyToken)}", request, cancellationToken);
+
+    public Task<DynamicSchemaDto> ArchiveAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicSchemaDto>(HttpMethod.Post, $"{Schemas}/{Name(key)}/archive{Token(concurrencyToken)}", null, cancellationToken);
+
+    public Task<DynamicSchemaDto> RestoreAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicSchemaDto>(HttpMethod.Post, $"{Schemas}/{Name(key)}/restore{Token(concurrencyToken)}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<UnusedColumnDto>> GetUnusedColumnsAsync(string key, CancellationToken cancellationToken = default) =>
+        await GetAsync<UnusedColumnDto[]>($"{Schemas}/{Name(key)}/unused-columns", cancellationToken);
+
+    public Task RemoveColumnsAsync(string key, RemoveColumnsRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"{Schemas}/{Name(key)}/unused-columns", request, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicSchemaJobDto>> GetJobsAsync(string? key = null, CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicSchemaJobDto[]>($"{Schemas}/jobs{(key is null ? null : $"?key={Name(key)}")}", cancellationToken);
+
+    public Task<DynamicSchemaJobDto> GetJobAsync(Guid id, CancellationToken cancellationToken = default) => GetAsync<DynamicSchemaJobDto>($"{Schemas}/jobs/{id}", cancellationToken);
+
+    public Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default) =>
+        GetAsync<DynamicSchemaExport>($"{Schemas}/export?{string.Join('&', keys.Select(k => $"keys={Name(k)}"))}", cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicSchemaImportResult>> ImportAsync(string json, CancellationToken cancellationToken = default)
+    {
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var response = await SendContentAsync(HttpMethod.Post, $"{Schemas}/import", content, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<DynamicSchemaImportResult[]>(CoworkeeJson.Web, cancellationToken))!;
+    }
+
+    // a name from the address bar never becomes another route
+    private static string Name(string name) => Uri.EscapeDataString(name);
+
+    private static string Token(uint? token) => token is null ? string.Empty : $"?concurrencyToken={token}";
+}

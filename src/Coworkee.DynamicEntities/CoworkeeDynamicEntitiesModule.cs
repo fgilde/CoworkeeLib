@@ -71,6 +71,7 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
     public void ConfigureApplication(WebApplication app)
     {
         Schemas.SchemaEndpoints.Map(app);
+        Schemas.DescriptionEndpoints.Map(app);
         Records.RecordEndpoints.Map(app);
     }
 }
