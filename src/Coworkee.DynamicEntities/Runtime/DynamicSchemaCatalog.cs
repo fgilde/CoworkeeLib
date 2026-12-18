@@ -18,6 +18,11 @@ public sealed partial class DynamicSchemaCatalog(IServiceScopeFactory scopes, Hy
     public const string CacheTag = "coworkee:dynamic-entities";
 
     private int _unreadableLogged;
+    private int _stateReads;
+    private int _schemaReads;
+
+    /// <summary>How often the database was asked for the generation alone, and for the schemas: what the tests of the cost count.</summary>
+    internal (int State, int Schemas) Reads => (Volatile.Read(ref _stateReads), Volatile.Read(ref _schemaReads));
 
     /// <summary>Every schema that has a published version, with all its versions. Empty when the tables cannot be read.</summary>
     public async Task<IReadOnlyList<(DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)>> PublishedAsync(CancellationToken cancellationToken) =>
@@ -28,11 +33,11 @@ public sealed partial class DynamicSchemaCatalog(IServiceScopeFactory scopes, Hy
 
     /// <summary>The stored generation; null when it cannot be read: then nobody knows whether anything changed.</summary>
     internal Task<long?> StoredAsync(CancellationToken cancellationToken) => WithDbAsync(async db =>
-        (long?)(await db.Set<DynamicEntityState>().AsNoTracking().Where(s => s.Id == DynamicEntityState.SingleId).Select(s => (long?)s.Generation).FirstOrDefaultAsync(cancellationToken) ?? 0),
+        (long?)(Interlocked.Increment(ref _stateReads) * 0 + await db.Set<DynamicEntityState>().AsNoTracking().Where(s => s.Id == DynamicEntityState.SingleId).Select(s => (long?)s.Generation).FirstOrDefaultAsync(cancellationToken) ?? 0),
         cancellationToken);
 
     /// <summary>
-    /// The stored generation as the background follower asks for it: remembered for <paramref name="lifetime"/> and asked again at once after a
+    /// The stored generation as the background follower and the requests that are not for records ask for it: remembered for <paramref name="lifetime"/> and asked again at once after a
     /// save changed a schema (<see cref="CacheTag"/>, on every instance with Redis).
     /// </summary>
     internal async Task<long?> RememberedAsync(TimeSpan lifetime, CancellationToken cancellationToken) => await cache.GetOrCreateAsync(
@@ -46,6 +51,7 @@ public sealed partial class DynamicSchemaCatalog(IServiceScopeFactory scopes, Hy
     internal Task<(long Generation, IReadOnlyList<(DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)> Published)?> ReadAsync(CancellationToken cancellationToken) =>
         WithDbAsync<(long, IReadOnlyList<(DynamicSchema, IReadOnlyList<DynamicSchemaVersion>)>)?>(async db =>
         {
+            Interlocked.Increment(ref _schemaReads);
             var generation = await db.Set<DynamicEntityState>().AsNoTracking().Where(s => s.Id == DynamicEntityState.SingleId).Select(s => (long?)s.Generation).FirstOrDefaultAsync(cancellationToken) ?? 0;
             var schemas = await db.Set<DynamicSchema>().AsNoTracking().Where(s => s.CurrentVersion > 0).OrderBy(s => s.Key).ToListAsync(cancellationToken);
             var ids = schemas.Select(s => s.Id).ToList();

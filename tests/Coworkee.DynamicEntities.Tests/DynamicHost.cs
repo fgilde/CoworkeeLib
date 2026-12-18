@@ -57,8 +57,6 @@ internal sealed class DynamicHost(WebApplication app, SetupResultDto setup) : IA
             builder.Services.AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<CapturedLogs>());
             configure?.Invoke(builder);
         }), setup);
-        host.Services.GetRequiredService<DynamicContexts>().Configure =
-            options => options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning));
         return host;
     }
 
@@ -173,6 +171,9 @@ internal sealed class HoldGate
     public TaskCompletionSource? Release { get; set; }
 
     public Exception? Throw { get; set; }
+
+    /// <summary>Also for the sets of the app's code.</summary>
+    public bool Compiled { get; set; }
 }
 
 internal sealed class HoldFilter<TEntity>(HoldGate gate) : IODataEntityFilter<TEntity>
@@ -180,7 +181,7 @@ internal sealed class HoldFilter<TEntity>(HoldGate gate) : IODataEntityFilter<TE
 {
     public async Task<IQueryable<TEntity>> ApplyAsync(IQueryable<TEntity> query, CancellationToken cancellationToken)
     {
-        if (typeof(DynamicRecord).IsAssignableFrom(typeof(TEntity)))
+        if (typeof(DynamicRecord).IsAssignableFrom(typeof(TEntity)) || gate.Compiled)
         {
             if (gate.Throw is { } exception)
             {

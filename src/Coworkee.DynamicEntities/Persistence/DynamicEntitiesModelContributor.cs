@@ -24,6 +24,8 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             schema.Property(s => s.PermissionMode).HasConversion<string>().HasMaxLength(EnumLength);
             schema.Property(s => s.Source).HasConversion<string>().HasMaxLength(EnumLength);
             schema.Property(s => s.Feature).HasMaxLength(DynamicSchema.FeatureLength);
+            // unique for good: a schema is archived, never deleted, so no later schema gets the key of an earlier one, nor what was granted for it
+            // (Dynamic.<Key>.* grants) or said about it (audit trail, topics)
             schema.HasIndex(s => s.Key).IsUnique();
             schema.HasIndex(s => s.EntitySet).IsUnique();
         });

@@ -62,6 +62,10 @@ public sealed class DynamicApp : DatabaseFixture
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
         builder.AddCoworkee<TestDynamicModule>();
         builder.Services.AddTestAuthentication();
+        // the tests start many apps in one process, each with its own service provider of EF for its dynamic contexts: EF counts them per
+        // process and would refuse the twenty-first. That the contexts of one host share one is asserted by itself (DynamicContextTests)
+        builder.Services.AddSingleton(new Coworkee.DynamicEntities.Persistence.DynamicContextTuning(
+            options => options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning))));
         configure?.Invoke(builder);
         return builder.Build();
     }

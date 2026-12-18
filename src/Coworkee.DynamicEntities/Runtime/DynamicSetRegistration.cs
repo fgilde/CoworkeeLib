@@ -18,7 +18,8 @@ internal sealed class DynamicSetRegistration
     private readonly List<(string Member, FacetMode Mode)> _facets = [];
     private readonly List<string> _search = [nameof(DynamicRecord.Display)];
 
-    public DynamicSetRegistration(DynamicSetModel set, DynamicModelSnapshot snapshot)
+    /// <param name="served">Whether the schema of this key is an entity set: nothing leads to the records of one that is none.</param>
+    public DynamicSetRegistration(DynamicSetModel set, DynamicModelSnapshot snapshot, Func<string, bool> served)
     {
         var schema = set.Schema;
         var current = set.Definition(schema.CurrentVersion);
@@ -34,9 +35,9 @@ internal sealed class DynamicSetRegistration
             }
         }
 
-        // an archived schema is no set: nothing leads to its records, the key stays
+        // a schema that is no set (archived, its name taken by the app's code, refused by the library): nothing leads to its records, the key stays
         hidden.UnionWith(set.ClrType.GetProperties()
-            .Where(p => typeof(DynamicRecord).IsAssignableFrom(p.PropertyType) && snapshot.Find(p.PropertyType) is not { Schema.ArchivedAt: null })
+            .Where(p => typeof(DynamicRecord).IsAssignableFrom(p.PropertyType) && !(snapshot.Find(p.PropertyType) is { } target && served(target.Schema.Key)))
             .Select(p => p.Name));
 
         // a column holds the values of all versions: the permission of the current property, else of the last version that asked for one

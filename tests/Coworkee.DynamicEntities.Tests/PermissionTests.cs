@@ -87,6 +87,13 @@ public sealed class PermissionTests(DynamicApp app) : IAsyncLifetime
 
         (await _host.As(viewer).GetAsync("/odata/Stops", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await AllowedAsync(_host, viewer, "type:Stop")).ShouldBeTrue();
+
+        // the owner is archived: its permissions stay defined while a served set uses them
+        await _host.ChangeAsync("Move", schema => schema.ArchivedAt = DateTimeOffset.UtcNow);
+        Definitions.Exists(DynamicEntitiesPermissions.View("Move")).ShouldBeTrue();
+        (await _host.As(viewer).GetAsync("/odata/Moves", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _host.As(viewer).GetAsync("/odata/Stops", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await AllowedAsync(_host, viewer, "type:Stop")).ShouldBeTrue();
     }
 
     [Fact]

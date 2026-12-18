@@ -34,15 +34,34 @@ public sealed partial class DynamicRuntime(
     private volatile DynamicModelSnapshot _registered = DynamicModelSnapshot.Empty;
     private HashSet<string>? _compiled;
     private bool _dirty;
-    private long _retryAt;
+    private bool _invalidate;
+    private long _failedAt = long.MinValue / 2;
+    private int _following;
 
-    /// <summary>How long a change that failed as a whole waits before it is tried again: every try may emit types, which stay in memory.</summary>
+    /// <summary>
+    /// How long a change that failed, or a database that could not be asked, waits before the next try: every try may emit types, which stay in
+    /// memory, and a database that is away is not asked by every request.
+    /// </summary>
     internal TimeSpan RetryAfter { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// How long a request waits for a change of the sets another request began. After that it goes on with the sets the host has: a set that is
+    /// unchanged answers as before, a column that left is a conflict (<see cref="DynamicSchemaChangedException"/>), a set that is new is not found yet.
+    /// </summary>
+    internal TimeSpan Wait { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>One change of the sets at a time; taken by a test that stands for a change under way.</summary>
+    internal SemaphoreSlim Gate => _gate;
+
+    /// <summary>For tests: called with the key of every set inside the change of the registry; what it throws, the library refused.</summary>
+    internal Action<string>? Registering { get; set; }
 
     /// <summary>
     /// The schemas this host works with. <see cref="DynamicModelSnapshot.Generation"/> is the stored generation they were read at: a publish
     /// prepared from this snapshot is stale when the stored number is another one by then.
     /// </summary>
+    // ponytail: the generation is a counter, not a hash of the schemas. A database restored from a backup that has the same number and other
+    // schemas is not noticed: restart the hosts after a restore (or raise the generation, BumpAsync)
     public DynamicModelSnapshot Current => contexts.Current;
 
     /// <summary>The entity sets do not show <see cref="Current"/> yet: the last change of them failed and waits for its next try.</summary>
@@ -54,26 +73,80 @@ public sealed partial class DynamicRuntime(
     /// <summary>Whether a schema is served under the name of this entity set, in any casing.</summary>
     internal bool ServesSet(string entitySet) => _served.Values.Any(s => string.Equals(s.Registration.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Brings the host to the stored generation when it is behind. Never throws but for a cancellation.</summary>
-    public async Task EnsureCurrentAsync(CancellationToken cancellationToken)
+    /// <summary>Whether the app's code has an entity of this name: audit trail and realtime name an entity by its type's name.</summary>
+    internal bool IsCompiled(string key) => (_compiled ??= Compiled()).Contains(key);
+
+    /// <summary>Brings the host to the stored generation when it is behind, waiting for a change under way. Never throws but for a cancellation.</summary>
+    public Task EnsureCurrentAsync(CancellationToken cancellationToken) => FollowAsync(Timeout.InfiniteTimeSpan, cancellationToken);
+
+    /// <summary>
+    /// As <see cref="EnsureCurrentAsync"/>, in the background and once at a time: for a caller that must not wait for the database or the change
+    /// (a request to a set of the app's code).
+    /// </summary>
+    internal void Follow()
     {
-        if (await catalog.StoredAsync(cancellationToken) is not { } stored || (stored == Current.Generation && !IsBehind))
+        if (Interlocked.CompareExchange(ref _following, 1, 0) == 0)
         {
-            return;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await EnsureCurrentAsync(CancellationToken.None);
+                }
+                finally
+                {
+                    Volatile.Write(ref _following, 0);
+                }
+            });
+        }
+    }
+
+    /// <summary>
+    /// <see cref="EnsureCurrentAsync"/> that waits at most <paramref name="wait"/> for a change of the sets someone else began.
+    /// False: the wait ran out, the host is as it was.
+    /// </summary>
+    internal async Task<bool> FollowAsync(TimeSpan wait, CancellationToken cancellationToken)
+    {
+        // after a failure nobody asks for a while: no request reads a database that is away, none repeats a change that just failed
+        if (BacksOff)
+        {
+            return true;
         }
 
-        // requests that come while the sets are built wait here and find them done
-        await _gate.WaitAsync(cancellationToken);
+        if (await catalog.StoredAsync(cancellationToken) is not { } stored)
+        {
+            Volatile.Write(ref _failedAt, Environment.TickCount64);
+            return true;
+        }
+
+        if (stored == Current.Generation && !IsBehind)
+        {
+            return true;
+        }
+
+        // one change at a time; who comes meanwhile waits here and finds it done
+        if (!await _gate.WaitAsync(wait, cancellationToken))
+        {
+            return false;
+        }
+
         try
         {
-            if ((stored == Current.Generation && !IsBehind) || Environment.TickCount64 < _retryAt)
+            // done by the one before; it may have read a later number than this call did, so the number is asked again before anything is built
+            if (BacksOff || (!IsBehind && (stored == Current.Generation || await catalog.StoredAsync(cancellationToken) == Current.Generation)))
             {
-                return;
+                return true;
             }
 
             try
             {
-                if (stored != Current.Generation && await catalog.ReadAsync(cancellationToken) is { } read && read.Generation != Current.Generation)
+                if (await catalog.ReadAsync(cancellationToken) is not { } read)
+                {
+                    Volatile.Write(ref _failedAt, Environment.TickCount64);
+                    return true;
+                }
+
+                if (read.Generation != Current.Generation)
                 {
                     var next = DynamicTypeBuilder.Build(read.Published, Current, read.Generation);
                     foreach (var failure in next.Failures)
@@ -85,11 +158,14 @@ public sealed partial class DynamicRuntime(
                     contexts.Use(next);
                 }
 
-                await RegisterAsync(contexts.Current);
+                if (IsBehind)
+                {
+                    await RegisterAsync(contexts.Current);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                _retryAt = Environment.TickCount64 + (long)RetryAfter.TotalMilliseconds;
+                Volatile.Write(ref _failedAt, Environment.TickCount64);
                 LogFailed(exception, stored);
             }
         }
@@ -97,7 +173,11 @@ public sealed partial class DynamicRuntime(
         {
             _gate.Release();
         }
+
+        return true;
     }
+
+    private bool BacksOff => Environment.TickCount64 - Volatile.Read(ref _failedAt) < (long)RetryAfter.TotalMilliseconds;
 
     /// <summary>
     /// Raises the stored generation by one in the transaction of <paramref name="db"/> (the caller's publish): one statement, so two publishes at
@@ -150,55 +230,91 @@ public sealed partial class DynamicRuntime(
     /// <summary>
     /// Shows the sets of <paramref name="snapshot"/> to the library: every schema that is not archived becomes its entity set (added, replaced when
     /// its type or its rules changed, removed when it left), all in one change of the registry. An archived schema keeps its type, its table and
-    /// the keys that point to it, and is no set.
+    /// the keys that point to it, and is no set; so does one whose name the app's code has and one the library refuses, and the sets that point
+    /// to one of them do not show the way there.
     /// </summary>
     private async Task RegisterAsync(DynamicModelSnapshot snapshot)
     {
         var registry = services.GetRequiredService<ODataEntityRegistry>();
-        var desired = new Dictionary<string, DynamicSetRegistration>(StringComparer.Ordinal);
+        var candidates = new List<DynamicSetModel>();
         foreach (var set in snapshot.Sets.Where(s => s.Schema.ArchivedAt is null))
         {
-            try
+            if (Taken(registry, set.Schema) is { } reason)
             {
-                if (Taken(registry, set.Schema) is { } reason)
-                {
-                    LogIsolated(null, set.Schema.Key, reason);
-                }
-                else
-                {
-                    desired[set.Schema.Key] = new DynamicSetRegistration(set, snapshot);
-                }
+                LogIsolated(null, set.Schema.Key, reason);
             }
-            catch (Exception exception)
+            else
             {
-                LogIsolated(exception, set.Schema.Key, exception.Message);
+                candidates.Add(set);
             }
         }
 
-        var before = _served;
-        var changed = desired.Values.Where(d => !(before.TryGetValue(d.Key, out var had) && had.ClrType == d.ClrType && had.Signature == d.Signature)).ToList();
-        var gone = before.Values.Where(b => !desired.ContainsKey(b.Key)).Select(b => b.Registration.EntitySet).ToList();
-
-        // before the sets: a request routed to a new set finds its permission defined
-        if (services.GetRequiredService<DynamicPermissionDefinitions>().Use(desired.Values.Select(d => d.Registration.Permission).Distinct()
-            .Select(permission => snapshot.Sets.FirstOrDefault(s => DynamicEntitiesPermissions.View(s.Schema.Key) == permission)).OfType<DynamicSetModel>()
-            .Select(holder => (holder.Schema.Key, DynamicSetRegistration.Title(holder.Schema)))))
+        // what the library has of this host; a set it refuses leaves the candidates, and who points to it is described again
+        var applied = new Dictionary<string, DynamicSetRegistration>(_served, StringComparer.Ordinal);
+        // every pass but the last takes a set from the candidates
+        for (var refused = true; refused;)
         {
-            // the permissions of a user are remembered as the definitions of then gave them: an administrator would not hold the new ones
-            await services.GetRequiredService<Coworkee.Identity.Permissions.PermissionCache>().InvalidateAsync(CancellationToken.None);
-        }
+            refused = false;
+            var desired = new Dictionary<string, DynamicSetRegistration>(StringComparer.Ordinal);
+            foreach (var set in candidates.ToList())
+            {
+                try
+                {
+                    desired[set.Schema.Key] = new DynamicSetRegistration(set, snapshot, key => candidates.Exists(c => c.Schema.Key == key));
+                }
+                catch (Exception exception)
+                {
+                    LogIsolated(exception, set.Schema.Key, exception.Message);
+                    candidates.Remove(set);
+                    refused = true;
+                }
+            }
 
-        if (changed.Count > 0 || gone.Count > 0 || _dirty)
-        {
+            if (refused)
+            {
+                continue;
+            }
+
+            var changed = desired.Values.Where(d => !(applied.TryGetValue(d.Key, out var had) && had.ClrType == d.ClrType && had.Signature == d.Signature)).ToList();
+            var gone = applied.Values.Where(b => !desired.ContainsKey(b.Key)).ToList();
+
+            // before the sets: a request routed to a new set finds its permission defined. With PermissionMode.Owner the permissions of the owner
+            // stay defined as long as a served set uses them, also when the owner itself is archived.
+            // A grant of a permission that is not defined is ignored (IPermissionDefinitionManager.Expand) and counts again when a schema of that
+            // key is served again: the same schema, because schemas are never deleted and their keys are unique (DynamicEntitiesModelContributor)
+            _invalidate |= services.GetRequiredService<DynamicPermissionDefinitions>().Use(desired.Values.Select(d => d.Registration.Permission).Distinct()
+                .Select(permission => snapshot.Sets.FirstOrDefault(s => DynamicEntitiesPermissions.View(s.Schema.Key) == permission)).OfType<DynamicSetModel>()
+                .Select(holder => (holder.Schema.Key, DynamicSetRegistration.Title(holder.Schema))));
+            if (_invalidate)
+            {
+                // the permissions of a user are remembered as the definitions of then gave them: an administrator would not hold the new ones.
+                // Remembered until it worked: the definitions are not "changed" again for the next try
+                await services.GetRequiredService<Coworkee.Identity.Permissions.PermissionCache>().InvalidateAsync(CancellationToken.None);
+                _invalidate = false;
+            }
+
+            if (changed.Count == 0 && gone.Count == 0 && !_dirty)
+            {
+                break;
+            }
+
             // also with nothing to change: a refresh the library could not finish is made up for by the next call
             _dirty = true;
+            void Add(ODataEntityRegistry r, DynamicSetRegistration set)
+            {
+                Registering?.Invoke(set.Key);
+                r.AddOrReplace(set.Registration, set.Configure);
+            }
+
             try
             {
                 await ODataRuntime.ApplyAsync(services, r =>
                 {
-                    gone.ForEach(set => r.Remove(set));
-                    changed.ForEach(set => r.AddOrReplace(set.Registration, set.Configure));
+                    gone.ForEach(set => r.Remove(set.Registration.EntitySet));
+                    changed.ForEach(set => Add(r, set));
                 });
+                gone.ForEach(set => applied.Remove(set.Key));
+                changed.ForEach(set => applied[set.Key] = set);
             }
             catch (Exception exception)
             {
@@ -206,14 +322,23 @@ public sealed partial class DynamicRuntime(
                 LogApplyFailed(exception);
                 foreach (var set in gone)
                 {
-                    await IsolatedAsync(set, r => r.Remove(set));
+                    if (await IsolatedAsync(set.Key, r => r.Remove(set.Registration.EntitySet)))
+                    {
+                        applied.Remove(set.Key);
+                    }
                 }
 
                 foreach (var set in changed)
                 {
-                    if (!await IsolatedAsync(set.Key, r => r.AddOrReplace(set.Registration, set.Configure)))
+                    if (await IsolatedAsync(set.Key, r => Add(r, set)))
                     {
-                        desired.Remove(set.Key);
+                        applied[set.Key] = set;
+                    }
+                    else
+                    {
+                        // once more without it: what it was before leaves the sets, and the sets that point to it hide the way
+                        candidates.RemoveAll(c => c.Schema.Key == set.Key);
+                        refused = true;
                     }
                 }
             }
@@ -221,8 +346,8 @@ public sealed partial class DynamicRuntime(
             _dirty = false;
         }
 
-        // Task 14: what does not read the registry by itself gets the sets here (changed, gone)
-        _served = desired;
+        // Task 14: what does not read the registry by itself gets the sets here (applied against _served: changed, gone)
+        _served = applied;
         _registered = snapshot;
     }
 
@@ -248,7 +373,7 @@ public sealed partial class DynamicRuntime(
             return $"the app's code has an entity set '{schema.EntitySet}'";
         }
 
-        if ((_compiled ??= Compiled()).Contains(schema.Key))
+        if (IsCompiled(schema.Key))
         {
             return $"the app's code has an entity '{schema.Key}'";
         }

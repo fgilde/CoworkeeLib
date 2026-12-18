@@ -231,6 +231,9 @@ public sealed class ActivationTests(DynamicApp app) : IAsyncLifetime
         await _host.PublishAsync("Block", "Blocked", Definition(Number));
         await _host.PublishAsync("DynamicSchemaJob", "Jobs", Definition(Number));
         await _host.PublishAsync("Ledger", "Ledgers", Definition(Number));
+        await _host.PublishAsync("Role", "DynamicRoles", Definition(Number));
+        // points to one of them
+        await _host.PublishAsync("Trip", "Trips", Definition(Number, Reference(5, "Ledger", "Ledger")));
 
         (await _host.JsonAsync("/odata/Moves")).GetProperty("value").GetArrayLength().ShouldBe(0);
         _host.Services.GetRequiredService<ODataEntityRegistry>().Find("Blocked")!.EntityType.ShouldBe(typeof(DynamicSchemaJob));
@@ -242,6 +245,15 @@ public sealed class ActivationTests(DynamicApp app) : IAsyncLifetime
         // nobody follows a schema that is not served
         (await AllowedAsync(_host, _setup.AdminUserId, "type:Ledger")).ShouldBeFalse();
         (await AllowedAsync(_host, _setup.AdminUserId, "type:Move")).ShouldBeTrue();
+        // but the topic of an entity of the app's code stays that entity's: the schema of its name takes nothing from it
+        _host.Logs.Lines.ShouldContain(l => l.Contains("'Role' is not served") && l.Contains("the app's code has an entity 'Role'"));
+        (await AllowedAsync(_host, _setup.AdminUserId, "type:Role")).ShouldBeTrue();
+        (await AllowedAsync(_host, _setup.AdminUserId, $"entity:Role:{Guid.NewGuid()}")).ShouldBeTrue();
+        // and nothing leads to a schema that is no set
+        (await _host.Admin.GetAsync("/odata/$metadata", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _host.JsonAsync("/odata/Trips")).GetProperty("value").GetArrayLength().ShouldBe(0);
+        (await _host.Admin.GetAsync("/odata/Trips?$expand=Ledger", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        _host.Services.GetRequiredService<ODataEntityRegistry>().Find("Trips")!.HiddenProperties.ShouldContain("Ledger");
     }
 
     [Fact]
