@@ -17,7 +17,7 @@ public sealed class NamesTests
     private static DynamicCheckContext Context(string key = "Move", string entitySet = "Moves") =>
         new(key, entitySet, Set("Trip"), Set("Trips"), Set("User"), Set("Trip", "Customers"), Set("Sales.View"))
         {
-            CompiledEntitySets = Set(), ReservedNames = Set(), OwnerKeys = new Dictionary<string, string>(), AppliedColumns = [], HasRecords = false,
+            CompiledEntitySets = Set(), ReservedNames = Set(), OwnerKeys = new Dictionary<string, string>(), AppliedColumns = [], HasRecords = false, CurrentOwnerPropertyId = null,
         };
 
     private static DynamicPropertyDefinition P(string name, DynamicPropertyType type = DynamicPropertyType.Text, Guid? id = null) => new(id ?? Guid.CreateVersion7(), name, type);
@@ -523,6 +523,9 @@ public sealed class NamesTests
     [InlineData("added as a new property", true, true)]
     [InlineData("unchanged", false, true)]
     [InlineData("renamed", false, true)]
+    [InlineData("removed earlier, any publish", false, true)]
+    [InlineData("removed earlier, added again", true, true)]
+    [InlineData("removed earlier, another owner", false, false)]
     public void What_a_record_belongs_to_stays_what_OwnerId_means(string what, bool onlyWithRecords, bool allowedWithoutRecords)
     {
         var (trip, customer) = (Guid.Parse("0196b2a0-0000-7000-8000-0000000000c1"), Guid.Parse("0196b2a0-0000-7000-8000-0000000000c2"));
@@ -532,6 +535,8 @@ public sealed class NamesTests
         {
             "switched on" or "added as a new property" => [Definition(Ref(trip, "Trip", "Trip", false))],
             "switched on again" => [Definition(Ref(trip, "Trip", "Trip", true)), Definition(Ref(trip, "Trip", "Trip", false))],
+            // published without records, as the rules allow; the records came after
+            "removed earlier, any publish" or "removed earlier, added again" or "removed earlier, another owner" => [Definition(Ref(trip, "Trip", "Trip", true)), Definition(P("Number"))],
             _ => [Definition(Ref(trip, "Trip", "Trip", true))],
         };
         IReadOnlyList<DynamicColumn> applied = [];
@@ -550,9 +555,18 @@ public sealed class NamesTests
             "switched on" or "switched on again" => Definition(Ref(trip, "Trip", "Trip", true)),
             "added as a new property" => Definition(Ref(trip, "Trip", "Trip", false), Ref(customer, "Customer", "Tour", true)),
             "renamed" => Definition(Ref(trip, "Journey", "Trip", true)),
+            "removed earlier, any publish" => Definition(P("Number"), P("Note")),
+            "removed earlier, added again" => Definition(Ref(trip, "Trip", "Trip", true)),
+            "removed earlier, another owner" => Definition(Ref(customer, "Customer", "Tour", true)),
             _ => history[^1],
         };
-        var context = Context() with { OtherKeys = Set("Trip", "Tour"), KnownTargets = Set("Trip", "Tour"), AppliedColumns = applied };
+        var context = Context() with
+        {
+            OtherKeys = Set("Trip", "Tour"), KnownTargets = Set("Trip", "Tour"), AppliedColumns = applied,
+            CurrentOwnerPropertyId = history[^1].Properties.FirstOrDefault(p => p.Reference is { BelongsTo: true })?.Id,
+        };
+        // the error is about a property of the definition, never about a column
+        var field = next.Properties.FirstOrDefault(p => p.Reference is { BelongsTo: true })?.Name ?? next.Properties.FirstOrDefault(p => p.Id == trip)?.Name ?? "schema";
 
         foreach (var records in new[] { true, false })
         {
@@ -563,7 +577,11 @@ public sealed class NamesTests
             }
             else
             {
-                errors.ShouldHaveSingleItem().Code.ShouldBe("dynamic.belongs_to", $"{what}, records: {records}");
+                errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+                    e => e.Code.ShouldBe("dynamic.belongs_to", $"{what}, records: {records}"),
+                    e => e.Details!.Keys.ShouldBe([field]),
+                    e => e.Message.ShouldNotContain("unused"),
+                    e => e.Message.ShouldContain(onlyWithRecords ? "while the schema has records" : "cannot change after it was published"));
             }
         }
     }

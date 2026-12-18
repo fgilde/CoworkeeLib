@@ -300,7 +300,7 @@ public sealed class ColumnPlanTests
         // a draft that only changes a title, but came back with the columns swapped, a made-up one, or none
         foreach (var forged in new Guid?[] { volumeColumn, Guid.CreateVersion7(), null })
         {
-            var stored = DynamicColumnPlan.Cosmetic(current.Columns, Definition(Number with { Titles = title, ColumnId = forged }, Volume with { ColumnId = numberColumn }), 1);
+            var stored = DynamicColumnPlan.Cosmetic(current.Columns, current.Definition, Definition(Number with { Titles = title, ColumnId = forged }, Volume with { ColumnId = numberColumn }), 1);
 
             stored.IsSuccess.ShouldBeTrue();
             stored.Value.Properties.Select(p => p.ColumnId).ShouldBe([numberColumn, volumeColumn]);
@@ -308,10 +308,42 @@ public sealed class ColumnPlanTests
         }
 
         // what needs a column is no cosmetic change, whatever a diff said
-        var retyped = DynamicColumnPlan.Cosmetic(current.Columns, Definition(Number, Volume with { Type = DynamicPropertyType.Number }), 1);
+        var retyped = DynamicColumnPlan.Cosmetic(current.Columns, current.Definition, Definition(Number, Volume with { Type = DynamicPropertyType.Number }), 1);
         retyped.IsSuccess.ShouldBeFalse();
         retyped.Error!.ShouldSatisfyAllConditions(e => e.Code.ShouldBe("dynamic.not_cosmetic"), e => e.Kind.ShouldBe(Coworkee.Core.Results.ErrorKind.Conflict));
-        DynamicColumnPlan.Cosmetic(current.Columns, Definition(Number, Volume, new DynamicPropertyDefinition(CustomerId, "Note", DynamicPropertyType.Text)), 1).IsSuccess.ShouldBeFalse();
+        DynamicColumnPlan.Cosmetic(current.Columns, current.Definition, Definition(Number, Volume, new DynamicPropertyDefinition(CustomerId, "Note", DynamicPropertyType.Text)), 1).IsSuccess.ShouldBeFalse();
+
+        // one gate: what needs a version is refused here too, with or without a new column
+        var before = Plan(null, 1, Number, Volume, new DynamicPropertyDefinition(CustomerId, "Note", DynamicPropertyType.Text));
+        var now = Plan(before, 2, Number, Volume);
+        foreach (var draft in new[]
+                 {
+                     Definition(Number),                                                    // a removal
+                     Definition(Number with { Name = "Reference" }, Volume),               // a rename
+                     Definition(Number with { Required = RequiredMode.Block }, Volume),    // a required change
+                     before.Definition,                                                     // an old id added again: its column is still there
+                 })
+        {
+            DynamicColumnPlan.Plan(now.Columns, draft, 2).Added.ShouldBeEmpty();
+            var refused = DynamicColumnPlan.Cosmetic(now.Columns, now.Definition, draft, 2);
+            refused.IsSuccess.ShouldBeFalse();
+            refused.Error!.Code.ShouldBe("dynamic.not_cosmetic");
+        }
+
+        var newer = DynamicDefinitionJson.Parse(DynamicDefinitionJson.Serialize(now.Definition).Replace("\"format\":1", "\"format\":2", StringComparison.Ordinal));
+        DynamicColumnPlan.Cosmetic(now.Columns, newer, now.Definition, 2).Error!.Code.ShouldBe("dynamic.definition_newer");
+        DynamicColumnPlan.Cosmetic(now.Columns, now.Definition, newer, 2).Error!.Code.ShouldBe("dynamic.definition_newer");
+    }
+
+    [Fact]
+    public void A_belongs_to_record_is_never_among_the_unused_columns()
+    {
+        var first = Plan(null, 1, Customer("Trip", belongsTo: true), Number);
+        var second = Plan(first, 2, Number);
+
+        // version 1 is gone and nothing uses the record: it stays, it is what says who the schema ever belonged to
+        DynamicColumnPlan.Unused(second.Columns, [second.Definition]).ShouldBeEmpty();
+        DynamicColumnPlan.Unused(second.Columns, []).ShouldHaveSingleItem().Name.ShouldBe("Number");
     }
 
     [Fact]

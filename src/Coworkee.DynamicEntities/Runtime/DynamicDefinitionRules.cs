@@ -27,6 +27,9 @@ public sealed record DynamicCheckContext(
     /// <summary>The columns the schema's table has (<c>DynamicSchema.Columns</c>); empty before the first publish.</summary>
     public required IReadOnlyList<DynamicColumn> AppliedColumns { get; init; }
 
+    /// <summary>The id of the property the records belong to by the current version; null: by none, or nothing is published.</summary>
+    public required Guid? CurrentOwnerPropertyId { get; init; }
+
     /// <summary>Whether the schema's table has a record, deleted ones included.</summary>
     public required bool HasRecords { get; init; }
 
@@ -270,24 +273,24 @@ public static class DynamicDefinitionRules
     }
 
     /// <summary>
-    /// "Belongs to" is stored in <c>OwnerId</c>, one column for every version: it means one property and one owner schema as long as the table has a
-    /// column record of it, and it is not switched on or off while there are records.
+    /// "Belongs to" is stored in <c>OwnerId</c>, one column and one foreign key for every version: once a version with it was published (its column
+    /// record never goes), it means that property and that owner schema for good, and it is not switched on or off while there are records.
     /// </summary>
     private static void CheckOwner(DynamicSchemaDefinition definition, DynamicCheckContext context, List<Error> errors)
     {
         var owner = definition.Properties.FirstOrDefault(p => p.Type == DynamicPropertyType.Reference && p.Reference is { BelongsTo: true });
         var applied = context.AppliedColumns.Where(column => column.BelongsTo).ToList();
-        if (owner is not null && applied.FirstOrDefault(column => column.PropertyId != owner.Id || !string.Equals(column.Target, owner.Reference!.Target, StringComparison.Ordinal)) is { } other)
+        if (owner is not null && applied.Any(column => column.PropertyId != owner.Id || !string.Equals(column.Target, owner.Reference!.Target, StringComparison.Ordinal)))
         {
-            errors.Add(Rule(BelongsTo, owner.Name, $"The property '{owner.Name}' cannot be what the record belongs to: records belong to '{other.Target}' through the column '{other.Name}'. Remove the unused columns first."));
+            errors.Add(Rule(BelongsTo, owner.Name, $"The property '{owner.Name}' cannot be what a record belongs to: what a schema belongs to cannot change after it was published. Make a new schema for it."));
             return;
         }
 
-        // what the current version says: the column added last for a property is the one it uses
-        bool IsOwnerNow(Guid propertyId) => context.AppliedColumns.Where(column => column.PropertyId == propertyId).OrderBy(column => column.SinceVersion).LastOrDefault() is { BelongsTo: true };
-        if (context.HasRecords && (owner is not null ? !IsOwnerNow(owner.Id) : applied.Any(column => IsOwnerNow(column.PropertyId))))
+        // against the current version, not the columns: a column record of an owner stays when a version without one was published
+        if (context.HasRecords && owner?.Id != context.CurrentOwnerPropertyId)
         {
-            errors.Add(Rule(BelongsTo, owner?.Name ?? applied[0].Name, "\"Belongs to\" cannot be switched on or off while the schema has records."));
+            var name = owner?.Name ?? definition.Properties.FirstOrDefault(p => p.Id == context.CurrentOwnerPropertyId)?.Name;
+            errors.Add(Rule(BelongsTo, name ?? "schema", "\"Belongs to\" cannot be switched on or off while the schema has records."));
         }
 
         // a chain of owners that comes back to this schema has no end and no type to build first

@@ -73,14 +73,23 @@ public static class DynamicColumnPlan
     }
 
     /// <summary>
-    /// The cosmetic path: the draft as the current version may be replaced by it, every property with the column the current version gave it (what
-    /// the draft says about columns is ignored). Fails with <see cref="NotCosmetic"/> when the draft needs a column the table does not have. The caller
-    /// has asked <see cref="DynamicVersionDiff.Compare"/> before; this is what it stores.
+    /// The one gate of the cosmetic path: the draft as the current version may be replaced by it, every property with the column the current
+    /// version gave it (what the draft says about columns is ignored). Fails with <see cref="NotCosmetic"/> when
+    /// <see cref="DynamicVersionDiff.Compare"/> finds a change that needs a version or the draft needs a column the table does not have, and with
+    /// <see cref="DynamicDefinitionRules.Newer"/> when one of the two is of a newer library.
     /// </summary>
-    public static Result<DynamicSchemaDefinition> Cosmetic(IReadOnlyList<DynamicColumn> applied, DynamicSchemaDefinition draft, int currentVersion)
+    /// <param name="current">The definition of the current version.</param>
+    public static Result<DynamicSchemaDefinition> Cosmetic(IReadOnlyList<DynamicColumn> applied, DynamicSchemaDefinition current, DynamicSchemaDefinition draft, int currentVersion)
     {
+        if (current.IsNewer || draft.IsNewer)
+        {
+            return DynamicDefinitionRules.Newer;
+        }
+
         var plan = Plan(applied, draft, currentVersion);
-        return plan.Added.Count == 0 ? plan.Definition : Error.Conflict(NotCosmetic, "The change needs a new column and therefore a new version: publish it.");
+        return DynamicVersionDiff.Compare(current, draft).Cosmetic && plan.Added.Count == 0
+            ? plan.Definition
+            : Error.Conflict(NotCosmetic, "The change needs a new version: publish it.");
     }
 
     /// <summary>
@@ -108,11 +117,12 @@ public static class DynamicColumnPlan
         return members;
     }
 
-    /// <summary>The columns no property of any of the versions uses: what "remove unused columns" may drop.</summary>
+    /// <summary>The columns no property of any of the versions uses: what "remove unused columns" may drop. Never a "belongs to" record.</summary>
     public static IReadOnlyList<DynamicColumn> Unused(IReadOnlyList<DynamicColumn> columns, IEnumerable<DynamicSchemaDefinition> allVersions)
     {
         var used = allVersions.SelectMany(version => version.Properties).Select(p => p.ColumnId).ToHashSet();
-        return [.. columns.Where(column => !used.Contains(column.Id))];
+        // a "belongs to" record has no column of the table to drop, and it is what keeps the owner of a schema the same for good
+        return [.. columns.Where(column => !column.BelongsTo && !used.Contains(column.Id))];
     }
 
     /// <summary>Whether the column is the one the property needs: the type, and for a reference what it refers to (the exact key) and how.</summary>
