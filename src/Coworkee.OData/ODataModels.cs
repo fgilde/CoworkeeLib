@@ -7,11 +7,11 @@ using Microsoft.OData.Edm;
 
 namespace Coworkee.OData;
 
-/// <summary>The EDM model of each route, built once from the same registry: the routes differ in names only.</summary>
+/// <summary>The EDM model of each route, built once per <see cref="ODataEntityRegistry.Version"/> from the same registry: the routes differ in names only.</summary>
 internal sealed class ODataModels(
     IServiceProvider services, ODataRoutes routes, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, IOptions<CoworkeeODataOptions> options)
 {
-    private readonly ConcurrentDictionary<string, Lazy<IEdmModel>> _models = new(StringComparer.OrdinalIgnoreCase);
+    private volatile Built _built = new(registry.Version);
 
     public IEdmModel Of(ODataRouteProfile profile)
     {
@@ -21,7 +21,14 @@ internal sealed class ODataModels(
             _ = Of(routes.Default);
         }
 
-        return _models.GetOrAdd(profile.Prefix, _ => new Lazy<IEdmModel>(() => Build(profile))).Value;
+        var built = _built;
+        if (built.Version != registry.Version)
+        {
+            // a set was added or replaced at runtime: the models of the version before stay with the requests that hold them
+            _built = built = new Built(registry.Version);
+        }
+
+        return built.Models.GetOrAdd(profile.Prefix, _ => new Lazy<IEdmModel>(() => Build(profile))).Value;
     }
 
     /// <summary>The model of the route with the prefix; the default model for null.</summary>
@@ -39,5 +46,12 @@ internal sealed class ODataModels(
 
         using var scope = services.CreateScope();
         return ODataModel.Build(profile, registry, computed, type => scope.ServiceProvider.DbContextFor(type).Model.FindEntityType(type), isDefault, logger);
+    }
+
+    private sealed class Built(int version)
+    {
+        public int Version { get; } = version;
+
+        public ConcurrentDictionary<string, Lazy<IEdmModel>> Models { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 }

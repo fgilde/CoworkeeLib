@@ -62,6 +62,9 @@ internal static class ODataModel
         };
 
         var model = (EdmModel)builder.GetEdmModel();
+        // a type mapper of its own: OData's default mapper is one static instance that keeps every model it ever mapped a type for, and a set
+        // added or replaced at runtime builds the models again
+        Microsoft.AspNetCore.OData.Edm.EdmModelAnnotationExtensions.SetTypeMapper(model, new Microsoft.AspNetCore.OData.Edm.DefaultODataTypeMapper());
         if (findShared)
         {
             FindSharedHidden(registry, model, logger);

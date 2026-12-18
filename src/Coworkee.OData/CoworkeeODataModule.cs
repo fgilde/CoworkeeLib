@@ -28,10 +28,13 @@ public sealed class CoworkeeODataModule : CoworkeeModule, IWebModule
         services.AddSingleton<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, Computed.ComputedQueryRoots>();
         services.Routes();
         services.AddSingleton<ODataModels>();
-        services.AddSingleton<IEdmModel>(sp => sp.GetRequiredService<ODataModels>().Of((string?)null));
+        // per resolve: the model of the registry's version (a set added or replaced at runtime builds it again)
+        services.AddTransient<IEdmModel>(sp => sp.GetRequiredService<ODataModels>().Of((string?)null));
         services.AddScoped<IODataQueries, ODataQueries>();
         services.AddMemoryCache(); // the sizes of the visible rows (ODataPipeline)
         services.AddSingleton<Microsoft.Extensions.Options.IConfigureOptions<ODataOptions>, Computed.ODataRoute>();
+        services.AddSingleton<ODataRuntimeSets>();
+        services.AddSingleton<Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorChangeProvider>(sp => sp.GetRequiredService<ODataRuntimeSets>());
         services.AddTransient<IFacetBuilder>(sp => new FacetBuilder(sp.GetRequiredService<IServiceScopeFactory>(), FacetLiterals.Options(), new FacetLiterals()));
         services.AddOptions<CoworkeeODataOptions>().Bind(context.Configuration.GetSection(CoworkeeODataOptions.Section))
             .Validate(o => o.MaxNodeCount >= 1, "Coworkee:OData:MaxNodeCount is at least 1.")

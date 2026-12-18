@@ -2,7 +2,12 @@ namespace Coworkee.OData;
 
 public sealed class ODataEntityRegistry
 {
-    private readonly List<ODataEntityRegistration> _entities = [];
+    // replaced as a whole on every change: requests read it while a set is added or replaced at runtime
+    private volatile ODataEntityRegistration[] _entities = [];
+    private int _version;
+
+    // the registrations of types a set had before it was replaced or removed: a request routed to such a type before the change keeps its rules
+    private volatile ODataEntityRegistration[] _retired = [];
     private readonly List<Transfer.ODataImportRegistration> _imports = [];
     private readonly Dictionary<(Type, string), Contracts.Data.FacetBehaviorAttribute> _facets = [];
     private readonly Dictionary<Type, System.Linq.Expressions.LambdaExpression[]> _searchFields = [];
@@ -10,12 +15,20 @@ public sealed class ODataEntityRegistry
 
     public IReadOnlyList<ODataEntityRegistration> Entities => _entities;
 
+    /// <summary>Counts the changes of the sets after startup (<see cref="AddOrReplace"/>, <see cref="Remove"/>): what is built from the sets is built again when it differs.</summary>
+    public int Version => Volatile.Read(ref _version);
+
     public IReadOnlyList<Transfer.ODataImportRegistration> Imports => _imports;
 
     public ODataEntityRegistration? Find(string entitySet) =>
         _entities.FirstOrDefault(e => string.Equals(e.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase));
 
-    public ODataEntityRegistration? Find(Type entityType) => _entities.FirstOrDefault(e => e.EntityType == entityType);
+    /// <summary>
+    /// The registration of the type. A type a set had before <see cref="AddOrReplace"/> or <see cref="Remove"/> keeps its last registration here (not in
+    /// <see cref="Entities"/>): without it, a request in flight on that type would pass as a type without a permission and without protected properties.
+    /// </summary>
+    public ODataEntityRegistration? Find(Type entityType) =>
+        Array.Find(_entities, e => e.EntityType == entityType) ?? Array.Find(_retired, e => e.EntityType == entityType);
 
     public Transfer.ODataImportRegistration? FindImport(string entitySet) =>
         _imports.FirstOrDefault(i => string.Equals(i.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase));
@@ -63,9 +76,47 @@ public sealed class ODataEntityRegistry
             throw new InvalidOperationException($"{registration.EntityType.Name} or the entity set {registration.EntitySet} is registered twice.");
         }
 
-        _entities.Add(registration);
+        _entities = [.. _entities, registration];
         CheckImportKeys();
     }
+
+    /// <summary>A set added while the app runs, or the set of that name with another entity type (<see cref="ODataRuntimeSets"/> rebuilds models and routes).</summary>
+    internal void AddOrReplace(ODataEntityRegistration registration)
+    {
+        lock (_imports)
+        {
+            var others = _entities.Where(e => !string.Equals(e.EntitySet, registration.EntitySet, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (others.Any(e => e.EntityType == registration.EntityType))
+            {
+                throw new InvalidOperationException($"{registration.EntityType.Name} is the type of another entity set already.");
+            }
+
+            Retire([.. others, registration]);
+            _entities = [.. others, registration];
+            Interlocked.Increment(ref _version);
+        }
+    }
+
+    internal bool Remove(string entitySet)
+    {
+        lock (_imports)
+        {
+            var others = _entities.Where(e => !string.Equals(e.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (others.Length == _entities.Length)
+            {
+                return false;
+            }
+
+            Retire(others);
+            _entities = others;
+            Interlocked.Increment(ref _version);
+            return true;
+        }
+    }
+
+    // ponytail: one registration per replaced type stays for the life of the process, like the emitted type itself
+    private void Retire(ODataEntityRegistration[] kept) =>
+        _retired = [.. _retired.Where(r => kept.All(k => k.EntityType != r.EntityType)), .. _entities.Where(e => kept.All(k => k.EntityType != e.EntityType))];
 
     // an import that updates finds rows by a Guid; the set may be registered before or after its import
     private void CheckImportKeys()

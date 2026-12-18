@@ -42,7 +42,9 @@ public sealed class RateLimitRuleSet
     private readonly RateLimitRuleDto[] _allRoutes;
     private readonly Dictionary<string, RateLimitRuleDto[]> _byPolicy;
     private readonly Dictionary<string, RateLimitRuleDto[]> _byRoute;
-    private readonly ConcurrentDictionary<(Endpoint? Endpoint, string? Method), IReadOnlyList<RateLimitRuleDto[]>> _matches = new();
+    // weak by endpoint: MVC builds its endpoints again when an entity set is added at runtime, and the ones before must not stay for this cache
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Endpoint, ConcurrentDictionary<string, IReadOnlyList<RateLimitRuleDto[]>>> _matches = new();
+    private readonly ConcurrentDictionary<string, IReadOnlyList<RateLimitRuleDto[]>> _withoutEndpoint = new();
 
     private static readonly string[] StandardMethods =
         [HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Patch, HttpMethods.Delete, HttpMethods.Head, HttpMethods.Options, HttpMethods.Connect, HttpMethods.Trace];
@@ -68,7 +70,8 @@ public sealed class RateLimitRuleSet
         // remembered per endpoint and standard method for the life of this set (it is replaced when the rules change); other methods are not, a client
         // could send any number of them
         method is null || Array.IndexOf(StandardMethods, method) >= 0
-            ? _matches.GetOrAdd((endpoint, method), static (key, set) => set.MatchUncached(key.Endpoint, key.Method), this)
+            ? (endpoint is null ? _withoutEndpoint : _matches.GetValue(endpoint, static _ => new()))
+                .GetOrAdd(method ?? "", static (key, state) => state.Set.MatchUncached(state.Endpoint, key.Length == 0 ? null : key), (Set: this, Endpoint: endpoint))
             : MatchUncached(endpoint, method);
 
     private IReadOnlyList<RateLimitRuleDto[]> MatchUncached(Endpoint? endpoint, string? method) =>
