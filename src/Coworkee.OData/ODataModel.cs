@@ -18,8 +18,11 @@ internal static class ODataModel
 
     /// <param name="findShared">The default route only: its build finds the hidden properties every route denies (<see cref="ODataEntityRegistration.SharedHidden"/>).</param>
     /// <param name="entityFramework">The EF entity type of a CLR type (<see cref="CoworkeeODataOptions.ModelFromEntityFramework"/>): keys and properties come from it.</param>
+    /// <param name="registry">A detached copy of the registry (<see cref="ODataEntityRegistry.Detach"/>): every step reads the same sets, whatever changes meanwhile.</param>
+    /// <param name="properties">The computed properties collected for <paramref name="registry"/>.</param>
     public static IEdmModel Build(
-        ODataRouteProfile profile, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, Func<Type, IEntityType?>? entityFramework, bool findShared, ILogger? logger)
+        ODataRouteProfile profile, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, IReadOnlyList<Computed.ODataComputedProperty> properties,
+        Func<Type, IEntityType?>? entityFramework, bool findShared, ILogger? logger)
     {
         var builder = new ODataConventionModelBuilder();
         foreach (var entity in registry.Entities)
@@ -70,7 +73,7 @@ internal static class ODataModel
             FindSharedHidden(registry, model, logger);
         }
 
-        computed.AddTo(model, profile.LowerCamelCase ? new LowerCamelCaser().ToLowerCamelCase : name => name);
+        computed.AddTo(model, properties, profile.LowerCamelCase ? new LowerCamelCaser().ToLowerCamelCase : name => name);
         if (profile.RenamesProperties)
         {
             RefuseDuplicates(profile, model);
@@ -127,7 +130,7 @@ internal static class ODataModel
                 continue;
             }
 
-            var hidden = registry.Find(type.ClrType)?.HiddenProperties ?? [];
+            var hidden = registry.FindSet(type.ClrType)?.HiddenProperties ?? [];
             foreach (var navigation in type.GetNavigations().Cast<INavigationBase>().Concat(type.GetSkipNavigations())
                 .Where(n => n.PropertyInfo is not null && !hidden.Contains(n.Name)))
             {
@@ -138,7 +141,7 @@ internal static class ODataModel
             }
         }
 
-        foreach (var type in seen.Where(t => t.BaseType is null && !t.HasSharedClrType && registry.Find(t.ClrType) is null))
+        foreach (var type in seen.Where(t => t.BaseType is null && !t.HasSharedClrType && registry.FindSet(t.ClrType) is null))
         {
             if (type.FindPrimaryKey() is { } key && key.Properties.All(p => p.PropertyInfo is not null))
             {
@@ -157,7 +160,7 @@ internal static class ODataModel
     /// </summary>
     private static void PropertiesFromEntityFramework(ODataConventionModelBuilder builder, ODataEntityRegistry registry, Func<Type, IEntityType?> entityFramework, ILogger? logger)
     {
-        foreach (var configuration in builder.StructuralTypes.Where(t => registry.Find(t.ClrType) is not null).ToList())
+        foreach (var configuration in builder.StructuralTypes.Where(t => registry.FindSet(t.ClrType) is not null).ToList())
         {
             if (entityFramework(configuration.ClrType) is not { } type)
             {

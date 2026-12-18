@@ -47,7 +47,7 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, Func<IE
             foreach (var navigation in type.NavigationProperties().Where(n => n.TargetMultiplicity() != EdmMultiplicity.Many && !entity.HiddenProperties.Contains(n.Name)))
             {
                 var property = entity.EntityType.GetProperty(navigation.Name);
-                if (property is not null && registry.Find(property.PropertyType) is { } target && model.FindDeclaredType(property.PropertyType.FullName) is IEdmEntityType targetType)
+                if (property is not null && registry.FindSet(property.PropertyType) is { } target && model.FindDeclaredType(property.PropertyType.FullName) is IEdmEntityType targetType)
                 {
                     fields.AddRange(Scalars(targetType, property.PropertyType, [property], Label(property), target.Permission, target.ProtectedProperties, target.HiddenProperties));
                 }

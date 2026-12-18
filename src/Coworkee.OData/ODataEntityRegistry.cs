@@ -13,11 +13,22 @@ namespace Coworkee.OData;
 public sealed class ODataEntityRegistry
 {
     private readonly Lock _gate = new();
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Set, string Property), byte> _sharedHiddenSeen = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Set, string Property), byte> _sharedHiddenSeen;
 
     // never changed in place: every change builds the next state and swaps the reference
-    private volatile State _state = new(0, [], [], [], [], [], []);
+    private volatile State _state;
     private volatile CancellationTokenSource _changed = new();
+
+    // a detached copy: the state it was taken from
+    private readonly State? _origin;
+
+    public ODataEntityRegistry()
+        : this(new(0, [], [], [], [], [], [], []), null, new())
+    {
+    }
+
+    private ODataEntityRegistry(State state, State? origin, System.Collections.Concurrent.ConcurrentDictionary<(string Set, string Property), byte> sharedHiddenSeen) =>
+        (_state, _origin, _sharedHiddenSeen) = (state, origin, sharedHiddenSeen);
 
     /// <summary>The sets, as they are now: the list never changes, a change of the sets gives a new list.</summary>
     public IReadOnlyList<ODataEntityRegistration> Entities => _state.EntityList;
@@ -39,6 +50,9 @@ public sealed class ODataEntityRegistry
 
     public ODataEntityRegistration? Find(string entitySet) => Array.Find(_state.Entities, e => IsSet(e.EntitySet, entitySet));
 
+    /// <summary>The registration of the set that has this type now; null for a type no set has (any more). <see cref="Find(Type)"/> also answers for the types sets had before.</summary>
+    public ODataEntityRegistration? FindSet(Type entityType) => Array.Find(_state.Entities, e => e.EntityType == entityType);
+
     /// <summary>
     /// The registration of the type. A type a set had before <see cref="AddOrReplace"/> or <see cref="Remove"/> keeps its last registration here (not in
     /// <see cref="Entities"/>): without it, a request in flight on that type would pass as a type without a permission and without protected properties.
@@ -49,6 +63,9 @@ public sealed class ODataEntityRegistry
         return Array.Find(state.Entities, e => e.EntityType == entityType) ?? Array.Find(state.Retired, e => e.EntityType == entityType);
     }
 
+    /// <summary>The last registrations of the types sets had before they were replaced or removed, oldest first.</summary>
+    internal IReadOnlyList<ODataEntityRegistration> Retired => _state.Retired;
+
     public ODataImportRegistration? FindImport(string entitySet) => Array.Find(_state.Imports, i => IsSet(i.EntitySet, entitySet));
 
     /// <summary>The behavior of the facet on a property: configured with ConfigureFacet (or <see cref="ODataRuntimeSet.Facet"/>), else its [FacetBehavior].</summary>
@@ -58,11 +75,17 @@ public sealed class ODataEntityRegistry
 
     /// <summary>
     /// Adds a set while the app runs, or replaces the set of that name (another entity type, permission, hidden properties), with what
-    /// <paramref name="configure"/> gives it: facet behaviors, search fields, an import. The set is replaced as a whole: what an earlier call or the
-    /// startup configured for the set's name (its import) and for <paramref name="registration"/>'s type (facets, search fields) is gone unless given again.
-    /// After startup call it inside <see cref="ODataRuntime.ApplyAsync"/>: that builds the models and routes of the new sets; the registry alone does not.
+    /// <paramref name="configure"/> gives it: facet behaviors, search fields, an import. A set added at runtime is replaced as a whole: its import and
+    /// the facets and search fields of <paramref name="registration"/>'s type are gone unless given again. A set of the app's code (<c>AddODataEntity</c>)
+    /// keeps its type, and with it what the startup configured (<c>ConfigureFacet</c>, <c>SearchFields</c>, <c>AddODataImport</c>);
+    /// <paramref name="configure"/> adds to that or replaces single entries.
+    /// After startup call it inside <see cref="ODataRuntime.ApplyAsync"/>, on the registry that call hands out: that builds the models first and
+    /// then shows sets, models and routes together. A call on the app's registry itself is only served after the next <see cref="ODataRuntime.ApplyAsync"/>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The type is the type of another set, has no key property, or an import that updates rows meets a key that is not a Guid; nothing changed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The type is the type of another set, has no key property, the set is one of the app's code and would get another type, or an import that
+    /// updates rows meets a key that is not a Guid; nothing changed.
+    /// </exception>
     public void AddOrReplace(ODataEntityRegistration registration, Action<ODataRuntimeSet>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(registration);
@@ -78,24 +101,33 @@ public sealed class ODataEntityRegistry
                 throw new InvalidOperationException($"{registration.EntityType.Name} is the type of another entity set already.");
             }
 
-            var facets = state.Facets.Where(f => f.Key.Type != registration.EntityType).ToDictionary();
+            // a set of the app's code: its facets, search fields and import were configured at startup for its type, and are kept with it
+            var compiled = Array.Exists(state.Startup, s => IsSet(s, registration.EntitySet));
+            if (compiled && Array.Find(state.Entities, e => IsSet(e.EntitySet, registration.EntitySet))!.EntityType != registration.EntityType)
+            {
+                throw new InvalidOperationException(
+                    $"{registration.EntitySet} is a set of the app's code (AddODataEntity): it keeps its type at runtime. Remove it first to give the name to {registration.EntityType.Name}.");
+            }
+
+            var facets = state.Facets.Where(f => compiled || f.Key.Type != registration.EntityType).ToDictionary();
             foreach (var (property, behavior) in set.Facets)
             {
                 facets[(registration.EntityType, property)] = behavior;
             }
 
-            var search = state.SearchFields.Where(f => f.Key != registration.EntityType).ToDictionary();
+            var search = state.SearchFields.Where(f => compiled || f.Key != registration.EntityType).ToDictionary();
             if (set.SearchFields is { } fields)
             {
                 search[registration.EntityType] = fields;
             }
 
-            ODataImportRegistration[] imports = [.. state.Imports.Where(i => !IsSet(i.EntitySet, registration.EntitySet)), .. set.Imports];
-            Change(new State(state.Version + 1, entities, Retire(state, entities), imports, facets, search, state.GlobalSearchFields));
+            ODataImportRegistration[] imports =
+                [.. state.Imports.Where(i => (compiled && set.Imports.Count == 0) || !IsSet(i.EntitySet, registration.EntitySet)), .. set.Imports];
+            Change(new State(state.Version + 1, entities, Retire(state, entities), imports, facets, search, state.GlobalSearchFields, state.Startup));
         }
     }
 
-    /// <summary>Removes a set and its import while the app runs; false when there is no set of that name. After startup call it inside <see cref="ODataRuntime.ApplyAsync"/>.</summary>
+    /// <summary>Removes a set and its import while the app runs; false when there is no set of that name. After startup call it inside <see cref="ODataRuntime.ApplyAsync"/>, like <see cref="AddOrReplace"/>.</summary>
     public bool Remove(string entitySet)
     {
         lock (_gate)
@@ -108,7 +140,7 @@ public sealed class ODataEntityRegistry
             }
 
             Change(new State(state.Version + 1, entities, Retire(state, entities), [.. state.Imports.Where(i => !IsSet(i.EntitySet, entitySet))],
-                state.Facets, state.SearchFields, state.GlobalSearchFields));
+                state.Facets, state.SearchFields, state.GlobalSearchFields, [.. state.Startup.Where(s => !IsSet(s, entitySet))]));
             return true;
         }
     }
@@ -177,22 +209,31 @@ public sealed class ODataEntityRegistry
             }
 
             // startup: the version stays, nothing was built from the sets yet
-            Change(_state.With(entities: [.. _state.Entities, registration]));
+            Change(_state.With(entities: [.. _state.Entities, registration], startup: [.. _state.Startup, registration.EntitySet]));
         }
     }
 
-    /// <summary>The state to go back to when a change at runtime turns out not to build (<see cref="Restore"/>).</summary>
-    internal object Snapshot() => _state;
+    /// <summary>
+    /// A copy of its own with the sets as they are now: what is built from the sets reads one state from it, and a change at runtime is made on
+    /// one and shown with <see cref="Adopt"/> once the models built.
+    /// </summary>
+    internal ODataEntityRegistry Detach()
+    {
+        var state = _state;
+        return new(state, state, _sharedHiddenSeen);
+    }
 
-    /// <summary>Back to <paramref name="snapshot"/>, under a new version: what was built from the refused sets is dropped.</summary>
-    internal void Restore(object snapshot)
+    /// <summary>The sets of <paramref name="changed"/>, a <see cref="Detach"/>ed copy of this registry, become this registry's, in one step.</summary>
+    internal void Adopt(ODataEntityRegistry changed)
     {
         lock (_gate)
         {
-            if (!ReferenceEquals(_state, snapshot))
+            if (!ReferenceEquals(_state, changed._origin))
             {
-                _state = ((State)snapshot).With(version: _state.Version + 1);
+                throw new InvalidOperationException("The entity sets changed outside ODataRuntime.ApplyAsync while it ran; nothing was applied.");
             }
+
+            _state = changed._state;
         }
     }
 
@@ -201,7 +242,14 @@ public sealed class ODataEntityRegistry
     {
         var changed = _changed;
         _changed = new CancellationTokenSource();
-        changed.Cancel();
+        try
+        {
+            changed.Cancel();
+        }
+        finally
+        {
+            changed.Dispose();
+        }
     }
 
     /// <summary>True the first time a hidden property a shared base keeps is found for a set: its warning is logged once, not at every build of the model.</summary>
@@ -230,8 +278,12 @@ public sealed class ODataEntityRegistry
 
     private sealed class State(
         long version, ODataEntityRegistration[] entities, ODataEntityRegistration[] retired, ODataImportRegistration[] imports,
-        Dictionary<(Type Type, string Property), FacetBehaviorAttribute> facets, Dictionary<Type, LambdaExpression[]> searchFields, Dictionary<Type, LambdaExpression[]> globalSearchFields)
+        Dictionary<(Type Type, string Property), FacetBehaviorAttribute> facets, Dictionary<Type, LambdaExpression[]> searchFields, Dictionary<Type, LambdaExpression[]> globalSearchFields,
+        string[] startup)
     {
+        /// <summary>The names of the sets the app's code registered (AddODataEntity) and that were not removed since.</summary>
+        public string[] Startup { get; } = startup;
+
         public long Version { get; } = version;
 
         public ODataEntityRegistration[] Entities { get; } = entities;
@@ -253,9 +305,9 @@ public sealed class ODataEntityRegistry
         public IReadOnlyList<ODataImportRegistration> ImportList { get; } = Array.AsReadOnly(imports);
 
         public State With(
-            long? version = null, ODataEntityRegistration[]? entities = null, ODataImportRegistration[]? imports = null,
+            ODataEntityRegistration[]? entities = null, ODataImportRegistration[]? imports = null,
             Dictionary<(Type Type, string Property), FacetBehaviorAttribute>? facets = null, Dictionary<Type, LambdaExpression[]>? searchFields = null,
-            Dictionary<Type, LambdaExpression[]>? globalSearchFields = null) =>
-            new(version ?? Version, entities ?? Entities, Retired, imports ?? Imports, facets ?? Facets, searchFields ?? SearchFields, globalSearchFields ?? GlobalSearchFields);
+            Dictionary<Type, LambdaExpression[]>? globalSearchFields = null, string[]? startup = null) =>
+            new(Version, entities ?? Entities, Retired, imports ?? Imports, facets ?? Facets, searchFields ?? SearchFields, globalSearchFields ?? GlobalSearchFields, startup ?? Startup);
     }
 }

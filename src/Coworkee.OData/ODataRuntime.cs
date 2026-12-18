@@ -6,11 +6,15 @@ namespace Coworkee.OData;
 public static class ODataRuntime
 {
     /// <summary>
-    /// Runs <paramref name="change"/> on the registry (<see cref="ODataEntityRegistry.AddOrReplace"/>, <see cref="ODataEntityRegistry.Remove"/>, any
-    /// number of them), then builds the model of every OData route again and has MVC build its controllers and endpoints again, once. When the task
-    /// completes, the next request is routed by the new sets; requests in flight keep the endpoint, model and entity type they started with.
-    /// Calls run one after the other. All or nothing: when the change throws or a model does not build with the new sets, the registry is as before,
-    /// the routes are untouched and the exception comes out.
+    /// Runs <paramref name="change"/> on a copy of the registry (<see cref="ODataEntityRegistry.AddOrReplace"/>, <see cref="ODataEntityRegistry.Remove"/>,
+    /// any number of them), builds the model of every OData route from it, and only then shows the changed sets and their models, together and
+    /// at once. All or nothing up to here: when the change throws or a model does not build with the new sets, nothing changed, no request saw
+    /// anything of it, and the exception comes out.
+    /// Then every route gets its model and MVC builds its controllers and endpoints again, once. When the task completes, the next request is
+    /// routed by the new sets; requests in flight keep the endpoint, model and entity type they started with. Should that last step throw (a
+    /// listener of <see cref="ODataEntityRegistry.ChangeToken"/>), the sets are changed, the exception comes out, and the next call, also one
+    /// that changes nothing, builds routes and endpoints again.
+    /// Calls run one after the other.
     /// </summary>
     public static Task ApplyAsync(IServiceProvider services, Action<ODataEntityRegistry> change) =>
         services.GetRequiredService<ODataRuntimeSets>().ApplyAsync(change);

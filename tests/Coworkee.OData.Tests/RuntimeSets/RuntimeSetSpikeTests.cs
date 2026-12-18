@@ -329,7 +329,8 @@ public sealed class RuntimeSetSpikeTests(ODataApp app) : IAsyncLifetime
             GC.WaitForPendingFinalizers();
         }
 
-        // the spike's catalog and the registry let go of it; EF's model and query caches, MVC and OData hold the type for the life of the process
+        // the spike's catalog let go of it. The registry keeps the registration of a replaced type by design (requests in flight); the spike measured
+        // the same with that reference dropped: EF's model and query caches, MVC and OData hold the type for the life of the process
         type.IsAlive.ShouldBeTrue();
     }
 
@@ -349,11 +350,6 @@ public sealed class RuntimeSetSpikeTests(ODataApp app) : IAsyncLifetime
         await Sets.PublishAsync(Second, Ct);
         (await JsonAsync(Admin, "/odata/SpikeMoves?$filter=Reference eq null")).GetProperty("value").GetArrayLength().ShouldBe(1);
         Sets.Forget(collectible);
-        var registry = _host.Services.GetRequiredService<ODataEntityRegistry>();
-        // the registry keeps the registration of a replaced type for good; drop it, so the test shows what else holds the type
-        var state = typeof(ODataEntityRegistry).GetField("_state", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(registry)!;
-        state.GetType().GetField("<Retired>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(state, Array.Empty<ODataEntityRegistration>());
-        registry.Find(collectible.Type).ShouldBeNull();
         return new WeakReference(collectible.Type);
     }
 

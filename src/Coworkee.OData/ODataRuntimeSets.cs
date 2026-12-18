@@ -6,13 +6,17 @@ using Microsoft.Extensions.Primitives;
 namespace Coworkee.OData;
 
 /// <summary>
-/// The one place that changes the sets while the app runs (<see cref="ODataRuntime.ApplyAsync"/>): the registry changes, every route gets its model
-/// built again, and MVC builds its controllers and endpoints again (the feature provider and OData's routing convention read the registry and the
-/// routes; MVC listens to <see cref="GetChangeToken"/>).
+/// The one place that changes the sets while the app runs (<see cref="ODataRuntime.ApplyAsync"/>): the change is made on a copy of the registry,
+/// every route's model is built from it, then sets and models are shown together, every route gets its new model, and MVC builds its controllers
+/// and endpoints again (the feature provider and OData's routing convention read the registry and the routes; MVC listens to <see cref="GetChangeToken"/>).
 /// </summary>
-internal sealed class ODataRuntimeSets(ODataEntityRegistry registry, IOptionsFactory<ODataOptions> factory, IOptions<ODataOptions> options) : IActionDescriptorChangeProvider
+internal sealed class ODataRuntimeSets(ODataEntityRegistry registry, ODataModels models, ODataRoutes routes, IOptionsFactory<ODataOptions> factory, IOptions<ODataOptions> options)
+    : IActionDescriptorChangeProvider
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    // the routes have their models, MVC was not told yet (or a listener threw): the next call tells it again. Read and written under the gate.
+    private bool _unsignalled;
 
     public IChangeToken GetChangeToken() => registry.ChangeToken();
 
@@ -22,48 +26,51 @@ internal sealed class ODataRuntimeSets(ODataEntityRegistry registry, IOptionsFac
         await _gate.WaitAsync();
         try
         {
-            var before = registry.Snapshot();
-            var version = registry.Version;
-            IDictionary<string, (Microsoft.OData.Edm.IEdmModel EdmModel, IServiceProvider ServiceProvider)> routes;
-            try
+            // on a copy: nothing a request reads changes while the change runs, and nothing at all when it throws or a model does not build
+            var changed = registry.Detach();
+            change(changed);
+            if (changed.Version != registry.Version)
             {
-                change(registry);
-                if (registry.Version == version)
-                {
-                    return;
-                }
-
-                // OData has no call that replaces a route, and removing one first would leave requests without it. So the options are built once more, as
-                // at startup (ODataRoute with the models of the registry's version, the query settings, what the app configures): a model that does
-                // not build with the new sets fails here, before anything a request reads has changed.
-                routes = factory.Create(Options.DefaultName).RouteComponents;
-            }
-            catch
-            {
-                registry.Restore(before);
-                throw;
+                models.Publish(changed);
             }
 
-            // Each route of the live options gets the new model and container; the entry itself stays, so the dictionary keeps its structure under the
-            // requests that read it (Dictionary writes an existing key in place; requests only look a prefix up, nothing enumerates it but MVC's
-            // rebuild below).
-            // ponytail: the pair is two references, not written atomically. A request reads only the container from it (OData 9.5: its model comes
-            // from its endpoint), and a request routed just before this line pairs the model before with the new container anyway: the containers hold
-            // nothing of a model (ODataRoute), which Requests_never_fail_while_the_set_is_replaced pins. A snapshot dictionary needs ODataOptions
-            // to let its RouteComponents be replaced.
-            // ponytail: the container of the model before is not disposed. Requests in flight resolve from it, it holds no disposable service
-            // (ODataRoute, OData's defaults), and it goes with the garbage collector once they are done.
-            foreach (var (prefix, components) in routes)
+            // also when the change did nothing: routes of other models than the registry's are what an earlier call left when its refresh threw,
+            // or what a change of the app's registry outside this method left (then the models are built here, and a set that does not build throws)
+            if (_unsignalled || !ReferenceEquals(options.Value.RouteComponents[routes.Default.Prefix].EdmModel, models.Of(routes.Default)))
             {
-                options.Value.RouteComponents[prefix] = components;
+                Refresh();
             }
-
-            // MVC builds controllers and endpoints inside this call
-            registry.Signal();
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    private void Refresh()
+    {
+        // OData has no call that replaces a route, and removing one first would leave requests without it. So the options are built once more, as at
+        // startup (ODataRoute with the models of the registry's version, the query settings, what the app configures).
+        var built = factory.Create(Options.DefaultName).RouteComponents;
+
+        // Each route of the live options gets the new model and container; the entry itself stays, so the dictionary keeps its structure under the
+        // requests that read it (Dictionary writes an existing key in place; requests only look a prefix up, nothing enumerates it but MVC's
+        // rebuild below).
+        // ponytail: the pair is two references, not written atomically, and a request routed just before this line resolves from the new
+        // container with the model of its endpoint anyway. The container registers the route's model as a singleton; what serves a request here
+        // reads the model from the request (the endpoint's), not from the container, which Requests_never_fail_while_sets_come_go_and_fail pins.
+        // Do not enable $batch (or anything else that resolves IEdmModel from the route container) without revisiting this. A snapshot
+        // dictionary needs ODataOptions to let its RouteComponents be replaced.
+        // ponytail: the container of the model before is not disposed. Requests in flight resolve from it, ODataRoute adds no disposable service
+        // to it, and it goes with the garbage collector once they are done.
+        _unsignalled = true;
+        foreach (var (prefix, components) in built)
+        {
+            options.Value.RouteComponents[prefix] = components;
+        }
+
+        // MVC builds controllers and endpoints inside this call; when a listener throws, the next ApplyAsync signals again
+        registry.Signal();
+        _unsignalled = false;
     }
 }

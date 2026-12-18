@@ -62,7 +62,7 @@ internal static class ODataPipeline
         }
 
         var raw = options.RawValues;
-        var denied = await ODataEntityAccess.DeniedByTypeAsync(services, cancellationToken);
+        var denied = await ODataEntityAccess.DeniedByTypeAsync(services, cancellationToken, typeof(TEntity));
         bool refused;
         try
         {

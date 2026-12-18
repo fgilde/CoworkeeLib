@@ -286,6 +286,12 @@ public sealed class GadgetModule : CoworkeeModule
             RuntimeSets.SpikeSets.Register(context);
         }
 
+        if (context.Configuration[RuntimeSets.RuntimeModelTests.GateSetting] == "true")
+        {
+            context.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.Add(new RuntimeSets.RoutedGate()));
+            context.Services.AddSingleton<IEntityDbContextSource, RuntimeSets.ModelBuildGate>();
+        }
+
         if (context.Configuration[RuntimeSets.RuntimeModelTests.ComputedSetting] == "true")
         {
             context.Services.AddSingleton<Coworkee.OData.Computed.IODataComputedPropertySource, RuntimeSets.ExtraLabel>();

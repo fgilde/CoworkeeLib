@@ -56,15 +56,31 @@ public static class ODataEntityAccess
 
     internal const string DeniedItem = "coworkee:odata:denied-properties";
 
-    /// <summary>The denied properties of every set, by EDM type name, for the serializer of the request.</summary>
-    internal static async Task<Dictionary<string, IReadOnlySet<string>>> DeniedByTypeAsync(IServiceProvider services, CancellationToken cancellationToken)
+    /// <summary>
+    /// The denied properties of every set, by EDM type name, for the guard and the serializer of the request. A type whose set was removed at
+    /// runtime keeps its entry: a navigation of another set may still reach it, and a request routed before the removal still reads it.
+    /// </summary>
+    /// <param name="requested">
+    /// The type the request reads. When its set has another type by now (replaced at runtime, same EDM name) or none (removed), the entry of that
+    /// name is the one of this type: the request keeps the rules of the set it was routed to.
+    /// </param>
+    internal static async Task<Dictionary<string, IReadOnlySet<string>>> DeniedByTypeAsync(IServiceProvider services, CancellationToken cancellationToken, Type? requested = null)
     {
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
         var denied = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
-        foreach (var entity in services.GetRequiredService<ODataEntityRegistry>().Entities)
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        var types = registry.Entities.Select(e => e.EntityType);
+        if (requested is not null && registry.FindSet(requested) is null)
         {
-            if (await DeniedPropertiesAsync(services, entity.EntityType, cancellationToken) is { Count: > 0 } names)
+            types = types.Prepend(requested);
+        }
+
+        // the first type of a name wins: the requested one, the sets' own, then the latest a replaced or removed set had
+        foreach (var type in types.Concat(registry.Retired.Reverse().Select(r => r.EntityType)))
+        {
+            if (named.Add(type.FullName!) && await DeniedPropertiesAsync(services, type, cancellationToken) is { Count: > 0 } names)
             {
-                denied[entity.EntityType.FullName!] = names;
+                denied[type.FullName!] = names;
             }
         }
 
@@ -131,7 +147,7 @@ public static class ODataEntityAccess
             return [];
         }
 
-        var readable = await ReadableAsync(services, declared, await DeniedByTypeAsync(services, cancellationToken), ODataNavigationScope.For(services, typeof(TEntity)), cancellationToken);
+        var readable = await ReadableAsync(services, declared, await DeniedByTypeAsync(services, cancellationToken, typeof(TEntity)), ODataNavigationScope.For(services, typeof(TEntity)), cancellationToken);
         return [.. readable.Select(PathOf).OfType<string>()];
     }
 
@@ -245,7 +261,7 @@ public static class ODataEntityAccess
         where TEntity : class
     {
         var visible = await VisibleAsync<TEntity>(services, cancellationToken);
-        if (ODataQueryGuard.Denies(services, typeof(TEntity), filter, await DeniedByTypeAsync(services, cancellationToken)))
+        if (ODataQueryGuard.Denies(services, typeof(TEntity), filter, await DeniedByTypeAsync(services, cancellationToken, typeof(TEntity))))
         {
             throw new Microsoft.OData.ODataException("The filter names a property the user may not read.");
         }
