@@ -1,0 +1,270 @@
+using System.Text.RegularExpressions;
+using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Core.Results;
+using Coworkee.OData;
+
+namespace Coworkee.DynamicEntities.Runtime;
+
+/// <summary>What a definition is checked against: the schema it belongs to and what the app has. The sets of names are compared without regard to case, whatever comparer they have.</summary>
+/// <param name="OtherKeys">The keys of the other schemas, archived ones included.</param>
+/// <param name="OtherEntitySets">The entity sets of the other schemas.</param>
+/// <param name="CompiledTypeNames">The CLR names of the app's compiled entities (audit and realtime name an entity by it, R4).</param>
+/// <param name="KnownTargets">What a reference may point to: schema keys and compiled entity sets, compared as the set compares.</param>
+/// <param name="KnownPermissions">The permissions that exist, compared as the set compares.</param>
+public sealed record DynamicCheckContext(
+    string Key, string EntitySet, IReadOnlySet<string> OtherKeys, IReadOnlySet<string> OtherEntitySets, IReadOnlySet<string> CompiledTypeNames, IReadOnlySet<string> KnownTargets,
+    IReadOnlySet<string> KnownPermissions)
+{
+    private static readonly IReadOnlySet<string> None = new HashSet<string>();
+
+    /// <summary>The names of the app's compiled entity sets.</summary>
+    public IReadOnlySet<string> CompiledEntitySets { get; init; } = None;
+
+    /// <summary>The names another feature reads as its own (<see cref="DynamicDefinitionRules.Reserved"/>).</summary>
+    public IReadOnlySet<string> ReservedNames { get; init; } = None;
+
+    public DynamicGroupingStyle GroupingStyle { get; init; }
+
+    public DynamicPermissionMode PermissionMode { get; init; }
+
+    public DynamicSchemaSource Source { get; init; }
+}
+
+/// <summary>
+/// The rules a schema passes before it is saved or published. No database: the caller collects what exists. Every error is a validation error with a
+/// code of its own and the name it is about in <see cref="Error.Details"/>.
+/// </summary>
+public static class DynamicDefinitionRules
+{
+    public const string NameTaken = "dynamic.name_taken";
+
+    public const string IdInvalid = "dynamic.id_invalid";
+
+    public const string GroupInvalid = "dynamic.group_invalid";
+
+    public const string EnumInvalid = "dynamic.enum_invalid";
+
+    public const string TypeNotAvailable = "dynamic.type_not_available";
+
+    public const string ReferenceTarget = "dynamic.reference_target";
+
+    public const string BelongsTo = "dynamic.belongs_to";
+
+    public const string OwnerMissing = "dynamic.owner_missing";
+
+    public const string PermissionUnknown = "dynamic.permission_unknown";
+
+    public const string FormulaRequired = "dynamic.formula_required";
+
+    public const string LengthInvalid = "dynamic.length_invalid";
+
+    public const string RangeInvalid = "dynamic.range_invalid";
+
+    public const string PatternInvalid = "dynamic.pattern_invalid";
+
+    public const string ChoicesInvalid = "dynamic.choices_invalid";
+
+    /// <summary>The text is no definition (<see cref="DynamicVersionDiff.Same"/>).</summary>
+    public const string DefinitionInvalid = "dynamic.definition_invalid";
+
+    public const int GroupNameLength = 60;
+
+    /// <summary>The answer to every attempt to save, publish, change, compare or export a definition of a newer library (<see cref="DynamicDefinitionJson.NewerCode"/>).</summary>
+    public static Error Newer { get; } = Error.Conflict(
+        DynamicDefinitionJson.NewerCode, "The schema was written by a newer version of the library and cannot be changed by this one. Update the library first.");
+
+    /// <summary>Everything that is wrong with the definition; empty: it may be saved and published. A definition of a newer library gets <see cref="Newer"/> and nothing else.</summary>
+    public static IReadOnlyList<Error> Check(DynamicSchemaDefinition definition, DynamicCheckContext context)
+    {
+        if (definition.IsNewer)
+        {
+            return [Newer];
+        }
+
+        var errors = new List<Error>();
+        CheckSchema(context, errors);
+        CheckGroups(definition, errors);
+        CheckNames(definition, context, errors);
+        foreach (var property in definition.Properties)
+        {
+            CheckProperty(property, definition, context, errors);
+        }
+
+        if (context.PermissionMode == DynamicPermissionMode.Owner && !definition.Properties.Any(p => p.Reference is { BelongsTo: true }))
+        {
+            errors.Add(Rule(OwnerMissing, "permissionMode", "The schema takes the permissions of the schema it belongs to, and belongs to none."));
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// Those of <paramref name="names"/> (a schema's key and entity set) another feature reads as its own, for <see cref="DynamicCheckContext.ReservedNames"/>:
+    /// the rules themselves ask no service.
+    /// </summary>
+    public static IReadOnlySet<string> Reserved(IEnumerable<IEntitySetNameReservation> reservations, params string[] names) =>
+        names.Where(name => reservations.Any(reservation => reservation.IsTaken(name))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static void CheckSchema(DynamicCheckContext context, List<Error> errors)
+    {
+        foreach (var (field, name) in new[] { ("key", context.Key), ("entitySet", context.EntitySet) })
+        {
+            if (DynamicNames.CheckSchema(name) is { } code)
+            {
+                errors.Add(Rule(code, field, $"'{name}' is no name for a schema: a capital letter, then letters and digits (60 at most), and no keyword of C#."));
+            }
+            else if (new[] { context.OtherKeys, context.OtherEntitySets, context.CompiledTypeNames, context.CompiledEntitySets, context.ReservedNames }.Any(set => Has(set, name)))
+            {
+                // a key is a type name and a set a route: neither may be what an entity, an entity set, another schema or a feature of the app is called
+                errors.Add(Rule(NameTaken, field, $"The name '{name}' is taken already."));
+            }
+        }
+
+        if (!Enum.IsDefined(context.GroupingStyle) || !Enum.IsDefined(context.PermissionMode) || !Enum.IsDefined(context.Source))
+        {
+            errors.Add(Rule(EnumInvalid, "schema", "The grouping style, the permission mode or the source of the schema is none of its values."));
+        }
+    }
+
+    private static void CheckGroups(DynamicSchemaDefinition definition, List<Error> errors)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in definition.Groups)
+        {
+            if (string.IsNullOrWhiteSpace(group.Name) || group.Name.Length > GroupNameLength || !names.Add(group.Name))
+            {
+                errors.Add(Rule(GroupInvalid, group.Name ?? string.Empty, $"The group '{group.Name}' has no name, one longer than {GroupNameLength} characters, or the name of another group."));
+            }
+        }
+
+        foreach (var property in definition.Properties.Where(p => p.Group is not null && !names.Contains(p.Group)))
+        {
+            errors.Add(Rule(GroupInvalid, property.Name, $"The group '{property.Group}' of the property '{property.Name}' does not exist."));
+        }
+    }
+
+    /// <summary>Ids and names over all properties: an id is the identity of a property's column, a name a member of the record type.</summary>
+    private static void CheckNames(DynamicSchemaDefinition definition, DynamicCheckContext context, List<Error> errors)
+    {
+        var ids = new HashSet<Guid> { Guid.Empty };
+        var taken = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var property in definition.Properties)
+        {
+            if (!ids.Add(property.Id))
+            {
+                errors.Add(Rule(IdInvalid, property.Name, $"The property '{property.Name}' has no id or the id of another property."));
+            }
+
+            if (DynamicNames.Check(property.Name) is { } code)
+            {
+                errors.Add(Rule(code, property.Name, $"'{property.Name}' is no name for a property: a capital letter, then letters and digits (60 at most), no member every record has and no keyword of C#."));
+            }
+
+            // the name itself too: a files property has no member, but GetValue finds a property by its name
+            var members = DynamicNames.Members(property).Append(property.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (members.FirstOrDefault(member => !string.Equals(member, property.Name, StringComparison.OrdinalIgnoreCase) && DynamicNames.Reserved.Contains(member)) is { } reserved)
+            {
+                errors.Add(Rule(DynamicNames.IsReserved, property.Name, $"The property '{property.Name}' needs the member '{reserved}', which every record has."));
+            }
+
+            if (members.FirstOrDefault(member => string.Equals(member, context.Key, StringComparison.OrdinalIgnoreCase)) is { } type)
+            {
+                errors.Add(Rule(NameTaken, property.Name, $"The property '{property.Name}' needs the member '{type}', which is the name of the schema."));
+            }
+            else if (members.FirstOrDefault(taken.ContainsKey) is { } member)
+            {
+                errors.Add(Rule(NameTaken, property.Name, $"The property '{property.Name}' needs the member '{member}', which the property '{taken[member]}' has."));
+            }
+
+            foreach (var member in members)
+            {
+                taken.TryAdd(member, property.Name);
+            }
+        }
+    }
+
+    private static void CheckProperty(DynamicPropertyDefinition property, DynamicSchemaDefinition definition, DynamicCheckContext context, List<Error> errors)
+    {
+        void Refuse(string code, string message) => errors.Add(Rule(code, property.Name, $"The property '{property.Name}' {message}"));
+
+        if (!Enum.IsDefined(property.Type) || !Enum.IsDefined(property.Required) || !Enum.IsDefined(property.Facet))
+        {
+            Refuse(EnumInvalid, "has a type, a required mode or a facet mode that is none of its values.");
+            return;
+        }
+
+        if (property.Type == DynamicPropertyType.ValueList)
+        {
+            Refuse(TypeNotAvailable, "is a value of a value list; value lists are not available yet.");
+        }
+
+        if (property.Type == DynamicPropertyType.Reference ? property.Reference is not { } reference || !context.KnownTargets.Contains(reference.Target) : property.Reference is not null)
+        {
+            Refuse(ReferenceTarget, property.Type == DynamicPropertyType.Reference ? $"refers to '{property.Reference?.Target}', which is no schema and no entity set." : "is no reference and refers to something.");
+        }
+        else if (property.Reference is { BelongsTo: true } owner)
+        {
+            if (!Has(context.OtherKeys, owner.Target))
+            {
+                // R6: the owner is a record of another schema; a compiled set is in another context, and a schema owning itself has no type to build first
+                Refuse(BelongsTo, $"belongs to '{owner.Target}', which is no other schema.");
+            }
+            else if (!ReferenceEquals(definition.Properties.First(p => p.Reference is { BelongsTo: true }), property))
+            {
+                Refuse(BelongsTo, "is the second one the record belongs to; a record belongs to one record.");
+            }
+        }
+
+        foreach (var permission in new[] { property.ReadPermission, property.WritePermission }.Where(p => p is not null && !context.KnownPermissions.Contains(p)))
+        {
+            Refuse(PermissionUnknown, $"needs the permission '{permission}', which does not exist.");
+        }
+
+        if (property.Formula is not null && property.Required != RequiredMode.No)
+        {
+            Refuse(FormulaRequired, "is computed and cannot be required.");
+        }
+
+        var longest = property.Type == DynamicPropertyType.Text ? DynamicClrTypes.TextMaxLength : DynamicClrTypes.Length(property.Type);
+        if (property.MaxLength is { } length && (length < 1 || length > longest))
+        {
+            Refuse(LengthInvalid, $"has the length {length}; it is between 1 and {longest?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "any number"}.");
+        }
+
+        if (property.Min > property.Max)
+        {
+            Refuse(RangeInvalid, "has a minimum above its maximum.");
+        }
+
+        if (property.Pattern is { } pattern && !IsPattern(pattern))
+        {
+            Refuse(PatternInvalid, "has a pattern that is no regular expression.");
+        }
+
+        if (property.Type == DynamicPropertyType.Choice
+            && (property.Choices is not { Count: > 0 } choices
+                || choices.Any(c => string.IsNullOrWhiteSpace(c.Value) || c.Value.Length > DynamicClrTypes.ChoiceLength)
+                || choices.Select(c => c.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() != choices.Count))
+        {
+            Refuse(ChoicesInvalid, $"needs choices, each with a value of its own of {DynamicClrTypes.ChoiceLength} characters at most.");
+        }
+    }
+
+    private static bool Has(IReadOnlySet<string> names, string name) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsPattern(string pattern)
+    {
+        try
+        {
+            _ = new Regex(pattern);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static Error Rule(string code, string field, string message) =>
+        new(code, message, ErrorKind.Validation, new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [message] });
+}

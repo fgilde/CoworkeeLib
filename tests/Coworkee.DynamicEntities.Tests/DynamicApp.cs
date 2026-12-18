@@ -115,7 +115,6 @@ public sealed class DynamicApp : DatabaseFixture
     private static async Task<int> DropSqliteAsync(CoworkeeDbContext db)
     {
         var tables = await db.Database.SqlQueryRaw<string>("SELECT name AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name LIKE 'dyn\\_%' ESCAPE '\\'").ToListAsync();
-        // in name order, so a table goes before the one that refers to it
         await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF;" + string.Concat(tables.Select(t => $"DROP TABLE \"{t}\";")) + "PRAGMA foreign_keys = ON;");
         return tables.Count;
     }

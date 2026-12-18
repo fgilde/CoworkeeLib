@@ -68,7 +68,8 @@ public enum DynamicSchemaSource
 
 /// <summary>
 /// What a version (or the draft) of a schema says: its groups and its properties. A published version never changes. Members a newer library wrote
-/// and this one does not know stay in <see cref="Extra"/> and are written back.
+/// and this one does not know stay in <see cref="Extra"/> and are written back. Change a definition with <c>with</c>: the constructor starts a new
+/// one, in the current format and without what a newer library wrote.
 /// </summary>
 public sealed record DynamicSchemaDefinition
 {
@@ -94,7 +95,11 @@ public sealed record DynamicSchemaDefinition
     public DynamicExtraMembers? Extra { get; init; }
 }
 
-/// <summary>The members of a definition this library does not know, by name in ordinal order, so the text stays the same when it is written back.</summary>
+/// <summary>
+/// The members of a definition this library does not know, by name in ordinal order, so the text stays the same when it is written back. Filled when the
+/// text is read and never changed after that: copies made with <c>with</c> share it. A key named like a member the record has is refused when the
+/// definition is read or written.
+/// </summary>
 public sealed class DynamicExtraMembers : SortedDictionary<string, JsonElement>
 {
     public DynamicExtraMembers()
@@ -198,9 +203,17 @@ public sealed record DynamicPropertyDefinition(Guid Id, string Name, [property: 
 }
 
 /// <summary>A column of a schema's table. The table holds the columns of all published versions.</summary>
-/// <param name="Name">The physical name: the property's name when the column was added, kept when the property is renamed.</param>
+/// <param name="Name">
+/// The name in the table: the property's name when the column was added (made unique), kept when the property is renamed. A property with more than one
+/// value has one column record; the names in the table follow from it (<see cref="DynamicNames.Columns(DynamicColumn)"/>).
+/// </param>
 /// <param name="SinceVersion">The version that added it.</param>
-/// <param name="MaxLength">Always written, also when null: every member without a default must be in the text.</param>
+/// <param name="MaxLength">The length the column has in the table. Always written, also when null: every member without a default must be in the text.</param>
 /// <param name="Target">A reference column: what it refers to. Another target is another column.</param>
-/// <param name="BelongsTo">A reference column: its records belong to the record they refer to.</param>
-public sealed record DynamicColumn(Guid Id, Guid PropertyId, string Name, [property: JsonConverter(typeof(DynamicEnumConverter<DynamicPropertyType>))] DynamicPropertyType Type, [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? MaxLength, int SinceVersion, string? Target = null, bool BelongsTo = false);
+/// <param name="BelongsTo">A reference column: its records belong to the record they refer to; the value is in the record's <c>OwnerId</c>, the table has no column of its own for it.</param>
+public sealed record DynamicColumn(Guid Id, Guid PropertyId, string Name, [property: JsonConverter(typeof(DynamicEnumConverter<DynamicPropertyType>))] DynamicPropertyType Type, [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? MaxLength, int SinceVersion, string? Target = null, bool BelongsTo = false)
+{
+    /// <summary>The column list is written again at every publish: what a newer library added stays.</summary>
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
+}

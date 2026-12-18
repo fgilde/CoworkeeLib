@@ -133,11 +133,82 @@ public sealed class DefinitionJsonTests
     [InlineData("\"type\":\"text\"")]
     [InlineData("\"type\":\"Text\",\"required\":\"Always\"")]
     [InlineData("\"type\":\"Text\",\"facet\":\"Tree\"")]
-    public void A_name_of_an_enum_this_library_does_not_know_is_a_newer_definition(string members)
+    public void A_name_of_an_enum_this_library_does_not_know_is_a_newer_definition_only_in_a_higher_format(string members)
     {
-        var text = $$"""{"properties":[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number",{{members}}}]}""";
+        var properties = $$"""[{"id":"0196b2a0-0000-7000-8000-000000000001","name":"Number",{{members}}}]""";
 
-        Should.Throw<DynamicDefinitionNewerException>(() => DynamicDefinitionJson.Parse(text)).Code.ShouldBe("dynamic.definition_newer");
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicDefinitionJson.Parse($$"""{"format":2,"properties":{{properties}}}""")).Code.ShouldBe("dynamic.definition_newer");
+        Should.Throw<DynamicDefinitionNewerException>(() => DynamicDefinitionJson.Parse($$"""{"properties":{{properties}},"Format":3}"""));
+        // in this library's own format it is a mistake of the writer: the message names what is allowed, not an update
+        foreach (var text in new[] { $$"""{"properties":{{properties}}}""", $$"""{"format":1,"properties":{{properties}}}""" })
+        {
+            var refused = Should.Throw<JsonException>(() => DynamicDefinitionJson.Parse(text));
+            refused.ShouldNotBeOfType<DynamicDefinitionNewerException>();
+            refused.Message.ShouldNotContain("Update");
+            refused.Message.ShouldContain(members.Contains("required", StringComparison.Ordinal) ? "No, Warn, Block" : members.Contains("facet", StringComparison.Ordinal) ? "Off, Values, Range" : "Text, LongText, Number");
+        }
+
+        // a request body does not pass Parse: the same message
+        Should.Throw<JsonException>(() => JsonSerializer.Deserialize<DynamicSchemaDefinition>($$"""{"format":2,"properties":{{properties}}}""", JsonSerializerOptions.Web))
+            .Message.ShouldContain("Allowed");
+    }
+
+    [Fact]
+    public void A_column_keeps_members_a_newer_library_added()
+    {
+        var text = $$"""[{"id":"{{NumberId}}","propertyId":"{{VolumeId}}","name":"Number","type":"Text","maxLength":30,"sinceVersion":1,"belongsTo":false,"collation":"de","Zeta":[1]}]""";
+
+        var columns = DynamicDefinitionJson.ParseColumns(text);
+
+        columns.ShouldHaveSingleItem().Extra!.Keys.ShouldBe(["Zeta", "collation"]);
+        // written last, in ordinal order, also by a copy
+        var written = DynamicDefinitionJson.SerializeColumns([columns[0] with { SinceVersion = 2 }]);
+        written.ShouldBe(text.Replace("\"sinceVersion\":1", "\"sinceVersion\":2", StringComparison.Ordinal).Replace("\"collation\":\"de\",\"Zeta\":[1]", "\"Zeta\":[1],\"collation\":\"de\"", StringComparison.Ordinal));
+        DynamicDefinitionJson.SerializeColumns(DynamicDefinitionJson.ParseColumns(written)).ShouldBe(written);
+        DynamicDefinitionJson.ParseColumns("[]").ShouldBeEmpty();
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.ParseColumns("[null]"));
+        Should.Throw<JsonException>(() => DynamicDefinitionJson.ParseColumns("null"));
+    }
+
+    [Theory]
+    [InlineData("root", "Groups")]
+    [InlineData("root", "format")]
+    [InlineData("group", "ORDER")]
+    [InlineData("property", "name")]
+    [InlineData("property", "Type")]
+    [InlineData("property", "columnId")]
+    [InlineData("choice", "value")]
+    [InlineData("reference", "belongsto")]
+    [InlineData("column", "propertyId")]
+    public void An_extra_member_named_like_a_member_of_the_record_is_never_written(string level, string key)
+    {
+        var extra = new DynamicExtraMembers { [key] = JsonSerializer.SerializeToElement(1) };
+        var property = new DynamicPropertyDefinition(NumberId, "Number", DynamicPropertyType.Choice)
+        {
+            Extra = level == "property" ? extra : null,
+            Choices = [new DynamicChoice("a", new Dictionary<string, string>()) { Extra = level == "choice" ? extra : null }],
+            Reference = new DynamicReference("Customer") { Extra = level == "reference" ? extra : null },
+        };
+        var definition = new DynamicSchemaDefinition([new DynamicGroupDefinition("General", new Dictionary<string, string>(), 1) { Extra = level == "group" ? extra : null }], [property])
+        {
+            Extra = level == "root" ? extra : null,
+        };
+        var column = new DynamicColumn(VolumeId, NumberId, "Number", DynamicPropertyType.Text, 30, 1) { Extra = level == "column" ? extra : null };
+
+        if (level == "column")
+        {
+            Should.Throw<JsonException>(() => DynamicDefinitionJson.SerializeColumns([column])).Message.ShouldContain(key);
+        }
+        else
+        {
+            Should.Throw<JsonException>(() => DynamicDefinitionJson.Serialize(definition)).Message.ShouldContain(key);
+        }
+
+        // a member the record does not have is written
+        extra.Clear();
+        extra["later"] = JsonSerializer.SerializeToElement(1);
+        DynamicDefinitionJson.Serialize(definition).ShouldContain(level == "column" ? "\"format\":1" : "\"later\":1");
+        DynamicDefinitionJson.SerializeColumns([column]).ShouldContain(level == "column" ? "\"later\":1" : "\"sinceVersion\":1");
     }
 
     [Theory]
