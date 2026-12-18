@@ -48,6 +48,7 @@ internal static class DynamicDdlOperations
         var sets = Sets(next, sqlite);
         foreach (var operation in difference)
         {
+            Inside(operation, sqlite);
             DynamicSetModel? set = null;
             if (operation is EnsureSchemaOperation || TableOf(operation) is { } table && !sets.TryGetValue(table, out set))
             {
@@ -74,13 +75,20 @@ internal static class DynamicDdlOperations
     /// indexes it has that the model no longer wants. What the database has is the truth, not what a host believes was applied: another host may
     /// have applied more, and a publish may have stopped between its statements and its rows.
     /// </summary>
-    public static List<MigrationOperation> Missing(IReadOnlyList<MigrationOperation> model, DynamicModelSnapshot next, IReadOnlySet<string> has, bool sqlite)
+    /// <remarks>
+    /// A schema this host cannot read (<see cref="DynamicModelSnapshot.Failures"/>) is in <paramref name="next"/> as it was read last: its
+    /// indexes are those of a version that is not the current one any more, so none of them is created or dropped here.
+    /// </remarks>
+    public static List<MigrationOperation> Missing(IReadOnlyList<MigrationOperation> model, DynamicModelSnapshot next, HashSet<string> has, bool sqlite)
     {
         var result = new List<MigrationOperation>();
         var created = new Dictionary<string, CreateTableOperation>(StringComparer.OrdinalIgnoreCase);
-        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var wanted = new HashSet<string>(has.Comparer);
+        var behind = next.Sets.Where(s => next.Failures.Any(f => f.Key == s.Schema.Key))
+            .Select(s => DynamicEntitiesDbContext.Table(s.Schema.EntitySet, sqlite).Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var operation in model)
         {
+            Inside(operation, sqlite);
             switch (operation)
             {
                 case EnsureSchemaOperation:
@@ -101,7 +109,7 @@ internal static class DynamicDdlOperations
                     break;
                 case CreateIndexOperation index:
                     wanted.Add(Key(Index, index.Table, index.Name));
-                    if (!has.Contains(Key(Index, index.Table, index.Name)))
+                    if (!has.Contains(Key(Index, index.Table, index.Name)) && !behind.Contains(index.Table))
                     {
                         result.Add(index);
                     }
@@ -136,6 +144,11 @@ internal static class DynamicDdlOperations
         foreach (var set in next.Sets)
         {
             var (table, schema) = DynamicEntitiesDbContext.Table(set.Schema.EntitySet, sqlite);
+            if (behind.Contains(table))
+            {
+                continue;
+            }
+
             var kept = Kept(set, next).ToHashSet(StringComparer.Ordinal);
             drops.AddRange(Optional(set).Distinct()
                 .Where(name => !kept.Contains(name) && has.Contains(Key(Index, table, name)) && !wanted.Contains(Key(Index, table, name)))
@@ -144,6 +157,21 @@ internal static class DynamicDdlOperations
 
         result.InsertRange(0, drops);
         return result;
+    }
+
+    /// <summary>Only the tables of the records are ever changed here, whatever a model says is excluded from migrations.</summary>
+    /// <exception cref="InvalidOperationException">The operation is on another schema (SQLite: on a table without the prefix).</exception>
+    private static void Inside(MigrationOperation operation, bool sqlite)
+    {
+        var inside = operation is EnsureSchemaOperation ensure
+            ? ensure.Name == DynamicEntitiesDbContext.Schema
+            : sqlite
+                ? TableOf(operation)?.StartsWith(DynamicEntitiesDbContext.Schema + "_", StringComparison.Ordinal) == true
+                : operation.GetType().GetProperty("Schema")?.GetValue(operation) as string == DynamicEntitiesDbContext.Schema;
+        if (!inside)
+        {
+            throw new InvalidOperationException($"{Describe(operation)} is not on a table of the records ({DynamicEntitiesDbContext.Schema}): it is not run.");
+        }
     }
 
     // an index is dropped by its name; EF gives the table along, but not through the interface

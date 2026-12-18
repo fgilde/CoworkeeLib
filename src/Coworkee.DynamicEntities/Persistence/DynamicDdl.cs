@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Coworkee.DynamicEntities.Persistence;
 
@@ -26,6 +27,9 @@ internal sealed record DynamicDdlPlan(IReadOnlyList<MigrationOperation> Operatio
     internal DynamicModelSnapshot? Next { get; init; }
 
     internal IReadOnlyList<(MigrationOperation Operation, IReadOnlyList<string> Sql)> Steps { get; init; } = [];
+
+    /// <summary>The schemas changed since <see cref="Next"/> was built: nothing was planned, and nothing of it is applied.</summary>
+    internal bool Stale { get; init; }
 }
 
 /// <summary>A value that does not become a value of the new type.</summary>
@@ -55,14 +59,20 @@ internal sealed class DynamicDdlName
 /// for all hosts (lock <see cref="LockName"/>), in one transaction of the app's context together with what the caller writes: all of it or nothing.
 /// What is run is what the database lacks, asked inside the lock, so a publish can always simply be run again.
 /// </summary>
-internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db, DynamicContexts contexts, IDistributedLock locks)
+internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbContext db, DynamicContexts contexts, IDistributedLock locks, ILogger<DynamicDdl> logger)
 {
     public const string LockName = "dynamic-entities:ddl";
 
     /// <summary>Another change of the tables held the lock too long.</summary>
     public const string Busy = "dynamic.busy";
 
-    /// <summary>A statement failed; nothing was changed.</summary>
+    /// <summary>
+    /// The schemas changed since the candidate was built (another host published): nothing was changed. The caller follows the schemas
+    /// (<c>DynamicRuntime.EnsureCurrentAsync</c>), builds its candidate again and tries again.
+    /// </summary>
+    public const string Stale = "dynamic.stale";
+
+    /// <summary>A statement failed; nothing was changed. What the database said is in the log under the reference of the message.</summary>
     public const string Failed = "dynamic.ddl_failed";
 
     /// <summary>A property cannot be unique: its values repeat.</summary>
@@ -72,6 +82,8 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
     public const string ColumnInUse = "dynamic.column_in_use";
 
     public const string SchemaNotFound = "dynamic.schema_not_found";
+
+    private static readonly Error Behind = Error.Conflict(Stale, "The schemas were changed by someone else meanwhile. Try again.");
 
     private const int SampleCount = 20;
 
@@ -93,6 +105,9 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
     /// <summary>How many records a conversion reads at a time.</summary>
     internal int BatchSize { get; set; } = 500;
 
+    /// <summary>Called after every batch of a conversion or its preview; only a test sets it, to change rows while the read goes on.</summary>
+    internal Func<Task>? AfterBatch { get; set; }
+
     private bool Sqlite => db.Database.IsSqlite();
 
     /// <summary>
@@ -107,9 +122,19 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
     /// What the database lacks to hold the records of <paramref name="next"/>; nothing runs. <paramref name="applied"/> (what the caller believes
     /// the tables are) only decides what is refused: the tables themselves are asked for what is there.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="next"/> carries the generation of the read it was built from (<see cref="DynamicModelSnapshot.Generation"/>). When the
+    /// stored generation is another one, a host published since: the plan is empty and <see cref="DynamicDdlPlan.Stale"/>, because a candidate
+    /// that is behind knows neither the columns nor the indexes the other host gave the tables.
+    /// </remarks>
     /// <exception cref="InvalidOperationException"><paramref name="next"/> takes something away from <paramref name="applied"/>: "... is not an additive change".</exception>
     public async Task<DynamicDdlPlan> PlanAsync(DynamicModelSnapshot applied, DynamicModelSnapshot next, CancellationToken cancellationToken)
     {
+        if (await GenerationAsync(cancellationToken) != next.Generation)
+        {
+            return new([], []) { Applied = applied, Next = next, Stale = true };
+        }
+
         await using var from = contexts.Create(services, applied);
         await using var to = contexts.Create(services, next);
         var differ = to.GetService<IMigrationsModelDiffer>();
@@ -138,7 +163,14 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
             return refused;
         }
 
-        return await ChangeAsync(async () => await RunAsync(await PlanAsync(plan.Applied ?? DynamicModelSnapshot.Empty, next, cancellationToken), cancellationToken), alongside, cancellationToken);
+        if (plan.Stale)
+        {
+            return Behind;
+        }
+
+        return await ChangeAsync(
+            async () => await PlanAsync(plan.Applied ?? DynamicModelSnapshot.Empty, next, cancellationToken) is { Stale: false } now ? await RunAsync(now, cancellationToken) : Behind,
+            alongside, cancellationToken);
     }
 
     /// <summary>
@@ -154,6 +186,9 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
             return Error.NotFound(SchemaNotFound, $"There is no schema '{schemaKey}'.");
         }
 
+        // as it is stored now, inside the lock: the scope may have read it before another host published
+        await db.Entry(schema).ReloadAsync(cancellationToken);
+
         var definitions = (await db.Set<DynamicSchemaVersion>().Where(v => v.SchemaId == schema.Id).Select(v => v.Definition).ToListAsync(cancellationToken))
             .Select(DynamicDefinitionJson.Parse).ToList();
         if (definitions.Any(d => d.IsNewer))
@@ -162,7 +197,16 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
             return DynamicDefinitionRules.Newer;
         }
 
-        var columns = DynamicDefinitionJson.ParseColumns(schema.Columns);
+        IReadOnlyList<DynamicColumn> columns;
+        try
+        {
+            columns = DynamicDefinitionJson.ParseColumns(schema.Columns);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new Error(DynamicDefinitionRules.DefinitionInvalid, $"The columns of the schema '{schemaKey}' cannot be read.", ErrorKind.Validation);
+        }
+
         var remove = DynamicColumnPlan.Unused(columns, definitions).Where(c => columnIds.Contains(c.Id)).ToList();
         if (remove.Count != columnIds.Distinct().Count())
         {
@@ -200,7 +244,8 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
 
     /// <summary>
     /// How many values of a column would become values of another type, before anything is published: the column of the new type need not exist.
-    /// Every record of the table is asked, of every tenant and also the deleted ones.
+    /// Every record of the table is counted, of every tenant and also the deleted ones; the samples (values and record ids) are only those of
+    /// the caller's tenant.
     /// </summary>
     public async Task<DynamicConversionPreview> PreviewConversionAsync(DynamicModelSnapshot snapshot, string schemaKey, Guid fromColumn, DynamicPropertyType to, CancellationToken cancellationToken)
     {
@@ -217,8 +262,10 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
     /// changed. It can be run again: it goes on where values are missing. The side of "belongs to" is the record's <c>OwnerId</c>.
     /// </summary>
     /// <remarks>
-    /// The values are written without the change tracker: no audit entry, no realtime message, <c>ModifiedAt</c> stays. Whoever runs it tells the
-    /// clients when it is done.
+    /// Bulk work: the values are written without the change tracker, so no audit entry and no realtime message per record and <c>ModifiedAt</c>
+    /// stays; whoever runs it records the job once and tells the clients to reload. The concurrency token of a converted record is raised, so
+    /// someone who loaded it before does not save over it. A value the table refuses (it is not unique, it refers to a record that is gone)
+    /// counts as one that does not convert, and the rest goes on.
     /// </remarks>
     public async Task<DynamicConversionResult> ConvertAsync(DynamicModelSnapshot snapshot, string schemaKey, DynamicConversion conversion, CancellationToken cancellationToken)
     {
@@ -276,8 +323,8 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
         return column.BelongsTo ? nameof(DynamicRecord.OwnerId) : set.Members[columnId] + (column.Type == DynamicPropertyType.Reference ? DynamicNames.KeySuffix : "");
     }
 
-    // ponytail: one statement per record, each committed on its own, and the rows that do not convert are skipped by offset; a statement per batch
-    // (or a CAST per provider that refuses exactly what TryConvert refuses) when a table of millions has to be converted
+    // ponytail: one statement per record, each committed on its own; a statement per batch (or a CAST per provider that refuses exactly what
+    // TryConvert refuses) when a table of millions has to be converted
     private async Task<(int Total, int Convertible, int Written, List<DynamicUnconvertible> Samples)> ScanAsync<T>(DynamicModelSnapshot snapshot, string from, string? to, Type type, int? length, CancellationToken cancellationToken)
         where T : DynamicRecord
     {
@@ -292,32 +339,45 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
 
         // typed as the member: a value without the type of its column has no mapping
         var write = to is null ? null : Write.MakeGenericMethod(typeof(T), typeof(T).GetProperty(to)!.PropertyType);
+        var tenant = services.GetRequiredService<Coworkee.Core.Security.ICurrentUser>().TenantId;
         var (total, convertible, written) = (0, 0, 0);
         var samples = new List<DynamicUnconvertible>();
+        Guid? last = null;
         while (true)
         {
-            // a row that was converted has left the rows asked for; one that does not convert stays in front of the next ones
-            var batch = await rows.OrderBy(r => r.Id).Skip(to is null ? total : total - convertible).Take(BatchSize)
-                .Select(r => new { r.Id, Value = EF.Property<object?>(r, from) }).ToListAsync(cancellationToken);
+            // by the key, in the order of the database: whatever changes meanwhile, every row is passed once and the read always ends
+            var after = last;
+            var page = after is null ? rows : rows.Where(r => r.Id.CompareTo(after.Value) > 0);
+            var batch = await page.OrderBy(r => r.Id).Take(BatchSize).Select(r => new { r.Id, r.TenantId, Value = EF.Property<object?>(r, from) }).ToListAsync(cancellationToken);
             foreach (var row in batch)
             {
+                last = row.Id;
                 total++;
-                if (!TryConvert(row.Value!, type, length, out var value))
+                var converts = TryConvert(row.Value!, type, length, out var value);
+                if (converts && write is not null)
                 {
-                    if (samples.Count < SampleCount)
+                    try
                     {
-                        var text = Text(row.Value!);
-                        samples.Add(new(row.Id, text.Length > SampleLength ? text[..SampleLength] : text));
+                        // the condition again in the statement: a value written since the read stays
+                        written += await (Task<int>)write.Invoke(null, [rows, row.Id, to, value, !db.Database.IsNpgsql(), cancellationToken])!;
                     }
-
-                    continue;
+                    catch (DbException)
+                    {
+                        // the table refuses the value (two values become one in a unique column, a key to a record that is gone): this record
+                        // keeps its old value only, the others go on
+                        converts = false;
+                    }
                 }
 
-                convertible++;
-                if (write is not null)
+                if (converts)
                 {
-                    // the condition again in the statement: a value written since the read stays
-                    written += await (Task<int>)write.Invoke(null, [rows, row.Id, to, value, cancellationToken])!;
+                    convertible++;
+                }
+                else if (samples.Count < SampleCount && row.TenantId == tenant)
+                {
+                    // only of the caller's tenant: the counts are of the table, a value is someone's data
+                    var text = Text(row.Value!);
+                    samples.Add(new(row.Id, text.Length > SampleLength ? text[..SampleLength] : text));
                 }
             }
 
@@ -325,12 +385,27 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
             {
                 return (total, convertible, written, samples);
             }
+
+            if (AfterBatch is not null)
+            {
+                await AfterBatch();
+            }
         }
     }
 
-    private static Task<int> WriteAsync<T, TValue>(IQueryable<T> rows, Guid id, string to, TValue value, CancellationToken cancellationToken)
+    // off PostgreSQL (xmin does it there) the token is raised by hand: the statement goes past the change tracker
+    private static Task<int> WriteAsync<T, TValue>(IQueryable<T> rows, Guid id, string to, TValue value, bool raise, CancellationToken cancellationToken)
         where T : DynamicRecord =>
-        rows.Where(r => r.Id == id).ExecuteUpdateAsync(s => s.SetProperty(r => EF.Property<TValue>(r, to), value), cancellationToken);
+        rows.Where(r => r.Id == id).ExecuteUpdateAsync(
+            s =>
+            {
+                s.SetProperty(r => EF.Property<TValue>(r, to), value);
+                if (raise)
+                {
+                    s.SetProperty(r => r.Version, r => r.Version + 1);
+                }
+            },
+            cancellationToken);
 
     private DynamicDdlPlan Plan(IReadOnlyList<MigrationOperation> operations, IModel? model)
     {
@@ -366,18 +441,24 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
                 UNION ALL SELECT m.name, 'C', p.name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name LIKE 'dyn\_%' ESCAPE '\'
                 UNION ALL SELECT m.tbl_name, 'I', m.name FROM sqlite_master m WHERE m.type = 'index' AND m.tbl_name LIKE 'dyn\_%' ESCAPE '\'
                 """,
-            // with the columns of the system: the concurrency token of a record is xmin there, a column of the model that every table has
+            // the concurrency token of a record is the system's xmin there: a column of the model that every table has, and no other column of
+            // the system counts (a property may be called Ctid)
             _ => """
                 SELECT table_name::text AS "Table", 'T'::text AS "Kind", table_name::text AS "Name" FROM information_schema.tables WHERE table_schema = 'dyn'
+                UNION ALL SELECT table_name::text, 'C', 'xmin' FROM information_schema.tables WHERE table_schema = 'dyn'
                 UNION ALL SELECT c.relname::text, 'C', a.attname::text FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
-                    WHERE n.nspname = 'dyn' AND c.relkind = 'r' AND NOT a.attisdropped
+                    WHERE n.nspname = 'dyn' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
                 UNION ALL SELECT tablename::text, 'I', indexname::text FROM pg_indexes WHERE schemaname = 'dyn'
                 UNION ALL SELECT table_name::text, 'F', constraint_name::text FROM information_schema.table_constraints WHERE table_schema = 'dyn' AND constraint_type = 'FOREIGN KEY'
                 """,
         };
         var names = await db.Database.SqlQueryRaw<DynamicDdlName>(sql).ToListAsync(cancellationToken);
-        return names.Select(n => DynamicDdlOperations.Key(n.Kind[0], n.Table, n.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // names as the database tells them apart: PostgreSQL by case ("Xmin" is not xmin), the others not
+        return names.Select(n => DynamicDdlOperations.Key(n.Kind[0], n.Table, n.Name)).ToHashSet(db.Database.IsNpgsql() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
     }
+
+    private async Task<long> GenerationAsync(CancellationToken cancellationToken) =>
+        await db.Set<DynamicEntityState>().AsNoTracking().Where(s => s.Id == DynamicEntityState.SingleId).Select(s => (long?)s.Generation).FirstOrDefaultAsync(cancellationToken) ?? 0;
 
     // the lock, the transaction, the statements, the caller's rows, the commit; whatever fails, nothing of it stays
     private async Task<Result> ChangeAsync(Func<Task<Error?>> statements, Func<CoworkeeDbContext, Task> alongside, CancellationToken cancellationToken)
@@ -467,13 +548,24 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
                         ? Error.Conflict(
                             Duplicates, "The values of {0} in {1} are not unique: some records of a tenant have the same. Change them, then publish again.",
                             string.Join(", ", index.Columns.Where(c => c != nameof(DynamicRecord.TenantId))), index.Table)
-                        : Error.Conflict(Failed, "{0} failed and nothing was changed: {1}", DynamicDdlOperations.Describe(operation), e.Message);
+                        : Unexpected(operation, e);
                 }
             }
         }
 
         return null;
     }
+
+    // what the database says can name values of any tenant's records: into the log, and to the caller only where to find it
+    private Error Unexpected(MigrationOperation operation, DbException exception)
+    {
+        var (what, reference) = (DynamicDdlOperations.Describe(operation), Guid.NewGuid().ToString("N")[..8]);
+        LogFailed(exception, what, reference);
+        return Error.Conflict(Failed, "{0} failed and nothing was changed (reference {1}).", what, reference);
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "{Operation} on the tables of the dynamic entities failed and was rolled back (reference {Reference}).")]
+    private partial void LogFailed(Exception exception, string operation, string reference);
 
     // PostgreSQL unique_violation, SQL Server 1505 "duplicate key was found", SQLite SQLITE_CONSTRAINT
     private static bool Repeats(DbException e) =>
@@ -485,7 +577,9 @@ internal sealed class DynamicDdl(IServiceProvider services, CoworkeeDbContext db
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.CommandText = sql;
         command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
-        // an index over a large table takes its time; waiting for a lock is what StatementLockTimeout limits
+        // an index over a large table takes its time; waiting for a lock is what StatementLockTimeout limits.
+        // ponytail: the index or foreign key is built inside the transaction and holds its lock on the table that long (writes wait, up to this
+        // timeout); built outside it (CREATE INDEX CONCURRENTLY, ONLINE = ON, a key NOT VALID and validated after) when a table is that large
         command.CommandTimeout = 600;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

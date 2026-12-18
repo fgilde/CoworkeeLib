@@ -98,7 +98,8 @@ internal sealed class DynamicHost(WebApplication app, SetupResultDto setup) : IA
 
             var published = (await services.GetRequiredService<DynamicSchemaCatalog>().PublishedAsync(Ct)).Where(p => p.Schema.Key != key)
                 .Append((stored, [.. versions, version])).ToList();
-            var candidate = DynamicTypeBuilder.Build(published, Runtime.Current, Runtime.Current.Generation + 1);
+            // at the generation it was built from: the DDL refuses a candidate that is behind the stored one (dynamic.stale)
+            var candidate = DynamicTypeBuilder.Build(published, Runtime.Current, Runtime.Current.Generation);
             var ddl = services.GetRequiredService<DynamicDdl>();
             return await ddl.ApplyAsync(await ddl.PlanAsync(Runtime.Current, candidate, Ct), key, async context =>
             {

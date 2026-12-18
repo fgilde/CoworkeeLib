@@ -45,17 +45,28 @@ public sealed class DdlTests(DynamicApp app)
         .. app.Provider == DatabaseProviders.Postgres ? Array.Empty<string>() : ["Version"],
     ];
 
-    private static DynamicModelSnapshot After(DynamicModelSnapshot previous, params (DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)[] published) =>
-        DynamicTypeBuilder.Build(published, previous, previous.Generation + 1);
+    /// <summary>A candidate of the first publish: built from a read at generation 0, which is what is stored after the setup.</summary>
+    private static DynamicModelSnapshot Build(params (DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)[] published) =>
+        DynamicTypeBuilder.Build(published, Nothing, 0);
 
-    private async Task<T> DdlAsync<T>(Func<DynamicDdl, Task<T>> action)
+    /// <summary>A candidate as a publish builds it: from what the host has, at the generation that is stored now.</summary>
+    private async Task<DynamicModelSnapshot> NextAsync(DynamicModelSnapshot previous, params (DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)[] published) =>
+        DynamicTypeBuilder.Build(published, previous, (await StoredAsync("")).Generation);
+
+    private async Task<T> DdlAsync<T>(Func<DynamicDdl, Task<T>> action, Guid? tenant = null)
     {
-        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
+        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, tenant));
         await using var scope = app.App.Services.CreateAsyncScope();
         return await action(scope.ServiceProvider.GetRequiredService<DynamicDdl>());
     }
 
-    private Task<DynamicDdlPlan> PlanAsync(DynamicModelSnapshot applied, DynamicModelSnapshot next) => DdlAsync(ddl => ddl.PlanAsync(applied, next, Ct));
+    private async Task<DynamicDdlPlan> PlanAsync(DynamicModelSnapshot applied, DynamicModelSnapshot next, bool stale = false)
+    {
+        var plan = await DdlAsync(ddl => ddl.PlanAsync(applied, next, Ct));
+        // an empty plan must be one of a candidate that is up to date
+        plan.Stale.ShouldBe(stale);
+        return plan;
+    }
 
     /// <summary>Plans and applies in one scope, as a publish does.</summary>
     private Task<Result> ApplyAsync(DynamicModelSnapshot applied, DynamicModelSnapshot next, string? publishing = null, Func<CoworkeeDbContext, Task>? alongside = null, Action<DynamicDdl>? setup = null) =>
@@ -184,7 +195,7 @@ public sealed class DdlTests(DynamicApp app)
         await CreateAsync(Nothing, first);
         var set = first.Find("Move")!;
         await SaveAsync(first, Acme, Row(set, ("Number", "M-1"), ("Volume", 5m)), Row(set, ("Number", "M-2")), Row(set, ("Number", "M-3")));
-        var second = After(first, Publish("Move", "Moves", Definition(Number, Volume), Definition(Number, Volume, Note)));
+        var second = await NextAsync(first, Publish("Move", "Moves", Definition(Number, Volume), Definition(Number, Volume, Note)));
 
         var plan = await PlanAsync(first, second);
 
@@ -207,7 +218,7 @@ public sealed class DdlTests(DynamicApp app)
         await app.SetupAsync();
         var first = Build(Publish("Move", "Moves", Definition(Number, Volume, Note with { Indexed = true })));
         await CreateAsync(Nothing, first);
-        var second = After(first, Publish("Move", "Moves", Definition(Number, Volume, Note with { Indexed = true }), Definition(Number, Note with { Indexed = true })));
+        var second = await NextAsync(first, Publish("Move", "Moves", Definition(Number, Volume, Note with { Indexed = true }), Definition(Number, Note with { Indexed = true })));
 
         (await PlanAsync(first, second)).Operations.Count.ShouldBe(0);
         (await ColumnsAsync("Moves")).ShouldContain("Volume");
@@ -247,7 +258,7 @@ public sealed class DdlTests(DynamicApp app)
         before.Count(n => n.StartsWith("UX_", StringComparison.Ordinal)).ShouldBe(1);
         before.Count(n => n.StartsWith("IX_", StringComparison.Ordinal)).ShouldBe(2);
         // unique becomes indexed, indexed becomes nothing
-        var second = After(first, Publish("Move", "Moves", one, Definition(Number with { Indexed = true }, Note)));
+        var second = await NextAsync(first, Publish("Move", "Moves", one, Definition(Number with { Indexed = true }, Note)));
 
         var plan = await PlanAsync(first, second);
 
@@ -277,7 +288,7 @@ public sealed class DdlTests(DynamicApp app)
         keys.Count.ShouldBe(2);
 
         // the target is archived, or cannot be read on this host
-        var alone = After(both, move);
+        var alone = await NextAsync(both, move);
         alone.Find("Customer").ShouldBeNull();
         (await PlanAsync(both, alone)).Operations.ShouldBeEmpty();
         (await PlanAsync(Nothing, alone)).Operations.ShouldBeEmpty();
@@ -291,7 +302,7 @@ public sealed class DdlTests(DynamicApp app)
         await Should.ThrowAsync<DbUpdateException>(() => SaveAsync(alone, Acme, stray));
 
         // and it comes back
-        var back = After(alone, customer, move);
+        var back = await NextAsync(alone, customer, move);
         (await PlanAsync(alone, back)).Operations.ShouldBeEmpty();
     }
 
@@ -302,7 +313,7 @@ public sealed class DdlTests(DynamicApp app)
         var first = Build(Publish("Move", "Moves", Definition(Number, Volume)));
         await CreateAsync(Nothing, first);
         // not the next version of the schema (that keeps every column) but a table without the column
-        var without = After(first, Publish("Move", "Moves", Definition(Number)));
+        var without = await NextAsync(first, Publish("Move", "Moves", Definition(Number)));
 
         var refused = await Should.ThrowAsync<InvalidOperationException>(() => PlanAsync(first, without));
 
@@ -358,6 +369,7 @@ public sealed class DdlTests(DynamicApp app)
         if (Sqlite)
         {
             reference.Error!.Code.ShouldBe(DynamicDdl.Failed);
+            reference.Error.Message.ShouldMatch(@"^DropColumn dyn_Moves\.CustomerId failed and nothing was changed \(reference [0-9a-f]{8}\)\.$");
             (await ColumnsAsync("Moves")).ShouldContain("CustomerId");
             DynamicDefinitionJson.ParseColumns((await StoredAsync("Move")).Columns!).Select(c => c.Name).ShouldBe(["Number", "Note", "Customer"]);
         }
@@ -370,7 +382,7 @@ public sealed class DdlTests(DynamicApp app)
 
         // the table of the model without them is the table there is
         var rest = await app.WithDbAsync(async db => (await db.Set<DynamicSchema>().AsNoTracking().SingleAsync(s => s.Key == "Move"), await db.Set<DynamicSchemaVersion>().AsNoTracking().ToListAsync()));
-        var after = After(snapshot, customer, (rest.Item1, [.. rest.Item2.Where(v => v.SchemaId == rest.Item1.Id)]));
+        var after = await NextAsync(snapshot, customer, (rest.Item1, [.. rest.Item2.Where(v => v.SchemaId == rest.Item1.Id)]));
         (await PlanAsync(Nothing, after)).Operations.ShouldBeEmpty();
         (await RowsAsync(after, "Move")).ShouldHaveSingleItem().GetValue("Number").ShouldBe("M-1");
     }
@@ -385,7 +397,7 @@ public sealed class DdlTests(DynamicApp app)
         var before = await StoredAsync("Move");
         before.Generation.ShouldBe(1);
         var two = Publish("Move", "Moves", Definition(Number, Volume), Definition(Number, Volume, Note));
-        var second = After(first, two);
+        var second = await NextAsync(first, two);
 
         // the statements ran, the rows of the publish are written, then it fails
         await Should.ThrowAsync<TimeoutException>(() => ApplyAsync(first, second, "Move", async db =>
@@ -426,7 +438,7 @@ public sealed class DdlTests(DynamicApp app)
         var twice = Row(set, ("Number", "M-1"));
         await SaveAsync(first, Acme, Row(set, ("Number", "M-1")), twice);
         var two = Publish("Move", "Moves", Definition(Number, Volume), Definition(Number with { Unique = true }, Volume, Note));
-        var second = After(first, two);
+        var second = await NextAsync(first, two);
         var before = await StoredAsync("Move");
 
         var failed = await ApplyAsync(first, second, "Move", Store(two));
@@ -459,7 +471,7 @@ public sealed class DdlTests(DynamicApp app)
         var first = Build(one);
         await CreateAsync(Nothing, first, Store(one));
         var two = Publish("Move", "Moves", Definition(Number, Volume), Definition(Number with { Unique = true }, Volume, Note, Price));
-        var second = After(first, two);
+        var second = await NextAsync(first, two);
 
         // the statements are in the database, the rows of the publish are not
         var plan = await PlanAsync(first, second);
@@ -478,7 +490,7 @@ public sealed class DdlTests(DynamicApp app)
 
         // the same publish again: other ids, the same names
         var again = Publish("Move", "Moves", Definition(Number, Volume), Definition(Number with { Unique = true }, Volume, Note, Price));
-        var healed = After(first, again);
+        var healed = await NextAsync(first, again);
         (await PlanAsync(first, healed)).Operations.ShouldBeEmpty();
         (await ApplyAsync(first, healed, "Move", Store(again))).Error.ShouldBeNull();
 
@@ -531,9 +543,19 @@ public sealed class DdlTests(DynamicApp app)
 
         var results = await Task.WhenAll(plans.Select(plan => Task.Run(() => DdlAsync(ddl => ddl.ApplyAsync(plan, "Move", _ => Task.CompletedTask, Ct)))));
 
+        // neither raised the generation: the second found the table and had nothing left to run
         results.ShouldAllBe(r => r.IsSuccess);
         (await ColumnsAsync("Moves")).ShouldContain("Number");
         (await PlanAsync(Nothing, next)).Operations.ShouldBeEmpty();
+
+        // as a publish does it, with its rows: the one that comes second is behind and is told so
+        var two = Publish("Move", "Moves", Definition(Number with { Unique = true }, Volume), Definition(Number with { Unique = true }, Volume, Note));
+        var second = await NextAsync(next, two);
+        plans = [await PlanAsync(next, second), await PlanAsync(next, second)];
+        results = await Task.WhenAll(plans.Select(plan => Task.Run(() => DdlAsync(ddl => ddl.ApplyAsync(plan, "Move", Store(two), Ct)))));
+        results.Count(r => r.IsSuccess).ShouldBe(1);
+        results.Single(r => !r.IsSuccess).Error!.Code.ShouldBe(DynamicDdl.Stale);
+        (await StoredAsync("Move")).Generation.ShouldBe(1);
     }
 
     [Fact]
@@ -561,7 +583,7 @@ public sealed class DdlTests(DynamicApp app)
         await app.SetupAsync();
         var first = Build(Publish("Move", "Moves", Definition(Number, Volume)));
         await CreateAsync(Nothing, first);
-        var second = After(first, Publish("Move", "Moves", Definition(Number, Volume), Definition(Number, Volume, Note)));
+        var second = await NextAsync(first, Publish("Move", "Moves", Definition(Number, Volume), Definition(Number, Volume, Note)));
 
         Result failed;
         using (CurrentUserScope.Begin(new ImpersonatedUser(null, null)))
@@ -578,7 +600,8 @@ public sealed class DdlTests(DynamicApp app)
         }
 
         failed.Error!.Code.ShouldBe(DynamicDdl.Failed);
-        failed.Error.Message.ShouldContain("AddColumn");
+        // the operation and where the log has the rest: what the database said may name values of anyone's records
+        failed.Error.Message.ShouldMatch(@"^AddColumn Moves\.Note failed and nothing was changed \(reference [0-9a-f]{8}\)\.$");
         (await ColumnsAsync("Moves")).ShouldNotContain("Note");
         (await ApplyAsync(first, second, "Move")).Error.ShouldBeNull();
         (await ColumnsAsync("Moves")).ShouldContain("Note");
@@ -603,7 +626,7 @@ public sealed class DdlTests(DynamicApp app)
             text with { Type = DynamicPropertyType.Money, Unique = false }, Property(41, "M" + longName[1..], DynamicPropertyType.Text) with { Unique = true },
             Property(42, "R" + longName[1..], DynamicPropertyType.Integer) with { Indexed = true }, Reference(43, "B" + longName[1..], "Customer", belongsTo: true),
             Reference(44, "Self" + longName[4..], "Customer"));
-        var second = After(first, customer, Publish("Long", longSet, one, two));
+        var second = await NextAsync(first, customer, Publish("Long", longSet, one, two));
         second.Failures.ShouldBeEmpty();
         (await ApplyAsync(first, second)).Error.ShouldBeNull();
 
@@ -639,12 +662,12 @@ public sealed class DdlTests(DynamicApp app)
         });
 
         // before the publish: the new column is not there yet
-        var preview = await DdlAsync(ddl => ddl.PreviewConversionAsync(first, "Move", old.Columns.Single(c => c.Name == "Volume").Id, DynamicPropertyType.Number, Ct));
+        var preview = await DdlAsync(ddl => ddl.PreviewConversionAsync(first, "Move", old.Columns.Single(c => c.Name == "Volume").Id, DynamicPropertyType.Number, Ct), Acme);
 
         (preview.Total, preview.Convertible).ShouldBe((3, 2));
         preview.Samples.ShouldBe([new DynamicUnconvertible(wrong.Id, "abc")]);
 
-        var second = After(first, Publish("Move", "Moves", Definition(Number, text), Definition(Number, Volume)));
+        var second = await NextAsync(first, Publish("Move", "Moves", Definition(Number, text), Definition(Number, Volume)));
         await CreateAsync(first, second);
         var set = second.Find("Move")!;
         var (from, to) = (set.Columns.Single(c => c.Name == "Volume"), set.Columns.Single(c => c.Name == "Volume_2"));
@@ -682,7 +705,7 @@ public sealed class DdlTests(DynamicApp app)
             Row(set, ("Volume", 2.5m), ("Long", new string('x', DynamicClrTypes.ChoiceLength + 1)), ("Day", date), ("Count", 3L)),
             Row(set, ("Volume", 4m), ("Long", "short"), ("Count", 5L)));
         Guid Id(string name) => set.Columns.Single(c => c.Name == name).Id;
-        Task<DynamicConversionPreview> Preview(string name, DynamicPropertyType to) => DdlAsync(ddl => ddl.PreviewConversionAsync(first, "Move", Id(name), to, Ct));
+        Task<DynamicConversionPreview> Preview(string name, DynamicPropertyType to) => DdlAsync(ddl => ddl.PreviewConversionAsync(first, "Move", Id(name), to, Ct), Acme);
 
         // a number with decimals is no whole number; as a text it is written without the zeros of the column
         var whole = await Preview("Volume", DynamicPropertyType.Integer);
@@ -715,7 +738,7 @@ public sealed class DdlTests(DynamicApp app)
         var (m1, m2, m3) = (Row(old, ("Parent", c1.Id)), Row(old, ("Parent", c2.Id)), Row(old, ("Number", "M-3")));
         await SaveAsync(first, Acme, c1, c2, m1, m2, m3);
 
-        var second = After(first, customer, Publish("Move", "Moves", Definition(Number, plain), Definition(Number, Reference(10, "Parent", "Customer", belongsTo: true))));
+        var second = await NextAsync(first, customer, Publish("Move", "Moves", Definition(Number, plain), Definition(Number, Reference(10, "Parent", "Customer", belongsTo: true))));
         await CreateAsync(first, second);
         var set = second.Find("Move")!;
         var (from, to) = (set.Columns.Single(c => !c.BelongsTo && c.PropertyId == plain.Id), set.Columns.Single(c => c.BelongsTo));
@@ -736,6 +759,304 @@ public sealed class DdlTests(DynamicApp app)
         // and back: the owner is read from OwnerId
         var back = await DdlAsync(ddl => ddl.PreviewConversionAsync(second, "Move", to.Id, DynamicPropertyType.Reference, Ct));
         (back.Total, back.Convertible).ShouldBe((2, 2));
+    }
+
+    [Fact]
+    public async Task A_property_named_like_a_column_of_the_system_gets_its_column()
+    {
+        await app.SetupAsync();
+        // PostgreSQL has these on every table, in lower case; a property of the name is another column
+        string[] names = ["Xmin", "Xmax", "Cmin", "Cmax", "Ctid", "Tableoid"];
+        var one = Definition(Number);
+        var first = Build(Publish("Move", "Moves", one));
+        await CreateAsync(Nothing, first);
+        // added to a table that is there: each is looked up among the columns the table has
+        var second = await NextAsync(first, Publish("Move", "Moves", one, Definition([Number, .. names.Select((name, index) => Property(20 + index, name, DynamicPropertyType.Text))])));
+
+        (await PlanAsync(first, second)).Operations.Select(Kind).ShouldBe(names.Select(name => "column " + name), ignoreOrder: true);
+        await CreateAsync(first, second);
+
+        (await ColumnsAsync("Moves")).ShouldBe([.. Base, "Number", .. names], ignoreOrder: true);
+        var set = second.Find("Move")!;
+        await SaveAsync(second, Acme, Row(set, [("Number", "M-1"), .. names.Select(name => (name, (object?)name.ToUpperInvariant()))]));
+        var read = (await RowsAsync(second, "Move")).ShouldHaveSingleItem();
+        names.Select(read.GetValue).ShouldBe(names.Select(name => name.ToUpperInvariant()));
+        (await PlanAsync(Nothing, second)).Operations.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_candidate_built_before_another_publish_changes_nothing_and_is_told_to_try_again()
+    {
+        await app.SetupAsync();
+        var unique = Publish("Move", "Moves", Definition(Number with { Unique = true }, Volume));
+        var first = Build(unique);
+        await CreateAsync(Nothing, first, Store(unique));
+        // this host builds its candidate for another schema ...
+        var customer = Publish("Customer", "Customers", Definition(Number));
+        var behind = await NextAsync(first, unique, customer);
+        var planned = await PlanAsync(first, behind);
+        planned.Operations.ShouldNotBeEmpty();
+
+        // ... and another host publishes meanwhile: unique is off, the index is gone
+        var plain = Publish("Move", "Moves", Definition(Number with { Unique = true }, Volume), Definition(Number, Volume));
+        await CreateAsync(first, await NextAsync(first, plain), Store(plain));
+        (await IndexesAsync("Moves")).ShouldNotContain(n => n.StartsWith("UX_", StringComparison.Ordinal));
+        var wrote = false;
+
+        var stale = await DdlAsync(ddl => ddl.ApplyAsync(planned, "Customer", _ => Task.FromResult(wrote = true), Ct));
+
+        stale.Error!.Code.ShouldBe(DynamicDdl.Stale);
+        stale.Error.Kind.ShouldBe(ErrorKind.Conflict);
+        wrote.ShouldBeFalse();
+        // neither its own table nor the index the other host dropped
+        (await ColumnsAsync("Customers")).ShouldBeEmpty();
+        (await IndexesAsync("Moves")).ShouldNotContain(n => n.StartsWith("UX_", StringComparison.Ordinal));
+        // a plan made now says so itself, and what would take a column away on a host that is behind is no exception
+        (await PlanAsync(first, behind, stale: true)).Operations.ShouldBeEmpty();
+        (await PlanAsync(await NextAsync(first, plain), DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number))], first, 1), stale: true)).Operations.ShouldBeEmpty();
+
+        // built again from what is stored, it goes through
+        var again = await NextAsync(first, plain, customer);
+        (await ApplyAsync(first, again, "Customer", Store(customer))).Error.ShouldBeNull();
+        (await ColumnsAsync("Customers")).ShouldContain("Number");
+        (await IndexesAsync("Moves")).ShouldNotContain(n => n.StartsWith("UX_", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_schema_this_host_cannot_read_keeps_its_indexes_as_they_are()
+    {
+        await app.SetupAsync();
+        var unique = Publish("Move", "Moves", Definition(Number with { Unique = true }, Note));
+        var first = Build(unique);
+        await CreateAsync(Nothing, first);
+        // a newer host made the number plain and the note indexed
+        var changed = Publish("Move", "Moves", Definition(Number with { Unique = true }, Note), Definition(Number, Note with { Indexed = true }));
+        await CreateAsync(first, await NextAsync(first, changed));
+        var indexes = await IndexesAsync("Moves");
+        indexes.ShouldNotContain(n => n.StartsWith("UX_", StringComparison.Ordinal));
+
+        // this host cannot read that version: it has the schema as it was, with the unique number and no index on the note
+        changed.Schema.Columns = "null";
+        var customer = Publish("Customer", "Customers", Definition(Number));
+        var candidate = await NextAsync(first, changed, customer);
+        candidate.Failures.ShouldHaveSingleItem().Key.ShouldBe("Move");
+        candidate.Find("Move").ShouldBeSameAs(first.Find("Move"));
+
+        var plan = await PlanAsync(first, candidate);
+
+        plan.Operations.Select(Kind).ShouldBe(Sqlite ? ["table dyn_Customers", "index OwnerId"] : ["schema dyn", "table Customers", "index OwnerId"]);
+        (await ApplyAsync(first, candidate, "Customer")).Error.ShouldBeNull();
+        (await IndexesAsync("Moves")).ShouldBe(indexes, ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task A_removed_unique_property_drops_only_its_index()
+    {
+        await app.SetupAsync();
+        var one = Definition(Number with { Unique = true }, Note with { Indexed = true }, Volume);
+        var first = Build(Publish("Move", "Moves", one));
+        await CreateAsync(Nothing, first);
+        var before = await IndexesAsync("Moves");
+        // an index follows the current version: the property is gone, its column and its values stay
+        var second = await NextAsync(first, Publish("Move", "Moves", one, Definition(Note with { Indexed = true }, Volume)));
+
+        (await PlanAsync(first, second)).Operations.Select(Kind).ShouldBe(["drop index"]);
+        await CreateAsync(first, second);
+
+        var after = await IndexesAsync("Moves");
+        after.ShouldBe(before.Where(n => !n.StartsWith("UX_", StringComparison.Ordinal)), ignoreOrder: true);
+        after.Count.ShouldBe(before.Count - 1);
+        (await ColumnsAsync("Moves")).ShouldContain("Number");
+    }
+
+    [Fact]
+    public void An_operation_outside_the_tables_of_the_records_is_never_run()
+    {
+        var (schema, table) = Sqlite ? (null, "Users") : ("cw", "Users");
+        var has = new HashSet<string>();
+
+        Should.Throw<InvalidOperationException>(() => DynamicDdlOperations.Missing([new AddColumnOperation { Schema = schema, Table = table, Name = "Extra", ClrType = typeof(string) }], Nothing, has, Sqlite))
+            .Message.ShouldContain("not on a table of the records");
+        Should.Throw<InvalidOperationException>(() => DynamicDdlOperations.Missing([new CreateIndexOperation { Schema = schema, Table = table, Name = "IX_Extra", Columns = ["Email"] }], Nothing, has, Sqlite));
+        Should.Throw<InvalidOperationException>(() => DynamicDdlOperations.Refuse([new DropTableOperation { Schema = schema, Name = table }], Nothing, Sqlite))
+            .Message.ShouldContain("not on a table of the records");
+        Should.Throw<InvalidOperationException>(() => DynamicDdlOperations.Missing([new EnsureSchemaOperation { Name = "cw" }], Nothing, has, Sqlite));
+    }
+
+    [Fact]
+    public async Task Remove_columns_asks_the_stored_schema_and_says_when_its_columns_cannot_be_read()
+    {
+        await app.SetupAsync();
+        var published = Publish("Move", "Moves", Definition(Number, Volume), Definition(Number));
+        var snapshot = Build(published);
+        var volume = snapshot.Find("Move")!.Columns.Single(c => c.Name == "Volume").Id;
+        // stored first with the number only: what a scope read before another host published the rest
+        var early = Publish("Move", "Moves", Definition(Number));
+        await CreateAsync(Nothing, snapshot, Store(early));
+
+        Result removed;
+        using (CurrentUserScope.Begin(new ImpersonatedUser(null, null)))
+        {
+            await using var scope = app.App.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>();
+            var read = await db.Set<DynamicSchema>().SingleAsync(s => s.Key == "Move", Ct);
+            await app.WithDbAsync(async other =>
+            {
+                var stored = await other.Set<DynamicSchema>().SingleAsync(s => s.Key == "Move");
+                stored.Columns = published.Schema.Columns;
+                return await other.SaveChangesAsync();
+            });
+            read.Columns.ShouldNotBe(published.Schema.Columns);
+
+            removed = await scope.ServiceProvider.GetRequiredService<DynamicDdl>().RemoveColumnsAsync("Move", [volume], _ => Task.CompletedTask, Ct);
+        }
+
+        removed.Error.ShouldBeNull();
+        (await ColumnsAsync("Moves")).ShouldNotContain("Volume");
+        DynamicDefinitionJson.ParseColumns((await StoredAsync("Move")).Columns!).Select(c => c.Name).ShouldBe(["Number"]);
+
+        await app.WithDbAsync(async db =>
+        {
+            (await db.Set<DynamicSchema>().SingleAsync(s => s.Key == "Move")).Columns = "null";
+            return await db.SaveChangesAsync();
+        });
+        (await DdlAsync(ddl => ddl.RemoveColumnsAsync("Move", [volume], _ => Task.CompletedTask, Ct))).Error!.Code.ShouldBe(DynamicDefinitionRules.DefinitionInvalid);
+    }
+
+    [Fact]
+    public async Task The_wait_for_a_table_is_over_with_the_publish_on_a_connection_that_stays_open()
+    {
+        Assert.SkipWhen(Sqlite, "SQLite has no such setting.");
+        await app.SetupAsync();
+        var next = Build(Publish("Move", "Moves", Definition(Number, Volume)));
+        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>();
+        // the caller holds the connection: no pool resets the session between the publish and the next statement
+        await db.Database.OpenConnectionAsync(Ct);
+        var ddl = scope.ServiceProvider.GetRequiredService<DynamicDdl>();
+
+        (await ddl.ApplyAsync(await ddl.PlanAsync(Nothing, next, Ct), "Move", _ => Task.CompletedTask, Ct)).Error.ShouldBeNull();
+
+        (await db.Database.SqlQueryRaw<string>(app.Provider == DatabaseProviders.SqlServer
+            ? "SELECT CAST(@@LOCK_TIMEOUT AS nvarchar(20)) AS Value"
+            : "SELECT current_setting('lock_timeout') AS \"Value\"").ToListAsync(Ct)).ShouldBe([app.Provider == DatabaseProviders.SqlServer ? "-1" : "0"]);
+    }
+
+    [Fact]
+    public async Task A_value_the_table_refuses_counts_as_not_converted_and_the_others_go_on()
+    {
+        await app.SetupAsync();
+        var text = Property(2, "Volume", DynamicPropertyType.Text);
+        var first = Build(Publish("Move", "Moves", Definition(Number, text)));
+        await CreateAsync(Nothing, first);
+        var old = first.Find("Move")!;
+        // "5" and "5.0" are one number; the new property is unique
+        await SaveAsync(first, Acme, [.. new[] { "5", "5.0", "6", "7", "8", "abc" }.Select(value => Row(old, ("Volume", value)))]);
+        var second = await NextAsync(first, Publish("Move", "Moves", Definition(Number, text), Definition(Number, Volume with { Unique = true })));
+        await CreateAsync(first, second);
+        var set = second.Find("Move")!;
+        var conversion = new DynamicConversion(Volume.Id, set.Columns.Single(c => c.Name == "Volume").Id, set.Columns.Single(c => c.Name == "Volume_2").Id);
+        Task<DynamicConversionResult> ConvertAsync() => DdlAsync(ddl =>
+        {
+            ddl.BatchSize = 2;
+            return ddl.ConvertAsync(second, "Move", conversion, Ct);
+        });
+
+        (await ConvertAsync()).ShouldBe(new DynamicConversionResult(4, 2));
+
+        (await RowsAsync(second, "Move")).Select(r => r.GetValue("Volume")).OrderBy(v => v).ShouldBe([null, null, 5m, 6m, 7m, 8m]);
+        // again: the two are passed once more and nothing else is asked for
+        (await ConvertAsync()).ShouldBe(new DynamicConversionResult(0, 2));
+    }
+
+    [Fact]
+    public async Task Records_added_while_the_values_are_read_are_neither_counted_twice_nor_hide_others()
+    {
+        await app.SetupAsync();
+        var first = Build(Publish("Move", "Moves", Definition(Number, Property(2, "Volume", DynamicPropertyType.Text))));
+        await CreateAsync(Nothing, first);
+        var set = first.Find("Move")!;
+        var rows = Enumerable.Range(0, 4).Select(index => Row(set, ("Volume", "x" + index))).ToArray();
+        await SaveAsync(first, Acme, rows);
+        // before every record in the order of every database, and behind every one
+        var (front, back) = (Row(set, ("Volume", "front")), Row(set, ("Volume", "back")));
+        var id = typeof(DynamicRecord).GetProperty(nameof(DynamicRecord.Id))!;
+        id.SetValue(front, new Guid("00000000-0000-0000-0000-000000000001"));
+        id.SetValue(back, new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff"));
+        var batches = 0;
+
+        var preview = await DdlAsync(ddl =>
+        {
+            ddl.BatchSize = 2;
+            // after the first two were read: one comes in front of them and moves every position, one comes at the end
+            ddl.AfterBatch = async () =>
+            {
+                if (batches++ == 0)
+                {
+                    await SaveAsync(first, Acme, front, back);
+                }
+            };
+            return ddl.PreviewConversionAsync(first, "Move", set.Columns.Single(c => c.Name == "Volume").Id, DynamicPropertyType.Number, Ct);
+        }, Acme);
+
+        // the four that were there once each, and the one that came behind them
+        preview.Samples.Select(s => s.RecordId).ShouldBe([.. rows.Select(r => r.Id), back.Id], ignoreOrder: true);
+        (preview.Total, preview.Convertible).ShouldBe((5, 0));
+    }
+
+    [Fact]
+    public async Task A_record_loaded_before_its_conversion_is_not_saved_over_it()
+    {
+        await app.SetupAsync();
+        var text = Property(2, "Volume", DynamicPropertyType.Text);
+        var first = Build(Publish("Move", "Moves", Definition(Number, text)));
+        await CreateAsync(Nothing, first);
+        var record = Row(first.Find("Move")!, ("Number", "M-1"), ("Volume", "5"));
+        await SaveAsync(first, Acme, record);
+        var second = await NextAsync(first, Publish("Move", "Moves", Definition(Number, text), Definition(Number, Volume)));
+        await CreateAsync(first, second);
+        var set = second.Find("Move")!;
+        var conversion = new DynamicConversion(Volume.Id, set.Columns.Single(c => c.Name == "Volume").Id, set.Columns.Single(c => c.Name == "Volume_2").Id);
+
+        await WithAsync(second, Acme, async context =>
+        {
+            var loaded = (DynamicRecord)(await context.FindAsync(set.ClrType, record.Id))!;
+            (await DdlAsync(ddl => ddl.ConvertAsync(second, "Move", conversion, Ct))).ShouldBe(new DynamicConversionResult(1, 0));
+
+            loaded.SetValue("Number", "M-2");
+            await Should.ThrowAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
+            return 0;
+        });
+
+        var stored = (await RowsAsync(second, "Move")).ShouldHaveSingleItem();
+        (stored.GetValue("Number"), stored.GetValue("Volume")).ShouldBe(("M-1", 5m));
+    }
+
+    [Fact]
+    public async Task A_preview_counts_every_record_and_shows_only_values_of_the_callers_tenant()
+    {
+        await app.SetupAsync();
+        var first = Build(Publish("Move", "Moves", Definition(Number, Property(2, "Volume", DynamicPropertyType.Text))));
+        await CreateAsync(Nothing, first);
+        var set = first.Find("Move")!;
+        var (mine, theirs) = (Row(set, ("Volume", "abc")), Row(set, ("Volume", "secret")));
+        await SaveAsync(first, Acme, mine, Row(set, ("Volume", "1")));
+        await SaveAsync(first, Other, theirs, Row(set, ("Volume", "2")));
+        Task<DynamicConversionPreview> Preview(Guid? tenant) => DdlAsync(ddl =>
+        {
+            ddl.BatchSize = 3;
+            return ddl.PreviewConversionAsync(first, "Move", set.Columns.Single(c => c.Name == "Volume").Id, DynamicPropertyType.Number, Ct);
+        }, tenant);
+
+        var preview = await Preview(Acme);
+
+        (preview.Total, preview.Convertible).ShouldBe((4, 2));
+        preview.Samples.ShouldBe([new DynamicUnconvertible(mine.Id, "abc")]);
+        (await Preview(Other)).Samples.ShouldBe([new DynamicUnconvertible(theirs.Id, "secret")]);
+        // someone without a tenant gets the numbers
+        var host = await Preview(null);
+        (host.Total, host.Convertible, host.Samples.Count).ShouldBe((4, 2, 0));
     }
 
     [Fact]
