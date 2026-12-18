@@ -55,7 +55,8 @@ public sealed class DynamicEntitiesDbContext : CoworkeeDbContext
 
         // a key to another schema follows the column, not the version: it stays when the property goes, so no model ever lacks what a model
         // before had. Only the navigation of the type follows the current version (DynamicTypeBuilder).
-        if (set.Columns.FirstOrDefault(c => c.BelongsTo && Target(c) is not null) is { } owned)
+        // the one the current version uses first: its navigation is a member of the type
+        if (set.Columns.Where(c => c.BelongsTo && Target(c) is not null).OrderByDescending(c => Navigation(set, c) is not null).FirstOrDefault() is { } owned)
         {
             entity.HasOne(Target(owned)!, Navigation(set, owned)).WithMany().HasForeignKey(nameof(DynamicRecord.OwnerId)).OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName(Name("FK", name, nameof(DynamicRecord.OwnerId)));
@@ -133,6 +134,6 @@ public sealed class DynamicEntitiesDbContext : CoworkeeDbContext
 
     // short and from the table and its columns only: a set of 60 characters and a column of 62 stay within the 63 of PostgreSQL, and a name never
     // changes from one model to the next (a property that is renamed keeps its column)
-    private static string Name(string prefix, string entitySet, params string[] columns) =>
+    internal static string Name(string prefix, string entitySet, params string[] columns) =>
         $"{prefix}_{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('|', [entitySet, .. columns]))))[..16]}";
 }

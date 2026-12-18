@@ -95,7 +95,7 @@ public abstract class DynamicRecord : AuditedEntity, IMultiTenant, ISoftDelete, 
         : throw new ArgumentException($"The schema '{Table.Schema}' has no property '{name}' in version {NamedBy}.", nameof(name));
 
     // nothing is guessed: a number keeps its value or is refused, a text is read without regard to the host's culture, a time without a zone is UTC
-    private static object? Convert(object? value, Type type)
+    internal static object? Convert(object? value, Type type)
     {
         switch (value)
         {

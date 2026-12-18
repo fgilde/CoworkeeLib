@@ -222,6 +222,23 @@ public sealed class DynamicContextTests(DynamicApp app)
     }
 
     [Fact]
+    public async Task What_a_record_belongs_to_is_the_key_of_the_column_in_use()
+    {
+        await app.SetupAsync();
+        // two "belongs to" columns cannot be published any more; a table from before may have them
+        var snapshot = Build(
+            Publish("Customer", "Customers", Definition(Number)), Publish("Supplier", "Suppliers", Definition(Number)),
+            Publish("Move", "Moves", Definition(Number, Reference(10, "Head", "Customer", belongsTo: true)), Definition(Number, Reference(10, "Head", "Supplier", belongsTo: true))));
+
+        var entity = await WithAsync(snapshot, Acme, context => Task.FromResult(context.GetService<IDesignTimeModel>().Model.FindEntityType(snapshot.Find("Move")!.ClrType)!));
+
+        var key = entity.GetForeignKeys().ShouldHaveSingleItem();
+        key.Properties.Select(p => p.Name).ShouldBe([nameof(DynamicRecord.OwnerId)]);
+        key.PrincipalEntityType.ClrType.ShouldBe(snapshot.Find("Supplier")!.ClrType);
+        key.DependentToPrincipal?.Name.ShouldBe("Head");
+    }
+
+    [Fact]
     public async Task A_unique_property_is_unique_per_tenant_among_the_rows_not_deleted()
     {
         await app.SetupAsync();

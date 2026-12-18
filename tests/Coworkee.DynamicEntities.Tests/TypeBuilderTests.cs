@@ -339,6 +339,28 @@ public sealed class TypeBuilderTests
     }
 
     [Fact]
+    public async Task Two_snapshots_used_at_once_leave_the_type_with_the_version_of_the_current_one()
+    {
+        using var contexts = new Persistence.DynamicContexts();
+        var one = Definition(Number, Volume);
+        var first = Build(Publish("Move", "Moves", one));
+        var second = DynamicTypeBuilder.Build([Publish("Move", "Moves", one, Definition(Number, Volume with { Min = 0 }))], first, 2);
+        var set = first.Find("Move")!;
+        second.Find("Move")!.ClrType.ShouldBeSameAs(set.ClrType);
+
+        for (var round = 0; round < 3000; round++)
+        {
+            using var start = new Barrier(2);
+            await Task.WhenAll(
+                Task.Run(() => { start.SignalAndWait(); contexts.Use(first); }, TestContext.Current.CancellationToken),
+                Task.Run(() => { start.SignalAndWait(); contexts.Use(second); }, TestContext.Current.CancellationToken));
+
+            // whichever came last: the type names its members by that one
+            Should.Throw<ArgumentException>(() => set.New().GetValue("Nope")).Message.ShouldContain($"version {contexts.Current.Find("Move")!.Schema.CurrentVersion}");
+        }
+    }
+
+    [Fact]
     public void A_shape_that_comes_back_gets_an_assembly_with_a_name_of_its_own()
     {
         var a = Build(Publish("Move", "Moves", Definition(Number)));

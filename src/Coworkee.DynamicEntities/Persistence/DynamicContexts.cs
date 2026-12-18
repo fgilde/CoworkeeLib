@@ -54,11 +54,11 @@ public sealed class DynamicContexts : IEntityDbContextSource, IDisposable
 
             _earlier.RemoveAll(e => !e.TryGetTarget(out var alive) || ReferenceEquals(alive, snapshot));
             _current = snapshot;
-        }
-
-        foreach (var set in snapshot.Sets)
-        {
-            DynamicRecord.Describe(set, current: true);
+            // inside: of two calls at once the one that is the current snapshot in the end also names the members last
+            foreach (var set in snapshot.Sets)
+            {
+                DynamicRecord.Describe(set, current: true);
+            }
         }
 
         // every entry belongs to a snapshot before; the model of the current one is built again when it is asked for. A context of an earlier

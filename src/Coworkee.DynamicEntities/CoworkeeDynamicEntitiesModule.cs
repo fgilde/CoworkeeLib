@@ -34,6 +34,7 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddSingleton<DynamicContexts>();
         services.AddSingleton<IEntityDbContextSource>(provider => provider.GetRequiredService<DynamicContexts>());
         services.AddScoped<DynamicScope>();
+        services.AddScoped<DynamicDdl>();
     }
 
     public void ConfigureApplication(WebApplication app)
