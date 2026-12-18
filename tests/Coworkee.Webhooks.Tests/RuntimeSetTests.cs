@@ -5,7 +5,9 @@ using System.Text.Json;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Webhooks;
 using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Changes;
 using Coworkee.Infrastructure.Outbox;
+using Microsoft.Extensions.Options;
 using Coworkee.OData;
 using Coworkee.OData.DataFilters;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +92,38 @@ public sealed class RuntimeSetTests(WebhooksApp app) : IAsyncLifetime
         {
             await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Crates"));
         }
+    }
+
+    [Fact]
+    public async Task A_save_of_a_type_named_with_Entity_whose_set_was_removed_sends_nothing()
+    {
+        // Entity<Crate>() keeps the type in the list whatever the sets are
+        var registry = new ODataEntityRegistry();
+        registry.AddOrReplace(new ODataEntityRegistration(typeof(Crate), "Crates", GadgetPermissions.View, []));
+        var options = new WebhookOptions { SystemEntities = false }.Entity<Crate>().Entity<Barrel>();
+        var sink = new WebhookChangeSink(new WebhookEntities(Options.Create(options), registry, []), app.App.Services.GetRequiredService<WebhookEndpoints>(), registry,
+            new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId), TimeProvider.System);
+
+        await app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, db =>
+        {
+            int Sent(object row)
+            {
+                var entry = db.Entry(row);
+                entry.State = EntityState.Added;
+                sink.Saving(db, [new EntityChangeEntry(null!, entry)]);
+                entry.State = EntityState.Detached;
+                var sent = db.ChangeTracker.Entries<OutboxMessage>().Count();
+                db.ChangeTracker.Clear();
+                return sent;
+            }
+
+            Sent(new Crate { Name = "Ash", TenantId = _setup.TenantId }).ShouldBe(1);
+            registry.Remove("Crates");
+            Sent(new Crate { Name = "Fir", TenantId = _setup.TenantId }).ShouldBe(0);
+            // a type that never was a set is a mistake of the app, as before
+            Should.Throw<InvalidOperationException>(() => Sent(new Barrel { TenantId = _setup.TenantId })).Message.ShouldContain("no OData set");
+            return Task.FromResult(0);
+        });
     }
 
     [Fact]

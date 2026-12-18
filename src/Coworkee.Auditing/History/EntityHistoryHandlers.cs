@@ -133,7 +133,7 @@ internal sealed class EntityHistoryHandlers(
             return Result<IReadOnlyList<EntityHistorySetDto>>.Success(sets);
         }
 
-        foreach (var registration in registrations.Concat(sources.SelectMany(s => s.All).Where(HasSet)))
+        foreach (var registration in registrations.Concat(sources.SelectMany(s => s.All).Where(r => HasSet(r) && Owner(r) is not null)))
         {
             if (await ODataEntityAccess.IsGrantedAsync(services, registration.EntityType, cancellationToken))
             {
@@ -197,7 +197,8 @@ internal sealed class EntityHistoryHandlers(
     // the transaction of the app's context). Without one there is nothing to read or restore, and nothing is guessed
     private CoworkeeDbContext? Owner(EntityHistoryRegistration registration) =>
         services.DbContextFor(registration.EntityType) is CoworkeeDbContext owner && owner.Model.FindEntityType(registration.EntityType) is not null
-        && (ReferenceEquals(owner, db) || ReferenceEquals(owner.Database.GetDbConnection(), db.Database.GetDbConnection()))
+        && (ReferenceEquals(owner, db)
+            || (owner.Database.IsRelational() && db.Database.IsRelational() && ReferenceEquals(owner.Database.GetDbConnection(), db.Database.GetDbConnection())))
             ? owner
             : null;
 

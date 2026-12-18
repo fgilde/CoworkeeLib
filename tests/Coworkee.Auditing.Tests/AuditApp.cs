@@ -220,6 +220,8 @@ public sealed class TestAuditModule : CoworkeeModule, IWebModule
         // a context of a package on the app's connection (PackageHistoryTests): opened when something asks for a chit
         context.Services.AddScoped<Chits>();
         context.Services.AddSingleton<IEntityDbContextSource, ChitsSource>();
+        context.Services.AddScoped<Strays>();
+        context.Services.AddSingleton<IEntityDbContextSource, StraysSource>();
         context.Services.AddCoworkeeDbContext<AuditTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }

@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Auditing.Tests;
@@ -92,6 +93,29 @@ public sealed class PackageHistoryTests(AuditApp app) : IAsyncLifetime
         // the undelete was saved before the command ran, and went with the transaction
         var kept = await ChitAsync(id);
         (kept.IsDeleted, kept.Text).ShouldBe((true, "two"));
+    }
+
+    [Fact]
+    public async Task A_set_whose_context_has_a_connection_of_its_own_has_no_history()
+    {
+        // a restore could not undelete and send the command in one transaction
+        await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.AddOrReplace(new ODataEntityRegistration(typeof(Stray), "Strays", NotesModel.Manage, [])));
+        app.App.Services.GetRequiredService<RuntimeHistory>().Registrations.Add(
+            EntityHistoryRegistration.Create(typeof(Stray), "Strays", NotesModel.Manage, stray => new SaveChit(((Stray)stray).Id, "")));
+        try
+        {
+            (await Admin.GetFromJsonAsync<EntityHistorySetDto[]>("/api/v1/history", Ct))!.Select(s => s.EntitySet).ShouldBe(["Memos", "Chits"], ignoreOrder: true);
+            foreach (var address in new[] { $"/api/v1/history/Strays/{Guid.CreateVersion7()}", "/api/v1/history/Strays/deleted" })
+            {
+                var response = await Admin.GetAsync(address, Ct);
+                response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+                (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("history.unknown_set");
+            }
+        }
+        finally
+        {
+            await ODataRuntime.ApplyAsync(app.App.Services, sets => sets.Remove("Strays"));
+        }
     }
 
     private async Task<Guid> DeletedChitAsync()
@@ -185,6 +209,57 @@ internal sealed class ChitsSource : IEntityDbContextSource
     public DbContext? For(IServiceProvider services, Type entityType) => entityType == typeof(Chit) ? services.GetRequiredService<Chits>().Get() : null;
 
     public IEnumerable<DbContext> Opened(IServiceProvider services) => services.GetRequiredService<Chits>().Opened;
+}
+
+/// <summary>A record of a package whose context opens a connection of its own.</summary>
+public sealed class Stray : AuditedAggregateRoot, IMultiTenant, ISoftDelete
+{
+    public Guid TenantId { get; set; }
+
+    public bool IsDeleted { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
+
+    public Guid? DeletedBy { get; set; }
+}
+
+public sealed class StraysContext(DbContextOptions<StraysContext> options, ICurrentUser currentUser) : CoworkeeDbContext(options, currentUser, [])
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Stray>().ToTable("PackageStrays");
+        modelBuilder.MapCoworkeeTables();
+        base.OnModelCreating(modelBuilder);
+    }
+}
+
+/// <summary>The context of the strays of a scope: the app's database, not the app's connection.</summary>
+internal sealed class Strays(IServiceProvider services) : IDisposable
+{
+    private StraysContext? _context;
+
+    public IEnumerable<DbContext> Opened => _context is null ? [] : [_context];
+
+    public StraysContext Get()
+    {
+        if (_context is null)
+        {
+            var options = new DbContextOptionsBuilder<StraysContext>();
+            options.UseCoworkeeDatabase(services.GetRequiredService<IConfiguration>(), "test");
+            _context = new StraysContext(options.Options, services.GetRequiredService<ICurrentUser>());
+        }
+
+        return _context;
+    }
+
+    public void Dispose() => _context?.Dispose();
+}
+
+internal sealed class StraysSource : IEntityDbContextSource
+{
+    public DbContext? For(IServiceProvider services, Type entityType) => entityType == typeof(Stray) ? services.GetRequiredService<Strays>().Get() : null;
+
+    public IEnumerable<DbContext> Opened(IServiceProvider services) => services.GetRequiredService<Strays>().Opened;
 }
 
 public sealed record SaveChit(Guid Id, string Text) : ICommand<Result>;

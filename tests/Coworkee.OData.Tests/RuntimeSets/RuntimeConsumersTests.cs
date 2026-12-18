@@ -97,6 +97,21 @@ public sealed class RuntimeConsumersTests(ODataApp app)
     }
 
     [Fact]
+    public void A_type_keeps_the_registration_of_the_set_it_had_last()
+    {
+        var registry = new ODataEntityRegistry();
+        registry.AddOrReplace(new ODataEntityRegistration(typeof(BinLabel), "Labels", null, []));
+        registry.Remove("Labels");
+        registry.AddOrReplace(new ODataEntityRegistration(typeof(BinLabel), "Tags", null, []));
+        registry.Remove("Tags");
+        // the name Labels goes to another type: a late save of a label is no save of that set
+        registry.AddOrReplace(new ODataEntityRegistration(typeof(Bin), "Labels", null, []));
+
+        registry.Find(typeof(BinLabel))!.EntitySet.ShouldBe("Tags");
+        registry.Retired.Count(r => r.EntityType == typeof(BinLabel)).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task An_export_of_a_type_the_model_lacks_is_a_refused_query()
     {
         var setup = await app.SetupAsync();

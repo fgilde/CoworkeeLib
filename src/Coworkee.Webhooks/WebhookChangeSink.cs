@@ -52,9 +52,15 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
                 continue;
             }
 
-            // a type named with Entity<T> that is no set: the app is told at its first save
             if (registration is null)
             {
+                // a type named with Entity<T> whose set was removed while the app runs has no events any more; one that never was a set: the app
+                // is told at its first save
+                if (registry.Find(type) is not null)
+                {
+                    continue;
+                }
+
                 throw new InvalidOperationException(WebhookNames.NoSet(type));
             }
 
