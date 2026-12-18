@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Globalization;
 using System.Reflection;
 using Coworkee.Domain;
@@ -16,7 +15,7 @@ public abstract class DynamicRecord : AuditedEntity, IMultiTenant, ISoftDelete, 
 {
     public const int DisplayLength = 500;
 
-    // per emitted type, written at every build of the model: types never unload, so the table is as small as it can be (names and members)
+    // per emitted type and for the life of the process, as the type itself: names and members only, never a snapshot
     private static readonly ConcurrentDictionary<Type, DynamicAccessors> Accessors = new();
 
     public Guid TenantId { get; set; }
@@ -41,54 +40,102 @@ public abstract class DynamicRecord : AuditedEntity, IMultiTenant, ISoftDelete, 
     /// <summary>JSON: the version of each child schema the records under this one have.</summary>
     public string? ChildVersions { get; set; }
 
-    [NotMapped]
-    public string Schema => Table.Schema;
+    // explicit: no member of the record type, so neither EF, the EDM nor a serializer of the record sees them
+    string IDynamicRecord.Schema => Table.Schema;
 
-    [NotMapped]
-    public IReadOnlyDictionary<string, object?> Values => Names.ToDictionary(n => n.Key, n => n.Value.GetValue(this), StringComparer.OrdinalIgnoreCase);
+    IReadOnlyDictionary<string, object?> IDynamicRecord.Values => Names.ToDictionary(n => n.Key, n => n.Value.GetValue(this), StringComparer.OrdinalIgnoreCase);
 
     private DynamicAccessors Table => Accessors.TryGetValue(GetType(), out var table)
         ? table
         : throw new InvalidOperationException($"{GetType()} is no record type of a schema: only {nameof(DynamicTypeBuilder)} makes them.");
 
+    private int NamedBy => SchemaVersion == 0 ? Table.CurrentVersion : SchemaVersion;
+
     // a version this host does not know was published elsewhere a moment ago
-    private IReadOnlyDictionary<string, PropertyInfo> Names =>
-        Table.Versions.TryGetValue(SchemaVersion == 0 ? Table.CurrentVersion : SchemaVersion, out var names) ? names : throw new DynamicSchemaChangedException();
+    private IReadOnlyDictionary<string, PropertyInfo> Names => Table.Versions.TryGetValue(NamedBy, out var names) ? names : throw new DynamicSchemaChangedException();
 
     public object? GetValue(string name) => Member(name).GetValue(this);
 
     public void SetValue(string name, object? value)
     {
         var member = Member(name);
+        var type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
         try
         {
-            member.SetValue(this, Convert(value, Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType));
+            member.SetValue(this, Convert(value, type));
         }
         catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException)
         {
-            throw new ArgumentException($"'{value}' is no value of the property '{name}' ({(Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType).Name}).", nameof(value), e);
+            throw new ArgumentException($"'{value}' is no value of the property '{name}' ({type.Name}).", nameof(value), e);
         }
     }
 
-    internal static void Describe(Type type, DynamicAccessors accessors) => Accessors[type] = accessors;
+    /// <summary>
+    /// What the records of the type are called by. A build adds the versions it read and never takes one away (versions only come, and a build may be
+    /// of a read that is behind, or of a publish that fails); which version a record without one has changes only when a snapshot becomes the
+    /// current one (<paramref name="current"/>), and is the build's for a type that is new.
+    /// </summary>
+    internal static void Describe(DynamicSetModel set, bool current)
+    {
+        var table = Accessors.GetOrAdd(set.ClrType, _ => new(set.Schema.Key, set.Schema.CurrentVersion));
+        foreach (var (version, names) in set.Names)
+        {
+            table.Versions[version] = names.ToDictionary(n => n.Key, n => set.ClrType.GetProperty(n.Value)!, StringComparer.OrdinalIgnoreCase);
+        }
+
+        if (current)
+        {
+            table.CurrentVersion = set.Schema.CurrentVersion;
+        }
+    }
 
     // ponytail: reflection per call; compiled accessors when a profile of an import shows it
     private PropertyInfo Member(string name) => Names.TryGetValue(name, out var member)
         ? member
-        : throw new ArgumentException($"The schema '{Schema}' has no property '{name}' in version {(SchemaVersion == 0 ? Table.CurrentVersion : SchemaVersion)}.", nameof(name));
+        : throw new ArgumentException($"The schema '{Table.Schema}' has no property '{name}' in version {NamedBy}.", nameof(name));
 
-    private static object? Convert(object? value, Type type) => value switch
+    // nothing is guessed: a number keeps its value or is refused, a text is read without regard to the host's culture, a time without a zone is UTC
+    private static object? Convert(object? value, Type type)
     {
-        null => null,
-        _ when type.IsInstanceOfType(value) => value,
-        string text when type == typeof(Guid) => Guid.Parse(text),
-        string text when type == typeof(DateOnly) => DateOnly.Parse(text, CultureInfo.InvariantCulture),
-        string text when type == typeof(DateTimeOffset) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
-        DateTime date when type == typeof(DateOnly) => DateOnly.FromDateTime(date),
-        DateTime date when type == typeof(DateTimeOffset) => new DateTimeOffset(date),
-        _ => System.Convert.ChangeType(value, type, CultureInfo.InvariantCulture),
-    };
+        switch (value)
+        {
+            case null:
+                return null;
+            case var _ when type.IsInstanceOfType(value):
+                return value;
+            case string text when type == typeof(Guid):
+                return Guid.Parse(text);
+            case string text when type == typeof(DateOnly):
+                return DateOnly.Parse(text, CultureInfo.InvariantCulture);
+            case string text when type == typeof(DateTimeOffset):
+                return DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+            case string text when type == typeof(decimal):
+                return decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+            case string text when type == typeof(long):
+                return long.Parse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            case string text when type == typeof(bool):
+                return bool.Parse(text);
+            case DateTime date when type == typeof(DateOnly):
+                return DateOnly.FromDateTime(date);
+            case DateTime date when type == typeof(DateTimeOffset):
+                return new DateTimeOffset(date.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : date);
+        }
+
+        var converted = System.Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
+        return type != typeof(decimal) && type != typeof(long) || System.Convert.ToDecimal(converted, CultureInfo.InvariantCulture) == System.Convert.ToDecimal(value, CultureInfo.InvariantCulture)
+            ? converted
+            : throw new InvalidCastException($"{value} is no whole number.");
+    }
 }
 
 /// <summary>What <see cref="DynamicRecord"/> needs of a schema: per version the member behind each property name.</summary>
-internal sealed record DynamicAccessors(string Schema, int CurrentVersion, IReadOnlyDictionary<int, IReadOnlyDictionary<string, PropertyInfo>> Versions);
+internal sealed class DynamicAccessors(string schema, int currentVersion)
+{
+    private volatile int _currentVersion = currentVersion;
+
+    public string Schema => schema;
+
+    public int CurrentVersion { get => _currentVersion; set => _currentVersion = value; }
+
+    public ConcurrentDictionary<int, IReadOnlyDictionary<string, PropertyInfo>> Versions { get; } = new();
+}

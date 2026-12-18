@@ -134,17 +134,17 @@ public sealed class DynamicContextTests(DynamicApp app)
         var first = Build(
             Publish("Every", "Everything", Definition(every)),
             Publish("Long", longSet, Definition(
-                Property(40, longName, DynamicPropertyType.Money) with { Unique = true }, Reference(41, "R" + longName[1..], "Every"), Reference(42, "Head", "Every", belongsTo: true),
+                Property(40, longName, DynamicPropertyType.Text) with { Unique = true }, Reference(41, "R" + longName[1..], "Every"), Reference(42, "Head", "Every", belongsTo: true),
                 Property(43, "Indexed", DynamicPropertyType.Text) with { Indexed = true, MaxLength = 30 })));
         // the next version renames everything and asks for another length: no column, key or index changes
         var second = Build(
             Publish("Every", "Everything", Definition(every)),
             Publish("Long", longSet,
                 Definition(
-                    Property(40, longName, DynamicPropertyType.Money) with { Unique = true }, Reference(41, "R" + longName[1..], "Every"), Reference(42, "Head", "Every", belongsTo: true),
+                    Property(40, longName, DynamicPropertyType.Text) with { Unique = true }, Reference(41, "R" + longName[1..], "Every"), Reference(42, "Head", "Every", belongsTo: true),
                     Property(43, "Indexed", DynamicPropertyType.Text) with { Indexed = true, MaxLength = 30 }),
                 Definition(
-                    Property(40, "Amount", DynamicPropertyType.Money) with { Unique = true }, Reference(41, "Other", "Every"), Reference(42, "Parent", "Every", belongsTo: true),
+                    Property(40, "Amount", DynamicPropertyType.Text) with { Unique = true }, Reference(41, "Other", "Every"), Reference(42, "Parent", "Every", belongsTo: true),
                     Property(43, "Renamed", DynamicPropertyType.Text) with { Indexed = true, MaxLength = 10 })));
 
         var (before, after) = (await DescribeAsync(first, "Long"), await DescribeAsync(second, "Long"));
@@ -180,23 +180,45 @@ public sealed class DynamicContextTests(DynamicApp app)
         }, ignoreOrder: true);
 
         static int? Length(DynamicPropertyType type) => DynamicClrTypes.Length(type);
+    }
 
-        // every column, key and index of a table of the records, as the relational model has it; all columns of the properties are nullable
-        Task<List<string>> DescribeAsync(DynamicModelSnapshot snapshot, string key) => WithAsync(snapshot, Acme, context =>
-        {
-            var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(snapshot.Find(key)!.ClrType)!;
-            entity.GetProperties().Where(p => p.PropertyInfo?.DeclaringType == entity.ClrType).ShouldAllBe(p => p.IsNullable);
-            List<string> lines =
-            [
-                .. entity.GetProperties().Select(p => $"column {p.GetColumnName()} {p.GetColumnType()}"),
-                $"name {entity.FindPrimaryKey()!.GetName()}",
-                .. entity.GetForeignKeys().Select(k => $"name {k.GetConstraintName()}"),
-                .. entity.GetIndexes().Select(i => $"name {i.GetDatabaseName()}"),
-                .. entity.GetIndexes().Select(i => $"index {string.Join(',', i.Properties.Select(p => p.GetColumnName()))} {i.IsUnique} {i.GetFilter()}"),
-            ];
-            lines.Sort(StringComparer.Ordinal);
-            return Task.FromResult(lines);
-        });
+    /// <summary>Every column, key and index of a table of the records, as the relational model has it; all columns of the properties are nullable.</summary>
+    private Task<List<string>> DescribeAsync(DynamicModelSnapshot snapshot, string key) => WithAsync(snapshot, Acme, context =>
+    {
+        var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(snapshot.Find(key)!.ClrType)!;
+        entity.GetProperties().Where(p => p.PropertyInfo?.DeclaringType == entity.ClrType).ShouldAllBe(p => p.IsNullable);
+        List<string> lines =
+        [
+            .. entity.GetProperties().Select(p => $"column {p.GetColumnName()} {p.GetColumnType()}"),
+            $"name {entity.FindPrimaryKey()!.GetName()}",
+            .. entity.GetForeignKeys().Select(k => $"name {k.GetConstraintName()}"),
+            .. entity.GetForeignKeys().Select(k => $"key {string.Join(',', k.Properties.Select(p => p.GetColumnName()))} > {k.PrincipalEntityType.GetTableName()} {k.DeleteBehavior}"),
+            .. entity.GetIndexes().Select(i => $"name {i.GetDatabaseName()}"),
+            .. entity.GetIndexes().Select(i => $"index {string.Join(',', i.Properties.Select(p => p.GetColumnName()))} {i.IsUnique} {i.GetFilter()}"),
+        ];
+        lines.Sort(StringComparer.Ordinal);
+        return Task.FromResult(lines);
+    });
+
+    [Fact]
+    public async Task A_reference_that_is_removed_keeps_its_key_and_index_in_the_table()
+    {
+        await app.SetupAsync();
+        var customer = Publish("Customer", "Customers", Definition(Number));
+        var with = Definition(Number, Reference(10, "Customer", "Customer"), Reference(11, "Payer", "Customer"), Reference(12, "Parent", "Customer", belongsTo: true));
+        var first = Build(customer, Publish("Move", "Moves", with));
+        var second = Build(customer, Publish("Move", "Moves", with, Definition(Number)));
+
+        var before = await DescribeAsync(first, "Move");
+        (await DescribeAsync(second, "Move")).ShouldBe(before);
+        before.Where(line => line.StartsWith("key ", StringComparison.Ordinal)).ShouldBe(
+            [$"key CustomerId > {Table("Customers")} Restrict", $"key OwnerId > {Table("Customers")} Restrict", $"key PayerId > {Table("Customers")} Restrict"]);
+        // only the navigations of the type follow the version
+        first.Find("Move")!.ClrType.GetProperty("Customer").ShouldNotBeNull();
+        second.Find("Move")!.ClrType.GetProperty("Customer").ShouldBeNull();
+        second.Find("Move")!.ClrType.GetProperty("Parent").ShouldBeNull();
+
+        string Table(string set) => app.Provider == DatabaseProviders.Sqlite ? "dyn_" + set : set;
     }
 
     [Fact]
@@ -306,28 +328,55 @@ public sealed class DynamicContextTests(DynamicApp app)
             Contexts.Use(DynamicModelSnapshot.Empty);
         }
 
-        GC.KeepAlive(first);
     }
 
     [Fact]
-    public async Task Two_types_of_different_snapshots_in_one_scope_throw_schema_changed()
+    public async Task A_scope_works_with_the_types_of_two_snapshots_in_one_unit_of_work()
     {
-        await app.SetupAsync();
-        var first = Build(Publish("Move", "Moves", Definition(Number, Volume)), Publish("Customer", "Customers", Definition(Number)));
-        var second = DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number, Volume, Price)), Publish("Customer", "Customers", Definition(Number))], first, 2);
-        var unknown = Build(Publish("Move", "Moves", Definition(Number)));
+        var setup = await app.SetupAsync();
+        var customers = Publish("Customer", "Customers", Definition(Number));
+        var first = Build(Publish("Move", "Moves", Definition(Number, Volume)), customers);
+        var second = DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number, Volume), Definition(Number, Volume, Price)), customers], first, 2);
+        var (old, now) = (first.Find("Move")!, second.Find("Move")!);
+        await CreateTablesAsync(second);
+        var (before, after, customer) = (Move(old, "M-1", 1), Move(now, "M-2", 2), second.Find("Customer")!.New());
         try
         {
             Contexts.Use(first);
             Contexts.Use(second);
-            await using var scope = app.App.Services.CreateAsyncScope();
-            var context = scope.ServiceProvider.DbContextFor(first.Find("Move")!.ClrType);
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(setup.AdminUserId, setup.TenantId));
+            await using (var scope = app.App.Services.CreateAsyncScope())
+            {
+                // began on the type of before, goes on with the type of now
+                var earlier = scope.ServiceProvider.DbContextFor(old.ClrType).ShouldBeOfType<DynamicEntitiesDbContext>();
+                var current = scope.ServiceProvider.DbContextFor(now.ClrType).ShouldBeOfType<DynamicEntitiesDbContext>();
+                (earlier.Snapshot, current.Snapshot).ShouldBe((first, second));
+                scope.ServiceProvider.DbContextFor(old.ClrType).ShouldBeSameAs(earlier);
+                // a type both snapshots have stays with the context that was there first
+                scope.ServiceProvider.DbContextFor(second.Find("Customer")!.ClrType).ShouldBeSameAs(earlier);
+                current.Database.GetDbConnection().ShouldBeSameAs(earlier.Database.GetDbConnection());
 
-            Should.Throw<DynamicSchemaChangedException>(() => scope.ServiceProvider.DbContextFor(second.Find("Move")!.ClrType));
-            // a type both snapshots have is no change for this scope
-            scope.ServiceProvider.DbContextFor(second.Find("Customer")!.ClrType).ShouldBeSameAs(context);
+                earlier.Add(before);
+                current.Add(after);
+                earlier.Add(customer);
+                await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+                (await RowsAsync(earlier, old)).Select(r => r.GetValue("Number")).ShouldBe(["M-1", "M-2"], ignoreOrder: true);
+                (await RowsAsync(current, now)).Select(r => r.GetValue("Number")).ShouldBe(["M-1", "M-2"], ignoreOrder: true);
+
+                // one transaction for all of them: a failure of the last leaves nothing of the first
+                earlier.Add(Move(old, "M-3"));
+                current.Add(Move(now, "M-4"));
+                current.Add(DuplicateOf(second.Find("Customer")!, customer));
+                await Should.ThrowAsync<Exception>(() => scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken));
+            }
+
+            (await CountAsync(app.RecordTable("Moves"))).ShouldBe(2);
+            (await CountAsync(app.RecordTable("Customers"))).ShouldBe(1);
+
             // a type no snapshot of this host has
             await using var other = app.App.Services.CreateAsyncScope();
+            var unknown = Build(Publish("Move", "Moves", Definition(Number)));
             Should.Throw<DynamicSchemaChangedException>(() => other.ServiceProvider.DbContextFor(unknown.Find("Move")!.ClrType));
         }
         finally
@@ -335,6 +384,149 @@ public sealed class DynamicContextTests(DynamicApp app)
             Contexts.Use(DynamicModelSnapshot.Empty);
         }
 
-        GC.KeepAlive(first);
+        static DynamicRecord DuplicateOf(DynamicSetModel set, DynamicRecord record)
+        {
+            var copy = set.New();
+            typeof(Coworkee.Domain.Entity).GetProperty("Id")!.SetValue(copy, record.Id);
+            return copy;
+        }
+    }
+
+    [Fact]
+    public async Task An_earlier_snapshot_is_kept_for_three_publishes_and_let_go_after()
+    {
+        await app.SetupAsync();
+        try
+        {
+            DynamicContexts.Kept.ShouldBe(3);
+            var (type, snapshot, model) = await FirstAsync();
+            for (var generation = 2; generation <= 1 + DynamicContexts.Kept; generation++)
+            {
+                Contexts.Use(Next(generation));
+            }
+
+            // nobody but the contexts holds it: work on its type still gets its model, whatever the collector does
+            Collect();
+            Alive(snapshot).ShouldBeTrue();
+            (await GenerationOfAsync(type)).ShouldBe(1);
+
+            // one publish more: it and its model go, and the type is answered with "changed"
+            Contexts.Use(Next(2 + DynamicContexts.Kept));
+            Collect();
+            Alive(snapshot).ShouldBeFalse();
+            Alive(model).ShouldBeFalse();
+            await using var late = app.App.Services.CreateAsyncScope();
+            Should.Throw<DynamicSchemaChangedException>(() => late.ServiceProvider.DbContextFor(type));
+        }
+        finally
+        {
+            Contexts.Use(DynamicModelSnapshot.Empty);
+        }
+
+        static DynamicModelSnapshot Next(int generation) =>
+            DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number, Property(100 + generation, "P" + generation, DynamicPropertyType.Text)))], DynamicModelSnapshot.Empty, generation);
+
+        // in a method of its own: the target it reads must not stay in a slot of the test
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static bool Alive<T>(WeakReference<T> reference)
+            where T : class => reference.TryGetTarget(out _);
+
+        static void Collect()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+            }
+        }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<long> GenerationOfAsync(Type type)
+    {
+        await using var scope = app.App.Services.CreateAsyncScope();
+        return scope.ServiceProvider.DbContextFor(type).ShouldBeOfType<DynamicEntitiesDbContext>().Snapshot.Generation;
+    }
+
+    // in a method of its own: nothing of the first snapshot stays in the state of the test
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<(Type Type, WeakReference<DynamicModelSnapshot> Snapshot, WeakReference<IModel> Model)> FirstAsync()
+    {
+        var first = Build(Publish("Move", "Moves", Definition(Number, Volume)));
+        Contexts.Use(first);
+        var model = await WithAsync(first, Acme, context => Task.FromResult(context.Model));
+        return (first.Find("Move")!.ClrType, new(first), new(model));
+    }
+
+    [Fact]
+    public async Task All_contexts_of_a_host_share_one_service_provider_of_ef()
+    {
+        await app.SetupAsync();
+        // a singleton of EF's internal provider stands for it
+        var providers = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        for (var generation = 1; generation <= 25; generation++)
+        {
+            var snapshot = Build(Publish("Move", "Moves", Definition(Number, Property(100 + generation, "P" + generation, DynamicPropertyType.Text))));
+            providers.Add(await WithAsync(snapshot, generation % 2 == 0 ? Acme : Other, context =>
+            {
+                _ = context.Model;
+                return Task.FromResult<object>(context.GetService<IModelSource>());
+            }));
+        }
+
+        // more than twenty would be EF's warning that something makes a provider per context
+        providers.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_record_changed_by_someone_else_meanwhile_is_not_overwritten()
+    {
+        await app.SetupAsync();
+        var snapshot = Build(Publish("Move", "Moves", Definition(Number, Volume)));
+        var set = snapshot.Find("Move")!;
+        await CreateTablesAsync(snapshot);
+        var record = Move(set, "M-1", 1);
+        await SaveAsync(snapshot, Acme, record);
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => WithAsync(snapshot, Acme, async mine =>
+        {
+            var read = (DynamicRecord)(await mine.FindAsync(set.ClrType, record.Id))!;
+            await WithAsync(snapshot, Acme, async theirs =>
+            {
+                ((DynamicRecord)(await theirs.FindAsync(set.ClrType, record.Id))!).SetValue("Volume", 2);
+                return await theirs.SaveChangesAsync();
+            });
+            read.SetValue("Volume", 3);
+            return await mine.SaveChangesAsync();
+        }));
+
+        (await WithAsync(snapshot, Acme, context => RowsAsync(context, set))).Single().GetValue("Volume").ShouldBe(2m);
+    }
+
+    [Fact]
+    public async Task A_sensitive_property_is_masked_in_the_audit_trail_and_no_base_member_of_the_interface_is_mapped()
+    {
+        await app.SetupAsync();
+        var snapshot = Build(Publish("Move", "Moves", Definition(Number, Volume, Property(9, "Secret", DynamicPropertyType.Text) with { Sensitive = true })));
+        var set = snapshot.Find("Move")!;
+        await CreateTablesAsync(snapshot);
+        var record = Move(set, "M-1", 1);
+        record.SetValue("Secret", "hunter2");
+        await SaveAsync(snapshot, Acme, record);
+
+        var changes = await app.WithDbAsync(async db => System.Text.Json.JsonSerializer.Serialize(
+            (await db.Set<AuditEntry>().IgnoreQueryFilters().AsNoTracking().SingleAsync(a => a.EntityType == "Move" && a.EntityId == record.Id.ToString())).Changes));
+        changes.ShouldContain("Secret");
+        changes.ShouldContain("***");
+        changes.ShouldContain("M-1");
+        changes.ShouldNotContain("hunter2");
+
+        var entity = await WithAsync(snapshot, Acme, context => Task.FromResult(context.Model.FindEntityType(set.ClrType)!));
+        entity.FindProperty("Schema").ShouldBeNull();
+        entity.FindProperty("Values").ShouldBeNull();
+        // the app's own serializer (REST, realtime and webhook payloads) sees the members of the schema only
+        var options = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
+        using var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), options));
+        json.RootElement.EnumerateObject().Select(p => p.Name.ToLowerInvariant()).ShouldNotContain(name => name == "schema" || name == "values");
     }
 }

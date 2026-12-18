@@ -36,6 +36,8 @@ internal static class TestSchemas
     public static DynamicModelSnapshot Build(params (DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)[] published) =>
         DynamicTypeBuilder.Build(published, DynamicModelSnapshot.Empty, 1);
 
+    public static IReadOnlyDictionary<string, object?> Values(this DynamicRecord record) => ((Api.IDynamicRecord)record).Values;
+
     public static DynamicRecord New(this DynamicSetModel set, int version = 0)
     {
         var record = (DynamicRecord)Activator.CreateInstance(set.ClrType)!;

@@ -168,8 +168,8 @@ public sealed class TypeBuilderTests
         old.SetValue("Customer", id);
         set.ClrType.GetProperty("CustomerId")!.GetValue(old).ShouldBe(id);
         old.GetValue("Customer").ShouldBe(id);
-        old.Values.Keys.ShouldBe(["Number", "Volume", "Date", "Customer"], ignoreOrder: true);
-        old.Values["Volume"].ShouldBe(5m);
+        old.Values().Keys.ShouldBe(["Number", "Volume", "Date", "Customer"], ignoreOrder: true);
+        old.Values()["Volume"].ShouldBe(5m);
         Should.Throw<ArgumentException>(() => old.SetValue("Nope", 1));
         Should.Throw<ArgumentException>(() => old.GetValue("Notes"));
         Should.Throw<ArgumentException>(() => old.SetValue("Capacity", 1m));
@@ -178,7 +178,7 @@ public sealed class TypeBuilderTests
         var current = set.New();
         current.SetValue("Capacity", 7);
         current.GetValue("Capacity").ShouldBe(7m);
-        current.Values.Keys.ShouldBe(["Number", "Capacity", "Date", "Customer", "Notes"], ignoreOrder: true);
+        current.Values().Keys.ShouldBe(["Number", "Capacity", "Date", "Customer", "Notes"], ignoreOrder: true);
         Should.Throw<ArgumentException>(() => current.GetValue("Volume"));
         set.MemberOf(1, "Volume").ShouldBe(set.MemberOf(2, "Capacity"));
         set.MemberOf(2, "Volume").ShouldBeNull();
@@ -193,6 +193,10 @@ public sealed class TypeBuilderTests
         current.SetValue("Capacity", null);
         current.GetValue("Capacity").ShouldBeNull();
         Should.Throw<ArgumentException>(() => current.SetValue("Date", "soon"));
+        // nothing is guessed: no thousands separator, no decimal comma
+        Should.Throw<ArgumentException>(() => current.SetValue("Capacity", "2,5"));
+        Should.Throw<ArgumentException>(() => current.SetValue("Capacity", "1,000"));
+        current.GetValue("Capacity").ShouldBeNull();
 
         // a version this host has not read yet
         Should.Throw<DynamicSchemaChangedException>(() => set.New(version: 3).GetValue("Number"));
@@ -216,7 +220,7 @@ public sealed class TypeBuilderTests
         var record = move.New();
         record.SetValue("Price", 12.5m);
         record.SetValue("PriceCurrency", "EUR");
-        record.Values.ShouldBe(new Dictionary<string, object?> { ["Price"] = 12.5m, ["PriceCurrency"] = "EUR", ["Customer"] = null, ["Assignee"] = null }, ignoreOrder: true);
+        record.Values().ShouldBe(new Dictionary<string, object?> { ["Price"] = 12.5m, ["PriceCurrency"] = "EUR", ["Customer"] = null, ["Assignee"] = null }, ignoreOrder: true);
 
         // "belongs to": the navigation only, the key is the base member
         Declared(position.ClrType).ShouldBe(["Move"]);
@@ -257,6 +261,151 @@ public sealed class TypeBuilderTests
         key.ShouldNotBe("CustomerId");
         set.ClrType.GetProperty(key)!.PropertyType.ShouldBe(typeof(Guid?));
         Declared(set.ClrType).Length.ShouldBe(5);
+    }
+
+    [Fact]
+    public void A_value_is_never_changed_silently_on_the_way_in()
+    {
+        var set = Build(Publish("Move", "Moves", Definition(Property(30, "Count", DynamicPropertyType.Integer), Property(31, "At", DynamicPropertyType.DateTime), Volume,
+            Property(32, "Done", DynamicPropertyType.Boolean)))).Find("Move")!;
+        var record = set.New();
+
+        record.SetValue("Count", 3m);
+        record.GetValue("Count").ShouldBe(3L);
+        record.SetValue("Count", "-4");
+        record.GetValue("Count").ShouldBe(-4L);
+        Should.Throw<ArgumentException>(() => record.SetValue("Count", 2.5m));
+        Should.Throw<ArgumentException>(() => record.SetValue("Count", 2.5d));
+        Should.Throw<ArgumentException>(() => record.SetValue("Count", "2.5"));
+        Should.Throw<ArgumentException>(() => record.SetValue("Count", "1,000"));
+        record.GetValue("Count").ShouldBe(-4L);
+        record.SetValue("Volume", 2.5d);
+        record.GetValue("Volume").ShouldBe(2.5m);
+        record.SetValue("Volume", "1e2");
+        record.GetValue("Volume").ShouldBe(100m);
+        record.SetValue("Done", "true");
+        record.GetValue("Done").ShouldBe(true);
+
+        // a time without a zone is UTC, wherever the host is
+        record.SetValue("At", new DateTime(2026, 12, 18, 8, 0, 0, DateTimeKind.Unspecified));
+        record.GetValue("At").ShouldBe(new DateTimeOffset(2026, 12, 18, 8, 0, 0, TimeSpan.Zero));
+        record.SetValue("At", "2026-12-18T08:00:00");
+        record.GetValue("At").ShouldBe(new DateTimeOffset(2026, 12, 18, 8, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void A_record_type_shows_only_the_members_of_its_schema()
+    {
+        var record = Build(Publish("Move", "Moves", Definition(Number))).Find("Move")!.New();
+        record.SetValue("Number", "M-1");
+
+        record.GetType().GetProperty("Schema").ShouldBeNull();
+        record.GetType().GetProperty("Values").ShouldBeNull();
+        var json = System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), System.Text.Json.JsonSerializerOptions.Web);
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var names = document.RootElement.EnumerateObject().Select(p => p.Name).ToList();
+        names.ShouldContain("number");
+        names.ShouldNotContain("schema");
+        names.ShouldNotContain("values");
+        // a version nobody knows here must not break a serializer either
+        record.SchemaVersion = 99;
+        Should.NotThrow(() => System.Text.Json.JsonSerializer.Serialize(record, record.GetType()));
+    }
+
+    [Fact]
+    public void A_build_changes_nothing_of_a_type_in_use()
+    {
+        using var contexts = new Persistence.DynamicContexts();
+        var one = Definition(Number, Volume);
+        var first = Build(Publish("Move", "Moves", one));
+        contexts.Use(first);
+        var set = first.Find("Move")!;
+        Message(set.New()).ShouldContain("version 1");
+
+        // a candidate of a publish that may still fail: the same type, a version more
+        var candidate = DynamicTypeBuilder.Build([Publish("Move", "Moves", one, Definition(Number, Volume with { Min = 0 }))], first, 2);
+        candidate.Find("Move")!.ClrType.ShouldBeSameAs(set.ClrType);
+        Message(set.New()).ShouldContain("version 1");
+
+        contexts.Use(candidate);
+        Message(set.New()).ShouldContain("version 2");
+
+        // a build from a read that is behind takes no version away and moves nothing
+        DynamicTypeBuilder.Build([Publish("Move", "Moves", one)], candidate, 3).Find("Move")!.ClrType.ShouldBeSameAs(set.ClrType);
+        set.New(version: 2).GetValue("Number").ShouldBeNull();
+        Message(set.New()).ShouldContain("version 2");
+
+        static string Message(DynamicRecord record) => Should.Throw<ArgumentException>(() => record.GetValue("Nope")).Message;
+    }
+
+    [Fact]
+    public void A_shape_that_comes_back_gets_an_assembly_with_a_name_of_its_own()
+    {
+        var a = Build(Publish("Move", "Moves", Definition(Number)));
+        var b = DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number, Volume))], a, 2);
+        var again = DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number))], b, 3);
+
+        again.Find("Move")!.ShapeHash.ShouldBe(a.Find("Move")!.ShapeHash);
+        new[] { a, b, again }.Select(s => s.Find("Move")!.ClrType.Assembly.GetName().Name).Distinct().Count().ShouldBe(3);
+    }
+
+    [Fact]
+    public void One_schema_that_cannot_become_a_type_never_stops_the_others()
+    {
+        var nothing = Publish("Nothing", "Nothings", Definition(Number));
+        nothing.Schema.Columns = "null";
+        var files = Publish("Filed", "Fileds", Definition(Number));
+        files.Schema.Columns = files.Schema.Columns.Replace("\"Text\"", "\"Hologram\"", StringComparison.Ordinal);
+        var cased = Publish("move", "LowerMoves", Definition(Number));
+
+        var snapshot = Build(
+            nothing,
+            files,
+            // two properties of one name: two columns, one member
+            Publish("Twice", "Twices", Definition(Number, Property(40, "Number", DynamicPropertyType.Text))),
+            // a member every record has
+            Publish("Base", "Bases", Definition(Property(41, "TenantId", DynamicPropertyType.Text))),
+            // no database indexes these
+            Publish("Wide", "Wides", Definition(Property(42, "Notes", DynamicPropertyType.LongText) with { Unique = true })),
+            Publish("Paid", "Paids", Definition(Property(43, "Price", DynamicPropertyType.Money) with { Indexed = true })),
+            Publish("Not a name", "Names", Definition(Number)),
+            Publish("Move", "Moves", Definition(Number)),
+            cased);
+
+        snapshot.Sets.Select(s => s.Schema.Key).ShouldBe(["Move"]);
+        snapshot.Failures.Select(f => f.Key).ShouldBe(["Nothing", "Filed", "Twice", "Base", "Wide", "Paid", "Not a name", "move"]);
+        snapshot.Failures.ShouldAllBe(f => f.Error.Code == "dynamic.definition_invalid");
+    }
+
+    [Fact]
+    public void A_schema_that_cannot_be_read_any_more_stays_as_it_was()
+    {
+        var customer = Publish("Customer", "Customers", Definition(Property(20, "Name", DynamicPropertyType.Text)));
+        var move = Publish("Move", "Moves", Definition(Number, Reference(10, "Customer", "Customer")));
+        var first = Build(customer, move);
+        var broken = Publish("Customer", "Customers", Definition(Property(20, "Name", DynamicPropertyType.Text)), Definition(Property(20, "Name", DynamicPropertyType.Text), Volume));
+        broken.Versions[1].Definition = "{";
+
+        // a newer replica published a version this one cannot read: the set and whoever refers to it go on as they were
+        var second = DynamicTypeBuilder.Build([broken, move], first, 2);
+
+        second.Failures.Select(f => (f.Key, f.Error.Code)).ShouldBe([("Customer", "dynamic.definition_invalid")]);
+        second.Find("Customer").ShouldBeSameAs(first.Find("Customer"));
+        second.Find("Move")!.ClrType.ShouldBeSameAs(first.Find("Move")!.ClrType);
+        second.Find("Move")!.ClrType.GetProperty("Customer")!.PropertyType.ShouldBe(second.Find("Customer")!.ClrType);
+
+        // and the same the other way round, as long as what it refers to keeps its type
+        var unreadable = Publish("Move", "Moves", Definition(Number, Reference(10, "Customer", "Customer")));
+        unreadable.Versions[0].Definition = "{";
+        var third = DynamicTypeBuilder.Build([customer, unreadable], first, 2);
+        third.Find("Move").ShouldBeSameAs(first.Find("Move"));
+
+        // its type refers to a type the build no longer has: it cannot stay
+        var changed = Publish("Customer", "Customers", Definition(Property(20, "Name", DynamicPropertyType.Text)), Definition(Property(20, "Name", DynamicPropertyType.Text), Volume));
+        var fourth = DynamicTypeBuilder.Build([changed, unreadable], first, 2);
+        fourth.Sets.Select(s => s.Schema.Key).ShouldBe(["Customer"]);
+        fourth.Failures.Select(f => f.Key).ShouldBe(["Move"]);
+        fourth.Find("Customer")!.ClrType.ShouldNotBe(first.Find("Customer")!.ClrType);
     }
 
     [Fact]

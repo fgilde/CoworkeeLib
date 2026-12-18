@@ -21,7 +21,7 @@ namespace Coworkee.DynamicEntities.Runtime;
 /// navigations. A schema whose hash is the one it has in the snapshot before keeps its type; titles, rules, indexes and new versions without a new
 /// column change nothing. Ceiling: a shape that comes back after another one (A, B, A) is emitted again, as is every shape after a restart.
 /// </remarks>
-public static class DynamicTypeBuilder
+internal static class DynamicTypeBuilder
 {
     public const string Namespace = "Coworkee.Dynamic";
 
@@ -30,9 +30,13 @@ public static class DynamicTypeBuilder
 
     private const MethodAttributes Accessor = MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.HideBySig;
 
+    private static int _assemblies;
+
     /// <summary>
-    /// The snapshot of <paramref name="published"/> (each schema with all its versions). A schema whose columns or definitions cannot be read, or were
-    /// written by a newer library, is left out and named in <see cref="DynamicModelSnapshot.Failures"/>; the others are built without it.
+    /// The snapshot of <paramref name="published"/> (each schema with all its versions). It changes nothing the app works with: the snapshot counts
+    /// once <see cref="Persistence.DynamicContexts.Use"/> got it. A schema that cannot be read or mapped as it is stored, or was written by a newer
+    /// library, is named in <see cref="DynamicModelSnapshot.Failures"/> and never stops the others: it stays as <paramref name="previous"/> has it
+    /// (type and versions as last read) while the schemas its type refers to keep their types, else it is left out and a reference to it is its key only.
     /// </summary>
     public static DynamicModelSnapshot Build(
         IReadOnlyList<(DynamicSchema Schema, IReadOnlyList<DynamicSchemaVersion> Versions)> published, DynamicModelSnapshot previous, long generation)
@@ -41,29 +45,45 @@ public static class DynamicTypeBuilder
         var plans = new Dictionary<string, Plan>(StringComparer.OrdinalIgnoreCase);
         foreach (var (schema, versions) in published)
         {
+            Plan? plan = null;
             try
             {
-                plans[schema.Key] = Read(schema, versions);
+                plan = new Plan(schema, versions);
             }
             catch (DynamicDefinitionNewerException)
             {
                 failures.Add(new(schema.Key, DynamicDefinitionRules.Newer));
             }
-            catch (Exception e) when (e is JsonException or ArgumentException)
+            catch (Exception e)
             {
-                failures.Add(new(schema.Key, new Error(DynamicDefinitionRules.DefinitionInvalid, $"The schema '{schema.Key}' cannot be read: {e.Message}", ErrorKind.Validation)));
+                failures.Add(new(schema.Key, Invalid($"The schema '{schema.Key}' cannot be read: {e.Message}")));
+            }
+
+            plan ??= previous.ByKey(schema.Key) is { } kept ? new Plan(kept) : null;
+            if (plan is not null && !plans.TryAdd(schema.Key, plan))
+            {
+                failures.Add(new(schema.Key, Invalid($"Another schema has the key '{schema.Key}' already.")));
             }
         }
 
-        foreach (var plan in plans.Values)
+        // a schema kept from before has the type from before, with its navigations: it stays only while every schema it refers to keeps its type.
+        // Taking one out changes the shape of those that refer to it, so this is asked until nothing changes.
+        for (var settled = false; !settled;)
         {
-            plan.Describe(plans);
-        }
+            foreach (var plan in plans.Values)
+            {
+                plan.Describe(plans);
+            }
 
-        foreach (var plan in plans.Values)
-        {
-            plan.Hash = Hash(plan, plans);
-            plan.Type = previous.Sets.FirstOrDefault(s => s.Schema.Key == plan.Schema.Key && s.ShapeHash == plan.Hash)?.ClrType;
+            foreach (var plan in plans.Values.Where(p => p.Kept is null))
+            {
+                plan.Hash = Hash(plan, plans);
+                plan.Type = previous.ByKey(plan.Schema.Key) is { } before && before.ShapeHash == plan.Hash ? before.ClrType : null;
+            }
+
+            var stale = plans.Values.Where(p => p.Kept is not null && p.Navigations.Any(n => !plans.TryGetValue(n.Target, out var to) || to.Type is null)).ToList();
+            stale.ForEach(p => plans.Remove(p.Schema.Key));
+            settled = stale.Count == 0;
         }
 
         Emit([.. plans.Values.Where(p => p.Type is null)], plans);
@@ -71,27 +91,19 @@ public static class DynamicTypeBuilder
         var sets = new List<DynamicSetModel>();
         foreach (var plan in plans.Values.OrderBy(p => p.Depth(plans)).ThenBy(p => p.Schema.Key, StringComparer.Ordinal))
         {
-            var set = new DynamicSetModel(plan.Schema, plan.Versions, plan.Type!, plan.Hash, plan.Members) { Columns = plan.Columns, Definitions = plan.Definitions };
-            DynamicRecord.Describe(set.ClrType, new(plan.Schema.Key, plan.Schema.CurrentVersion, plan.Definitions.Keys.ToDictionary(
-                version => version,
-                version => (IReadOnlyDictionary<string, PropertyInfo>)set.Names(version).ToDictionary(n => n.Key, n => set.ClrType.GetProperty(n.Value)!, StringComparer.OrdinalIgnoreCase))));
+            var set = plan.Kept ?? new DynamicSetModel(
+                plan.Schema, plan.Versions, plan.Type!, plan.Hash, plan.Members, plan.Columns, plan.Definitions, plan.Shape, [.. plan.Navigations.Select(n => n.Target)]);
+            if (plan.Kept is null)
+            {
+                DynamicRecord.Describe(set, current: false);
+            }
+
             sets.Add(set);
         }
 
         return new(generation, sets) { Failures = failures };
-    }
 
-    private static Plan Read(DynamicSchema schema, IReadOnlyList<DynamicSchemaVersion> versions)
-    {
-        var definitions = versions.ToDictionary(v => v.Number, v => DynamicDefinitionJson.Parse(v.Definition));
-        if (definitions.Values.FirstOrDefault(d => d.IsNewer) is { } newer)
-        {
-            throw new DynamicDefinitionNewerException(newer.Format);
-        }
-
-        return definitions.TryGetValue(schema.CurrentVersion, out var current)
-            ? new Plan(schema, versions, DynamicDefinitionJson.ParseColumns(schema.Columns), definitions, current)
-            : throw new ArgumentException($"It has no version {schema.CurrentVersion}.");
+        static Error Invalid(string message) => new(DynamicDefinitionRules.DefinitionInvalid, message, ErrorKind.Validation);
     }
 
     // the own shape of the schema and of everything its navigations reach, so a type never refers to a type of a shape before; schemas may refer to
@@ -106,7 +118,10 @@ public static class DynamicTypeBuilder
             {
                 foreach (var navigation in next.Navigations)
                 {
-                    open.Push(plans[navigation.Target]);
+                    if (plans.TryGetValue(navigation.Target, out var to))
+                    {
+                        open.Push(to);
+                    }
                 }
             }
         }
@@ -122,7 +137,8 @@ public static class DynamicTypeBuilder
             return;
         }
 
-        var name = AssemblyPrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(plans.Select(p => p.Hash)))))[..16];
+        // the number: a shape that comes back, or a second host in the process, would load a second assembly of one name
+        var name = $"{AssemblyPrefix}{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(plans.Select(p => p.Hash)))))[..16]}_{Interlocked.Increment(ref _assemblies)}";
         // not collectible: nothing ever lets go of an entity type, and a collectible assembly could not be referred to by one that is not
         var module = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName(name), AssemblyBuilderAccess.Run).DefineDynamicModule("main");
         var builders = plans.ToDictionary(
@@ -186,19 +202,80 @@ public static class DynamicTypeBuilder
     private sealed record Navigation(string Name, string Target);
 
     /// <summary>What is known of a schema before its type exists.</summary>
-    private sealed class Plan(
-        DynamicSchema schema, IReadOnlyList<DynamicSchemaVersion> versions, IReadOnlyList<DynamicColumn> columns, Dictionary<int, DynamicSchemaDefinition> definitions,
-        DynamicSchemaDefinition current)
+    private sealed class Plan
     {
-        public DynamicSchema Schema => schema;
+        private readonly DynamicSchemaDefinition? _current;
 
-        public IReadOnlyList<DynamicSchemaVersion> Versions => versions;
+        /// <summary>
+        /// Reads the schema and decides everything that depends on it alone; whatever is wrong with it is thrown here, where it stops this schema only.
+        /// </summary>
+        public Plan(DynamicSchema schema, IReadOnlyList<DynamicSchemaVersion> versions)
+        {
+            (Schema, Versions) = (schema, versions);
+            if (DynamicNames.CheckSchema(schema.Key) is { } code)
+            {
+                throw new ArgumentException($"The key is no name of a type ({code}).");
+            }
 
-        public IReadOnlyList<DynamicColumn> Columns => columns;
+            var definitions = versions.ToDictionary(v => v.Number, v => DynamicDefinitionJson.Parse(v.Definition));
+            if (definitions.Values.FirstOrDefault(d => d.IsNewer) is { } newer)
+            {
+                throw new DynamicDefinitionNewerException(newer.Format);
+            }
 
-        public Dictionary<int, DynamicSchemaDefinition> Definitions => definitions;
+            Definitions = definitions;
+            _current = definitions.TryGetValue(schema.CurrentVersion, out var current) ? current : throw new ArgumentException($"It has no version {schema.CurrentVersion}.");
+            Columns = DynamicDefinitionJson.ParseColumns(schema.Columns) ?? throw new JsonException("It has no columns.");
+            Members = DynamicColumnPlan.Members(Columns, current);
 
-        public IReadOnlyDictionary<Guid, string> Members { get; } = DynamicColumnPlan.Members(columns, current);
+            // every member once, and none a member every record has: a second one would hide the first, with its column
+            var taken = new HashSet<string>(DynamicNames.Reserved, StringComparer.OrdinalIgnoreCase);
+            foreach (var column in Columns)
+            {
+                if (!Members.TryGetValue(column.Id, out var member))
+                {
+                    continue;
+                }
+
+                // what any version called sensitive stays masked: the column holds the values of all versions
+                var sensitive = definitions.Values.SelectMany(d => d.Properties).Any(p => p.ColumnId == column.Id && p.Sensitive);
+                string[] names = [.. DynamicNames.Columns(member, column.Type, column.BelongsTo)];
+                Scalars.AddRange(names.Select((name, index) => new Scalar(name, index == 0 ? DynamicClrTypes.Of(column.Type) : typeof(string), sensitive)));
+                if ((column.Type == DynamicPropertyType.Reference ? [.. names, member] : names).FirstOrDefault(n => !taken.Add(n)) is { } twice)
+                {
+                    throw new ArgumentException($"Two columns give the member '{twice}', or it is a member every record has.");
+                }
+
+                // refused by the rules; a table that cannot carry the index would fail when it is made
+                if (current.Properties.Any(p => p.ColumnId == column.Id && (p.Unique || p.Indexed)) && !DynamicClrTypes.CanIndex(column.Type, column.BelongsTo))
+                {
+                    throw new ArgumentException($"The column '{column.Name}' ({column.Type}) cannot be unique or indexed.");
+                }
+            }
+
+            // every name leads to a member that exists
+            _ = DynamicSetModel.NamesOf(Columns, Members, definitions);
+        }
+
+        /// <summary>The schema as the snapshot before has it: its type stays, nothing of it is decided again.</summary>
+        public Plan(DynamicSetModel kept)
+        {
+            (Kept, Schema, Versions, Columns, Members, Definitions) = (kept, kept.Schema, kept.Versions, kept.Columns, kept.Members, kept.Definitions);
+            (Type, Hash, Shape) = (kept.ClrType, kept.ShapeHash, kept.Shape);
+            Navigations.AddRange(kept.Targets.Select(target => new Navigation("", target)));
+        }
+
+        public DynamicSetModel? Kept { get; }
+
+        public DynamicSchema Schema { get; }
+
+        public IReadOnlyList<DynamicSchemaVersion> Versions { get; }
+
+        public IReadOnlyList<DynamicColumn> Columns { get; }
+
+        public IReadOnlyDictionary<int, DynamicSchemaDefinition> Definitions { get; }
+
+        public IReadOnlyDictionary<Guid, string> Members { get; }
 
         public List<Scalar> Scalars { get; } = [];
 
@@ -215,7 +292,7 @@ public static class DynamicTypeBuilder
 
         /// <summary>The schema this one belongs to, when it is among <paramref name="plans"/>.</summary>
         public Plan? Owner(Dictionary<string, Plan> plans) =>
-            columns.FirstOrDefault(c => c.BelongsTo && Members.ContainsKey(c.Id))?.Target is { } target ? plans.GetValueOrDefault(target) : null;
+            Columns.FirstOrDefault(c => c.BelongsTo && Members.ContainsKey(c.Id))?.Target is { } target ? Target(plans, target) : null;
 
         public int Depth(Dictionary<string, Plan> plans)
         {
@@ -228,34 +305,22 @@ public static class DynamicTypeBuilder
             return depth;
         }
 
-        /// <summary>The members in the order of the columns. A navigation exists to a schema of this build, from a column the current version uses.</summary>
+        /// <summary>
+        /// What depends on the other schemas: a navigation exists to a schema of this build, from a column the current version uses, and the
+        /// permission may be the owner's. Asked again when a schema left the build.
+        /// </summary>
         public void Describe(Dictionary<string, Plan> plans)
         {
-            foreach (var column in columns)
+            if (_current is not { } current)
             {
-                if (!Members.TryGetValue(column.Id, out var member))
-                {
-                    continue;
-                }
-
-                // what any version called sensitive stays masked: the column holds the values of all versions
-                var sensitive = definitions.Values.SelectMany(d => d.Properties).Any(p => p.ColumnId == column.Id && p.Sensitive);
-                if (!column.BelongsTo)
-                {
-                    var names = DynamicNames.Columns(member, column.Type);
-                    Scalars.Add(new(names[0], DynamicClrTypes.Of(column.Type), sensitive));
-                    if (column.Type == DynamicPropertyType.Money)
-                    {
-                        Scalars.Add(new(names[1], typeof(string), sensitive));
-                    }
-                }
-
-                if (column.Type == DynamicPropertyType.Reference && column.Target is { } target && plans.TryGetValue(target, out var to)
-                    && current.Properties.Any(p => p.ColumnId == column.Id))
-                {
-                    Navigations.Add(new(member, to.Schema.Key));
-                }
+                return;
             }
+
+            Navigations.Clear();
+            Navigations.AddRange(Columns
+                .Where(c => c.Type == DynamicPropertyType.Reference && c.Target is not null && Members.ContainsKey(c.Id) && current.Properties.Any(p => p.ColumnId == c.Id))
+                .Where(c => Target(plans, c.Target!) is not null)
+                .Select(c => new Navigation(Members[c.Id], c.Target!)));
 
             // with the owner's permissions the records are sent to whoever may see the owner's
             var holder = this;
@@ -265,7 +330,10 @@ public static class DynamicTypeBuilder
             }
 
             Permission = DynamicEntitiesPermissions.View(holder.Schema.Key);
-            Shape = $"{schema.Key}|{Permission}|{schema.LocalCopies}|{string.Join(',', Scalars.Select(s => $"{s.Name}:{s.Type}:{s.Sensitive}"))}|{string.Join(',', Navigations.Select(n => $"{n.Name}>{n.Target}"))}";
+            Shape = $"{Schema.Key}|{Permission}|{Schema.LocalCopies}|{string.Join(',', Scalars.Select(s => $"{s.Name}:{s.Type}:{s.Sensitive}"))}|{string.Join(',', Navigations.Select(n => $"{n.Name}>{n.Target}"))}";
         }
+
+        // a reference names its target by the exact key
+        private static Plan? Target(Dictionary<string, Plan> plans, string key) => plans.TryGetValue(key, out var plan) && plan.Schema.Key == key ? plan : null;
     }
 }

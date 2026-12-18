@@ -20,12 +20,14 @@ namespace Coworkee.DynamicEntities.Persistence;
 /// A column never changes once it exists: its name and length come from its <see cref="DynamicColumn"/>, precision and scale from constants per type,
 /// and keys and indexes have names that follow from the table and the columns only. So two models of one table differ by what was added.
 /// </remarks>
-public sealed class DynamicEntitiesDbContext(DbContextOptions<DynamicEntitiesDbContext> options, ICurrentUser currentUser, DynamicModelSnapshot snapshot)
-    : CoworkeeDbContext(options, currentUser, [])
+public sealed class DynamicEntitiesDbContext : CoworkeeDbContext
 {
     public const string Schema = "dyn";
 
-    public DynamicModelSnapshot Snapshot { get; } = snapshot;
+    internal DynamicEntitiesDbContext(DbContextOptions<DynamicEntitiesDbContext> options, ICurrentUser currentUser, DynamicModelSnapshot snapshot)
+        : base(options, currentUser, []) => Snapshot = snapshot;
+
+    public DynamicModelSnapshot Snapshot { get; }
 
     /// <summary>The table of an entity set: SQLite has no schemas, there it is <c>dyn_&lt;EntitySet&gt;</c>.</summary>
     public static (string Name, string? Schema) Table(string entitySet, bool sqlite) => sqlite ? ($"{Schema}_{entitySet}", null) : (entitySet, Schema);
@@ -51,24 +53,19 @@ public sealed class DynamicEntitiesDbContext(DbContextOptions<DynamicEntitiesDbC
         entity.Property(nameof(DynamicRecord.Display)).HasMaxLength(DynamicRecord.DisplayLength);
         entity.HasIndex(nameof(DynamicRecord.OwnerId)).HasDatabaseName(Name("IX", name, nameof(DynamicRecord.OwnerId)));
 
+        // a key to another schema follows the column, not the version: it stays when the property goes, so no model ever lacks what a model
+        // before had. Only the navigation of the type follows the current version (DynamicTypeBuilder).
+        if (set.Columns.FirstOrDefault(c => c.BelongsTo && Target(c) is not null) is { } owned)
+        {
+            entity.HasOne(Target(owned)!, Navigation(set, owned)).WithMany().HasForeignKey(nameof(DynamicRecord.OwnerId)).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName(Name("FK", name, nameof(DynamicRecord.OwnerId)));
+        }
+
         var current = set.Definition(set.Schema.CurrentVersion);
         foreach (var column in set.Columns)
         {
-            if (!set.Members.TryGetValue(column.Id, out var member))
+            if (column.BelongsTo || !set.Members.TryGetValue(column.Id, out var member))
             {
-                continue;
-            }
-
-            // the navigation exists only to a schema of this snapshot (DynamicTypeBuilder)
-            var target = set.ClrType.GetProperty(member)?.PropertyType is { } type && typeof(DynamicRecord).IsAssignableFrom(type) ? type : null;
-            if (column.BelongsTo)
-            {
-                if (target is not null)
-                {
-                    entity.HasOne(target, member).WithMany().HasForeignKey(nameof(DynamicRecord.OwnerId)).OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName(Name("FK", name, nameof(DynamicRecord.OwnerId)));
-                }
-
                 continue;
             }
 
@@ -88,8 +85,9 @@ public sealed class DynamicEntitiesDbContext(DbContextOptions<DynamicEntitiesDbC
                     entity.Property(member).HasPrecision(DynamicClrTypes.Precision, DynamicClrTypes.Scale);
                     entity.Property(members[1]).HasMaxLength(DynamicClrTypes.CurrencyLength);
                     break;
-                case DynamicPropertyType.Reference when target is not null:
-                    entity.HasOne(target, member).WithMany().HasForeignKey(members).OnDelete(DeleteBehavior.Restrict).HasConstraintName(Name("FK", name, columns[0]));
+                case DynamicPropertyType.Reference when Target(column) is { } target:
+                    entity.HasOne(target, Navigation(set, column)).WithMany().HasForeignKey(members).OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName(Name("FK", name, columns[0]));
                     entity.HasIndex(members).HasDatabaseName(Name("IX", name, columns[0]));
                     break;
                 default:
@@ -102,9 +100,9 @@ public sealed class DynamicEntitiesDbContext(DbContextOptions<DynamicEntitiesDbC
                     break;
             }
 
-            // a text without a length cannot be a key of an index
+            // the builder leaves a schema out whose column cannot carry the index it asks for; asked again here, the table must never fail on it
             var property = current.Properties.FirstOrDefault(p => p.ColumnId == column.Id);
-            if (property is null || column.Type == DynamicPropertyType.LongText)
+            if (property is null || !DynamicClrTypes.CanIndex(column.Type))
             {
                 continue;
             }
@@ -123,6 +121,15 @@ public sealed class DynamicEntitiesDbContext(DbContextOptions<DynamicEntitiesDbC
             }
         }
     }
+
+    // the record type of the schema a reference column refers to, when the snapshot has it
+    private Type? Target(DynamicColumn column) => column is { Type: DynamicPropertyType.Reference, Target: { } key } ? Snapshot.ByKey(key)?.ClrType : null;
+
+    // the member of the type that is the navigation of the column; an old column has none
+    private Type? TargetOf(DynamicSetModel set, string member) => set.ClrType.GetProperty(member)?.PropertyType;
+
+    private string? Navigation(DynamicSetModel set, DynamicColumn column) =>
+        set.Members.TryGetValue(column.Id, out var member) && TargetOf(set, member) == Target(column) ? member : null;
 
     // short and from the table and its columns only: a set of 60 characters and a column of 62 stay within the 63 of PostgreSQL, and a name never
     // changes from one model to the next (a property that is renamed keeps its column)
