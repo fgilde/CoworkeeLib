@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Владеть записями могут только записи схемы, а не записи набора сущностей приложения.",
   "The records already belong to {0}. A record belongs to one record at most.": "Записи уже принадлежат {0}. Запись принадлежит не более чем одной записи.",
   "The draft cannot be published yet:": "Черновик пока нельзя опубликовать:",
-  "{0} records exist. They keep their version until they are saved again.": "Существует записей: {0}. Они сохраняют свою версию, пока не будут сохранены снова.",
+  "{0} records exist. They keep their version until they are raised.": "Существует записей: {0}. Они сохраняют свою версию, пока их не повысят.",
   "No changes": "Нет изменений",
   "New columns of the table": "Новые столбцы таблицы",
   "{0} of {1} values can be converted.": "Можно преобразовать {0} из {1} значений.",

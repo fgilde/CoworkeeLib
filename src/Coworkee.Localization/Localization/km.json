@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "មានតែកំណត់ត្រារបស់គ្រោងការណ៍ប៉ុណ្ណោះដែលអាចជាម្ចាស់កំណត់ត្រា មិនមែនកំណត់ត្រារបស់សំណុំអង្គភាពនៃកម្មវិធីទេ។",
   "The records already belong to {0}. A record belongs to one record at most.": "កំណត់ត្រាជាកម្មសិទ្ធិរបស់ {0} រួចហើយ។ កំណត់ត្រាមួយជាកម្មសិទ្ធិរបស់កំណត់ត្រាតែមួយប៉ុណ្ណោះ។",
   "The draft cannot be published yet:": "សេចក្តីព្រាងមិនទាន់អាចផ្សព្វផ្សាយបានទេ៖",
-  "{0} records exist. They keep their version until they are saved again.": "មានកំណត់ត្រា {0}។ ពួកវារក្សាកំណែរបស់ខ្លួនរហូតដល់ត្រូវបានរក្សាទុកម្ដងទៀត។",
+  "{0} records exist. They keep their version until they are raised.": "មានកំណត់ត្រា {0}។ ពួកវារក្សាកំណែរបស់ខ្លួនរហូតដល់ត្រូវបានលើកឡើង។",
   "No changes": "គ្មានការផ្លាស់ប្ដូរ",
   "New columns of the table": "ជួរឈរថ្មីរបស់តារាង",
   "{0} of {1} values can be converted.": "តម្លៃ {0} ក្នុងចំណោម {1} អាចបំប្លែងបាន។",

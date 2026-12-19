@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Alleen records van een schema kunnen records bezitten, niet die van een entiteitenset van de app.",
   "The records already belong to {0}. A record belongs to one record at most.": "De records horen al bij {0}. Een record hoort bij hoogstens één record.",
   "The draft cannot be published yet:": "Het concept kan nog niet worden gepubliceerd:",
-  "{0} records exist. They keep their version until they are saved again.": "Er bestaan {0} records. Ze houden hun versie tot ze opnieuw worden opgeslagen.",
+  "{0} records exist. They keep their version until they are raised.": "Er zijn {0} records. Ze behouden hun versie tot ze worden verhoogd.",
   "No changes": "Geen wijzigingen",
   "New columns of the table": "Nieuwe kolommen van de tabel",
   "{0} of {1} values can be converted.": "{0} van {1} waarden kunnen worden omgezet.",

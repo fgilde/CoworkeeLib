@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Só os registos de um esquema podem possuir registos, não os de um conjunto de entidades da aplicação.",
   "The records already belong to {0}. A record belongs to one record at most.": "Os registos já pertencem a {0}. Um registo pertence no máximo a um registo.",
   "The draft cannot be published yet:": "O rascunho ainda não pode ser publicado:",
-  "{0} records exist. They keep their version until they are saved again.": "Existem {0} registos. Mantêm a sua versão até serem guardados de novo.",
+  "{0} records exist. They keep their version until they are raised.": "Existem {0} registos. Mantêm a sua versão até serem elevados.",
   "No changes": "Sem alterações",
   "New columns of the table": "Novas colunas da tabela",
   "{0} of {1} values can be converted.": "{0} de {1} valores podem ser convertidos.",

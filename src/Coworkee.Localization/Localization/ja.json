@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "レコードを所有できるのはスキーマのレコードだけで、アプリのエンティティセットのレコードは所有できません。",
   "The records already belong to {0}. A record belongs to one record at most.": "レコードはすでに {0} に所属しています。レコードが所属できるレコードは1つまでです。",
   "The draft cannot be published yet:": "下書きはまだ公開できません:",
-  "{0} records exist. They keep their version until they are saved again.": "{0} 件のレコードがあります。再度保存されるまで自分のバージョンのままです。",
+  "{0} records exist. They keep their version until they are raised.": "{0} 件のレコードがあります。引き上げられるまで、各レコードは自分のバージョンのままです。",
   "No changes": "変更なし",
   "New columns of the table": "テーブルの新しい列",
   "{0} of {1} values can be converted.": "{1} 件中 {0} 件の値を変換できます。",

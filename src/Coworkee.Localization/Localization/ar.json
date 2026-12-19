@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "سجلات المخطط فقط يمكنها امتلاك سجلات، وليس سجلات مجموعة كيانات في التطبيق.",
   "The records already belong to {0}. A record belongs to one record at most.": "السجلات تنتمي بالفعل إلى {0}. ينتمي السجل إلى سجل واحد على الأكثر.",
   "The draft cannot be published yet:": "لا يمكن نشر المسودة بعد:",
-  "{0} records exist. They keep their version until they are saved again.": "يوجد {0} سجل. تحتفظ بإصدارها حتى تُحفظ مرة أخرى.",
+  "{0} records exist. They keep their version until they are raised.": "يوجد {0} سجلات. تحتفظ بنسختها حتى تُرفَع.",
   "No changes": "لا تغييرات",
   "New columns of the table": "أعمدة جديدة في الجدول",
   "{0} of {1} values can be converted.": "يمكن تحويل {0} من {1} قيمة.",

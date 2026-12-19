@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Tylko rekordy schematu mogą posiadać rekordy, a nie rekordy zbioru encji aplikacji.",
   "The records already belong to {0}. A record belongs to one record at most.": "Rekordy należą już do {0}. Rekord należy najwyżej do jednego rekordu.",
   "The draft cannot be published yet:": "Szkicu nie można jeszcze opublikować:",
-  "{0} records exist. They keep their version until they are saved again.": "Istnieje {0} rekordów. Zachowują swoją wersję do ponownego zapisania.",
+  "{0} records exist. They keep their version until they are raised.": "Istnieje {0} rekordów. Zachowują swoją wersję, dopóki nie zostaną podniesione.",
   "No changes": "Brak zmian",
   "New columns of the table": "Nowe kolumny tabeli",
   "{0} of {1} values can be converted.": "{0} z {1} wartości można przekonwertować.",

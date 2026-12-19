@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Samo zapisi sheme mogu posjedovati zapise, a ne zapisi skupa entiteta aplikacije.",
   "The records already belong to {0}. A record belongs to one record at most.": "Zapisi već pripadaju {0}. Zapis pripada najviše jednom zapisu.",
   "The draft cannot be published yet:": "Skica se još ne može objaviti:",
-  "{0} records exist. They keep their version until they are saved again.": "Postoji {0} zapisa. Zadržavaju svoju verziju dok se ponovno ne spreme.",
+  "{0} records exist. They keep their version until they are raised.": "Postoji {0} zapisa. Zadržavaju svoju verziju dok se ne podignu.",
   "No changes": "Nema promjena",
   "New columns of the table": "Novi stupci tablice",
   "{0} of {1} values can be converted.": "Može se pretvoriti {0} od {1} vrijednosti.",

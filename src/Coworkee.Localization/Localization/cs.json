@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Záznamy mohou vlastnit jen záznamy schématu, ne záznamy sady entit aplikace.",
   "The records already belong to {0}. A record belongs to one record at most.": "Záznamy už patří k {0}. Záznam patří nejvýše k jednomu záznamu.",
   "The draft cannot be published yet:": "Koncept zatím nelze publikovat:",
-  "{0} records exist. They keep their version until they are saved again.": "Existuje {0} záznamů. Ponechají si svou verzi, dokud nebudou znovu uloženy.",
+  "{0} records exist. They keep their version until they are raised.": "Existuje {0} záznamů. Svou verzi si ponechají, dokud nebudou zvýšeny.",
   "No changes": "Žádné změny",
   "New columns of the table": "Nové sloupce tabulky",
   "{0} of {1} values can be converted.": "Převést lze {0} z {1} hodnot.",

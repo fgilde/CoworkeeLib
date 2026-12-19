@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Bara poster i ett schema kan äga poster, inte poster i en av appens entitetsmängder.",
   "The records already belong to {0}. A record belongs to one record at most.": "Posterna tillhör redan {0}. En post tillhör högst en post.",
   "The draft cannot be published yet:": "Utkastet kan inte publiceras ännu:",
-  "{0} records exist. They keep their version until they are saved again.": "Det finns {0} poster. De behåller sin version tills de sparas igen.",
+  "{0} records exist. They keep their version until they are raised.": "Det finns {0} poster. De behåller sin version tills de höjs.",
   "No changes": "Inga ändringar",
   "New columns of the table": "Nya kolumner i tabellen",
   "{0} of {1} values can be converted.": "{0} av {1} värden kan konverteras.",

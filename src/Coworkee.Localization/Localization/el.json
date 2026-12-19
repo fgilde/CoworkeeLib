@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Μόνο εγγραφές ενός σχήματος μπορούν να κατέχουν εγγραφές, όχι εκείνες ενός συνόλου οντοτήτων της εφαρμογής.",
   "The records already belong to {0}. A record belongs to one record at most.": "Οι εγγραφές ανήκουν ήδη σε {0}. Μια εγγραφή ανήκει το πολύ σε μία εγγραφή.",
   "The draft cannot be published yet:": "Το πρόχειρο δεν μπορεί ακόμη να δημοσιευτεί:",
-  "{0} records exist. They keep their version until they are saved again.": "Υπάρχουν {0} εγγραφές. Διατηρούν την έκδοσή τους μέχρι να αποθηκευτούν ξανά.",
+  "{0} records exist. They keep their version until they are raised.": "Υπάρχουν {0} εγγραφές. Διατηρούν την έκδοσή τους μέχρι να αναβαθμιστούν.",
   "No changes": "Καμία αλλαγή",
   "New columns of the table": "Νέες στήλες του πίνακα",
   "{0} of {1} values can be converted.": "Μπορούν να μετατραπούν {0} από {1} τιμές.",

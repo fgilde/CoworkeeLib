@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "只有架构的记录才能拥有记录，应用实体集的记录不能。",
   "The records already belong to {0}. A record belongs to one record at most.": "这些记录已属于 {0}。一条记录最多属于一条记录。",
   "The draft cannot be published yet:": "草稿尚不能发布：",
-  "{0} records exist. They keep their version until they are saved again.": "现有 {0} 条记录。它们在再次保存之前保持自己的版本。",
+  "{0} records exist. They keep their version until they are raised.": "共有 {0} 条记录。在被提升之前，它们保持各自的版本。",
   "No changes": "没有更改",
   "New columns of the table": "表的新列",
   "{0} of {1} values can be converted.": "{1} 个值中有 {0} 个可以转换。",

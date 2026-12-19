@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Seuls les enregistrements d'un schéma peuvent posséder des enregistrements, pas ceux d'un ensemble d'entités de l'application.",
   "The records already belong to {0}. A record belongs to one record at most.": "Les enregistrements appartiennent déjà à {0}. Un enregistrement appartient à un seul enregistrement au plus.",
   "The draft cannot be published yet:": "Le brouillon ne peut pas encore être publié :",
-  "{0} records exist. They keep their version until they are saved again.": "{0} enregistrements existent. Ils gardent leur version jusqu'à leur prochain enregistrement.",
+  "{0} records exist. They keep their version until they are raised.": "{0} enregistrements existent. Ils gardent leur version jusqu'à ce qu'ils soient relevés.",
   "No changes": "Aucune modification",
   "New columns of the table": "Nouvelles colonnes de la table",
   "{0} of {1} values can be converted.": "{0} valeurs sur {1} peuvent être converties.",

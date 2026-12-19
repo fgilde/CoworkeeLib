@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Kun poster i et skema kan eje poster, ikke poster i et af appens entitetssæt.",
   "The records already belong to {0}. A record belongs to one record at most.": "Posterne hører allerede til {0}. En post hører højst til én post.",
   "The draft cannot be published yet:": "Kladden kan endnu ikke udgives:",
-  "{0} records exist. They keep their version until they are saved again.": "Der findes {0} poster. De beholder deres version, indtil de gemmes igen.",
+  "{0} records exist. They keep their version until they are raised.": "Der findes {0} poster. De beholder deres version, indtil de hæves.",
   "No changes": "Ingen ændringer",
   "New columns of the table": "Nye kolonner i tabellen",
   "{0} of {1} values can be converted.": "{0} af {1} værdier kan konverteres.",

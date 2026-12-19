@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Hanya rekaman suatu skema yang dapat memiliki rekaman, bukan rekaman set entitas aplikasi.",
   "The records already belong to {0}. A record belongs to one record at most.": "Rekaman sudah menjadi milik {0}. Satu rekaman menjadi milik paling banyak satu rekaman.",
   "The draft cannot be published yet:": "Draf belum dapat diterbitkan:",
-  "{0} records exist. They keep their version until they are saved again.": "Ada {0} rekaman. Rekaman mempertahankan versinya sampai disimpan lagi.",
+  "{0} records exist. They keep their version until they are raised.": "Ada {0} rekaman. Rekaman tetap pada versinya sampai dinaikkan.",
   "No changes": "Tidak ada perubahan",
   "New columns of the table": "Kolom baru pada tabel",
   "{0} of {1} values can be converted.": "{0} dari {1} nilai dapat dikonversi.",

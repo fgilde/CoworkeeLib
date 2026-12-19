@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Само записи на схема могат да притежават записи, не и тези на набор от обекти на приложението.",
   "The records already belong to {0}. A record belongs to one record at most.": "Записите вече принадлежат към {0}. Един запис принадлежи най-много към един запис.",
   "The draft cannot be published yet:": "Черновата все още не може да бъде публикувана:",
-  "{0} records exist. They keep their version until they are saved again.": "Съществуват {0} записа. Те запазват версията си, докато не бъдат записани отново.",
+  "{0} records exist. They keep their version until they are raised.": "Съществуват {0} записа. Те запазват версията си, докато не бъдат повишени.",
   "No changes": "Няма промени",
   "New columns of the table": "Нови колони на таблицата",
   "{0} of {1} values can be converted.": "{0} от {1} стойности могат да бъдат преобразувани.",

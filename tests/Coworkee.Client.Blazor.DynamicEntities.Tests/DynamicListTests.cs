@@ -285,4 +285,19 @@ public sealed class DynamicListTests : DynamicTestBase
         cells.ShouldContain(Arrival.LocalDateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture));
         cells.ShouldNotContain(Arrival.DateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture));
     }
+
+    [Fact]
+    public void A_column_of_a_newer_version_shows_after_a_reload_with_a_stored_layout_and_a_hidden_column_stays_hidden()
+    {
+        // the layout the user left before the publish: another order, Reference hidden
+        var stored = new Data.DataTableState(null, [], ["Reference"]) { ColumnOrder = ["Volume", "Number", "Reference", "CustomerTitle", "Price", "Day", "Total", "Secret"] };
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/data/Moves?moves=" + Uri.EscapeDataString(stored.Encode()));
+        Described[0] = Schemas.Move(more: Schemas.Property(40, "Weight", DynamicPropertyType.Number) with { Order = 9 });
+
+        var list = List();
+
+        list.WaitForAssertion(() => Headers(list).ShouldContain("Weight"));
+        Headers(list).ShouldNotContain("Reference");
+        Headers(list)[0].ShouldBe("Volume");
+    }
 }

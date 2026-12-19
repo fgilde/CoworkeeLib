@@ -3696,7 +3696,7 @@
   "Only records of a schema can own records, not those of an entity set of the app.": "Yalnızca bir şemanın kayıtları kayıtlara sahip olabilir; uygulamanın bir varlık kümesinin kayıtları olamaz.",
   "The records already belong to {0}. A record belongs to one record at most.": "Kayıtlar zaten {0} öğesine ait. Bir kayıt en fazla bir kayda ait olur.",
   "The draft cannot be published yet:": "Taslak henüz yayımlanamaz:",
-  "{0} records exist. They keep their version until they are saved again.": "{0} kayıt var. Yeniden kaydedilene kadar sürümlerini korurlar.",
+  "{0} records exist. They keep their version until they are raised.": "{0} kayıt var. Yükseltilene kadar kendi sürümlerini korurlar.",
   "No changes": "Değişiklik yok",
   "New columns of the table": "Tablonun yeni sütunları",
   "{0} of {1} values can be converted.": "{1} değerden {0} tanesi dönüştürülebilir.",
