@@ -13,5 +13,7 @@ internal sealed class DynamicSchemaTopics : IRealtimeTopicMapper
 {
     public IEnumerable<string> TopicsFor(object entity) => [];
 
-    public IEnumerable<string> SignalsFor(object entity) => entity is DynamicSchema or DynamicSchemaVersion ? [DynamicEntitiesTopics.Schemas] : [];
+    // value lists and constants too: the descriptions carry the lists, and the formulas of every open dialog read both
+    public IEnumerable<string> SignalsFor(object entity) =>
+        entity is DynamicSchema or DynamicSchemaVersion or DynamicValueList or DynamicListValue or DynamicConstant ? [DynamicEntitiesTopics.Schemas] : [];
 }

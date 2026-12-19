@@ -27,8 +27,26 @@ public static class DynamicEntitiesServiceCollectionExtensions
 public sealed class DynamicEntitiesOptions
 {
     private readonly List<DynamicSchemaBuilder> _schemas = [];
+    private readonly List<DynamicValueListBuilder> _lists = [];
 
     internal IReadOnlyList<DynamicSchemaBuilder> Schemas => _schemas;
+
+    internal IReadOnlyList<DynamicValueListBuilder> ValueLists => _lists;
+
+    /// <summary>
+    /// A value list in code, synced by the seed before the schemas: created when the database lacks it, its titles, attributes and declared values
+    /// set again on every run. Values and attributes the admin UI added stay.
+    /// </summary>
+    /// <param name="key">What properties name the list by (<see cref="DynamicSchemaBuilder.ValueList"/>); a capital letter, then letters and digits.</param>
+    public DynamicEntitiesOptions ValueList(string key, Action<DynamicValueListBuilder> build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        var builder = new DynamicValueListBuilder(key);
+        build(builder);
+        _lists.RemoveAll(l => l.Key == key);
+        _lists.Add(builder);
+        return this;
+    }
 
     /// <param name="key">The name of the record type (<c>Move</c>); the entity set is <c>key + "s"</c> unless <see cref="DynamicSchemaBuilder.EntitySet"/> says otherwise.</param>
     public DynamicEntitiesOptions Schema(string key, Action<DynamicSchemaBuilder> build)
@@ -113,6 +131,16 @@ public sealed class DynamicSchemaBuilder(string key)
 
     public DynamicPropertyBuilder Files(string name) => Add(name, DynamicPropertyType.Files);
 
+    /// <summary>A value of the value list <paramref name="list"/> (its key); the record stores the value's id and shows its label.</summary>
+    public DynamicPropertyBuilder ValueList(string name, string list) => Add(name, DynamicPropertyType.ValueList).Change(p => p with { ValueList = list });
+
+    /// <summary>
+    /// A number per month between two dates: <paramref name="from"/> and <paramref name="to"/> name a date of the record (<c>Start</c>) or of its
+    /// owner (<c>owner.Start</c>). In a formula the property is the <paramref name="aggregate"/> of its months.
+    /// </summary>
+    public DynamicPropertyBuilder TimeSeries(string name, string from, string to, DynamicSeriesAggregate aggregate = DynamicSeriesAggregate.Sum) =>
+        Add(name, DynamicPropertyType.TimeSeries).Change(p => p with { TimeSeries = new DynamicTimeSeries(from, to, aggregate) });
+
     public DynamicPropertyBuilder Email(string name) => Add(name, DynamicPropertyType.Email);
 
     public DynamicPropertyBuilder Url(string name) => Add(name, DynamicPropertyType.Url);
@@ -194,9 +222,115 @@ public sealed class DynamicPropertyBuilder
 
     public DynamicPropertyBuilder HideInList() => Change(p => p with { ShowInList = false });
 
+    /// <summary>The value is computed before every save, e.g. <c>{Amount} * const("Vat")</c>; nobody writes it.</summary>
+    public DynamicPropertyBuilder Formula(string formula) => Change(p => p with { Formula = formula });
+
     internal DynamicPropertyBuilder Change(Func<DynamicPropertyDefinition, DynamicPropertyDefinition> change)
     {
         Definition = change(Definition);
         return this;
     }
+}
+
+/// <summary>A value list in code: titles, attributes and values.</summary>
+public sealed class DynamicValueListBuilder(string key)
+{
+    private readonly Dictionary<string, string> _titles = new(StringComparer.Ordinal);
+    private readonly List<DynamicListAttribute> _attributes = [];
+    private readonly List<DynamicListValueBuilder> _values = [];
+
+    public string Key => key;
+
+    internal IReadOnlyDictionary<string, string> Titles => _titles.Count == 0 ? new Dictionary<string, string> { ["en"] = key } : _titles;
+
+    internal IReadOnlyList<DynamicListAttribute> Attributes => _attributes;
+
+    internal IReadOnlyList<DynamicListValueBuilder> Values => _values;
+
+    /// <summary>The id of a value declared in code: the same wherever the code runs.</summary>
+    public static Guid ValueId(string key, string label) => DynamicSchemaBuilder.PropertyId("list:" + key, label);
+
+    public DynamicValueListBuilder Title(string language, string title)
+    {
+        _titles[language] = title;
+        return this;
+    }
+
+    /// <param name="perPeriod">A value per period (<see cref="DynamicListValueBuilder.Attribute(string, DateOnly?, DateOnly?, object?)"/>).</param>
+    /// <param name="targetProperty">A property of a record that gets the attribute's value when the record gets another value of the list.</param>
+    public DynamicValueListBuilder Attribute(string name, DynamicAttributeType type, bool perPeriod = false, string? targetProperty = null)
+    {
+        _attributes.RemoveAll(a => a.Name == name);
+        _attributes.Add(new DynamicListAttribute(name, type, null, perPeriod, targetProperty));
+        return this;
+    }
+
+    public DynamicValueListBuilder Value(string label, Action<DynamicListValueBuilder>? build = null)
+    {
+        var value = new DynamicListValueBuilder(label, _values.Count);
+        build?.Invoke(value);
+        _values.RemoveAll(v => v.Label == label);
+        _values.Add(value);
+        return this;
+    }
+}
+
+/// <summary>A value of a value list in code.</summary>
+public sealed class DynamicListValueBuilder
+{
+    internal DynamicListValueBuilder(string label, int order) => (Label, Order) = (label, order);
+
+    public string Label { get; }
+
+    internal int Order { get; }
+
+    internal Dictionary<string, string> Titles { get; } = new(StringComparer.Ordinal);
+
+    internal List<string> Aliases { get; } = [];
+
+    internal DateOnly? ValidFrom { get; private set; }
+
+    internal DateOnly? ValidTo { get; private set; }
+
+    internal Dictionary<string, System.Text.Json.JsonElement> Attributes { get; } = new(StringComparer.Ordinal);
+
+    public DynamicListValueBuilder Title(string language, string title)
+    {
+        Titles[language] = title;
+        return this;
+    }
+
+    public DynamicListValueBuilder Alias(params string[] aliases)
+    {
+        Aliases.AddRange(aliases);
+        return this;
+    }
+
+    /// <summary>A record can get the value only between these days (a record that has it keeps it after).</summary>
+    public DynamicListValueBuilder Valid(DateOnly? from, DateOnly? to)
+    {
+        (ValidFrom, ValidTo) = (from, to);
+        return this;
+    }
+
+    /// <param name="value">A number, a text, true or false, or a <see cref="DateOnly"/>.</param>
+    public DynamicListValueBuilder Attribute(string name, object? value)
+    {
+        Attributes[name] = Json(value);
+        return this;
+    }
+
+    /// <summary>One period of an attribute that has a value per period.</summary>
+    public DynamicListValueBuilder Attribute(string name, DateOnly? from, DateOnly? to, object? value)
+    {
+        var periods = Attributes.TryGetValue(name, out var stored) && stored.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? System.Text.Json.JsonSerializer.Deserialize<List<DynamicPeriodValue>>(stored, ValueLists.PeriodValues.Json)!
+            : [];
+        periods.Add(new DynamicPeriodValue(from, to, Json(value)));
+        Attributes[name] = System.Text.Json.JsonSerializer.SerializeToElement(periods, ValueLists.PeriodValues.Json);
+        return this;
+    }
+
+    private static System.Text.Json.JsonElement Json(object? value) =>
+        System.Text.Json.JsonSerializer.SerializeToElement(value is DateOnly date ? date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : value);
 }

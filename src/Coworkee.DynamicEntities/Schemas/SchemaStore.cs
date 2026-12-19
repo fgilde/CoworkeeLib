@@ -7,6 +7,7 @@ using Coworkee.Core.Results;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Persistence;
 using Coworkee.DynamicEntities.Runtime;
+using Coworkee.DynamicEntities.ValueLists;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
 using Microsoft.EntityFrameworkCore;
@@ -190,6 +191,13 @@ internal sealed class SchemaStore(
             // of the schemas as this host serves them: what the display of a record must not take from a record it refers to
             RestrictedMembers = runtime.Current.Sets.Where(s => s.Definitions.ContainsKey(s.Schema.CurrentVersion))
                 .ToDictionary(s => s.Schema.Key, s => DynamicDefinitionRules.Restricted(s.Definition(s.Schema.CurrentVersion)), StringComparer.Ordinal),
+            // what formulas may read: the other published schemas as this host serves them, the value lists and the constants
+            Definitions = runtime.Current.Sets.Where(s => s.Schema.Key != schema.Key && s.Definitions.ContainsKey(s.Schema.CurrentVersion))
+                .ToDictionary(s => s.Schema.Key, s => s.Definition(s.Schema.CurrentVersion), StringComparer.Ordinal),
+            EntitySetKeys = runtime.Current.Sets.ToDictionary(s => s.Schema.EntitySet, s => s.Schema.Key, StringComparer.OrdinalIgnoreCase),
+            ValueLists = (await db.Set<DynamicValueList>().AsNoTracking().Select(l => new { l.Key, l.Attributes }).ToListAsync(cancellationToken))
+                .ToDictionary(l => l.Key, l => ValueListHandlers.Json<List<DynamicListAttribute>>(l.Attributes) as IReadOnlyList<DynamicListAttribute> ?? [], StringComparer.Ordinal),
+            Constants = (await db.Set<DynamicConstant>().AsNoTracking().Select(c => c.Name).ToListAsync(cancellationToken)).ToHashSet(StringComparer.OrdinalIgnoreCase),
         };
     }
 

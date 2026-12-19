@@ -50,10 +50,61 @@ internal sealed class CodeSchemaSync(
 
     public async Task SeedAsync(SeedContext context, CancellationToken cancellationToken)
     {
+        // the lists first: a schema's properties name them
+        foreach (var list in options.Value.ValueLists)
+        {
+            await SyncAsync(list, cancellationToken);
+        }
+
         foreach (var schema in options.Value.Schemas)
         {
             await SyncAsync(schema, cancellationToken);
         }
+    }
+
+    // the rows themselves, as the seed's own: what the code declares over what is stored, what the admin UI added stays
+    private async Task SyncAsync(DynamicValueListBuilder code, CancellationToken cancellationToken)
+    {
+        if (DynamicNames.CheckSchema(code.Key) is not null)
+        {
+            throw new InvalidOperationException($"'{code.Key}' is no key for a value list: a capital letter, then letters and digits.");
+        }
+
+        var list = await db.Set<DynamicValueList>().SingleOrDefaultAsync(l => l.Key == code.Key, cancellationToken);
+        if (list is null)
+        {
+            list = new DynamicValueList { Key = code.Key, Source = DynamicSchemaSource.Code };
+            db.Add(list);
+        }
+
+        var attributes = ValueLists.ValueListHandlers.Attributes(list).Where(a => code.Attributes.All(c => c.Name != a.Name)).Concat(code.Attributes).ToList();
+        var (titles, declared) = (JsonSerializer.Serialize(code.Titles, ValueLists.PeriodValues.Json), JsonSerializer.Serialize(attributes, ValueLists.PeriodValues.Json));
+        if (list.Titles != titles || list.Attributes != declared)
+        {
+            (list.Titles, list.Attributes) = (titles, declared);
+        }
+
+        var ids = code.Values.Select(v => DynamicValueListBuilder.ValueId(code.Key, v.Label)).ToList();
+        var stored = await db.Set<DynamicListValue>().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, cancellationToken);
+        foreach (var value in code.Values)
+        {
+            var id = DynamicValueListBuilder.ValueId(code.Key, value.Label);
+            if (!stored.TryGetValue(id, out var row))
+            {
+                row = new DynamicListValue(id) { ListId = list.Id, Label = value.Label };
+                db.Add(row);
+            }
+
+            var kept = ValueLists.ValueListHandlers.ReadAttributes(row.Attributes).Where(a => !value.Attributes.ContainsKey(a.Key)).Concat(value.Attributes).ToDictionary();
+            var (text, aliases, attributeText) = (JsonSerializer.Serialize(value.Titles, ValueLists.PeriodValues.Json), JsonSerializer.Serialize(value.Aliases, ValueLists.PeriodValues.Json),
+                JsonSerializer.Serialize(kept, ValueLists.PeriodValues.Json));
+            if (row.Titles != text || row.Aliases != aliases || row.Attributes != attributeText || row.ValidFrom != value.ValidFrom || row.ValidTo != value.ValidTo || row.Order != value.Order)
+            {
+                (row.Titles, row.Aliases, row.Attributes, row.ValidFrom, row.ValidTo, row.Order) = (text, aliases, attributeText, value.ValidFrom, value.ValidTo, value.Order);
+            }
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private async Task SyncAsync(DynamicSchemaBuilder code, CancellationToken cancellationToken)

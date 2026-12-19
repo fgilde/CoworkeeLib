@@ -7,7 +7,9 @@ using Coworkee.Core.Results;
 using Coworkee.DynamicEntities.Consumers;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Runtime;
+using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -21,7 +23,7 @@ namespace Coworkee.DynamicEntities.Schemas;
 [NoPermissionRequired("Every signed-in user gets the schemas whose records they may see: the handler asks for View of each schema, or of the schema it takes its permissions from.")]
 public sealed record ListSchemaDescriptionsQuery : IQuery<Result<IReadOnlyList<DynamicSchemaDescriptionDto>>>;
 
-internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, DynamicRuntime runtime, IPermissionChecker permissions)
+internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, DynamicRuntime runtime, IPermissionChecker permissions, CoworkeeDbContext db)
     : IHandler<ListSchemaDescriptionsQuery, Result<IReadOnlyList<DynamicSchemaDescriptionDto>>>
 {
     public async Task<Result<IReadOnlyList<DynamicSchemaDescriptionDto>>> HandleAsync(ListSchemaDescriptionsQuery query, CancellationToken cancellationToken)
@@ -54,15 +56,30 @@ internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, D
             descriptions.Add(Describe(set, holder, denied, lacking));
         }
 
+        // the value lists the properties the user got name, with their values (ponytail: every value of every list; by list on demand when lists hold thousands)
+        var named = descriptions.SelectMany(d => d.Versions).SelectMany(v => v.Definition.Properties).Select(p => p.ValueList).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var lists = named.Count == 0 ? [] : await ValueListDescriptionsAsync(db, named, cancellationToken);
+
         // who refers to a schema, among what the user got: the sets and properties of the list itself
         return descriptions.ConvertAll(schema => schema with
         {
+            ValueLists = [.. lists.Where(l => schema.Versions.Any(v => v.Definition.Properties.Any(p => p.ValueList == l.Key)))],
             ReferredBy =
             [
                 .. descriptions.SelectMany(other => other.Versions.Where(v => v.Number == other.CurrentVersion).SelectMany(v => v.Definition.Properties)
                     .Where(p => p.Reference?.Target == schema.Key).Select(p => new DynamicReferrerDto(other.EntitySet, p.Name, p.Reference!.BelongsTo))),
             ],
         });
+    }
+
+    internal static async Task<List<DynamicValueListDescriptionDto>> ValueListDescriptionsAsync(CoworkeeDbContext db, IReadOnlySet<string> keys, CancellationToken cancellationToken)
+    {
+        var lists = await db.Set<DynamicValueList>().AsNoTracking().Where(l => keys.Contains(l.Key)).ToListAsync(cancellationToken);
+        var ids = lists.Select(l => l.Id).ToList();
+        var values = (await db.Set<DynamicListValue>().AsNoTracking().Where(v => ids.Contains(v.ListId)).OrderBy(v => v.Order).ThenBy(v => v.Label).ToListAsync(cancellationToken))
+            .ToLookup(v => v.ListId);
+        return lists.ConvertAll(l => new DynamicValueListDescriptionDto(l.Key, Json<Dictionary<string, string>>(l.Titles) ?? [],
+            [.. values[l.Id].Select(v => new DynamicListValueDescriptionDto(v.Id, v.Label, Json<Dictionary<string, string>>(v.Titles) ?? [], v.ValidFrom, v.ValidTo))]));
     }
 
     internal static DynamicSchemaDescriptionDto Describe(DynamicSetModel set, string holder, IReadOnlySet<string> denied, IReadOnlySet<string> lacking)

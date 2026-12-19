@@ -40,6 +40,28 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             version.HasIndex(v => new { v.SchemaId, v.Number }).IsUnique();
             version.HasOne<DynamicSchema>().WithMany().HasForeignKey(v => v.SchemaId).OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<DynamicValueList>(list =>
+        {
+            list.ToTable("DynamicValueLists", Schema);
+            list.Property(l => l.Key).HasMaxLength(DynamicValueList.KeyLength);
+            list.Property(l => l.Source).HasConversion<string>().HasMaxLength(EnumLength);
+            // a key is never given to a second list: properties of old versions still name it
+            list.HasIndex(l => l.Key).IsUnique();
+        });
+        modelBuilder.Entity<DynamicListValue>(value =>
+        {
+            value.ToTable("DynamicListValues", Schema);
+            value.Property(v => v.Label).HasMaxLength(DynamicListValue.LabelLength);
+            value.HasIndex(v => new { v.ListId, v.Label }).IsUnique();
+            value.HasOne<DynamicValueList>().WithMany().HasForeignKey(v => v.ListId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<DynamicConstant>(constant =>
+        {
+            constant.ToTable("DynamicConstants", Schema);
+            constant.Property(c => c.Name).HasMaxLength(DynamicConstant.NameLength);
+            constant.Property(c => c.Description).HasMaxLength(DynamicConstant.DescriptionLength);
+            constant.HasIndex(c => c.Name).IsUnique();
+        });
         modelBuilder.Entity<DynamicEntityState>(state =>
         {
             state.ToTable("DynamicEntityStates", Schema);
