@@ -35,9 +35,9 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
 
     public const string RecordNotFoundCode = "dynamic.record_not_found";
 
-    private static readonly Error SetNotFound = Error.NotFound(SetNotFoundCode, "There is no such entity set.");
+    internal static readonly Error SetNotFound = Error.NotFound(SetNotFoundCode, "There is no such entity set.");
 
-    private static readonly Error RecordNotFound = Error.NotFound(RecordNotFoundCode, "There is no such record.");
+    internal static readonly Error RecordNotFound = Error.NotFound(RecordNotFoundCode, "There is no such record.");
 
     public async Task<Result<Guid>> HandleAsync(CreateDynamicRecordCommand command, CancellationToken cancellationToken)
     {
@@ -57,15 +57,26 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         var record = (DynamicRecord)Activator.CreateInstance(set.ClrType)!;
         (record.TenantId, record.SchemaVersion) = (tenant, set.Schema.CurrentVersion);
         var values = Named(command.Values);
+        var belongs = OwnerRules.Belongs(set.Definition(record.SchemaVersion));
         if (command.OwnerId is { } owner)
         {
-            if (set.Definition(record.SchemaVersion).Properties.FirstOrDefault(p => p.Reference is { BelongsTo: true }) is not { } belongs)
+            if (belongs is null)
             {
                 return RecordValidation.ToError([RecordValidation.Problem(RecordValidation.UnknownProperty, nameof(DynamicRecord.OwnerId))]);
             }
 
             values.TryAdd(belongs.Name, RecordValues.Write(owner));
         }
+
+        // a record under another one has the version its owner pinned; whether the user may name that owner is asked with the values
+        if (belongs is not null && values.TryGetValue(belongs.Name, out var named) && named.ValueKind == JsonValueKind.String && named.TryGetGuid(out var ownerId)
+            && runtime.Current.ByKey(belongs.Reference!.Target) is { } owners
+            && await Generic<object?>(nameof(ReferredAsync), owners.ClrType, services.DbContextFor(owners.ClrType), ownerId, cancellationToken) is DynamicRecord above)
+        {
+            record.SchemaVersion = OwnerRules.VersionUnder(above, set);
+        }
+
+        record.ChildVersions = OwnerRules.Pin(runtime.Current, set.Schema.Key);
 
         if (await WriteAsync(set, record, values, creating: true, cancellationToken) is { } refused)
         {
@@ -108,10 +119,31 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
             return RecordNotFound;
         }
 
-        // the record is ISoftDelete: the save keeps the row
+        // the record is ISoftDelete: the save keeps the row. What belongs to it leaves with it, in the same save
+        await RemoveOwnedAsync(found.Value, record.Id, cancellationToken);
         services.DbContextFor(found.Value.ClrType).Remove(record);
         return Result.Success();
     }
+
+    // ponytail: every record under the owner is loaded and deleted by itself (an audit entry and a message each, as for any delete); a job like
+    // the raise when an owner has tens of thousands of records under it
+    private async Task RemoveOwnedAsync(DynamicSetModel set, Guid id, CancellationToken cancellationToken)
+    {
+        foreach (var child in OwnerRules.Children(runtime.Current, set.Schema.Key))
+        {
+            var db = services.DbContextFor(child.ClrType);
+            foreach (var owned in await Generic<List<DynamicRecord>>(nameof(OwnedAsync), child.ClrType, db, id, cancellationToken))
+            {
+                await RemoveOwnedAsync(child, owned.Id, cancellationToken);
+                db.Remove(owned);
+            }
+        }
+    }
+
+    // of the tenant and not deleted (the filters of the context), whatever the user sees of them: nothing stays behind without its owner
+    private static async Task<List<DynamicRecord>> OwnedAsync<T>(DbContext db, Guid owner, CancellationToken cancellationToken)
+        where T : DynamicRecord =>
+        [.. await db.Set<T>().AsTracking().Where(r => r.OwnerId == owner).ToListAsync(cancellationToken)];
 
     public async Task<Result<DynamicRecordDto>> HandleAsync(GetDynamicRecordQuery query, CancellationToken cancellationToken)
     {
@@ -135,11 +167,12 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         return new DynamicRecordDto(
             record.Id, version, record.Version, record.Display, record.OwnerId,
             all.Where(v => Readable(v.Key)).ToDictionary(v => v.Key, v => RecordValues.Write(v.Value), StringComparer.Ordinal),
-            [.. RecordValidation.Check(set, version, all, creating: true).Warnings.Where(w => Readable(w.Name))]);
+            [.. RecordValidation.Check(set, version, all, creating: true).Warnings.Where(w => Readable(w.Name))],
+            OwnerRules.Pins(record.ChildVersions) is { Count: > 0 } pins ? pins : null);
     }
 
     // the version a record's values are named and checked by: its own; a host that does not know it yet is behind (409, as for any change it meets)
-    private static int Version(DynamicSetModel set, DynamicRecord record)
+    internal static int Version(DynamicSetModel set, DynamicRecord record)
     {
         var version = record.SchemaVersion == 0 ? set.Schema.CurrentVersion : record.SchemaVersion;
         return set.Definitions.ContainsKey(version) ? version : throw new DynamicSchemaChangedException();
@@ -161,7 +194,7 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
     /// The set a request names (entity set or key) when it is served, the user holds <paramref name="permission"/> for it and the user's tenant
     /// has the schema (R16). The permissions are the schema's own or those of the schema it takes them from.
     /// </summary>
-    private async Task<Result<DynamicSetModel>> SetAsync(string name, Func<string, string> permission, bool import, CancellationToken cancellationToken)
+    internal async Task<Result<DynamicSetModel>> SetAsync(string name, Func<string, string> permission, bool import, CancellationToken cancellationToken)
     {
         var snapshot = runtime.Current;
         if (snapshot.Find(name) is not { } set || runtime.Served(set.Schema.Key) is not { } served)
@@ -274,6 +307,12 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         }
 
         errors.AddRange(RecordValidation.Check(set, version, values, creating).Errors);
+        if (creating && OwnerRules.Belongs(set.Definition(version)) is { } belongs && values.GetValueOrDefault(belongs.Name) is null && errors.TrueForAll(e => e.Name != belongs.Name))
+        {
+            // whatever the property says about being required: a record of the schema is one under an owner
+            errors.Add(RecordValidation.Problem(RecordValidation.Required, belongs.Name));
+        }
+
         // asked before the save; of two saves of the same value at once the second meets the unique index of the table (RecordUniqueMiddleware)
         var db = services.DbContextFor(set.ClrType);
         foreach (var property in properties.Where(p => p.Unique))
@@ -352,7 +391,7 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         TargetType(target) is { } type && type.GetProperty(nameof(Entity.Id))?.PropertyType == typeof(Guid)
         && await Generic<bool>(nameof(SeesAsync), type, services, id, cancellationToken);
 
-    private Task<DynamicRecord?> FindAsync(DynamicSetModel set, Guid id, bool tracked, CancellationToken cancellationToken) =>
+    internal Task<DynamicRecord?> FindAsync(DynamicSetModel set, Guid id, bool tracked, CancellationToken cancellationToken) =>
         Generic<DynamicRecord?>(nameof(FindRecordAsync), set.ClrType, services, id, tracked, cancellationToken);
 
     private static Task<TResult> Generic<TResult>(string method, Type type, params object?[] arguments) =>

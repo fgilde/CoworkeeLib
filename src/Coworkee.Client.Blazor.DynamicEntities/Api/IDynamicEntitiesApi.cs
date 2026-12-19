@@ -25,6 +25,15 @@ public interface IDynamicEntitiesApi
 
     Task DeleteRecordAsync(string set, Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The records a reference to <paramref name="target"/> (the key of a schema, else an entity set) can name, each with the text that stands for
+    /// it: those of <paramref name="ids"/>, else the first that contain <paramref name="search"/>. Empty for a set the user may not see.
+    /// </summary>
+    Task<IReadOnlyList<ReferenceTitleDto>> LookupAsync(string target, IReadOnlyCollection<Guid>? ids = null, string? search = null, int? top = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Who refers to the record: per set and reference property the number of records the user sees, those that belong to it and plain references.</summary>
+    Task<IReadOnlyList<RelatedSetDto>> GetRelatedAsync(string set, Guid id, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<DynamicSchemaDto>> GetSchemasAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A schema with its versions and the columns of its table.</summary>

@@ -54,7 +54,15 @@ internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, D
             descriptions.Add(Describe(set, holder, denied, lacking));
         }
 
-        return descriptions;
+        // who refers to a schema, among what the user got: the sets and properties of the list itself
+        return descriptions.ConvertAll(schema => schema with
+        {
+            ReferredBy =
+            [
+                .. descriptions.SelectMany(other => other.Versions.Where(v => v.Number == other.CurrentVersion).SelectMany(v => v.Definition.Properties)
+                    .Where(p => p.Reference?.Target == schema.Key).Select(p => new DynamicReferrerDto(other.EntitySet, p.Name, p.Reference!.BelongsTo))),
+            ],
+        });
     }
 
     private static DynamicSchemaDescriptionDto Describe(DynamicSetModel set, string holder, IReadOnlySet<string> denied, IReadOnlySet<string> lacking)

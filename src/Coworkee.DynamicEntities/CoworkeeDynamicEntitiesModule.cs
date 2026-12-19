@@ -49,6 +49,8 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         // the schema administration: requests, their validators, and what they share
         services.AddMessagingFromAssembly(typeof(CoworkeeDynamicEntitiesModule).Assembly);
         services.AddScoped<Schemas.SchemaStore>();
+        // what the other requests on records share with the four of a record: the set with its permission, the record as the user sees it
+        services.AddScoped<Records.RecordHandlers>();
         services.TryAddSingleton(TimeProvider.System);
 
         // catalog, generation, activation: the published schemas are entity sets on every host, without a restart
@@ -66,6 +68,8 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddScoped<IInterceptor>(provider => new CacheTagInterceptor<DynamicSchema>(provider.GetRequiredService<HybridCache>(), DynamicSchemaCatalog.CacheTag));
         services.AddSingleton<IRealtimeTopicMapper, DynamicSchemaTopics>();
         services.AddScoped(typeof(IODataEntityFilter<>), typeof(DynamicTenantFilter<>));
+        // a record under another one is seen only with its owner
+        services.AddScoped(typeof(IODataEntityFilter<>), typeof(DynamicOwnerFilter<>));
         // first in the list: the hub asks the first authorizer that handles a topic, and the library's own takes every "type:" and "entity:" topic
         // (it knows the app's model only and would deny these)
         services.Insert(0, ServiceDescriptor.Scoped<IRealtimeTopicAuthorizer, DynamicTopicAuthorizer>());

@@ -26,6 +26,15 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     public Task DeleteRecordAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"{Records}/{Name(set)}/{id}", null, cancellationToken);
 
+    public async Task<IReadOnlyList<ReferenceTitleDto>> LookupAsync(string target, IReadOnlyCollection<Guid>? ids = null, string? search = null, int? top = null, CancellationToken cancellationToken = default)
+    {
+        string[] query = [.. (ids ?? []).Select(id => $"ids={id}"), .. search is { Length: > 0 } ? [$"search={Name(search)}"] : Array.Empty<string>(), .. top is { } most ? [$"top={most}"] : Array.Empty<string>()];
+        return await GetAsync<ReferenceTitleDto[]>($"{Records}/lookup/{Name(target)}{(query.Length == 0 ? null : "?" + string.Join('&', query))}", cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RelatedSetDto>> GetRelatedAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
+        await GetAsync<RelatedSetDto[]>($"{Records}/{Name(set)}/{id}/related", cancellationToken);
+
     public async Task<IReadOnlyList<DynamicSchemaDto>> GetSchemasAsync(CancellationToken cancellationToken = default) => await GetAsync<DynamicSchemaDto[]>(Schemas, cancellationToken);
 
     public Task<DynamicSchemaDetailDto> GetSchemaAsync(string key, CancellationToken cancellationToken = default) =>

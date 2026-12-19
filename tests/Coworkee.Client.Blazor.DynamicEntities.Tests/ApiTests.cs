@@ -53,6 +53,23 @@ public sealed class ApiTests
     }
 
     [Fact]
+    public async Task The_title_lookup_and_the_related_records_have_their_routes()
+    {
+        var (id, other) = (Guid.NewGuid(), Guid.NewGuid());
+
+        (await Api(new[] { new ReferenceTitleDto(id, "Ada") }).LookupAsync("Users", [id, other], cancellationToken: Ct)).ShouldBe([new(id, "Ada")]);
+        await Api(Array.Empty<ReferenceTitleDto>()).LookupAsync("Users", null, "a b", 5, Ct);
+        await Api(Array.Empty<ReferenceTitleDto>()).LookupAsync("a/b", cancellationToken: Ct);
+        (await Api(new[] { new RelatedSetDto("Moves", "Customer", true, 2) }).GetRelatedAsync("Customers", id, Ct)).ShouldBe([new("Moves", "Customer", true, 2)]);
+
+        _requested.ShouldBe(
+        [
+            ("GET", $"/api/v1/dynamic/lookup/Users?ids={id}&ids={other}", null), ("GET", "/api/v1/dynamic/lookup/Users?search=a%20b&top=5", null),
+            ("GET", "/api/v1/dynamic/lookup/a%2Fb", null), ("GET", $"/api/v1/dynamic/Customers/{id}/related", null),
+        ]);
+    }
+
+    [Fact]
     public async Task A_refusal_names_its_code_and_the_message_per_property()
     {
         var refused = await Should.ThrowAsync<ApiException>(() => Api(

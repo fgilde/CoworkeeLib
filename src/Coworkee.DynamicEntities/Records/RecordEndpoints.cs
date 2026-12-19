@@ -12,7 +12,7 @@ internal static class RecordEndpoints
 {
     /// <summary>
     /// The records of a set under <c>/api/v1/dynamic/{set}</c> (the entity set or the key of the schema); the list is the OData set. A save
-    /// answers with the record as it is stored, its warnings included.
+    /// answers with the record as it is stored, its warnings included. <c>/api/v1/dynamic/lookup/{target}</c>: the records a reference can name.
     /// </summary>
     public static void Map(WebApplication app)
     {
@@ -29,6 +29,12 @@ internal static class RecordEndpoints
             return updated.IsSuccess ? await SavedAsync(d, set, id, ct) : updated.Error!.ToProblem();
         }).Produces<DynamicRecordDto>();
         api.MapDelete("/{id:guid}", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteDynamicRecordCommand(set, id), ct).ToHttpResult());
+        api.MapGet("/{id:guid}/related", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new RelatedRecordsQuery(set, id), ct).ToHttpResult());
+
+        // the literal route wins over {set}; no schema is named Lookup (DynamicDefinitionRules.RouteNames)
+        app.MapCoworkeeApi("/api/v1/dynamic/lookup").WithTags("Dynamic entities").RequireAuthorization()
+            .MapGet("/{target}", (string target, Guid[]? ids, string? search, int? top, IDispatcher d, CancellationToken ct) =>
+                d.SendAsync(new LookupReferenceQuery(target, ids, search, top ?? LookupReferenceQuery.DefaultTop), ct).ToHttpResult());
     }
 
     // a record its own data filter hides from who saved it is saved all the same: then the answer is its key alone

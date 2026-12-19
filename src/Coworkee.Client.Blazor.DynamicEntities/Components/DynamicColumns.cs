@@ -12,11 +12,14 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Components;
 /// <summary>The columns of a set's list: the properties of the current version that show in lists, in the order of the schema.</summary>
 public static class DynamicColumns
 {
+    private static readonly MethodInfo TitleCell = typeof(DynamicColumns).GetMethod(nameof(Title), BindingFlags.NonPublic | BindingFlags.Static)!;
+
     private static readonly MethodInfo TextCell = typeof(DynamicColumns).GetMethod(nameof(Cell), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     /// <summary>
     /// One <c>PropertyColumn</c> per listed property, its title in the user's language (English as fallback). A reference to a schema among
-    /// <paramref name="schemas"/> (keys) shows the display of its record (ask for it with <see cref="Expand"/>); a switch shows yes or no, a choice its
+    /// <paramref name="schemas"/> (keys) shows the display of its record (ask for it with <see cref="Expand"/>), any other reference the title the
+    /// lookup has for its key (<see cref="ReferenceTitle"/>); a switch shows yes or no, a choice its
     /// title, money two decimals and its currency, a date with time the time of the browser.
     /// </summary>
     public static RenderFragment Build(Type rowType, DynamicSchemaDescriptionDto schema, CoworkeeLocalizer l, IReadOnlyCollection<string>? schemas = null) => builder =>
@@ -35,7 +38,12 @@ public static class DynamicColumns
                 builder.AddComponentParameter(3, "Format", "0.########");
             }
 
-            if (Text(property, l, rowType.GetProperty(path[0].Name + DynamicNames.CurrencySuffix)) is { } text)
+            if (property.Type == DynamicPropertyType.Reference && path.Count == 1)
+            {
+                // the key alone: the text of its record comes from the title lookup
+                builder.AddComponentParameter(4, "CellTemplate", TitleCell.MakeGenericMethod(rowType).Invoke(null, [path[0], property.Reference!.Target]));
+            }
+            else if (Text(property, l, rowType.GetProperty(path[0].Name + DynamicNames.CurrencySuffix)) is { } text)
             {
                 builder.AddComponentParameter(4, "CellTemplate", TextCell.MakeGenericMethod(rowType).Invoke(null, [path[0], text]));
             }
@@ -68,7 +76,11 @@ public static class DynamicColumns
                 yield return (property, [target, typeof(DynamicRowTitle).GetProperty(nameof(DynamicRowTitle.Display))!]);
             }
 
-            // ponytail: a reference to a compiled set has only its key in the record and no column; the title lookup of the references task adds it
+            else if (property.Reference is not null)
+            {
+                // an entity set of the app's code (or a schema the user may not see): only the key is in the row
+                yield return (property, [member]);
+            }
         }
     }
 
@@ -84,6 +96,14 @@ public static class DynamicColumns
         DynamicPropertyType.Money => (value, row) =>
             value is decimal amount ? $"{amount.ToString("N2", CultureInfo.CurrentCulture)} {currency?.GetValue(row)}".TrimEnd() : null,
         _ => null,
+    };
+
+    private static RenderFragment<CellContext<TRow>> Title<TRow>(PropertyInfo member, string target) => context => builder =>
+    {
+        builder.OpenComponent<ReferenceTitle>(0);
+        builder.AddComponentParameter(1, nameof(ReferenceTitle.Target), target);
+        builder.AddComponentParameter(2, nameof(ReferenceTitle.Id), context.Item is { } row ? member.GetValue(row) as Guid? : null);
+        builder.CloseComponent();
     };
 
     private static RenderFragment<CellContext<TRow>> Cell<TRow>(PropertyInfo member, Func<object?, object, string?> text) =>

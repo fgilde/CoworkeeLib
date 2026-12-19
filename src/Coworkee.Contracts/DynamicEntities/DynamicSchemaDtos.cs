@@ -58,7 +58,11 @@ public sealed record DynamicSchemaDescriptionDto(
     JsonElement? ListDefaults,
     int CurrentVersion,
     IReadOnlyList<DynamicSchemaVersionDescriptionDto> Versions,
-    IReadOnlyList<DynamicColumn> Columns);
+    IReadOnlyList<DynamicColumn> Columns,
+    IReadOnlyList<DynamicReferrerDto>? ReferredBy = null);
+
+/// <summary>A set whose records refer to those of a schema through <paramref name="Property"/> (current version), among the sets the reader may see.</summary>
+public sealed record DynamicReferrerDto(string Set, string Property, bool BelongsTo);
 
 [JsonConverter(typeof(DynamicEnumConverter<DynamicSchemaJobKind>))]
 public enum DynamicSchemaJobKind

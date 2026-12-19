@@ -265,6 +265,52 @@ public static class ODataEntityAccess
     }
 
     /// <summary>
+    /// The rows of a set the current user may see, each with the text that stands for it: the first of the set's search fields (the declared
+    /// ones, else every string property) the user may read that has a value. For pickers and for the titles of keys that are no navigation
+    /// (a reference into another database context). Empty without the set's permission, for an entity that is no set, or without a Guid <c>Id</c>.
+    /// </summary>
+    /// <param name="ids">Only these rows, read by key (whatever groups the user selected); null or empty: a list, narrowed by <paramref name="search"/>.</param>
+    public static async Task<IReadOnlyList<KeyValuePair<Guid, string>>> TitlesAsync<TEntity>(
+        IServiceProvider services, IReadOnlyCollection<Guid>? ids, string? search, int top, CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
+        if (typeof(TEntity).GetProperty("Id") is not { } id || id.PropertyType != typeof(Guid) || registry.FindSet(typeof(TEntity)) is null
+            || !await IsGrantedAsync(services, typeof(TEntity), cancellationToken))
+        {
+            return [];
+        }
+
+        var byKey = ids is { Count: > 0 };
+        using var unnarrowed = byKey ? GroupScope.Unnarrowed() : null;
+        using var details = byKey ? DataFilters.DataFilterScope.ByKey() : null;
+        var rows = await VisibleAsync<TEntity>(services, cancellationToken);
+        // a property of the row itself: the rows are read as they are, a field through a navigation would need its target loaded
+        var fields = (await ReadableAsync(services, registry.SearchFields<TEntity>(), await DeniedByTypeAsync(services, cancellationToken, typeof(TEntity)),
+                ODataNavigationScope.For(services, typeof(TEntity)), cancellationToken))
+            .Where(f => f.Body is System.Linq.Expressions.MemberExpression member && member.Expression == f.Parameters[0]).ToList();
+        if (fields.Count == 0)
+        {
+            return [];
+        }
+
+        if (byKey)
+        {
+            rows = rows.Where(e => ids!.Contains(EF.Property<Guid>(e, "Id")));
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            rows = Nextended.EF.QueryableExtensions.WhereContains(rows, search, [.. fields]);
+        }
+
+        // ponytail: whole rows for one text each; a projection of the readable fields when a set with wide rows is looked up often
+        var read = fields.ConvertAll(f => f.Compile());
+        return [.. (await rows.OrderBy(fields[0]).Take(top).ToListAsync(cancellationToken))
+            .Select(row => KeyValuePair.Create((Guid)id.GetValue(row)!, read.Select(r => r(row)).FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? string.Empty))];
+    }
+
+    /// <summary>
     /// Visible rows narrowed by an OData $filter, parsed against the EDM: hidden properties, unknown names and computed or protected properties
     /// without their permission fail with an ODataException. Navigations in the filter see only the rows of their target the user may see.
     /// </summary>

@@ -10,8 +10,10 @@ namespace Coworkee.Contracts.DynamicEntities;
 /// <c>NameCurrency</c> its currency.
 /// </param>
 /// <param name="Warnings">What the record lacks without being refused (a property that is required with a warning).</param>
+/// <param name="ChildVersions">Key of each schema whose records belong to this one, to the version a new record under it gets; null: nothing belongs to it.</param>
 public sealed record DynamicRecordDto(
-    Guid Id, int SchemaVersion, uint ConcurrencyToken, string? Display, Guid? OwnerId, IReadOnlyDictionary<string, JsonElement> Values, IReadOnlyList<DynamicProblemDto> Warnings);
+    Guid Id, int SchemaVersion, uint ConcurrencyToken, string? Display, Guid? OwnerId, IReadOnlyDictionary<string, JsonElement> Values, IReadOnlyList<DynamicProblemDto> Warnings,
+    IReadOnlyDictionary<string, int>? ChildVersions = null);
 
 /// <summary>The body of a save of a record.</summary>
 /// <param name="Values">
@@ -20,3 +22,10 @@ public sealed record DynamicRecordDto(
 /// </param>
 /// <param name="OwnerId">A new record: the record it belongs to, unless <paramref name="Values"/> names it.</param>
 public sealed record DynamicRecordRequest(IReadOnlyDictionary<string, JsonElement> Values, Guid? OwnerId = null);
+
+/// <summary>A record a reference can name, with the text that stands for it.</summary>
+public sealed record ReferenceTitleDto(Guid Id, string Title);
+
+/// <summary>The records of a set that refer to one record through <paramref name="Property"/>, as far as the reader may see them.</summary>
+/// <param name="BelongsTo">They belong to the record: its children.</param>
+public sealed record RelatedSetDto(string Set, string Property, bool BelongsTo, int Count);

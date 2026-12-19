@@ -168,6 +168,45 @@ public sealed class DynamicListTests : DynamicTestBase
     }
 
     [Fact]
+    public void A_reference_to_a_set_of_the_apps_code_shows_the_title_the_lookup_has_for_its_key()
+    {
+        var (ada, bob) = (Guid.NewGuid(), Guid.NewGuid());
+        Described[0] = Schemas.Move(DynamicGroupingStyle.Line, Schemas.Property(11, "Responsible", DynamicPropertyType.Reference) with { Order = 9, Reference = new DynamicReference("Users") });
+        OData.Rows["Moves"] =
+        [
+            $$"""{"Id":"{{First}}","SchemaVersion":2,"Number":"M-1","ResponsibleId":"{{ada}}"}""",
+            $$"""{"Id":"{{Guid.NewGuid()}}","SchemaVersion":2,"Number":"M-2","ResponsibleId":"{{bob}}"}""",
+            $$"""{"Id":"{{Guid.NewGuid()}}","SchemaVersion":2,"Number":"M-3","ResponsibleId":"{{ada}}"}""",
+        ];
+        Api.LookupAsync("Users", Arg.Any<IReadOnlyCollection<Guid>?>(), null, null, Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<IReadOnlyCollection<Guid>?>()!.Where(id => id == ada).Select(id => new ReferenceTitleDto(id, "Ada Admin")).ToList());
+
+        var list = List();
+
+        // the keys of the page in one call; a record the user may not see has no text
+        list.WaitForAssertion(() => Headers(list).ShouldContain("Responsible"));
+        list.WaitForAssertion(() => list.FindComponents<ReferenceTitle>().Select(t => t.Markup.Trim()).ShouldBe(["Ada Admin", "", "Ada Admin"]));
+        Api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IDynamicEntitiesApi.LookupAsync)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_reference_to_a_set_of_the_apps_code_is_picked_through_the_lookup()
+    {
+        var (ada, bob, chosen) = (Guid.NewGuid(), Guid.NewGuid(), (Guid?)null);
+        Api.LookupAsync("Users", Arg.Any<IReadOnlyCollection<Guid>?>(), null, null, Arg.Any<CancellationToken>()).Returns([new ReferenceTitleDto(ada, "Ada Admin")]);
+        Api.LookupAsync("Users", null, "bo", null, Arg.Any<CancellationToken>()).Returns([new ReferenceTitleDto(bob, "Bob Builder")]);
+
+        var picker = Render<ReferencePicker>(p => p.Add(r => r.Target, "Users").Add(r => r.Value, ada).Add(r => r.ValueChanged, id => chosen = id));
+
+        // the stored key shows as the title of its record; typing asks the lookup, choosing gives the key
+        var field = picker.FindComponent<MudAutocomplete<ReferenceTitleDto>>();
+        picker.WaitForAssertion(() => field.Instance.Value.ShouldBe(new ReferenceTitleDto(ada, "Ada Admin")));
+        var found = (await field.Instance.SearchFunc!("bo", Xunit.TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+        await picker.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(found));
+        chosen.ShouldBe(bob);
+    }
+
+    [Fact]
     public void Money_shows_with_its_currency_and_a_moment_in_the_time_of_the_browser_as_the_edit_dialog_shows_it()
     {
         Described[0] = Schemas.Move(DynamicGroupingStyle.Line, Schemas.Property(11, "Arrival", DynamicPropertyType.DateTime) with { Order = 9 });

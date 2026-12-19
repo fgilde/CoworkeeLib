@@ -22,6 +22,7 @@ public static class DynamicEntitiesClientExtensions
         services.AddScoped<DynamicSchemaStore>();
         services.AddScoped<DynamicEntitiesClient>();
         services.AddScoped<DynamicEditDialog>();
+        services.AddScoped<ReferenceTitles>();
         services.AddSingleton(new CoworkeePage("dynamic-list", typeof(Pages.DynamicList), "data/{Set}"));
         // scoped, not a singleton as the fixed menus are: the entries come from the user's schemas
         services.AddScoped<INavigationContributor, DynamicNavigation>();
