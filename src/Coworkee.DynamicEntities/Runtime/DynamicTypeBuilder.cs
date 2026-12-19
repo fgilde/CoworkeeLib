@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
@@ -13,7 +14,8 @@ namespace Coworkee.DynamicEntities.Runtime;
 /// <summary>
 /// Makes the record types of the published schemas: a class <c>Coworkee.Dynamic.&lt;Key&gt;</c> derived from <see cref="DynamicRecord"/> with one member
 /// per column of the schema's table, the navigations to other schemas and the attributes the library reads by reflection (<see cref="RealtimeAttribute"/>,
-/// <see cref="SensitiveAttribute"/>, <see cref="ClientEntityAttribute"/>).
+/// <see cref="SensitiveAttribute"/>, <see cref="ClientEntityAttribute"/>) and the facets of the properties that have one (registered with Nextended's
+/// FacetRegistry, as [ProvideFacet] would declare them).
 /// </summary>
 /// <remarks>
 /// An emitted type is never unloaded (EF, MVC and OData keep types for the life of the process), so a type is made only when the shape changed:
@@ -31,6 +33,9 @@ internal static class DynamicTypeBuilder
     private const MethodAttributes Accessor = MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.HideBySig;
 
     private static int _assemblies;
+
+    /// <summary>The label of the facet of a member of a record type: the English title of its property, set when the set is registered.</summary>
+    internal static readonly ConcurrentDictionary<(Type Type, string Member), string> FacetLabels = new();
 
     /// <summary>
     /// The snapshot of <paramref name="published"/> (each schema with all its versions). It changes nothing the app works with: the snapshot counts
@@ -172,7 +177,24 @@ internal static class DynamicTypeBuilder
 
         foreach (var plan in plans)
         {
-            plan.Type = builders[plan.Schema.Key].CreateType();
+            var type = plan.Type = builders[plan.Schema.Key].CreateType();
+            // the facets of the type, as [ProvideFacet] would declare them; they are part of the shape, so a type never changes its facets
+            foreach (var facet in plan.Facets)
+            {
+                Nextended.Core.Facets.FacetRegistry.Register(type, facet.Member, f =>
+                {
+                    f.Label = FacetLabels.GetValueOrDefault((type, facet.Member), facet.Member);
+                    if (facet.Range is { } range)
+                    {
+                        f.Type = range;
+                    }
+
+                    if (facet.ValuePath is { } value)
+                    {
+                        (f.ValuePath, f.LabelPath, f.ValueType) = (value, $"it.{facet.Member}.{nameof(DynamicRecord.Display)}", typeof(Guid));
+                    }
+                });
+            }
         }
     }
 
@@ -200,6 +222,10 @@ internal static class DynamicTypeBuilder
 
     /// <param name="Target">The key of the schema the navigation leads to.</param>
     private sealed record Navigation(string Name, string Target);
+
+    /// <param name="ValuePath">For a reference: the key the facet counts by (<c>CustomerId</c>, <c>OwnerId</c>); the label is the target's display.</param>
+    /// <param name="Range">The range facet of a number or a date (<see cref="FacetMode.Range"/>); null: its values.</param>
+    private sealed record Facet(string Member, string? ValuePath, Nextended.Core.Facets.FacetType? Range = null);
 
     /// <summary>What is known of a schema before its type exists.</summary>
     private sealed class Plan
@@ -281,6 +307,8 @@ internal static class DynamicTypeBuilder
 
         public List<Navigation> Navigations { get; } = [];
 
+        public List<Facet> Facets { get; } = [];
+
         public string Permission { get; private set; } = "";
 
         /// <summary>Everything that decides the type, without the schemas it refers to.</summary>
@@ -329,8 +357,25 @@ internal static class DynamicTypeBuilder
                 holder = owner;
             }
 
+            // the properties with a facet; a reference only while its navigation exists (the label is read through it)
+            Facets.Clear();
+            foreach (var property in current.Properties.Where(p => p.Facet != FacetMode.Off && p.Type != DynamicPropertyType.Files && p.ColumnId is { } id && Members.ContainsKey(id)))
+            {
+                var member = Members[property.ColumnId!.Value];
+                if (property.Type != DynamicPropertyType.Reference)
+                {
+                    Facets.Add(new(member, null, property.Facet != FacetMode.Range ? null
+                        : property.Type is DynamicPropertyType.Date or DynamicPropertyType.DateTime ? Nextended.Core.Facets.FacetType.DateRange : Nextended.Core.Facets.FacetType.Range));
+                }
+                else if (Navigations.Exists(n => n.Name == member))
+                {
+                    Facets.Add(new(member, property.Reference!.BelongsTo ? nameof(DynamicRecord.OwnerId) : member + DynamicNames.KeySuffix));
+                }
+            }
+
             Permission = DynamicEntitiesPermissions.View(holder.Schema.Key);
-            Shape = $"{Schema.Key}|{Permission}|{Schema.LocalCopies}|{string.Join(',', Scalars.Select(s => $"{s.Name}:{s.Type}:{s.Sensitive}"))}|{string.Join(',', Navigations.Select(n => $"{n.Name}>{n.Target}"))}";
+            Shape = $"{Schema.Key}|{Permission}|{Schema.LocalCopies}|{string.Join(',', Scalars.Select(s => $"{s.Name}:{s.Type}:{s.Sensitive}"))}|{string.Join(',', Navigations.Select(n => $"{n.Name}>{n.Target}"))}"
+                + $"|{string.Join(',', Facets.Select(f => $"{f.Member}:{f.ValuePath}:{f.Range}"))}";
         }
 
         // a reference names its target by the exact key

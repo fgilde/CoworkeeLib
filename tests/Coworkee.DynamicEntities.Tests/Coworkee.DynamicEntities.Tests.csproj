@@ -6,6 +6,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Coworkee.DynamicEntities\Coworkee.DynamicEntities.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Testing\Coworkee.Testing.csproj" />
+    <!-- the consumers that follow the entity sets by themselves (ConsumerTests) -->
+    <ProjectReference Include="..\..\src\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Alerts\Coworkee.Alerts.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Reporting\Coworkee.Reporting.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Testcontainers" />
   </ItemGroup>

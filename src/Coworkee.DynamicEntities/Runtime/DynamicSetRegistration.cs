@@ -16,7 +16,7 @@ namespace Coworkee.DynamicEntities.Runtime;
 internal sealed class DynamicSetRegistration
 {
     private readonly List<(string Member, FacetMode Mode)> _facets = [];
-    private readonly List<string> _search = [nameof(DynamicRecord.Display)];
+    private readonly List<string> _search = [];
 
     /// <param name="served">Whether the schema of this key is an entity set: nothing leads to the records of one that is none.</param>
     public DynamicSetRegistration(DynamicSetModel set, DynamicModelSnapshot snapshot, Func<string, bool> served)
@@ -63,9 +63,12 @@ internal sealed class DynamicSetRegistration
                 continue;
             }
 
-            if (property.Facet != FacetMode.Off)
+            // a reference to a set of the app's code has its key only: no navigation, no facet
+            if (property.Facet != FacetMode.Off && Has(member))
             {
                 _facets.Add((member, property.Facet));
+                // the type has the facet (DynamicTypeBuilder); its label follows the title without a new type
+                DynamicTypeBuilder.FacetLabels[(set.ClrType, member)] = property.Titles.GetValueOrDefault("en") is { Length: > 0 } label ? label : property.Name;
             }
 
             if (property.Searchable && set.ClrType.GetProperty(member)?.PropertyType == typeof(string))
@@ -74,22 +77,45 @@ internal sealed class DynamicSetRegistration
             }
         }
 
+        // the first field is the title of a hit of the global search: the display when the schema renders one
+        _search.Insert(string.IsNullOrWhiteSpace(schema.DisplayTemplate) ? _search.Count : 0, nameof(DynamicRecord.Display));
+
         Key = schema.Key;
         ClrType = set.ClrType;
         // the permission the type is sent with: the schema's own, or the one of the schema it belongs to
-        Registration = new ODataEntityRegistration(set.ClrType, schema.EntitySet, set.ClrType.GetCustomAttribute<RealtimeAttribute>()!.Permission, [.. hidden.Order(StringComparer.Ordinal)])
+        var view = set.ClrType.GetCustomAttribute<RealtimeAttribute>()!.Permission;
+        Holder = snapshot.Sets.FirstOrDefault(s => DynamicEntitiesPermissions.View(s.Schema.Key) == view)?.Schema.Key ?? schema.Key;
+        Registration = new ODataEntityRegistration(set.ClrType, schema.EntitySet, view, [.. hidden.Order(StringComparer.Ordinal)])
         {
             ProtectedProperties = guarded,
             DisplayName = Title(schema),
             Documents = schema.Documents,
+            Webhooks = schema.Webhooks,
         };
+        (History, Search, Icon) = (schema.History, schema.Search, schema.Icon);
+        Files = [.. current.Properties.Where(p => p.Type == DynamicPropertyType.Files).Select(p => p.Name)];
         Signature = string.Join('|', Registration.Permission, Registration.DisplayName, Registration.Documents, string.Join(',', Registration.HiddenProperties),
-            string.Join(',', guarded.OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}:{g.Value}")), string.Join(',', _facets), string.Join(',', _search));
+            string.Join(',', guarded.OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}:{g.Value}")), string.Join(',', _facets), string.Join(',', _search),
+            Registration.Webhooks, History, Search, Icon, string.Join(',', Files));
     }
 
     public string Key { get; }
 
     public Type ClrType { get; }
+
+    /// <summary>The key of the schema whose permissions the set has: its own, or the one it belongs to (<see cref="DynamicPermissionMode.Owner"/>).</summary>
+    public string Holder { get; }
+
+    /// <summary>The records show their history and go back to an earlier state (Coworkee.Auditing).</summary>
+    public bool History { get; }
+
+    /// <summary>The records are found by the global search.</summary>
+    public bool Search { get; }
+
+    public string? Icon { get; }
+
+    /// <summary>The Files properties of the current version: one attachment slot each.</summary>
+    public IReadOnlyList<string> Files { get; }
 
     public ODataEntityRegistration Registration { get; }
 

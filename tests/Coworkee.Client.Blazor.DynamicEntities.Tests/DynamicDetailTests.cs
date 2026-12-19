@@ -23,8 +23,13 @@ public sealed class DynamicDetailTests : DynamicTestBase
     private string _name = "Acme";
     private int _contacts = 3;
 
+    private readonly Coworkee.Client.Blazor.History.IEntityHistoryApi _historyApi = Substitute.For<Coworkee.Client.Blazor.History.IEntityHistoryApi>();
+    private readonly Coworkee.Client.Blazor.Attachments.IAttachmentsApi _attachmentsApi = Substitute.For<Coworkee.Client.Blazor.Attachments.IAttachmentsApi>();
+
     public DynamicDetailTests()
     {
+        Services.AddSingleton(_historyApi);
+        Services.AddSingleton(_attachmentsApi);
         Render<MudPopoverProvider>();
         _dialogs = Render<MudDialogProvider>();
         Described[1] = Schemas.CustomerSchema() with { ReferredBy = [new("Moves", "Customer", false), new("Contacts", "Customer", true)] };
@@ -276,5 +281,33 @@ public sealed class DynamicDetailTests : DynamicTestBase
 
         page.WaitForAssertion(() => Nav.Uri.ShouldEndWith("/data/Customers"));
         Snackbar.ShownSnackbars.Select(s => s.Message!.ToString()).ShouldBe(["Deleted"]);
+    }
+
+    [Fact]
+    public async Task A_files_property_and_the_history_are_tabs_of_the_library_components()
+    {
+        var history = _historyApi;
+        history.GetAsync("Customers", Id, Arg.Any<CancellationToken>()).Returns(new Contracts.Auditing.EntityHistoryDto(true, false, []));
+        var attachments = _attachmentsApi;
+        attachments.GetSlotAsync("Customers", Id, "Papers", Arg.Any<CancellationToken>()).Returns(new Contracts.Attachments.AttachmentSlotDto("Papers", 1024, [], true, true, []));
+        var customer = Described[1];
+        DynamicPropertyDefinition[] properties = [.. customer.Versions[0].Definition.Properties, Schemas.Property(21, "Papers", DynamicPropertyType.Files)];
+        Described[1] = customer with { History = true, Versions = [customer.Versions[0] with { Definition = new DynamicSchemaDefinition(properties: properties) }] };
+
+        // the history needs the audit trail
+        Granted.Add(Contracts.Auditing.AuditPermissions.View);
+        Grant();
+        var page = Page();
+        Tabs(page).ShouldBe(["Details", "Contacts3", "Moves (Customer)", "Papers", "History"]);
+
+        await ShowAsync(page, 3);
+        page.WaitForAssertion(() => page.FindComponent<Coworkee.Client.Blazor.Components.Attachments.RecordAttachment>().Instance.Slot.ShouldBe("Papers"));
+        Nav.Uri.ShouldEndWith("?tab=files.papers");
+        await attachments.Received().GetSlotAsync("Customers", Id, "Papers", Arg.Any<CancellationToken>());
+
+        await ShowAsync(page, 4);
+        page.WaitForAssertion(() => page.FindComponent<Coworkee.Client.Blazor.Components.CoworkeeEntityHistory>().Instance.EntitySet.ShouldBe("Customers"));
+        Nav.Uri.ShouldEndWith("?tab=history");
+        await history.Received().GetAsync("Customers", Id, Arg.Any<CancellationToken>());
     }
 }

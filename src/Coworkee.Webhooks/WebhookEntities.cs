@@ -102,7 +102,7 @@ internal sealed class WebhookEntities(IOptions<WebhookOptions> options, ODataEnt
     internal static bool IsLibrary(Type type) => type.Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == "Coworkee.Library");
 
     // an OData set with a Guid id: events name the row by it and read it through the set. The type a set had before it was replaced or removed is none.
-    private bool IsEventSource(Type type) => registry.FindSet(type) is not null && type.GetProperty("Id")?.PropertyType == typeof(Guid);
+    private bool IsEventSource(Type type) => registry.FindSet(type) is { Webhooks: true } && type.GetProperty("Id")?.PropertyType == typeof(Guid);
 
     internal sealed record Resolved(long Version, IReadOnlySet<Type> Watched, IReadOnlySet<Type> Types, IReadOnlyDictionary<Type, WebhookLink> Links);
 }

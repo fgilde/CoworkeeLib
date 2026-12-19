@@ -83,13 +83,18 @@ public sealed class TypeBuilderTests
         var first = Build(Publish("Move", "Moves", Definition(Number, Volume)));
         var titled = Definition(
             Number with { Titles = new Dictionary<string, string> { ["en"] = "No." }, Order = 3, Required = RequiredMode.Block, Unique = true, MaxLength = 20 },
-            Volume with { Min = 0, Facet = FacetMode.Range, Indexed = true, ShowInList = false });
+            Volume with { Min = 0, Indexed = true, ShowInList = false });
 
         var second = DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number, Volume), titled)], first, 2);
 
         second.Find("Move")!.ClrType.ShouldBeSameAs(first.Find("Move")!.ClrType);
         second.Find("Move")!.ShapeHash.ShouldBe(first.Find("Move")!.ShapeHash);
         second.Find("Move")!.Definition(2).Properties[0].Unique.ShouldBeTrue();
+
+        // a facet is declared on the type (the facet builder reads the type): turning one on is a new type
+        var faceted = DynamicTypeBuilder.Build([Publish("Move", "Moves", Definition(Number, Volume), titled, Definition(Number, Volume with { Facet = FacetMode.Range }))], second, 3);
+        faceted.Find("Move")!.ClrType.ShouldNotBeSameAs(first.Find("Move")!.ClrType);
+        Nextended.Core.Facets.FacetRegistry.GetFacets(faceted.Find("Move")!.ClrType).ShouldHaveSingleItem().Facet.Type.ShouldBe(Nextended.Core.Facets.FacetType.Range);
     }
 
     [Fact]

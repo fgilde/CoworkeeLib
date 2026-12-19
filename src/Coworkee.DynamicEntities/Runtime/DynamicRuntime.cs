@@ -70,6 +70,9 @@ public sealed partial class DynamicRuntime(
     /// <summary>The set of a schema as the library has it; null when the schema is not served (unknown, archived, isolated).</summary>
     internal DynamicSetRegistration? Served(string key) => _served.GetValueOrDefault(key);
 
+    /// <summary>The served sets by schema key; replaced as a whole by every change, so a consumer that built something from it compares the instance.</summary>
+    internal IReadOnlyDictionary<string, DynamicSetRegistration> ServedSets => _served;
+
     /// <summary>Whether a schema is served under the name of this entity set, in any casing.</summary>
     internal bool ServesSet(string entitySet) => _served.Values.Any(s => string.Equals(s.Registration.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase));
 
@@ -346,7 +349,7 @@ public sealed partial class DynamicRuntime(
             _dirty = false;
         }
 
-        // Task 14: what does not read the registry by itself gets the sets here (applied against _served: changed, gone)
+        // history, global search and attachments (Consumers/) build from ServedSets; webhooks, alerts, reports and transfer read the registry
         _served = applied;
         _registered = snapshot;
     }

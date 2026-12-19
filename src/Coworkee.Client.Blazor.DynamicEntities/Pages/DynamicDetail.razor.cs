@@ -32,6 +32,9 @@ public partial class DynamicDetail
     private DynamicRow? _row;
     private ObjectEditMeta<object>? _meta;
     private List<RelatedTab> _tabs = [];
+    private IReadOnlyList<DynamicPropertyDefinition> _files = [];
+    private bool _history;
+    private bool _documents;
     private (string Target, string? Set)? _owner;
     private (string Set, Guid Id) _shown;
     private bool _loaded;
@@ -60,6 +63,8 @@ public partial class DynamicDetail
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
     /// <summary>The entity set (or the key of the schema) from the address.</summary>
     [Parameter] public string Set { get; set; } = string.Empty;
 
@@ -82,9 +87,12 @@ public partial class DynamicDetail
             await LoadAsync();
             // the tab the address names; one it does not have (any more) is the first
             var wanted = HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["tab"];
-            _tab = _tabs.FindIndex(t => string.Equals(t.Key, wanted, StringComparison.OrdinalIgnoreCase)) + 1;
+            _tab = Keys.FindIndex(key => string.Equals(key, wanted, StringComparison.OrdinalIgnoreCase)) + 1;
         }
     }
+
+    // the tabs after Details, in their order: related sets, a tab per Files property, the history
+    private List<string> Keys => [.. _tabs.Select(t => t.Key), .. _files.Select(f => $"files.{f.Name}".ToLowerInvariant()), .. _history ? new[] { "history" } : []];
 
     public void Dispose()
     {
@@ -155,7 +163,8 @@ public partial class DynamicDetail
         // every property as the edit dialog shows it, none to change; what the record belongs to has its own line above
         var locked = version.Definition.Properties.Select(p => p.Id).ToHashSet();
         var meta = ((object)row).ObjectEditMeta(m => DynamicEditMeta.Configure(m, set, version.Number, L, _errors, locked, chooseOwner: null));
-        var open = _tab > 0 && _tab <= _tabs.Count ? _tabs[_tab - 1].Key : Details;
+        var keys = Keys;
+        var open = _tab > 0 && _tab <= keys.Count ? keys[_tab - 1] : Details;
         var tabs = new List<RelatedTab>();
         // what belongs to the record first, then who refers to it
         foreach (var referrer in (set.Schema.ReferredBy ?? []).OrderByDescending(r => r.BelongsTo))
@@ -177,9 +186,13 @@ public partial class DynamicDetail
         _owner = belongs is null ? null : (belongs, (await Client.Store.FindAsync(belongs))?.EntitySet);
         _canEdit = await Permissions.HasAsync(set.Schema.Permissions.Edit);
         _canDelete = await Permissions.HasAsync(set.Schema.Permissions.Delete);
+        // what the library shows of any record: files (a slot per Files property of the current version), history (with the audit trail), documents
+        _files = [.. set.Version(0).Definition.Properties.Where(p => p.Type == DynamicPropertyType.Files)];
+        _history = set.Schema.History && await Permissions.HasAsync(Contracts.Auditing.AuditPermissions.View);
+        _documents = set.Schema.Documents && Services.GetService(typeof(Coworkee.Client.Blazor.Pdf.PdfExports)) is not null;
         (_set, _record, _row, _meta, _tabs, _loaded, _missing) = (set, record, row, meta, tabs, true, false);
         Count(related);
-        _tab = _tabs.FindIndex(t => t.Key == open) + 1;
+        _tab = Keys.IndexOf(open) + 1;
     }
 
     private void Count(IReadOnlyList<RelatedSetDto> related)
@@ -224,7 +237,7 @@ public partial class DynamicDetail
     private void ShowTab(int index)
     {
         _tab = index;
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", index == 0 ? null : _tabs[index - 1].Key), replace: true);
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", index == 0 ? null : Keys[index - 1]), replace: true);
     }
 
     private async Task EditAsync()

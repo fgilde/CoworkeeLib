@@ -20,6 +20,10 @@
         <MudText Typo="Typo.h5" Color="Color.Primary" data-testid="record-title">@title</MudText>
         <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-testid="record-version">@L["Version {0}", _record.SchemaVersion]</MudChip>
         <MudSpacer />
+        @if (_documents)
+        {
+            <Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton EntitySet="@schema.EntitySet" Key="@Id.ToString()" />
+        }
         @if (_canEdit && Behind && _record.OwnerId is null)
         {
             <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Upgrade" OnClick="RaiseAsync" data-testid="record-raise">@L["Raise version"]</MudButton>
@@ -72,8 +76,18 @@
                 }
             </MudTabPanel>
         }
-        @* the seam of Task 14: a tab per Files property (RecordAttachment) and the History tab (CoworkeeEntityHistory) go here once the server
-           answers attachments and history for dynamic sets *@
+        @foreach (var files in _files)
+        {
+            <MudTabPanel @key="@($"files.{files.Name}")" Text="@DynamicTexts.Title(files, L)" Icon="@Icons.Material.Outlined.AttachFile" data-testid="@($"record-tab-files-{files.Name}")">
+                <Coworkee.Client.Blazor.Components.Attachments.RecordAttachment EntityType="@schema.EntitySet" EntityId="Id" Slot="@files.Name" ReadOnly="!_canEdit" />
+            </MudTabPanel>
+        }
+        @if (_history)
+        {
+            <MudTabPanel Text="@L["History"]" Icon="@Icons.Material.Outlined.History" data-testid="record-tab-history">
+                <CoworkeeEntityHistory EntitySet="@schema.EntitySet" Id="Id" OnRestored="LoadAsync" />
+            </MudTabPanel>
+        }
     </MudTabs>
 }
 else if (_missing)

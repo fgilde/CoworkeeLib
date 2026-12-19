@@ -107,16 +107,17 @@ Datensätze gehören einem Mandanten (`TenantId`, der Abfragefilter des Mandante
 | Funktion | Dynamische Sets |
 |---|---|
 | OData (`$filter`, `$orderby`, `$select`, `$expand` von Schema-Verweisen, `$count`) | ja |
-| Facetten (Werte, Bereich) und Listensuche (`$search` über durchsuchbare Texte) | ja |
+| Facetten (Werte, Bereich; ein Verweis oder "gehört zu" zählt nach der Anzeige des Ziels) und Listensuche (`$search` über durchsuchbare Texte) | ja: die Einstellung *Facette* einer Eigenschaft gehört zum Datensatztyp, eine Änderung veröffentlicht einen neuen Typ |
 | Export und Import von Datensätzen (Datentransfer) | ja, mit den Import- und Export-Berechtigungen des Sets |
 | Echtzeit (Listen und Datensatzseiten aktualisieren sich) | ja |
-| Änderungsprotokoll (Änderungen erfasst, sensible Werte maskiert) | ja; die Datensatzseite hat noch keinen Tab *Verlauf* |
+| Änderungsprotokoll und [Verlauf](auditing.md) (Änderungen erfasst, sensible Werte maskiert, Wiederherstellen eines früheren Stands) | ja, mit der Einstellung *Verlauf* des Schemas: die Datensatzseite hat einen Tab *Verlauf* für Benutzer mit `Audit.View`; Wiederherstellen ist eine Bearbeitung (Bearbeiten-Berechtigung des Sets, Version und Regeln des Datensatzes) |
 | [Berichte](reporting.md) | ja: der Berichtsdesigner bietet veröffentlichte Sets als Quellen an |
-| [Webhooks](webhooks.md) | der Katalog der Entity-Ereignisse folgt den Sets, die zur Laufzeit registriert werden |
+| [Webhooks](webhooks.md), [Alarme](alerts.md) | ja, mit `AddAllEntities()`: Ereignisse `<set>.created/updated/deleted` (die Einstellung *Webhooks* des Schemas schaltet sie ab) und Regeln über das Set |
 | Export und Löschung personenbezogener Daten | die Versionen, die ein Benutzer veröffentlicht hat, und die Jobs, die er gestartet hat; Werte in Datensätzen sind Daten des Mandanten |
-| Index der [globalen Suche](search.md) | nein: die Suchindizes werden im Code pro Entität konfiguriert |
-| Files-Eigenschaft (Dokumente eines Datensatzes) | im Schema deklariert und erhalten; noch kein Upload-Tab auf der Datensatzseite |
-| [Anhänge](attachments.md), Kommentare, Tags | nein |
+| [Globale Suche](search.md) | ja, mit der Einstellung *Suche* des Schemas: die Anzeige (oder der erste durchsuchbare Text) ist der Titel des Treffers, ein Treffer öffnet die Liste |
+| Files-Eigenschaft | ja: ein [Anhang](attachments.md)-Platz pro Files-Eigenschaft und ein Tab auf der Datensatzseite; sichtbar für alle, die den Datensatz sehen, änderbar mit Bearbeiten |
+| Dokumente aus Vorlagen | ja, mit der Einstellung *Dokumente* des Schemas: Datensatzseite und Liste bieten *Herunterladen als…*, wenn das Pdf-Modul an ist |
+| Kommentare, Tags | nein |
 
 ## Entwickler-API
 
@@ -207,4 +208,5 @@ Mit `--samples` (Standard) und der Option deklariert das Template zwei Schemas i
 - „Gehört zu" zielt nur auf Schemas; ein dynamischer Datensatz kann noch nicht zu einem kompilierten Datensatz (einer Sendung) gehören.
 - Der Anzeigetext eines Datensatzes wird beim Speichern abgelegt: Einen Kunden umzubenennen ändert die Anzeige seiner Umzüge erst, wenn sie erneut gespeichert werden.
 - Schemas gelten pro Installation, nicht pro Mandant.
-- Noch nicht: Formeln, Wertelisten, Zeitreihen, der KI-Import aus Dokumenten, Mappings und Sendungen an externe APIs (spätere Teile) sowie die Tabs *Dateien* und *Verlauf* der Datensatzseite.
+- Noch nicht: Formeln, Wertelisten, Zeitreihen, der KI-Import aus Dokumenten, Mappings und Sendungen an externe APIs (spätere Teile), Kommentare und Tags an Datensätzen.
+- Das Anheben einer Version schreibt einen Protokolleintrag am Datensatz, bei dem es begann, nicht einen pro geändertem Datensatz.

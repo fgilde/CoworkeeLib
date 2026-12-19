@@ -72,6 +72,10 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddExceptionHandler<DynamicExceptionHandler>();
         services.AddScoped<IInterceptor>(provider => new CacheTagInterceptor<DynamicSchema>(provider.GetRequiredService<HybridCache>(), DynamicSchemaCatalog.CacheTag));
         services.AddSingleton<IRealtimeTopicMapper, DynamicSchemaTopics>();
+        // what lists the sets by itself: history, global search and attachments follow the served sets; webhooks, alerts, reports and transfer the registry
+        services.AddSingleton<Auditing.History.IEntityHistorySource, DynamicHistory>();
+        services.AddSingleton<Application.GlobalSearch.IGlobalSearchProviderSource, DynamicSearch>();
+        services.AddSingleton<IRecordAttachmentTypeSource, DynamicAttachments>();
         services.AddScoped(typeof(IODataEntityFilter<>), typeof(DynamicTenantFilter<>));
         // a record under another one is seen only with its owner
         services.AddScoped(typeof(IODataEntityFilter<>), typeof(DynamicOwnerFilter<>));

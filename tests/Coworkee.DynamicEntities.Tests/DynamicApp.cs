@@ -129,12 +129,18 @@ public sealed class DynamicApp : DatabaseFixture
 public sealed class DynamicTestDbContext(DbContextOptions<DynamicTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
-[DependsOn(typeof(CoworkeeDynamicEntitiesModule), typeof(CoworkeeIdentityModule))]
+// with the consumers that list the sets by themselves: a save of a record passes their sinks (webhooks, alerts)
+[DependsOn(typeof(CoworkeeDynamicEntitiesModule), typeof(CoworkeeIdentityModule), typeof(Webhooks.CoworkeeWebhooksModule), typeof(Alerts.CoworkeeAlertsModule),
+    typeof(Reporting.CoworkeeReportingModule))]
 public sealed class TestDynamicModule : CoworkeeModule
 {
-    public override void ConfigureServices(ModuleServiceContext context) =>
+    public override void ConfigureServices(ModuleServiceContext context)
+    {
+        Webhooks.WebhookServiceCollectionExtensions.AddCoworkeeWebhooks(context.Services, webhooks => webhooks.AddAllEntities());
+        Alerts.AlertServiceCollectionExtensions.AddCoworkeeAlerts(context.Services, alerts => alerts.AddAllEntities());
         context.Services.AddCoworkeeDbContext<DynamicTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test")
                 // the tests start many apps in one process (StartAnotherAsync), each with its own EF service provider
                 .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning)));
+    }
 }

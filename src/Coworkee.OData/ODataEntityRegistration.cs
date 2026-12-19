@@ -20,6 +20,9 @@ public sealed record ODataEntityRegistration(Type EntityType, string EntitySet, 
     /// <summary>Records of the set download as documents from templates (Coworkee.Pdf); <see cref="ODataEntityOptions{TEntity}.WithoutDocuments"/> turns it off.</summary>
     public bool Documents { get; init; } = true;
 
+    /// <summary>Changes of the set's records become webhook events (Coworkee.Webhooks); false leaves the set out of the event sources.</summary>
+    public bool Webhooks { get; init; } = true;
+
     /// <summary>The set's name for people (<see cref="ODataEntityOptions{TEntity}.DisplayName"/>); null: <see cref="Title"/> puts the set's name in words.</summary>
     public string? DisplayName { get; init; }
 

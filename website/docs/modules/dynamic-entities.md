@@ -107,16 +107,17 @@ Records are per tenant (`TenantId`, the tenant's query filter); a schema can be 
 | Feature | Dynamic sets |
 |---|---|
 | OData (`$filter`, `$orderby`, `$select`, `$expand` of schema references, `$count`) | yes |
-| Facets (values, range) and list search (`$search` over searchable texts) | yes |
+| Facets (values, range; a reference or "belongs to" counts by the target's display) and list search (`$search` over searchable texts) | yes: a property's *Facet* setting is part of the record type, so changing it publishes a new type |
 | Export and import of records (data transfer) | yes, with the set's Import and Export permissions |
 | Realtime (lists and record pages update) | yes |
-| Audit trail (changes recorded, sensitive values masked) | yes; the record page has no *History* tab yet |
+| Audit trail and [history](auditing.md) (changes recorded, sensitive values masked, restore of an earlier state) | yes, with the schema's *History* setting: the record page has a *History* tab for users with `Audit.View`; a restore is an edit (the set's Edit permission, the record's version and rules) |
 | [Reporting](reporting.md) | yes: the report designer offers published sets as sources |
-| [Webhooks](webhooks.md) | the catalog of entity events follows the sets registered while the app runs |
+| [Webhooks](webhooks.md), [alerts](alerts.md) | yes, with `AddAllEntities()`: `<set>.created/updated/deleted` events (the schema's *Webhooks* setting turns them off) and rules over the set |
 | Personal data export and erasure | the versions a user published and the jobs they started; values in records are data of the tenant |
-| [Global search](search.md) index | no: the search indexes are configured in code per entity |
-| Files property (documents of a record) | declared and kept in the schema; no upload tab on the record page yet |
-| [Attachments](attachments.md), comments, tags | no |
+| [Global search](search.md) | yes, with the schema's *Search* setting: the display (or the first searchable text) is the hit's title, a hit opens the list |
+| Files property | yes: one [attachment](attachments.md) slot per Files property and a tab on the record page; seen by whoever sees the record, changed with Edit |
+| Documents from templates | yes, with the schema's *Documents* setting: the record page and the list offer *Download as…* when the Pdf module is on |
+| Comments, tags | no |
 
 ## Developer API
 
@@ -207,4 +208,5 @@ With `--samples` (the default) and the option, the template declares two schemas
 - "Belongs to" targets schemas only; a dynamic record cannot belong to a compiled record (a shipment) yet.
 - The display text of a record is stored when the record is saved: renaming a customer does not update the display of its moves until they are saved again.
 - Schemas are defined per installation, not per tenant.
-- Not yet: formulas, value lists, time series, the AI import of documents, mappings and sends to external APIs (later parts), and the record page's *Files* and *History* tabs.
+- Not yet: formulas, value lists, time series, the AI import of documents, mappings and sends to external APIs (later parts), comments and tags on records.
+- A raise of a version writes one audit entry on the record it started from, not one per record it changed.
