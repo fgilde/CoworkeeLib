@@ -321,7 +321,11 @@
       "displayName": "Dynamic entities",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets."
+      "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets. Needs --files."
+    },
+    "withDynamicEntities": {
+      "type": "computed",
+      "value": "(dynamicEntities && files)"
     },
     "pdf": {
       "type": "parameter",
@@ -1534,7 +1538,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !dynamicEntities && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !withDynamicEntities && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [

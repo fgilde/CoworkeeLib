@@ -48,7 +48,7 @@
   "symbols/cms/displayName": "CMS-Seiten",
   "symbols/cms/description": "Seiten, die Administratoren in Markdown oder HTML schreiben, etwa Impressum, Hilfe oder eine Startseite: Versionen, Zugriff für alle, angemeldete Benutzer, Rollen oder Gruppen, mit oder ohne Layout der App, verlinkt in Navigation, Kopfzeile oder Fußzeile.",
   "symbols/dynamicEntities/displayName": "Dynamische Entitäten",
-  "symbols/dynamicEntities/description": "Administratoren definieren eigene Datentypen: Schemas mit Eigenschaften, Versionen und Datensätzen, die sich wie Entity Sets verhalten.",
+  "symbols/dynamicEntities/description": "Administratoren definieren eigene Datentypen: Schemas mit Eigenschaften, Versionen und Datensätzen, die sich wie Entity Sets verhalten. Braucht --files.",
   "symbols/pdf/displayName": "Dokumentvorlagen",
   "symbols/pdf/description": "Dokumentvorlagen: Jeder Datensatz lässt sich als PDF, Word oder HTML aus einer Vorlage seines Datenbestands herunterladen (ein Datenblatt funktioniert ohne Weiteres für jeden Datenbestand), und Tabellenexport, Exportpläne und Export-Mails bekommen PDF, Word und HTML aus Listenvorlagen. Apps fügen im Code Vorlagen hinzu (Rechnungen, Lieferscheine); Administratoren ändern jede Vorlage oder legen eigene an, auf einer Admin-Seite mit Live-Vorschau an echten Datensätzen, je Mandant. Der App-Host fügt für PDF einen Gotenberg-Container hinzu (Chromium hinter einer HTTP-API).",
   "symbols/developerPortal/displayName": "Entwicklerportal",

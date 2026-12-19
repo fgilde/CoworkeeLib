@@ -19,7 +19,7 @@
 
 @* a new definition builds a new container: its drop zones keep the order they showed otherwise *@
 <MudDropContainer @key="Definition" T="DynamicPropertyDefinition" Items="Ordered" ItemsSelector="@((property, zone) => (property.Group ?? string.Empty) == zone)"
-                  ItemDropped="DroppedAsync" ItemDisabled="_ => Disabled">
+                  ItemDropped="DroppedAsync" ItemDisabled="_ => Disabled || _busy">
     <ChildContent>
         @foreach (var (name, group) in Zones)
         {
@@ -35,9 +35,9 @@
                             <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Actions"]"
                                      data-testid="@($"schema-group-menu-{zone}")">
                                 <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditGroupAsync(group, false)" data-testid="schema-group-edit">@L["Edit"]</MudMenuItem>
-                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(index <= 0)" OnClick="() => OnChanged.InvokeAsync(MoveGroup(Definition, zone, -1))"
+                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(index <= 0)" OnClick="() => ChangeAsync(MoveGroup(Definition, zone, -1))"
                                              data-testid="schema-group-up">@L["Move up"]</MudMenuItem>
-                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(index == Groups.Count - 1)" OnClick="() => OnChanged.InvokeAsync(MoveGroup(Definition, zone, 1))"
+                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(index == Groups.Count - 1)" OnClick="() => ChangeAsync(MoveGroup(Definition, zone, 1))"
                                              data-testid="schema-group-down">@L["Move down"]</MudMenuItem>
                                 <MudMenuItem Icon="@Icons.Material.Outlined.Delete" IconColor="Color.Error" OnClick="() => RemoveGroupAsync(group)" data-testid="schema-group-remove">@L["Remove"]</MudMenuItem>
                             </MudMenu>
@@ -78,6 +78,21 @@
                            data-testid="schema-property-edit" />
             @if (!Disabled)
             {
+                var (property, place) = (context, Place(context));
+                @* what dragging does, for the keyboard and for who cannot drag *@
+                <MudMenu Icon="@Icons.Material.Outlined.SwapVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Move"]"
+                         data-testid="@($"schema-property-menu-{property.Name}")">
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(place <= 0)" OnClick="() => ChangeAsync(Move(Definition, property.Id, property.Group, place - 1))"
+                                 data-testid="schema-property-up">@L["Move up"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(place >= Count(property.Group) - 1)"
+                                 OnClick="() => ChangeAsync(Move(Definition, property.Id, property.Group, place + 1))" data-testid="schema-property-down">@L["Move down"]</MudMenuItem>
+                    @foreach (var (name, group) in Zones.Where(z => z.Name != (property.Group ?? string.Empty)))
+                    {
+                        var target = group?.Name;
+                        <MudMenuItem Icon="@Icons.Material.Outlined.DriveFileMove" OnClick="() => ChangeAsync(Move(Definition, property.Id, target, Count(target)))"
+                                     data-testid="@($"schema-property-to-{name}")">@L["Move to {0}", group is null ? L["Without group"] : DynamicTexts.Of(group.Titles, L, group.Name)]</MudMenuItem>
+                    }
+                </MudMenu>
                 <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Remove"]" OnClick="() => RemovePropertyAsync(context)"
                                data-testid="schema-property-remove" />
             }

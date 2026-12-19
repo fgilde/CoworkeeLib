@@ -50,7 +50,7 @@
   "symbols/cms/displayName": "Strony CMS",
   "symbols/cms/description": "Strony, które administratorzy piszą w Markdown lub HTML, np. nota prawna, pomoc lub strona docelowa: wersje, dostęp dla wszystkich, zalogowanych użytkowników, ról lub grup, z układem aplikacji lub bez, z linkami w nawigacji, nagłówku lub stopce.",
   "symbols/dynamicEntities/displayName": "Encje dynamiczne",
-  "symbols/dynamicEntities/description": "Administratorzy definiują własne typy danych: schematy z właściwościami, wersjami i rekordami, które zachowują się jak zbiory encji.",
+  "symbols/dynamicEntities/description": "Administratorzy definiują własne typy danych: schematy z właściwościami, wersjami i rekordami, które zachowują się jak zbiory encji. Wymaga --files.",
   "symbols/pdf/displayName": "Szablony dokumentów",
   "symbols/pdf/description": "Szablony dokumentów: każdy rekord można pobrać jako PDF, Word lub HTML z szablonu jego zbioru danych (karta rekordu działa od razu dla każdego zbioru), a eksport tabeli, zaplanowane eksporty i maile z eksportem zyskują PDF, Word i HTML z szablonów list. Aplikacje dodają szablony w kodzie (faktury, dowody dostawy); administratorzy zmieniają każdy szablon lub tworzą własne na stronie administracyjnej z podglądem na żywo na prawdziwych rekordach, dla każdej dzierżawy. Host aplikacji dodaje dla PDF kontener Gotenberg (Chromium za API HTTP).",
   "symbols/developerPortal/displayName": "Portal deweloperski",

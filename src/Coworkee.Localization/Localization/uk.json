@@ -3760,5 +3760,8 @@
   "Archived": "В архіві",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Сутності, які визначаються тут, а не в коді: їхні властивості та групи, у версіях, що публікуються.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Один запис, наприклад Order: велика літера, далі літери й цифри.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Усі записи, наприклад Orders: велика літера, далі літери й цифри."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Усі записи, наприклад Orders: велика літера, далі літери й цифри.",
+  "Move to {0}": "Перемістити до {0}",
+  "Load the record again?": "Завантажити запис знову?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Хтось інший тим часом змінив цей запис. Повторне завантаження відкидає те, що ви змінили тут."
 }

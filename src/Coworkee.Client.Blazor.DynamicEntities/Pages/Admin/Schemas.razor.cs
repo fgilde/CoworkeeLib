@@ -5,6 +5,7 @@ using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.DynamicEntities.Api;
 using Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts;
 using Coworkee.Contracts.DynamicEntities;
 using Microsoft.AspNetCore.Components;
@@ -25,6 +26,9 @@ public partial class Schemas
     private IReadOnlyList<DynamicSchemaDto>? _schemas;
     private HashSet<DynamicSchemaDto> _selected = new(ByKey);
 
+    // all, none, or (null) some of them
+    private bool? All => _selected.Count == 0 ? false : _selected.Count == _schemas!.Count ? true : null;
+
     [Inject] private IDynamicEntitiesApi Api { get; set; } = null!;
 
     [Inject] private IDialogService Dialogs { get; set; } = null!;
@@ -37,12 +41,15 @@ public partial class Schemas
 
     [Inject] private NavigationManager Navigation { get; set; } = null!;
 
-    /// <summary>The address of a schema's editor.</summary>
-    public static string Href(string key) => "/admin/schemas/" + Uri.EscapeDataString(key);
+    [Inject] private CoworkeePages Links { get; set; } = null!;
+
+    /// <summary>The address of the schemas, or of the editor of the schema <paramref name="key"/>: where the app serves the library's pages.</summary>
+    public static string Href(CoworkeePages pages, string? key = null) =>
+        ("/admin/schemas" + (key is null ? string.Empty : "/" + Uri.EscapeDataString(key))) is var path && pages.Href(path) is { } href ? href : path;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private static string Href(DynamicSchemaDto schema) => Href(schema.Key);
+    private string Href(DynamicSchemaDto schema) => Href(Links, schema.Key);
 
     // also when another administrator changed a schema (realtime)
     private async Task LoadAsync()
@@ -71,7 +78,7 @@ public partial class Schemas
                     meta.Property(m => m.EntitySet).WithLabel(L["Entity set"]).WithDescription(L["All records, e.g. Orders: a capital letter, then letters and digits."]);
                 }))
         {
-            Navigation.NavigateTo(Href(form.Key.Trim()));
+            Navigation.NavigateTo(Href(Links, form.Key.Trim()));
         }
     }
 

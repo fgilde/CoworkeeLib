@@ -3760,5 +3760,8 @@
   "Archived": "Архивирано",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Обекти, дефинирани тук вместо в кода: техните свойства и групи, във версии, които се публикуват.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Един запис, напр. Order: главна буква, след това букви и цифри.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Всички записи, напр. Orders: главна буква, след това букви и цифри."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Всички записи, напр. Orders: главна буква, след това букви и цифри.",
+  "Move to {0}": "Преместване в {0}",
+  "Load the record again?": "Да се зареди ли записът отново?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Някой друг промени този запис междувременно. Повторното зареждане отхвърля това, което сте променили тук."
 }

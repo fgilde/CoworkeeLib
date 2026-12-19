@@ -3760,5 +3760,8 @@
   "Archived": "Arkiveret",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entiteter, der defineres her i stedet for i kode: deres egenskaber og grupper, i versioner, der udgives.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Én post, f.eks. Order: et stort bogstav, derefter bogstaver og cifre.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle poster, f.eks. Orders: et stort bogstav, derefter bogstaver og cifre."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle poster, f.eks. Orders: et stort bogstav, derefter bogstaver og cifre.",
+  "Move to {0}": "Flyt til {0}",
+  "Load the record again?": "Indlæs posten igen?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "En anden har ændret denne post i mellemtiden. Hvis du indlæser den igen, kasseres det, du har ændret her."
 }

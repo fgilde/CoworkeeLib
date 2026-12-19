@@ -12,6 +12,8 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 /// </summary>
 public partial class GroupBoard
 {
+    private bool _busy;
+
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
     [Inject] private IDialogService Dialogs { get; set; } = null!;
@@ -71,15 +73,45 @@ public partial class GroupBoard
     }
 
     private Task DroppedAsync(MudItemDropInfo<DynamicPropertyDefinition> drop) =>
-        OnChanged.InvokeAsync(Move(Definition, drop.Item!.Id, drop.DropzoneIdentifier is { Length: > 0 } group ? group : null, drop.IndexInZone));
+        ChangeAsync(Move(Definition, drop.Item!.Id, drop.DropzoneIdentifier is { Length: > 0 } group ? group : null, drop.IndexInZone));
+
+    /// <summary>
+    /// Tells a change, one at a time: until the page saved it nothing is dragged and a second change is not told (it would be made from the
+    /// definition the first one replaces). <paramref name="save"/> is the callback of the render the definition came from, for a change that was
+    /// made in a dialog: the page pairs each render's callback with the token of its definition.
+    /// </summary>
+    private async Task ChangeAsync(DynamicSchemaDefinition changed, EventCallback<DynamicSchemaDefinition>? save = null)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await (save ?? OnChanged).InvokeAsync(changed);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private async Task EditGroupAsync(DynamicGroupDefinition? group, bool remove)
     {
+        // the dialog changes the definition it opened with: its change is saved with the token of that one
+        var save = OnChanged;
         if (await GroupDialog.ShowAsync(Dialogs, L, Definition, group, remove) is { } changed)
         {
-            await OnChanged.InvokeAsync(changed);
+            await ChangeAsync(changed, save);
         }
     }
+
+    // the places a property can go from the menu of its card: one up or down in its group, and behind the properties of another group
+    private int Place(DynamicPropertyDefinition property) => Ordered.Where(p => p.Group == property.Group).ToList().FindIndex(p => p.Id == property.Id);
+
+    private int Count(string? group) => Definition.Properties.Count(p => p.Group == group);
 
     // a group with properties asks where they go; an empty one just goes (the draft can be discarded)
     private async Task RemoveGroupAsync(DynamicGroupDefinition group)
@@ -90,7 +122,7 @@ public partial class GroupBoard
         }
         else
         {
-            await OnChanged.InvokeAsync(RemoveGroup(Definition, group.Name, null));
+            await ChangeAsync(RemoveGroup(Definition, group.Name, null));
         }
     }
 
@@ -100,7 +132,7 @@ public partial class GroupBoard
                 L["The property is removed from the draft. Records keep its values in their version; the column stays until it is removed as unused."], L["Remove"], L["Cancel"],
                 Icons.Material.Outlined.Delete))
         {
-            await OnChanged.InvokeAsync(Definition with { Properties = [.. Definition.Properties.Where(p => p.Id != property.Id)] });
+            await ChangeAsync(Definition with { Properties = [.. Definition.Properties.Where(p => p.Id != property.Id)] });
         }
     }
 }

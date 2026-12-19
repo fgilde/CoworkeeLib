@@ -18,8 +18,9 @@ internal sealed class DynamicNavigation(DynamicSchemaStore store, CoworkeeLocali
         {
             // the first question starts the load; its answer raises Changed, and the menu asks again
             _ = store.StartAsync();
-            return [.. store.Loaded.Where(s => !Owned(s)).Select((schema, index) => new CoworkeeNavItem(
-                DynamicTexts.Title(schema, l), DynamicNavigationTargets.Path(schema.EntitySet), Icon(schema), schema.Permissions.View, Group: Group, Order: index))];
+            // by title, as the user reads them: the server answers them in no order that means anything
+            return [.. store.Loaded.Where(s => !Owned(s)).Select(schema => (Schema: schema, Title: DynamicTexts.Title(schema, l))).OrderBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+                .Select((x, index) => new CoworkeeNavItem(x.Title, DynamicNavigationTargets.Path(x.Schema.EntitySet), Icon(x.Schema), x.Schema.Permissions.View, Group: Group, Order: index))];
         }
     }
 

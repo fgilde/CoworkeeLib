@@ -114,4 +114,19 @@ public sealed class SchemasPageTests : AdminTestBase
         await Dialogs.Find("[data-testid='schema-import-close']").ClickAsync(new());
         (await Done(shown)).ShouldBeFalse();
     }
+
+    [Fact]
+    public void The_checkboxes_have_names_and_the_links_go_where_the_app_serves_the_pages()
+    {
+        var page = Render<SchemasPage>();
+        page.WaitForAssertion(() => Rows(page).Length.ShouldBe(2));
+
+        page.FindAll("input[type='checkbox']").Select(b => b.GetAttribute("aria-label")).ShouldBe(["Select all", "Select: Customers", "Select: Moves"]);
+
+        // the library's admin pages live under a prefix (default /cw); a link names the address of today, not one that is redirected
+        var pages = new Coworkee.Client.Blazor.Navigation.CoworkeePages(
+            [new("dynamic-schemas", typeof(SchemasPage), "admin/schemas"), new("dynamic-schema", typeof(Pages.Admin.SchemaEditor), "admin/schemas/{Key}")], new CoworkeeClientOptions());
+        SchemasPage.Href(pages).ShouldBe("/cw/admin/schemas");
+        SchemasPage.Href(pages, "Move").ShouldBe("/cw/admin/schemas/Move");
+    }
 }

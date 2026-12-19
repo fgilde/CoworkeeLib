@@ -3760,5 +3760,8 @@
   "Archived": "Arhivirano",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entiteti koji se definiraju ovdje umjesto u kodu: njihova svojstva i grupe, u verzijama koje se objavljuju.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Jedan zapis, npr. Order: veliko slovo, zatim slova i znamenke.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Svi zapisi, npr. Orders: veliko slovo, zatim slova i znamenke."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Svi zapisi, npr. Orders: veliko slovo, zatim slova i znamenke.",
+  "Move to {0}": "Premjesti u {0}",
+  "Load the record again?": "Ponovno učitati zapis?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Netko drugi je u međuvremenu promijenio ovaj zapis. Ponovnim učitavanjem odbacuje se ono što ste ovdje promijenili."
 }

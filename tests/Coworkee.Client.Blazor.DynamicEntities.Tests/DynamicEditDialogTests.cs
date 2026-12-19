@@ -249,4 +249,61 @@ public sealed class DynamicEditDialogTests : DynamicTestBase
         _dialogs.FindAll("form").ShouldBeEmpty();
         Services.GetRequiredService<ISnackbar>().ShownSnackbars.ShouldHaveSingleItem().Message.ToString().ShouldBe("There is no such record.");
     }
+
+    [Fact]
+    public async Task A_record_someone_else_changed_is_never_saved_over_and_the_user_chooses_to_load_it_again()
+    {
+        // the server: a change with the token of the record as it is, else a conflict
+        var theirs = Stored(1) with { ConcurrencyToken = 8, Values = new Dictionary<string, JsonElement>(Stored(1).Values) { ["Number"] = JsonSerializer.SerializeToElement("M-9") } };
+        Api.UpdateRecordAsync(default!, default, default!, default, default).ReturnsForAnyArgs(call =>
+        {
+            _saves.Add((call.ArgAt<string>(0), call.ArgAt<Guid>(1), call.ArgAt<DynamicRecordRequest>(2), call.ArgAt<uint?>(3)));
+            return call.ArgAt<uint?>(3) == theirs.ConcurrencyToken
+                ? theirs
+                : throw new ApiException(409, "concurrency.conflict", null, "The record was changed by someone else meanwhile. Load it again.");
+        });
+        _saves.Clear();
+        await OpenAsync(version: 1);
+        Api.GetRecordAsync("Moves", Id, Arg.Any<CancellationToken>()).Returns(theirs);
+        await TypeAsync("Number", "mine");
+
+        // the question says what loading again costs; "Cancel" keeps the dialog with what was typed
+        _ = SubmitAsync();
+        _dialogs.WaitForAssertion(() => _dialogs.Markup.ShouldContain("Someone else changed this record meanwhile. Loading it again discards what you changed here."));
+        // the last "Cancel": the one of the question, not the one of the edit dialog under it
+        await _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        _dialogs.WaitForAssertion(() => _dialogs.Markup.ShouldContain("The record was changed by someone else meanwhile. Load it again."));
+        _dialogs.Markup.ShouldNotContain("concurrency.conflict");
+        Field("Number").FindComponent<MudTextField<string>>().Instance.Value.ShouldBe("mine");
+        _shown.IsCompleted.ShouldBeFalse();
+
+        // "Reload": the record as it is now, with its token
+        _ = SubmitAsync();
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == "Reload"));
+        await _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Reload").ClickAsync(new());
+        _dialogs.WaitForAssertion(() => Field("Number").FindComponent<MudTextField<string>>().Instance.Value.ShouldBe("M-9"));
+
+        await TypeAsync("Number", "mine again");
+        await SubmitAsync();
+
+        (await _shown.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken)).ShouldBeTrue();
+        // nothing went over their change: the two saves with the old token were refused
+        _saves.Select(s => s.Token).ShouldBe([7u, 7u, 8u]);
+        _saves[^1].Request.Values["Number"].GetString().ShouldBe("mine again");
+    }
+
+    [Fact]
+    public async Task A_default_the_user_emptied_is_sent_as_no_value_so_the_server_does_not_put_it_back()
+    {
+        await OpenAsync();
+        await TypeAsync("Number", "M-2");
+        var day = Field("Day").FindComponent<MudDatePicker>();
+        await _dialogs.InvokeAsync(() => day.Instance.DateChanged.InvokeAsync(null));
+        await SubmitAsync();
+
+        (await _shown.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken)).ShouldBeTrue();
+        var request = _saves.ShouldHaveSingleItem().Request;
+        request.Values.Keys.ShouldBe(["Number", "Day"], ignoreOrder: true);
+        request.Values["Day"].ValueKind.ShouldBe(JsonValueKind.Null);
+    }
 }

@@ -74,4 +74,25 @@ public sealed class SchemaStoreTests : DynamicTestBase
         (await Store.AllAsync()).ShouldBeEmpty();
         (await Client.SetAsync("Moves")).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task A_first_load_the_server_did_not_answer_tells_nothing_and_the_next_start_tries_again()
+    {
+        var changed = 0;
+        Store.Changed += () => changed++;
+        Api.GetDescriptionsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("offline"));
+
+        await Store.StartAsync();
+
+        // nothing new to show: the menu is not told (it would ask again at once, in a circle)
+        changed.ShouldBe(0);
+        Api.GetDescriptionsAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<DynamicSchemaDescriptionDto>>([.. Described]));
+
+        await Store.StartAsync();
+
+        (changed, Store.Loaded.Count).ShouldBe((1, 2));
+        var before = DescriptionCalls;
+        await Store.StartAsync();
+        (changed, DescriptionCalls).ShouldBe((1, before));
+    }
 }

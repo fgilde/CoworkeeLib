@@ -3760,5 +3760,8 @@
   "Archived": "Gearchiveerd",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entiteiten die hier in plaats van in code worden gedefinieerd: hun eigenschappen en groepen, in versies die worden gepubliceerd.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Eén record, bv. Order: een hoofdletter, daarna letters en cijfers.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle records, bv. Orders: een hoofdletter, daarna letters en cijfers."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle records, bv. Orders: een hoofdletter, daarna letters en cijfers.",
+  "Move to {0}": "Verplaatsen naar {0}",
+  "Load the record again?": "Record opnieuw laden?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Iemand anders heeft dit record intussen gewijzigd. Opnieuw laden verwerpt wat je hier hebt gewijzigd."
 }

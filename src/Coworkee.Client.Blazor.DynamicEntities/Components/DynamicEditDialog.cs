@@ -16,6 +16,8 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Components;
 /// </summary>
 public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesClient client, PermissionStore permissions, CoworkeeLocalizer l, ISnackbar snackbar)
 {
+    private const string Conflict = "concurrency.conflict";
+
     /// <param name="row">The record to change (read again from the server, with its concurrency token); null: a new one.</param>
     /// <param name="ownerId">A new record: the record it belongs to. Without it a schema that belongs to another asks for it in the dialog.</param>
     /// <returns>Whether a record was saved.</returns>
@@ -45,6 +47,8 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
 
         var model = client.Row(set, record, ownerId);
         var version = set.Version(model.SchemaVersion);
+        // a new record starts with the defaults of its schema: one of them emptied is sent as "no value", else the server would put the default back
+        var defaults = record is null ? client.Values(model, version.Number).Where(v => v.Value.ValueKind != JsonValueKind.Null).Select(v => v.Key).ToHashSet() : [];
         var readOnly = new HashSet<Guid>();
         foreach (var property in version.Definition.Properties.Where(p => p.WritePermission is { Length: > 0 }))
         {
@@ -56,13 +60,37 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
 
         var errors = new DynamicEditErrors();
         DynamicRecordDto? saved = null;
+        var again = false;
         var title = DynamicTexts.Title(set.Schema, l);
         var done = await dialogs.ShowEditAsync<object>(
             record?.Display is { Length: > 0 } display ? display : title,
             model,
-            async edited => saved = await SaveAsync(set, version, (DynamicRow)edited, record, ownerId, errors),
+            async edited =>
+            {
+                try
+                {
+                    saved = await SaveAsync(set, version, (DynamicRow)edited, record, ownerId, errors, defaults);
+                }
+                catch (ApiException exception) when (exception.Code == Conflict && record is not null)
+                {
+                    // someone else saved the record meanwhile: never over it. The user chooses: the record as it is now (what was typed here is
+                    // lost), or stay in the dialog with what was typed (to copy it; saving keeps answering the conflict)
+                    again = await dialogs.ConfirmAsync(l["Load the record again?"], l["Someone else changed this record meanwhile. Loading it again discards what you changed here."],
+                        l["Reload"], l["Cancel"], Icons.Material.Outlined.Refresh);
+                    if (!again)
+                    {
+                        throw;
+                    }
+                }
+            },
             meta => DynamicEditMeta.Configure(meta, set, version.Number, l, errors, readOnly, chooseOwner: record is not null ? false : ownerId is null ? true : null),
             DynamicEditMeta.Grouping(set.Schema.GroupingStyle));
+        if (again)
+        {
+            // the dialog closed without a save: the same record, read again
+            return await ShowAsync(set, row, ownerId);
+        }
+
         foreach (var warning in done ? saved?.Warnings ?? [] : [])
         {
             // saved all the same: the record lacks what its schema asks for with a warning
@@ -72,13 +100,14 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
         return done;
     }
 
-    private async Task<DynamicRecordDto> SaveAsync(DynamicSet set, DynamicSchemaVersionDescriptionDto version, DynamicRow edited, DynamicRecordDto? record, Guid? ownerId, DynamicEditErrors errors)
+    private async Task<DynamicRecordDto> SaveAsync(DynamicSet set, DynamicSchemaVersionDescriptionDto version, DynamicRow edited, DynamicRecordDto? record, Guid? ownerId, DynamicEditErrors errors,
+        HashSet<string> defaults)
     {
         errors.Set([]);
         var values = client.Values(edited, version.Number);
-        // a new record: what has no value is not named, so its default applies
+        // a new record: what has no value is not named, so its default applies; what had its default and was emptied is named as empty
         var request = record is null
-            ? new DynamicRecordRequest(values.Where(v => v.Value.ValueKind != JsonValueKind.Null).ToDictionary(), ownerId)
+            ? new DynamicRecordRequest(values.Where(v => v.Value.ValueKind != JsonValueKind.Null || defaults.Contains(v.Key)).ToDictionary(), ownerId)
             : new DynamicRecordRequest(values);
         Task<DynamicRecordDto> SendAsync() => record is null
             ? client.Api.CreateRecordAsync(set.Schema.EntitySet, request)

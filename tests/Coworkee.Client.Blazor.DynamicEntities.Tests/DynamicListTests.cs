@@ -27,6 +27,9 @@ public sealed class DynamicListTests : DynamicTestBase
     private static string[] Headers(IRenderedComponent<DynamicList> list) =>
         [.. list.FindAll("th.mud-table-cell .sortable-column-header").Select(h => h.TextContent.Trim()).Where(t => t.Length > 0)];
 
+    // a moment as the server may answer it, in an offset that is not the one of this machine
+    private static readonly DateTimeOffset Arrival = new(2026, 1, 5, 10, 30, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 1, 5)) + TimeSpan.FromHours(-3));
+
     private int RowQueries => OData.Queries.Count(q => q.Set == "Moves");
 
     [Fact]
@@ -162,5 +165,19 @@ public sealed class DynamicListTests : DynamicTestBase
 
         await Api.Received(1).DeleteRecordAsync("Moves", First, Arg.Any<CancellationToken>());
         Render<DynamicTable>(p => p.Add(t => t.Set, "Nothing")).WaitForAssertion(() => Render<DynamicTable>(p => p.Add(t => t.Set, "Nothing")).Find("[data-testid='dynamic-no-set']"));
+    }
+
+    [Fact]
+    public void Money_shows_with_its_currency_and_a_moment_in_the_time_of_the_browser_as_the_edit_dialog_shows_it()
+    {
+        Described[0] = Schemas.Move(DynamicGroupingStyle.Line, Schemas.Property(11, "Arrival", DynamicPropertyType.DateTime) with { Order = 9 });
+        OData.Rows["Moves"] = [$$"""{"Id":"{{First}}","SchemaVersion":2,"Number":"M-1","Price":12.5,"PriceCurrency":"EUR","Arrival":"{{Arrival:O}}"}"""];
+
+        var list = List();
+
+        list.WaitForAssertion(() => list.Markup.ShouldContain($"{12.5m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)} EUR"));
+        var cells = list.FindAll("td").Select(c => c.TextContent.Trim()).ToList();
+        cells.ShouldContain(Arrival.LocalDateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture));
+        cells.ShouldNotContain(Arrival.DateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture));
     }
 }

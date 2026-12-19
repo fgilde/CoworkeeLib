@@ -1705,11 +1705,11 @@
     {
       "version": "0.1.60",
       "breaking": [
-        "New optional packages Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities (schemas administrators define, their records as entity sets; tables cw.DynamicSchemas and those beside it, the records in the database schema dyn): nothing changes until an app adds them with coworkee add dynamicEntities, which adds the migration AddDynamicEntities",
+        "New optional packages Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities (schemas administrators define, their records as entity sets; tables cw.DynamicSchemas and those beside it, the records in the database schema dyn): nothing changes until an app adds them with coworkee add files dynamicEntities (the option needs the files option: its module builds on the files and attachments), which adds the migration AddDynamicEntities",
         "ShowEditAsync (Coworkee.Client.Blazor, EditDialogExtensions) takes an optional GroupingStyle: recompile code that calls it"
       ],
       "manual": [
-        { "text": "Dynamic entities (optional): coworkee add dynamicEntities adds Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities, the module, AddCoworkeeDynamicEntities(baseAddress), the router assembly and the migration AddDynamicEntities. By hand: [DependsOn(typeof(CoworkeeDynamicEntitiesModule))], builder.Services.AddCoworkeeDynamicEntities(baseAddress), typeof(DynamicEntitiesClientExtensions).Assembly in the AdditionalAssemblies of Routes.razor and of the web host, then coworkee migrations add AddDynamicEntities. Administrators find the schemas under /admin/schemas, the records under /data/<set>.", "find": "@page \"/(data|admin/schemas)", "files": [ "src/**/*.razor" ] }
+        { "text": "Dynamic entities (optional, needs the files option): coworkee add files dynamicEntities adds Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities, the module, AddCoworkeeDynamicEntities(baseAddress), the router assembly and the migration AddDynamicEntities. By hand: [DependsOn(typeof(CoworkeeDynamicEntitiesModule))], builder.Services.AddCoworkeeDynamicEntities(baseAddress), typeof(DynamicEntitiesClientExtensions).Assembly in the AdditionalAssemblies of Routes.razor and of the web host, then coworkee migrations add AddDynamicEntities. Administrators find the schemas under /admin/schemas, the records under /data/<set>.", "find": "@page \"/(data|admin/schemas)", "files": [ "src/**/*.razor" ] }
       ]
     }
   ]

@@ -15,7 +15,7 @@
     <!--#if (cms) -->
     <CoworkeePackage Include="Coworkee.Client.Blazor.Cms" />
     <!--#endif -->
-    <!--#if (dynamicEntities) -->
+    <!--#if (withDynamicEntities) -->
     <CoworkeePackage Include="Coworkee.Client.Blazor.DynamicEntities" />
     <!--#endif -->
     <InternalsVisibleTo Include="MyApp.Web.Client.Tests" />

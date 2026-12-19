@@ -11,16 +11,32 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Tests.Admin;
 
 public sealed class SchemaEditorTests : AdminTestBase
 {
+    private const string Notice = "Another administrator changed this schema. It was loaded again.";
+
     private readonly List<(DynamicSchemaDefinition Draft, uint? Token)> _drafts = [];
+    private readonly List<uint?> _sent = [];
     private bool _cosmetic;
 
     public SchemaEditorTests()
     {
         SchemaJobs.Interval = TimeSpan.FromMilliseconds(20);
-        // the server: a draft that needs a version stays a draft, a cosmetic one is the current version at once
+        // the server: a draft that needs a version stays a draft, a cosmetic one is the current version at once. It takes a draft only with the
+        // token of the schema as it is: a draft made from an older state must come with the token of that state, and is refused
         Api.SaveDraftAsync(default!, default!, default, default).ReturnsForAnyArgs(call =>
         {
             var draft = call.ArgAt<DynamicSchemaDefinition>(1);
+            if (draft is null)
+            {
+                // a test that sets up another answer calls this one on the way
+                return Detail.Schema;
+            }
+
+            _sent.Add(call.ArgAt<uint?>(2));
+            if (call.ArgAt<uint?>(2) != Detail.Schema.ConcurrencyToken)
+            {
+                throw new ApiException(409, "concurrency.conflict", null, "concurrency.conflict");
+            }
+
             _drafts.Add((draft, call.ArgAt<uint?>(2)));
             var schema = Detail.Schema with { Draft = _cosmetic ? null : draft, ConcurrencyToken = Detail.Schema.ConcurrencyToken + 1 };
             Detail = Detail with { Schema = schema, Versions = _cosmetic ? [Detail.Versions[0] with { Definition = draft }] : Detail.Versions };
@@ -39,6 +55,28 @@ public sealed class SchemaEditorTests : AdminTestBase
 
     private static string[] Cards(IRenderedComponent<SchemaEditor> page, string group) =>
         [.. page.Find($"[data-group='{group}']").QuerySelectorAll("[data-property]").Select(c => c.GetAttribute("data-property")!)];
+
+    /// <summary>Another administrator adds the property Weight to the draft.</summary>
+    private void TheirChange()
+    {
+        var theirs = Definition(Schemas.Property(9, "Weight", DynamicPropertyType.Number) with { Group = "General", Order = 2 });
+        Detail = Detail with { Schema = Detail.Schema with { Draft = theirs, ConcurrencyToken = 9 } };
+        Realtime.Push(DynamicEntitiesTopics.Schemas);
+    }
+
+    private bool Noticed => Snackbar.ShownSnackbars.Any(s => s.Message!.ToString() == Notice);
+
+    /// <summary>Opens the menu <paramref name="menu"/> and clicks its item; <paramref name="wait"/> false for an item that opens a dialog.</summary>
+    private async Task MenuAsync(IRenderedComponent<SchemaEditor> page, string menu, string item, bool wait = true)
+    {
+        await page.Find($"[data-testid='{menu}'] button").ClickAsync(new());
+        Popovers.WaitForAssertion(() => Popovers.Find($"[data-testid='{item}']"));
+        var click = Popovers.Find($"[data-testid='{item}']").ClickAsync(new());
+        if (wait)
+        {
+            await click;
+        }
+    }
 
     private static Task DropAsync(IRenderedComponent<SchemaEditor> page, string property, string group, int index)
     {
@@ -296,5 +334,152 @@ public sealed class SchemaEditorTests : AdminTestBase
         Api.ReceivedCalls().Count().ShouldBe(calls);
         Jobs.Clear();
         Render<SchemaJobs>(p => p.Add(j => j.Key, "Move")).WaitForAssertion(() => Render<SchemaJobs>(p => p.Add(j => j.Key, "Move")).Find("[data-testid='schema-jobs-empty']"));
+    }
+
+    [Fact]
+    public async Task A_property_dialog_opened_before_another_admins_change_does_not_save_its_old_draft_over_theirs()
+    {
+        var page = Editor();
+        _ = page.Find("[data-group='Dates'] [data-testid='schema-add-property']").ClickAsync(new());
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-property-dialog']"));
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponents<MudTextField<string>>().First(f => f.Instance.Label == "Name").Instance.ValueChanged.InvokeAsync("Height"));
+
+        // while the dialog is open: the page follows, the dialog still has the draft it opened with
+        TheirChange();
+        page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Number", "Volume", "Weight"]));
+
+        await Dialogs.Find("[data-testid='schema-property-save']").ClickAsync(new());
+
+        // the old draft went with the token it was read with, never with the one the page has now: the server refused it
+        page.WaitForAssertion(() => page.Find("[data-testid='schema-conflict']"));
+        _sent.ShouldBe([5u]);
+        _drafts.ShouldBeEmpty();
+        Detail.Schema.Draft!.Properties.Select(p => p.Name).ShouldContain("Weight");
+        Dialogs.FindAll("[data-testid='schema-property-dialog']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_group_dialog_opened_before_another_admins_change_does_not_save_its_old_draft_over_theirs()
+    {
+        var page = Editor();
+        await MenuAsync(page, "schema-group-menu-Dates", "schema-group-edit", wait: false);
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-group-dialog']"));
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<LanguageTexts>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Days" }));
+
+        TheirChange();
+        page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Number", "Volume", "Weight"]));
+
+        await Dialogs.Find("[data-testid='schema-group-apply']").ClickAsync(new());
+
+        page.WaitForAssertion(() => page.Find("[data-testid='schema-conflict']"));
+        _sent.ShouldBe([5u]);
+        _drafts.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_second_change_is_not_sent_while_the_first_is_being_saved()
+    {
+        var page = Editor();
+        var answer = new TaskCompletionSource<DynamicSchemaDto>();
+        Api.SaveDraftAsync(default!, default!, default, default).ReturnsForAnyArgs(call =>
+        {
+            _sent.Add(call.ArgAt<uint?>(2));
+            return answer.Task;
+        });
+
+        var first = DropAsync(page, "Volume", "Dates", 0);
+        await DropAsync(page, "Due", "Dates", 0);
+
+        // one save on its way: the second drop would have sent the same token
+        _sent.ShouldBe([5u]);
+        var board = page.FindComponent<MudDropContainer<DynamicPropertyDefinition>>().Instance;
+        board.ItemDisabled!(board.Items!.First()).ShouldBeTrue();
+
+        answer.SetResult(Detail.Schema with { Draft = GroupBoard.Move(Definition(), Schemas.Id(2), "Dates", 0), ConcurrencyToken = 6 });
+        await first;
+        page.WaitForAssertion(() => Cards(page, "Dates").ShouldBe(["Volume", "Day", "Due"]));
+        board = page.FindComponent<MudDropContainer<DynamicPropertyDefinition>>().Instance;
+        board.ItemDisabled!(board.Items!.First()).ShouldBeFalse();
+        await DropAsync(page, "Due", "Dates", 0);
+        _sent.ShouldBe([5u, 6u]);
+    }
+
+    [Fact]
+    public async Task The_menu_of_a_property_moves_it_up_down_and_into_another_group()
+    {
+        var page = Editor();
+
+        await MenuAsync(page, "schema-property-menu-Volume", "schema-property-up");
+        page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Volume", "Number"]));
+
+        await MenuAsync(page, "schema-property-menu-Volume", "schema-property-down");
+        page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Number", "Volume"]));
+
+        await MenuAsync(page, "schema-property-menu-Number", "schema-property-to-Dates");
+        page.WaitForAssertion(() => Cards(page, "Dates").ShouldBe(["Day", "Due", "Number"]));
+        Cards(page, "General").ShouldBe(["Volume"]);
+        _drafts.Count.ShouldBe(3);
+        _drafts[^1].Draft.Properties.OrderBy(p => p.Group).ThenBy(p => p.Order).Select(p => (p.Name, p.Group, p.Order)).ShouldBe(
+            [("Day", "Dates", 0), ("Due", "Dates", 1), ("Number", "Dates", 2), ("Volume", "General", 1)]);
+
+        // the first of a group goes no further up, the last no further down, and the menu has a name
+        var menu = page.Find("[data-testid='schema-property-menu-Day']");
+        menu.QuerySelector("button")!.GetAttribute("aria-label").ShouldBe("Move");
+        await menu.QuerySelector("button")!.ClickAsync(new());
+        Popovers.WaitForAssertion(() => Popovers.Find("[data-testid='schema-property-up']").ClassList.ShouldContain("mud-disabled"));
+        Popovers.Find("[data-testid='schema-property-down']").ClassList.ShouldNotContain("mud-disabled");
+    }
+
+    [Fact]
+    public async Task Another_admins_change_while_an_own_question_is_open_is_followed_once_it_is_answered()
+    {
+        Detail = Detail with { Schema = Detail.Schema with { Draft = Definition() } };
+        var page = Editor();
+        _ = page.Find("[data-testid='schema-discard']").ClickAsync(new());
+        Dialogs.WaitForAssertion(() => Dialogs.Markup.ShouldContain("Discard the draft?"));
+
+        TheirChange();
+        await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+        await Dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+
+        // nothing was discarded, and what they changed meanwhile shows
+        page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Number", "Volume", "Weight"]));
+        Noticed.ShouldBeTrue();
+        await Api.DidNotReceiveWithAnyArgs().DiscardDraftAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task The_signal_of_an_own_save_of_the_settings_is_no_change_of_another_admin()
+    {
+        var page = Editor();
+        Api.UpdateSchemaAsync(default!, default!, default, default).ReturnsForAnyArgs(_ =>
+        {
+            // the signal of the save is faster than its answer
+            Detail = Detail with { Schema = Detail.Schema with { ConcurrencyToken = 6 } };
+            Realtime.Push(DynamicEntitiesTopics.Schemas);
+            return Detail.Schema;
+        });
+        await page.InvokeAsync(() => page.FindComponent<MudTabs>().Instance.ActivatePanelAsync(1));
+        page.WaitForAssertion(() => page.Find("[data-testid='schema-settings-save']"));
+
+        await page.Find("[data-testid='schema-settings-save']").ClickAsync(new());
+        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+
+        Noticed.ShouldBeFalse();
+        page.FindComponent<SchemaSettingsPanel>().Instance.Schema.ConcurrencyToken.ShouldBe(6u);
+    }
+
+    [Fact]
+    public async Task A_server_that_does_not_answer_is_told_and_breaks_neither_the_page_nor_its_jobs()
+    {
+        Api.GetSchemaAsync("Move", Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("offline"));
+
+        var page = Render<SchemaEditor>(p => p.Add(e => e.Key, "Move"));
+
+        page.WaitForAssertion(() => Snackbar.ShownSnackbars.ShouldContain(s => s.Message!.ToString() == "The connection to the server was lost."));
+
+        Api.GetJobsAsync(default!, default).ThrowsAsyncForAnyArgs(new HttpRequestException("offline"));
+        var jobs = Render<SchemaJobs>(p => p.Add(j => j.Key, "Move"));
+        await jobs.InvokeAsync(() => jobs.Instance.ReloadAsync());
     }
 }

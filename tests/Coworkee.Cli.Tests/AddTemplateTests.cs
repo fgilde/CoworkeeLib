@@ -118,7 +118,7 @@ public sealed class AddTemplateTests(TemplateFixture template)
         string Read(string path) => File.ReadAllText(Path.Combine(app, path));
         Read("src/Shop.Web.Client/Program.cs").ShouldNotContain("DynamicEntities");
 
-        var exit = await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["dynamicEntities"], remove: false), "AddDynamicEntities",
+        var exit = await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["files", "dynamicEntities"], remove: false), "AddDynamicEntities",
             new ApplyOptions(DryRun: false, RequireClean: false, Hive: template.Hive, Migration: false), Ct);
 
         exit.ShouldBe(0);

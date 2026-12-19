@@ -22,9 +22,12 @@ else if (_schemas.Count == 0)
 }
 else
 {
-    <MudTable T="DynamicSchemaDto" Items="_schemas" MultiSelection="true" SelectedItems="_selected" SelectedItemsChanged="@(chosen => _selected = chosen)" Comparer="ByKey" Hover="true" Dense="true"
-              Outlined="true" Elevation="0" SelectOnRowClick="false" data-testid="schemas-table">
+    @* own checkboxes: those of the table's multi selection have no name for a screen reader and are left out of the tab order *@
+    <MudTable T="DynamicSchemaDto" Items="_schemas" Hover="true" Dense="true" Outlined="true" Elevation="0" data-testid="schemas-table">
         <HeaderContent>
+            <MudTh Style="width:1px">
+                <MudCheckBox T="bool?" Value="All" ValueChanged="@(all => _selected = new(all == true ? _schemas! : [], ByKey))" Dense="true" aria-label="@L["Select all"]" />
+            </MudTh>
             <MudTh>@L["Title"]</MudTh>
             <MudTh>@L["Key"]</MudTh>
             <MudTh>@L["Entity set"]</MudTh>
@@ -33,6 +36,10 @@ else
             <MudTh></MudTh>
         </HeaderContent>
         <RowTemplate>
+            <MudTd>
+                <MudCheckBox T="bool" Value="_selected.Contains(context)" ValueChanged="@(chosen => _ = chosen ? _selected.Add(context) : _selected.Remove(context))" Dense="true"
+                             aria-label="@($"{L["Select"]}: {DynamicTexts.Of(context.Titles, L, context.EntitySet)}")" />
+            </MudTd>
             <MudTd data-schema="@context.Key">
                 <div class="d-flex align-center flex-wrap gap-2">
                     <MudLink Href="@Href(context)" data-testid="schema-open">@DynamicTexts.Of(context.Titles, L, context.EntitySet)</MudLink>

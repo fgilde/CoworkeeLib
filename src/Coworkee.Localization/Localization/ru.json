@@ -3760,5 +3760,8 @@
   "Archived": "В архиве",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Сущности, которые определяются здесь, а не в коде: их свойства и группы, в публикуемых версиях.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Одна запись, например Order: заглавная буква, затем буквы и цифры.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Все записи, например Orders: заглавная буква, затем буквы и цифры."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Все записи, например Orders: заглавная буква, затем буквы и цифры.",
+  "Move to {0}": "Переместить в {0}",
+  "Load the record again?": "Загрузить запись заново?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Кто-то другой тем временем изменил эту запись. При повторной загрузке то, что вы изменили здесь, будет отброшено."
 }

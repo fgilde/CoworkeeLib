@@ -28,13 +28,29 @@ public sealed class DynamicSchemaStore(IDynamicEntitiesApi api, RealtimeClient r
         // a load the server did not answer is asked again by the next question
         _load is null || (_failed && _load.IsCompleted) ? _load = LoadAsync() : _load;
 
-    /// <summary>Loads the schemas unless they are loaded, and raises <see cref="Changed"/> once they are: for who can only read <see cref="Loaded"/>.</summary>
+    /// <summary>
+    /// Loads the schemas unless they are loaded, and raises <see cref="Changed"/> once they are: for who can only read <see cref="Loaded"/> and
+    /// cannot wait (the menu). A load the server did not answer is tried again by the next call and raises nothing; it never throws.
+    /// </summary>
     public async Task StartAsync()
     {
-        if (_load is null)
+        if (_load is not null && !(_failed && _load.IsCompleted))
+        {
+            return;
+        }
+
+        try
         {
             await AllAsync();
-            Changed?.Invoke();
+            if (!_failed)
+            {
+                Changed?.Invoke();
+            }
+        }
+        catch (Exception)
+        {
+            // the hub did not take the subscription, or a reader of Changed failed: nobody waits for this call, the next one starts again
+            (_load, _failed) = (null, false);
         }
     }
 
@@ -86,8 +102,19 @@ public sealed class DynamicSchemaStore(IDynamicEntitiesApi api, RealtimeClient r
             _following = true;
             permissions.Changed += Follow;
             realtime.Reconnected += ReloadAsync;
-            // signed out the hub is never started; signing in loads the app anew
-            _subscription = await realtime.SubscribeAsync(DynamicEntitiesTopics.Schemas, _ => ReloadAsync());
+            try
+            {
+                // signed out the hub is never started; signing in loads the app anew
+                _subscription = await realtime.SubscribeAsync(DynamicEntitiesTopics.Schemas, _ => ReloadAsync());
+            }
+            catch
+            {
+                // not followed after all: the next load subscribes again
+                _following = false;
+                permissions.Changed -= Follow;
+                realtime.Reconnected -= ReloadAsync;
+                throw;
+            }
         }
 
         try
@@ -109,5 +136,15 @@ public sealed class DynamicSchemaStore(IDynamicEntitiesApi api, RealtimeClient r
         }
     }
 
-    private void Follow() => _ = ReloadAsync();
+    // nobody waits for it: what fails here is tried again by the next signal
+    private async void Follow()
+    {
+        try
+        {
+            await ReloadAsync();
+        }
+        catch (Exception)
+        {
+        }
+    }
 }

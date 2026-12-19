@@ -3760,5 +3760,8 @@
   "Archived": "アーカイブ済み",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "コードではなくここで定義するエンティティ: プロパティとグループを、公開されるバージョンで管理します。",
   "One record, e.g. Order: a capital letter, then letters and digits.": "1件のレコード (例: Order)。大文字1文字に続けて英数字。",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "すべてのレコード (例: Orders)。大文字1文字に続けて英数字。"
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "すべてのレコード (例: Orders)。大文字1文字に続けて英数字。",
+  "Move to {0}": "{0} に移動",
+  "Load the record again?": "レコードを読み込み直しますか?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "このレコードはその間に他のユーザーによって変更されました。読み込み直すと、ここで変更した内容は破棄されます。"
 }

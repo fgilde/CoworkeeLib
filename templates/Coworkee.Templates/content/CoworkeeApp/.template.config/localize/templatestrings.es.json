@@ -48,7 +48,7 @@
   "symbols/cms/displayName": "Páginas CMS",
   "symbols/cms/description": "Páginas que los administradores escriben en Markdown o HTML, como el aviso legal, la ayuda o una página de inicio: versiones, acceso para todos, usuarios con sesión iniciada, roles o grupos, con o sin el diseño de la app, enlazadas en la navegación, el encabezado o el pie de página.",
   "symbols/dynamicEntities/displayName": "Entidades dinámicas",
-  "symbols/dynamicEntities/description": "Los administradores definen sus propios tipos de datos: esquemas con propiedades, versiones y registros que se comportan como conjuntos de entidades.",
+  "symbols/dynamicEntities/description": "Los administradores definen sus propios tipos de datos: esquemas con propiedades, versiones y registros que se comportan como conjuntos de entidades. Necesita --files.",
   "symbols/pdf/displayName": "Plantillas de documentos",
   "symbols/pdf/description": "Plantillas de documentos: cada registro se descarga como PDF, Word o HTML a partir de una plantilla de su conjunto de datos (una ficha de registro funciona de inmediato para cualquier conjunto), y la exportación de tablas, las exportaciones programadas y los correos de exportación obtienen PDF, Word y HTML a partir de plantillas de lista. Las apps añaden plantillas en código (facturas, albaranes); los administradores cambian cada plantilla o crean las suyas en una página de administración con vista previa en vivo sobre registros reales, por tenant. El host de la app añade para PDF un contenedor Gotenberg (Chromium detrás de una API HTTP).",
   "symbols/developerPortal/displayName": "Portal para desarrolladores",

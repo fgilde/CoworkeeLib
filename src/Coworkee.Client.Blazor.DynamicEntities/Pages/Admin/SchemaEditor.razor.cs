@@ -5,6 +5,7 @@ using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.DynamicEntities.Api;
 using Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts;
 using Coworkee.Contracts.DynamicEntities;
 using Microsoft.AspNetCore.Components;
@@ -26,6 +27,7 @@ public partial class SchemaEditor
     private bool _conflict;
     private bool _cosmetic;
     private bool _saving;
+    private bool _missed;
     private int _tab;
 
     [Inject] private IDynamicEntitiesApi Api { get; set; } = null!;
@@ -39,6 +41,8 @@ public partial class SchemaEditor
     [Inject] private FileDownloader Downloads { get; set; } = null!;
 
     [Inject] private NavigationManager Nav { get; set; } = null!;
+
+    [Inject] private CoworkeePages Links { get; set; } = null!;
 
     /// <summary>The key of the schema from the address.</summary>
     [Parameter] public string Key { get; set; } = string.Empty;
@@ -90,12 +94,25 @@ public partial class SchemaEditor
             Snackbar.Add(SchemaTexts.Describe(exception, L), Severity.Error);
             _missing = _detail is null;
         }
+        catch (HttpRequestException)
+        {
+            // no answer at all: what is shown stays, a first load has nothing to show
+            Snackbar.Add(L["The connection to the server was lost."], Severity.Error);
+            _missing = _detail is null;
+        }
     }
 
     // a signal of the schemas: this one, or another. What this page saved itself has the token it already shows.
     private async Task FollowAsync()
     {
-        if (_saving || _conflict)
+        if (_saving)
+        {
+            // an own change is on its way (or its dialog is open): whether this signal is its own shows once it is through
+            _missed = true;
+            return;
+        }
+
+        if (_conflict)
         {
             return;
         }
@@ -116,16 +133,27 @@ public partial class SchemaEditor
         await LoadAsync();
     }
 
-    /// <summary>Saves the draft. False when it was refused; <paramref name="rethrow"/> leaves a refusal that is no conflict to the caller (a dialog shows it at its input).</summary>
-    private async Task<bool> SaveAsync(DynamicSchemaDefinition definition, bool rethrow = false)
+    /// <summary>
+    /// Saves the draft. <paramref name="token"/> is the state <paramref name="definition"/> was made from: read together with it, where the change
+    /// began (a dialog opened, the board rendered). A definition made from an older state then meets the conflict of the server instead of
+    /// replacing what another administrator saved meanwhile. False when it was refused; <paramref name="rethrow"/> leaves a refusal that is no
+    /// conflict to the caller (a dialog shows it at its input).
+    /// </summary>
+    private async Task<bool> SaveAsync(DynamicSchemaDefinition definition, uint token, bool rethrow = false)
     {
+        if (_saving)
+        {
+            // one change at a time: a second one would send the token of the first
+            return false;
+        }
+
         _saving = true;
         try
         {
-            var saved = await Api.SaveDraftAsync(Key, definition, _detail!.Schema.ConcurrencyToken);
+            var saved = await Api.SaveDraftAsync(Key, definition, token);
             // no draft in the answer: nothing of it needs a version, the current one has the change already
             _cosmetic = saved is { Draft: null, CurrentVersion: > 0 };
-            _detail = _detail with { Schema = saved };
+            _detail = _detail! with { Schema = saved };
             if (_cosmetic)
             {
                 await LoadAsync();
@@ -145,13 +173,25 @@ public partial class SchemaEditor
         }
         finally
         {
-            _saving = false;
+            await DoneAsync();
+        }
+    }
+
+    // the own change is through: a signal that came meanwhile was its own (the token is the one shown) or a change of someone else
+    private async Task DoneAsync()
+    {
+        _saving = false;
+        if (_missed)
+        {
+            _missed = false;
+            await FollowAsync();
         }
     }
 
     private async Task EditPropertyAsync(DynamicPropertyDefinition? property, string? group)
     {
-        var definition = Definition;
+        // the definition and its token as one: what is saved from this dialog was made from this state
+        var (definition, token) = (Definition, _detail!.Schema.ConcurrencyToken);
         var parameters = new DialogParameters<PropertyDialog>
         {
             { d => d.Definition, definition },
@@ -161,7 +201,7 @@ public partial class SchemaEditor
             { d => d.Schemas, _schemas },
             { d => d.Disabled, ReadOnly || _conflict },
             // a conflict closes the dialog: the page says what happened and offers to load the schema again
-            { d => d.Save, changed => SaveAsync(definition with { Properties = property is null ? [.. definition.Properties, changed] : [.. definition.Properties.Select(p => p.Id == changed.Id ? changed : p)] }, rethrow: true) },
+            { d => d.Save, changed => SaveAsync(definition with { Properties = property is null ? [.. definition.Properties, changed] : [.. definition.Properties.Select(p => p.Id == changed.Id ? changed : p)] }, token, rethrow: true) },
         };
         await PropertyDialog.ShowAsync(Dialogs, L, parameters);
         StateHasChanged();
@@ -172,7 +212,7 @@ public partial class SchemaEditor
         _detail = _detail! with { Schema = saved };
         if (saved.Key != Key)
         {
-            Nav.NavigateTo(Schemas.Href(saved.Key), replace: true);
+            Nav.NavigateTo(Schemas.Href(Links, saved.Key), replace: true);
         }
     }
 
@@ -205,7 +245,7 @@ public partial class SchemaEditor
         }
         finally
         {
-            _saving = false;
+            await DoneAsync();
         }
     }
 

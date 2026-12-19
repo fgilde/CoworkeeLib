@@ -81,10 +81,11 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
-    public async Task Dynamic_entities_is_off_by_default_and_brings_its_packages_module_client_and_assembly()
+    public async Task Dynamic_entities_is_off_by_default_needs_the_files_and_brings_its_packages_module_client_and_assembly()
     {
-        var app = await template.CreateAsync("dynamic", "--dynamicEntities", "true");
-        var plain = await template.CreateAsync("no-dynamic");
+        var app = await template.CreateAsync("dynamic", "--dynamicEntities", "true", "--files", "true");
+        // without the files its module builds on, the option is left out
+        var plain = await template.CreateAsync("no-dynamic", "--dynamicEntities", "true");
 
         Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.DynamicEntities\"");
         Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.DynamicEntities.CoworkeeDynamicEntitiesModule)");
@@ -117,7 +118,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     public async Task Additional_assemblies_are_right_for_every_combination_of_client_packages(bool reports, bool cms, bool dynamicEntities)
     {
         var app = await template.CreateAsync($"assemblies-{reports}-{cms}-{dynamicEntities}".ToLowerInvariant(),
-            "--reports", reports ? "true" : "false", "--cms", cms ? "true" : "false", "--dynamicEntities", dynamicEntities ? "true" : "false");
+            "--reports", reports ? "true" : "false", "--cms", cms ? "true" : "false", "--dynamicEntities", dynamicEntities ? "true" : "false", "--files", "true");
 
         var routes = Read(app, "src/Shop.Web.Client/Routes.razor");
         var listed = System.Text.RegularExpressions.Regex.Matches(routes, @"^\s+typeof\(Coworkee\.Client\.Blazor\.([\w.]+)\)\.Assembly,\r?$", System.Text.RegularExpressions.RegexOptions.Multiline)

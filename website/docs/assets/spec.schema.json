@@ -181,7 +181,7 @@
           "default": false
         },
         "dynamicEntities": {
-          "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets.",
+          "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets. Only used with files.",
           "type": "boolean",
           "default": false
         },

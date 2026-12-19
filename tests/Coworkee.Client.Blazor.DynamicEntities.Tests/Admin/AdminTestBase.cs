@@ -12,7 +12,7 @@ public abstract class AdminTestBase : DynamicTestBase
 {
     protected AdminTestBase()
     {
-        Render<MudPopoverProvider>();
+        Popovers = Render<MudPopoverProvider>();
         Dialogs = Render<MudDialogProvider>();
         Core.GetPermissionDefinitionsAsync(Arg.Any<CancellationToken>()).Returns([new PermissionGroupDto("Sales", "Sales", [new PermissionDto("Sales.Prices", "Prices", [])])]);
         Api.GetSchemasAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<DynamicSchemaDto>>([.. Listed]));
@@ -22,6 +22,9 @@ public abstract class AdminTestBase : DynamicTestBase
     }
 
     protected IRenderedComponent<MudDialogProvider> Dialogs { get; }
+
+    /// <summary>Where an open menu shows its items.</summary>
+    protected IRenderedComponent<MudPopoverProvider> Popovers { get; }
 
     protected IDialogService DialogService => Services.GetRequiredService<IDialogService>();
 

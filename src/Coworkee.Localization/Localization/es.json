@@ -3760,5 +3760,8 @@
   "Archived": "Archivado",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entidades definidas aquí en lugar de en el código: sus propiedades y grupos, en versiones que se publican.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Un registro, p. ej. Order: una mayúscula y luego letras y dígitos.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Todos los registros, p. ej. Orders: una mayúscula y luego letras y dígitos."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Todos los registros, p. ej. Orders: una mayúscula y luego letras y dígitos.",
+  "Move to {0}": "Mover a {0}",
+  "Load the record again?": "¿Cargar el registro de nuevo?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Otra persona ha cambiado este registro entretanto. Al cargarlo de nuevo se descarta lo que ha cambiado aquí."
 }

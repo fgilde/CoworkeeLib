@@ -10,7 +10,7 @@ using Coworkee.Client.Blazor.Reporting;
 #if (cms)
 using Coworkee.Client.Blazor.Cms;
 #endif
-#if (dynamicEntities)
+#if (withDynamicEntities)
 using Coworkee.Client.Blazor.DynamicEntities;
 #endif
 #if (withCmsWidgets)
@@ -70,7 +70,7 @@ builder.Services.AddCoworkeeReporting(baseAddress);
 #if (cms)
 builder.Services.AddCoworkeeCms(baseAddress);
 #endif
-#if (dynamicEntities)
+#if (withDynamicEntities)
 builder.Services.AddCoworkeeDynamicEntities(baseAddress);
 #endif
 #if (withCmsWidgets)

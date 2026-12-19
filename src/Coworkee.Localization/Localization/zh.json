@@ -3760,5 +3760,8 @@
   "Archived": "已归档",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "在此处而非代码中定义的实体：它们的属性和分组，以发布的版本管理。",
   "One record, e.g. Order: a capital letter, then letters and digits.": "单条记录，例如 Order：一个大写字母，后跟字母和数字。",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "所有记录，例如 Orders：一个大写字母，后跟字母和数字。"
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "所有记录，例如 Orders：一个大写字母，后跟字母和数字。",
+  "Move to {0}": "移动到 {0}",
+  "Load the record again?": "重新加载记录?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "在此期间其他人更改了此记录。重新加载将丢弃你在此处所做的更改。"
 }

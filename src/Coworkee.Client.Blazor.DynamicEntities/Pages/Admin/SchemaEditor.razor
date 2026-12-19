@@ -8,7 +8,7 @@
     {
         <PageHeader Title="Schemas" />
         <MudAlert Severity="Severity.Info" data-testid="schema-missing">
-            @L["There is no such schema."] <MudLink Href="/admin/schemas">@L["Schemas"]</MudLink>
+            @L["There is no such schema."] <MudLink Href="@Schemas.Href(Links)">@L["Schemas"]</MudLink>
         </MudAlert>
     }
     else
@@ -19,6 +19,7 @@
 else
 {
     var schema = _detail.Schema;
+    var token = schema.ConcurrencyToken;
     <PageHeader Title="@Title" Description="@($"{schema.Key} · {schema.EntitySet}")">
         @if (schema.CurrentVersion > 0 && schema.ArchivedAt is null)
         {
@@ -81,11 +82,13 @@ else
 
     <MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" TabPanelsClass="pt-4" data-testid="schema-tabs">
         <MudTabPanel Text="@L["Properties"]" data-testid="schema-tab-properties">
-            <GroupBoard Definition="Definition" Disabled="@(ReadOnly || _conflict)" OnChanged="definition => SaveAsync(definition)" OnAdd="group => EditPropertyAsync(null, group)"
+            @* the token of this render belongs to the definition of this render: the board tells a change with the pair it was made from *@
+            <GroupBoard Definition="Definition" Disabled="@(ReadOnly || _conflict)" OnChanged="definition => SaveAsync(definition, token)" OnAdd="group => EditPropertyAsync(null, group)"
                         OnEdit="property => EditPropertyAsync(property, null)" />
         </MudTabPanel>
         <MudTabPanel Text="@L["Settings"]" data-testid="schema-tab-settings">
-            <SchemaSettingsPanel Schema="schema" Properties="TemplateNames" Disabled="@(ReadOnly || _conflict)" OnSaved="SavedAsync" OnConflict="() => _conflict = true" />
+            <SchemaSettingsPanel Schema="schema" Properties="TemplateNames" Disabled="@(ReadOnly || _conflict)" OnSaved="SavedAsync" OnConflict="() => _conflict = true"
+                                 OnBusy="busy => busy ? Task.FromResult(_saving = true) : DoneAsync()" />
         </MudTabPanel>
         <MudTabPanel Text="@L["Versions"]" BadgeData="@(_detail.Versions.Count == 0 ? null : _detail.Versions.Count)" data-testid="schema-tab-versions">
             <VersionList Versions="_detail.Versions" Current="schema.CurrentVersion" />

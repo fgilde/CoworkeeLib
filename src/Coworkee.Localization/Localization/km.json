@@ -3760,5 +3760,8 @@
   "Archived": "បានទុកក្នុងប័ណ្ណសារ",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "អង្គភាពដែលកំណត់នៅទីនេះជំនួសឱ្យក្នុងកូដ៖ លក្ខណៈសម្បត្តិ និងក្រុមរបស់ពួកវា ក្នុងកំណែដែលត្រូវបានផ្សព្វផ្សាយ។",
   "One record, e.g. Order: a capital letter, then letters and digits.": "កំណត់ត្រាមួយ ឧ. Order៖ អក្សរធំមួយ បន្ទាប់មកអក្សរ និងលេខ។",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "កំណត់ត្រាទាំងអស់ ឧ. Orders៖ អក្សរធំមួយ បន្ទាប់មកអក្សរ និងលេខ។"
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "កំណត់ត្រាទាំងអស់ ឧ. Orders៖ អក្សរធំមួយ បន្ទាប់មកអក្សរ និងលេខ។",
+  "Move to {0}": "ផ្លាស់ទីទៅ {0}",
+  "Load the record again?": "ផ្ទុកកំណត់ត្រាឡើងវិញ?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "កំណត់ត្រានេះត្រូវបានអ្នកផ្សេងផ្លាស់ប្ដូរក្នុងពេលនេះ។ ការផ្ទុកឡើងវិញនឹងបោះបង់អ្វីដែលអ្នកបានផ្លាស់ប្ដូរនៅទីនេះ។"
 }

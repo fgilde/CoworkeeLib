@@ -48,7 +48,7 @@ public partial class SchemaJobs
         catch (OperationCanceledException)
         {
         }
-        catch (ApiException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             // the list stays as it was; the next change of the schema asks again
             _jobs ??= [];

@@ -48,7 +48,7 @@
   "symbols/cms/displayName": "CMS-pagina's",
   "symbols/cms/description": "Pagina's die beheerders in Markdown of HTML schrijven, zoals het colofon, de help of een landingspagina: versies, toegang voor iedereen, aangemelde gebruikers, rollen of groepen, met of zonder de lay-out van de app, gelinkt in de navigatie, de koptekst of de voettekst.",
   "symbols/dynamicEntities/displayName": "Dynamische entiteiten",
-  "symbols/dynamicEntities/description": "Beheerders definiëren hun eigen gegevenstypen: schema's met eigenschappen, versies en records die zich gedragen als entiteitensets.",
+  "symbols/dynamicEntities/description": "Beheerders definiëren hun eigen gegevenstypen: schema's met eigenschappen, versies en records die zich gedragen als entiteitensets. Vereist --files.",
   "symbols/pdf/displayName": "Documentsjablonen",
   "symbols/pdf/description": "Documentsjablonen: elk record is te downloaden als PDF, Word of HTML vanuit een sjabloon van zijn gegevensset (een recordblad werkt meteen voor elke set), en de tabelexport, exportplanningen en exportmails krijgen PDF, Word en HTML uit lijstsjablonen. Apps voegen sjablonen toe in code (facturen, pakbonnen); beheerders wijzigen elk sjabloon of maken eigen sjablonen op een beheerpagina met live voorbeeld op echte records, per tenant. De app-host voegt voor PDF een Gotenberg-container toe (Chromium achter een HTTP-API).",
   "symbols/developerPortal/displayName": "Ontwikkelaarsportaal",

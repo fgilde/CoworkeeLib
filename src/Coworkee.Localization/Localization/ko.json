@@ -3760,5 +3760,8 @@
   "Archived": "보관됨",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "코드 대신 여기에서 정의하는 엔터티: 속성과 그룹을 게시되는 버전으로 관리합니다.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "레코드 하나(예: Order): 대문자 하나, 그 뒤에 문자와 숫자.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "모든 레코드(예: Orders): 대문자 하나, 그 뒤에 문자와 숫자."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "모든 레코드(예: Orders): 대문자 하나, 그 뒤에 문자와 숫자.",
+  "Move to {0}": "{0}(으)로 이동",
+  "Load the record again?": "레코드를 다시 불러올까요?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "그사이 다른 사용자가 이 레코드를 변경했습니다. 다시 불러오면 여기에서 변경한 내용이 사라집니다."
 }

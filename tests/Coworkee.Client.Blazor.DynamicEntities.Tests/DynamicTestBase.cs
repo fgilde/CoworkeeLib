@@ -28,6 +28,7 @@ public abstract class DynamicTestBase : BunitContext
         Services.AddScoped<RealtimeClient>();
         Services.AddScoped<Security.PermissionStore>();
         Services.AddSingleton(new CoworkeeClientOptions());
+        Services.AddSingleton<Coworkee.Client.Blazor.Navigation.CoworkeePages>();
         Texts.GetTextsAsync(default!, default).ReturnsForAnyArgs(call => new Contracts.Localization.TextsDto(call.Arg<string>(), new Dictionary<string, string>()));
         Services.AddSingleton(Texts);
         Services.AddSingleton<Localization.CoworkeeLocalizer>();

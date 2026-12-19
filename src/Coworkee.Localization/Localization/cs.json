@@ -3760,5 +3760,8 @@
   "Archived": "Archivováno",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entity definované zde místo v kódu: jejich vlastnosti a skupiny, ve verzích, které se publikují.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Jeden záznam, např. Order: velké písmeno, potom písmena a číslice.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Všechny záznamy, např. Orders: velké písmeno, potom písmena a číslice."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Všechny záznamy, např. Orders: velké písmeno, potom písmena a číslice.",
+  "Move to {0}": "Přesunout do {0}",
+  "Load the record again?": "Načíst záznam znovu?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Někdo jiný mezitím tento záznam změnil. Opětovným načtením zahodíte, co jste zde změnili."
 }

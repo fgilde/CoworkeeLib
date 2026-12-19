@@ -24,11 +24,12 @@ public sealed class DynamicNavigationTests : DynamicTestBase
         await EventuallyAsync(() => _changed == 1, "the menu was never told");
 
         var items = Menu.Items.ToList();
-        // a schema whose records belong to another has no entry of its own
+        // a schema whose records belong to another has no entry of its own; the entries are in the order of their titles, not of the server's answer
         items.Select(i => (i.Title, i.Href, i.Permission, i.Group)).ShouldBe(
         [
-            ("Moves", "/data/Moves", "Dynamic.Move.View", "Data"), ("Customers", "/data/Customers", "Dynamic.Customer.View", "Data"),
+            ("Customers", "/data/Customers", "Dynamic.Customer.View", "Data"), ("Moves", "/data/Moves", "Dynamic.Move.View", "Data"),
         ]);
+        items.Select(i => i.Order).ShouldBe([0, 1]);
         items.ShouldAllBe(i => i.Icon == MudBlazor.Icons.Material.Outlined.TableRows);
         (DescriptionCalls, _changed).ShouldBe((1, 1));
 

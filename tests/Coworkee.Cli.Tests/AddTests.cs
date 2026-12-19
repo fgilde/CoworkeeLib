@@ -89,15 +89,20 @@ public sealed class AddTests
     }
 
     [Fact]
-    public void Dynamic_entities_is_an_optional_module_with_its_package_permission_and_migration()
+    public void Dynamic_entities_is_an_optional_module_with_its_package_permission_and_migration_that_needs_the_files()
     {
         var option = OptionCatalog.Find("dynamicEntities")!;
         option.Default.ShouldBe("false");
         option.Package.ShouldBe("Coworkee.DynamicEntities");
         option.Flag.ShouldBe("--dynamic-entities");
 
-        var target = OptionChanges.Apply(Shop(), ["dynamicEntities"], remove: false);
+        // its module builds on the files and attachments: without the files option it is left out of the app, and said so
+        option.DependsOn!.Option.ShouldBe("files");
+        SpecValidator.Warnings(OptionChanges.Apply(Shop(), ["dynamicEntities"], remove: false)).ShouldBe(["dynamicEntities: ignored, it only matters with files (coworkee options)."]);
 
+        var target = OptionChanges.Apply(Shop(), ["files", "dynamicEntities"], remove: false);
+
+        SpecValidator.Warnings(target).ShouldBeEmpty();
         SpecOptions.Resolve(target)["dynamicEntities"].ShouldBe("true");
         OptionChanges.MigrationName(["dynamicEntities"], remove: false).ShouldBe("AddDynamicEntities");
         PermissionCatalog.For(target).ShouldContain("DynamicEntities.Schemas.Manage");

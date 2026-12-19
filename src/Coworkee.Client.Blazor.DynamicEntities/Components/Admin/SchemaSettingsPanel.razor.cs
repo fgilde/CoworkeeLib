@@ -39,6 +39,9 @@ public partial class SchemaSettingsPanel
     /// <summary>The schema as the server stored it.</summary>
     [Parameter] public EventCallback<DynamicSchemaDto> OnSaved { get; set; }
 
+    /// <summary>A save begins (true) and is through (false): the page takes the signal of it for its own.</summary>
+    [Parameter] public EventCallback<bool> OnBusy { get; set; }
+
     /// <summary>Someone else changed the schema: nothing was saved.</summary>
     [Parameter] public EventCallback OnConflict { get; set; }
 
@@ -83,6 +86,7 @@ public partial class SchemaSettingsPanel
     private async Task SaveAsync()
     {
         (_saving, _error, _problem) = (true, null, null);
+        await OnBusy.InvokeAsync(true);
         try
         {
             var saved = await Api.UpdateSchemaAsync(Schema.Key, _r, Schema.ConcurrencyToken);
@@ -112,6 +116,7 @@ public partial class SchemaSettingsPanel
         finally
         {
             _saving = false;
+            await OnBusy.InvokeAsync(false);
         }
     }
 

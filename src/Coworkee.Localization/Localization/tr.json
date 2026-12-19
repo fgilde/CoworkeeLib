@@ -3760,5 +3760,8 @@
   "Archived": "Arşivlendi",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Kod yerine burada tanımlanan varlıklar: özellikleri ve grupları, yayımlanan sürümler halinde.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Tek bir kayıt, örn. Order: bir büyük harf, ardından harfler ve rakamlar.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Tüm kayıtlar, örn. Orders: bir büyük harf, ardından harfler ve rakamlar."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Tüm kayıtlar, örn. Orders: bir büyük harf, ardından harfler ve rakamlar.",
+  "Move to {0}": "{0} konumuna taşı",
+  "Load the record again?": "Kayıt yeniden yüklensin mi?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Bu arada başka biri bu kaydı değiştirdi. Yeniden yüklemek, burada değiştirdiklerinizi atar."
 }

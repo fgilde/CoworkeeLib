@@ -3760,5 +3760,8 @@
   "Archived": "Arkiverat",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entiteter som definieras här i stället för i kod: deras egenskaper och grupper, i versioner som publiceras.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "En post, t.ex. Order: en versal, sedan bokstäver och siffror.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Alla poster, t.ex. Orders: en versal, sedan bokstäver och siffror."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Alla poster, t.ex. Orders: en versal, sedan bokstäver och siffror.",
+  "Move to {0}": "Flytta till {0}",
+  "Load the record again?": "Läsa in posten igen?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Någon annan har ändrat den här posten under tiden. Om du läser in den igen förkastas det du har ändrat här."
 }

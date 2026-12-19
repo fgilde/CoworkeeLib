@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Coworkee.Client.Blazor.DynamicEntities.Runtime;
@@ -16,7 +17,7 @@ public static class DynamicColumns
     /// <summary>
     /// One <c>PropertyColumn</c> per listed property, its title in the user's language (English as fallback). A reference to a schema among
     /// <paramref name="schemas"/> (keys) shows the display of its record (ask for it with <see cref="Expand"/>); a switch shows yes or no, a choice its
-    /// title, money two decimals.
+    /// title, money two decimals and its currency, a date with time the time of the browser.
     /// </summary>
     public static RenderFragment Build(Type rowType, DynamicSchemaDescriptionDto schema, CoworkeeLocalizer l, IReadOnlyCollection<string>? schemas = null) => builder =>
     {
@@ -28,21 +29,13 @@ public static class DynamicColumns
             builder.SetKey(property.Id);
             builder.AddComponentParameter(1, "Property", Expression.Lambda(value, row));
             builder.AddComponentParameter(2, "Title", DynamicTexts.Title(property, l));
-            if (property.Type is DynamicPropertyType.Money)
-            {
-                builder.AddComponentParameter(3, "Format", "N2");
-            }
-            else if (property.Type is DynamicPropertyType.Number)
+            if (property.Type is DynamicPropertyType.Number)
             {
                 // the column has DynamicClrTypes.Scale decimals: 12.50000000 shows as 12.5
                 builder.AddComponentParameter(3, "Format", "0.########");
             }
-            else if (property.Type is DynamicPropertyType.DateTime)
-            {
-                builder.AddComponentParameter(3, "Format", "g");
-            }
 
-            if (Text(property, l) is { } text)
+            if (Text(property, l, rowType.GetProperty(path[0].Name + DynamicNames.CurrencySuffix)) is { } text)
             {
                 builder.AddComponentParameter(4, "CellTemplate", TextCell.MakeGenericMethod(rowType).Invoke(null, [path[0], text]));
             }
@@ -79,15 +72,20 @@ public static class DynamicColumns
         }
     }
 
-    // what a cell shows instead of the stored value
-    private static Func<object?, string?>? Text(DynamicPropertyDefinition property, CoworkeeLocalizer l) => property.Type switch
+    // what a cell shows instead of the stored value (of the row, for what a second member completes)
+    private static Func<object?, object, string?>? Text(DynamicPropertyDefinition property, CoworkeeLocalizer l, PropertyInfo? currency) => property.Type switch
     {
-        DynamicPropertyType.Boolean => value => value is bool flag ? l[flag ? "Yes" : "No"] : null,
+        DynamicPropertyType.Boolean => (value, _) => value is bool flag ? l[flag ? "Yes" : "No"] : null,
         DynamicPropertyType.Choice when property.Choices is { Count: > 0 } choices =>
-            value => choices.FirstOrDefault(c => c.Value == value as string) is { } choice ? DynamicTexts.Of(choice.Titles, l, choice.Value) : value as string,
+            (value, _) => choices.FirstOrDefault(c => c.Value == value as string) is { } choice ? DynamicTexts.Of(choice.Titles, l, choice.Value) : value as string,
+        // the moment in the time of the browser, as the edit dialog shows it: the server stores and answers UTC
+        DynamicPropertyType.DateTime => (value, _) => value is DateTimeOffset moment ? moment.LocalDateTime.ToString("g", CultureInfo.CurrentCulture) : null,
+        // the amount with its currency: 12.50 EUR
+        DynamicPropertyType.Money => (value, row) =>
+            value is decimal amount ? $"{amount.ToString("N2", CultureInfo.CurrentCulture)} {currency?.GetValue(row)}".TrimEnd() : null,
         _ => null,
     };
 
-    private static RenderFragment<CellContext<TRow>> Cell<TRow>(PropertyInfo member, Func<object?, string?> text) =>
-        context => builder => builder.AddContent(0, text(member.GetValue(context.Item)));
+    private static RenderFragment<CellContext<TRow>> Cell<TRow>(PropertyInfo member, Func<object?, object, string?> text) =>
+        context => builder => builder.AddContent(0, context.Item is { } row ? text(member.GetValue(row), row) : null);
 }

@@ -3760,5 +3760,8 @@
   "Archived": "Diarsipkan",
   "Entities defined here instead of in code: their properties and groups, in versions that are published.": "Entitas yang didefinisikan di sini, bukan di kode: properti dan grupnya, dalam versi yang diterbitkan.",
   "One record, e.g. Order: a capital letter, then letters and digits.": "Satu rekaman, mis. Order: satu huruf kapital, lalu huruf dan angka.",
-  "All records, e.g. Orders: a capital letter, then letters and digits.": "Semua rekaman, mis. Orders: satu huruf kapital, lalu huruf dan angka."
+  "All records, e.g. Orders: a capital letter, then letters and digits.": "Semua rekaman, mis. Orders: satu huruf kapital, lalu huruf dan angka.",
+  "Move to {0}": "Pindahkan ke {0}",
+  "Load the record again?": "Muat ulang rekaman?",
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Orang lain telah mengubah rekaman ini sementara itu. Memuatnya ulang membuang apa yang Anda ubah di sini."
 }
