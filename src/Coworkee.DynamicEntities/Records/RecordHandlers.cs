@@ -25,11 +25,13 @@ namespace Coworkee.DynamicEntities.Records;
 /// the record has. The handlers only change the tracked record; the pipeline saves it, so audit trail, realtime, webhooks and history follow as
 /// for a compiled entity. A record is read and found as the set's list shows it (tenant, the limits of the schema, data filters).
 /// </summary>
-internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime runtime, IPermissionChecker permissions, ICurrentUser user, ODataEntityRegistry registry)
+internal sealed class RecordHandlers(
+    IServiceProvider services, DynamicRuntime runtime, IPermissionChecker permissions, ICurrentUser user, ODataEntityRegistry registry, RecordFormulas formulas)
     : IHandler<CreateDynamicRecordCommand, Result<Guid>>,
       IHandler<UpdateDynamicRecordCommand, Result>,
       IHandler<DeleteDynamicRecordCommand, Result>,
-      IHandler<GetDynamicRecordQuery, Result<DynamicRecordDto>>
+      IHandler<GetDynamicRecordQuery, Result<DynamicRecordDto>>,
+      IHandler<ComputeDynamicRecordQuery, Result<DynamicComputeDto>>
 {
     public const string SetNotFoundCode = "dynamic.set_not_found";
 
@@ -84,7 +86,7 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         }
 
         services.DbContextFor(set.ClrType).Add(record);
-        return record.Id;
+        return await FollowAsync(set, record, deleted: false, cancellationToken) is { } followed ? followed : record.Id;
     }
 
     public async Task<Result> HandleAsync(UpdateDynamicRecordCommand command, CancellationToken cancellationToken)
@@ -103,7 +105,9 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         // a change between this read and the save is refused by the save itself: the token is the row's concurrency token
         return command.ConcurrencyToken is { } token && token != record.Version
             ? Error.Conflict(Schemas.SchemaStore.ConflictCode, "The record was changed by someone else meanwhile. Load it again.")
-            : await WriteAsync(found.Value, record, Named(command.Values), creating: false, cancellationToken) is { } refused ? refused : Result.Success();
+            : await WriteAsync(found.Value, record, Named(command.Values), creating: false, cancellationToken) is { } refused ? refused
+            : await FollowAsync(found.Value, record, deleted: false, cancellationToken) is { } followed ? followed
+            : Result.Success();
     }
 
     public async Task<Result> HandleAsync(DeleteDynamicRecordCommand command, CancellationToken cancellationToken)
@@ -122,7 +126,79 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         // the record is ISoftDelete: the save keeps the row. What belongs to it leaves with it, in the same save
         await RemoveOwnedAsync(found.Value, record.Id, cancellationToken);
         services.DbContextFor(found.Value.ClrType).Remove(record);
-        return Result.Success();
+        return await FollowAsync(found.Value, record, deleted: true, cancellationToken) is { } followed ? followed : Result.Success();
+    }
+
+    /// <summary>
+    /// The values the formulas of a record give with the values sent, without saving anything: what the edit dialog shows while someone types.
+    /// The permission is the one the save needs (Create, or Edit of a stored record).
+    /// </summary>
+    public async Task<Result<DynamicComputeDto>> HandleAsync(ComputeDynamicRecordQuery query, CancellationToken cancellationToken)
+    {
+        var request = query.Request;
+        var found = await SetAsync(query.Set, request.Id is null ? DynamicEntitiesPermissions.Create : DynamicEntitiesPermissions.Edit, import: false, cancellationToken);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var set = found.Value;
+        var values = Named(request.Values);
+        DynamicRecord record;
+        if (request.Id is { } id)
+        {
+            if (await FindAsync(set, id, tracked: false, cancellationToken) is not { } stored)
+            {
+                return RecordNotFound;
+            }
+
+            record = stored;
+        }
+        else
+        {
+            record = (DynamicRecord)Activator.CreateInstance(set.ClrType)!;
+            (record.TenantId, record.SchemaVersion) = (user.TenantId ?? Guid.Empty, set.Schema.CurrentVersion);
+            if (request.OwnerId is { } owner && OwnerRules.Belongs(set.Definition(record.SchemaVersion)) is { } belongs)
+            {
+                values.TryAdd(belongs.Name, RecordValues.Write(owner));
+            }
+        }
+
+        var prepared = await PrepareAsync(set, record, values, creating: request.Id is null, cancellationToken);
+        return new DynamicComputeDto(
+            prepared.Outcome.Computed.ToDictionary(name => name, name => RecordValues.Write(prepared.Values.GetValueOrDefault(name)), StringComparer.Ordinal),
+            prepared.Outcome.Months, prepared.Errors);
+    }
+
+    // what the formulas of other records give after this change; refused: nothing of the change stays tracked (an import goes on with its next row)
+    private async Task<Error?> FollowAsync(DynamicSetModel set, DynamicRecord record, bool deleted, CancellationToken cancellationToken)
+    {
+        var (problems, changed) = await formulas.FollowAsync(set, record, deleted, cancellationToken);
+        if (problems.Count == 0)
+        {
+            foreach (var (model, other) in changed.Where(c => c.Set.Schema.DisplayTemplate is { Length: > 0 }))
+            {
+                other.Display = await DisplayAsync(model, other, Version(model, other), model.Schema.DisplayTemplate!, cancellationToken);
+            }
+
+            return null;
+        }
+
+        foreach (var (model, touched) in changed.Append((set, record)))
+        {
+            var entry = services.DbContextFor(model.ClrType).Entry(touched);
+            if (entry.State == EntityState.Added)
+            {
+                entry.State = EntityState.Detached;
+            }
+            else
+            {
+                entry.CurrentValues.SetValues(entry.OriginalValues);
+                entry.State = EntityState.Unchanged;
+            }
+        }
+
+        return RecordValidation.ToError(problems);
     }
 
     // ponytail: every record under the owner is loaded and deleted by itself (an audit entry and a message each, as for any delete); a job like
@@ -236,6 +312,27 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
     /// </summary>
     private async Task<Error?> WriteAsync(DynamicSetModel set, DynamicRecord record, Dictionary<string, JsonElement> json, bool creating, CancellationToken cancellationToken)
     {
+        var (version, values, errors, _) = await PrepareAsync(set, record, json, creating, cancellationToken);
+        if (errors.Count > 0)
+        {
+            return RecordValidation.ToError(errors);
+        }
+
+        record.SchemaVersion = version;
+        foreach (var (name, value) in values)
+        {
+            record.SetValue(name, value);
+        }
+
+        record.Display = set.Schema.DisplayTemplate is { Length: > 0 } template ? await DisplayAsync(set, record, version, template, cancellationToken) : null;
+        return null;
+    }
+
+    private sealed record Prepared(int Version, Dictionary<string, object?> Values, List<DynamicProblemDto> Errors, RecordFormulas.Outcome Outcome);
+
+    // the values a request writes as values of the record's version, checked, with what the formulas give; nothing of the record changes
+    private async Task<Prepared> PrepareAsync(DynamicSetModel set, DynamicRecord record, Dictionary<string, JsonElement> json, bool creating, CancellationToken cancellationToken)
+    {
         var version = Version(set, record);
         var properties = set.Definition(version).Properties.Where(p => set.MemberOf(version, p.Name) is not null).ToList();
         var errors = new List<DynamicProblemDto>();
@@ -267,6 +364,12 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
             }
 
             var same = Equals(record.GetValue(name), value);
+            if (property?.Formula is not null && same)
+            {
+                // a form sends every value it shows, the computed ones too: what is computed is computed again below
+                continue;
+            }
+
             if (written.WritePermission is { Length: > 0 } permission && !await permissions.IsGrantedAsync(permission, cancellationToken))
             {
                 // the value the property has is no write: a form and an import send every value. Not so for a value the user may not see: the
@@ -336,19 +439,9 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
             }
         }
 
-        if (errors.Count > 0)
-        {
-            return RecordValidation.ToError(errors);
-        }
-
-        record.SchemaVersion = version;
-        foreach (var (name, value) in values)
-        {
-            record.SetValue(name, value);
-        }
-
-        record.Display = set.Schema.DisplayTemplate is { Length: > 0 } template ? await DisplayAsync(set, record, version, template, cancellationToken) : null;
-        return null;
+        var outcome = await formulas.ApplyAsync(set, version, record, values, json.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase), creating, cancellationToken);
+        errors.AddRange(outcome.Problems);
+        return new(version, values, errors, outcome);
     }
 
     private static string? Currency(JsonElement value) => value.ValueKind switch

@@ -37,6 +37,11 @@ public sealed record UpdateDynamicRecordCommand(string Set, Guid Id, IReadOnlyDi
 [AiTool(Exclude = true)]
 public sealed record DeleteDynamicRecordCommand(string Set, Guid Id) : ICommand<Result>;
 
+/// <summary>What the formulas of a new record (no <c>Id</c>) or of a stored one give with the values sent; nothing is saved.</summary>
+[NoPermissionRequired("The permission depends on the set: the handler asks for Create of the schema for a new record, Edit for a stored one.")]
+[AiTool(Exclude = true)]
+public sealed record ComputeDynamicRecordQuery(string Set, DynamicComputeRequest Request) : IQuery<Result<DynamicComputeDto>>;
+
 [NoPermissionRequired("The permission depends on the set: the handler asks for View of the schema, or of the schema it takes its permissions from.")]
 public sealed record GetDynamicRecordQuery(string Set, Guid Id) : IQuery<Result<DynamicRecordDto>>;
 
@@ -57,5 +62,16 @@ internal sealed class UpdateDynamicRecordValidator : AbstractValidator<UpdateDyn
     {
         RuleFor(c => c.Set).NotEmpty();
         RuleFor(c => c.Values).NotNull().Must(v => v is null || v.Count <= RecordValues.Most).WithMessage($"A record has at most {RecordValues.Most} values.");
+    }
+}
+
+internal sealed class ComputeDynamicRecordValidator : AbstractValidator<ComputeDynamicRecordQuery>
+{
+    public ComputeDynamicRecordValidator()
+    {
+        RuleFor(c => c.Set).NotEmpty();
+        RuleFor(c => c.Request).NotNull();
+        RuleFor(c => c.Request.Values).NotNull().Must(v => v is null || v.Count <= RecordValues.Most).When(c => c.Request is not null)
+            .WithMessage($"A record has at most {RecordValues.Most} values.");
     }
 }

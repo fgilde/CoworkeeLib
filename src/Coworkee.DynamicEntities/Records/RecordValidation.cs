@@ -40,6 +40,9 @@ public static class RecordValidation
     /// <summary>A reference names no record of its target the user's tenant has and the user may see (asked by the handler).</summary>
     public const string ReferenceNotFound = "dynamic.reference_not_found";
 
+    /// <summary>The formula of the property cannot be computed with these values: the message says why (<c>FormulaException.TextOf</c>).</summary>
+    public const string FormulaError = "dynamic.formula_error";
+
     // fixed texts, one per code: the keys of their translations
     private static readonly Dictionary<string, string> Messages = new(StringComparer.Ordinal)
     {
@@ -54,6 +57,7 @@ public static class RecordValidation
         [UnknownProperty] = "There is no such property.",
         [InvalidValue] = "This is no value of the property's type.",
         [ReferenceNotFound] = "The record it refers to does not exist.",
+        [FormulaError] = "The formula cannot be computed.",
     };
 
     // a pattern is an administrator's, the value anyone's: the match is given up before it holds a request

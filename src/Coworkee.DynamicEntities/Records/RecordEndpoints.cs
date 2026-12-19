@@ -22,6 +22,8 @@ internal static class RecordEndpoints
             var created = await d.SendAsync(new CreateDynamicRecordCommand(set, body.Values, body.OwnerId), ct);
             return created.IsSuccess ? await SavedAsync(d, set, created.Value, ct) : created.Error!.ToProblem();
         }).Produces<DynamicRecordDto>();
+        // what the formulas give with the values of an open dialog; nothing is saved
+        api.MapPost("/compute", (string set, DynamicComputeRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new ComputeDynamicRecordQuery(set, body), ct).ToHttpResult());
         api.MapGet("/{id:guid}", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetDynamicRecordQuery(set, id), ct).ToHttpResult());
         api.MapPut("/{id:guid}", async (string set, Guid id, uint? concurrencyToken, DynamicRecordRequest body, IDispatcher d, CancellationToken ct) =>
         {

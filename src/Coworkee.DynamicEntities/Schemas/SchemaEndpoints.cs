@@ -41,6 +41,8 @@ internal static class SchemaEndpoints
             d.SendAsync(new ArchiveSchemaCommand(key, concurrencyToken), ct).ToHttpResult());
         api.MapPost("/{key}/restore", (string key, uint? concurrencyToken, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new RestoreSchemaCommand(key, concurrencyToken), ct).ToHttpResult());
+        // the answer is the key of the job: GET /api/v1/dynamic-schemas/jobs/{id} follows it
+        api.MapPost("/{key}/recompute", (string key, IDispatcher d, CancellationToken ct) => d.SendAsync(new ValueLists.RecomputeSchemaCommand(key), ct).ToHttpResult());
         api.MapGet("/{key}/unused-columns", (string key, IDispatcher d, CancellationToken ct) => d.SendAsync(new UnusedColumnsQuery(key), ct).ToHttpResult());
         api.MapPost("/{key}/unused-columns", (string key, RemoveColumnsRequest body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new RemoveColumnsCommand(key, body.ColumnIds), ct).ToHttpResult());

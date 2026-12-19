@@ -35,7 +35,7 @@ internal sealed partial class DynamicSchemaJobRunner(
     public async Task ExecuteAsync(Guid id, CancellationToken cancellationToken)
     {
         // no row: it was erased with its user's data
-        if (await db.Set<DynamicSchemaJob>().SingleOrDefaultAsync(j => j.Id == id, cancellationToken) is not { Kind: DynamicSchemaJobKind.Convert or DynamicSchemaJobKind.Raise } job
+        if (await db.Set<DynamicSchemaJob>().SingleOrDefaultAsync(j => j.Id == id, cancellationToken) is not { Kind: DynamicSchemaJobKind.Convert or DynamicSchemaJobKind.Raise or DynamicSchemaJobKind.Recompute } job
             || !(job.Status == DynamicSchemaJobStatus.Queued || (job.Status == DynamicSchemaJobStatus.Running && job.StartedAt < clock.GetUtcNow() - StaleAfter)))
         {
             return;
@@ -48,6 +48,15 @@ internal sealed partial class DynamicSchemaJobRunner(
             await db.SaveChangesAsync(cancellationToken);
             await runtime.EnsureCurrentAsync(cancellationToken);
             var convert = job.Kind == DynamicSchemaJobKind.Convert;
+            if (job.Kind == DynamicSchemaJobKind.Recompute)
+            {
+                // the records are saved one by one through the context: their audit entries and messages are their own
+                await new Records.RecomputeJob(services.GetRequiredService<IServiceScopeFactory>(), runtime, db).RunAsync(job, cancellationToken);
+                (job.Status, job.FinishedAt) = (DynamicSchemaJobStatus.Completed, clock.GetUtcNow());
+                await db.SaveChangesAsync(CancellationToken.None);
+                return;
+            }
+
             IReadOnlyCollection<string> changed = convert ? [job.SchemaKey] : await new Records.RaiseJob(services, runtime, db, clock).RunAsync(job, cancellationToken);
             foreach (var conversion in convert ? JsonSerializer.Deserialize<List<DynamicConversion>>(job.Args ?? "[]", DynamicDefinitionJson.Options) ?? [] : [])
             {
@@ -108,9 +117,12 @@ internal sealed partial class DynamicSchemaJobRunner(
             LogFailed(exception, id);
             (job.Status, job.FinishedAt) = (DynamicSchemaJobStatus.Failed, clock.GetUtcNow());
             // what failed may name values of records: into the log only
-            job.Message = job.Kind == DynamicSchemaJobKind.Raise
-                ? "Raising the version failed unexpectedly. What was raised stays."
-                : "The conversion failed unexpectedly. What was converted stays.";
+            job.Message = job.Kind switch
+            {
+                DynamicSchemaJobKind.Raise => "Raising the version failed unexpectedly. What was raised stays.",
+                DynamicSchemaJobKind.Recompute => "Computing the formulas again failed unexpectedly. What was computed stays.",
+                _ => "The conversion failed unexpectedly. What was converted stays.",
+            };
             try
             {
                 await db.SaveChangesAsync(CancellationToken.None);

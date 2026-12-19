@@ -57,3 +57,8 @@ public sealed record UpdateConstantCommand(Guid Id, ConstantRequest Request, uin
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
 [AiTool(Exclude = true)]
 public sealed record DeleteConstantCommand(Guid Id) : ICommand<Result>;
+
+/// <summary>Computes the formulas of every record of a published schema again, in every tenant, as a job; the answer is the job (one queued already, else a new one).</summary>
+[RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[AiTool(Exclude = true)]
+public sealed record RecomputeSchemaCommand(string Key) : ICommand<Result<Guid>>;

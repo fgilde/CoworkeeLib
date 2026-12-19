@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json;
 using Coworkee.Contracts.DynamicEntities;
@@ -7,6 +8,7 @@ using Coworkee.DynamicEntities.Runtime;
 using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.DynamicEntities.Records;
@@ -122,13 +124,32 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
                 break;
             }
 
-            // the display by the names of the new version, as a save would render it
+            // the formulas of the new version, then the display by its names, as a save would render it
             record.SchemaVersion = Math.Max(from, to);
+            var computed = new List<(string Member, Type Type, object? Value)>();
+            if (from < to)
+            {
+                var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                var outcome = await services.GetRequiredService<RecordFormulas>().ApplyAsync(set, record.SchemaVersion, record, values, new HashSet<string>(), creating: false, cancellationToken);
+                if (outcome.Problems.Count > 0)
+                {
+                    job.Failed++;
+                    return;
+                }
+
+                foreach (var name in outcome.Computed)
+                {
+                    record.SetValue(name, values[name]);
+                    var member = set.MemberOf(record.SchemaVersion, name)!;
+                    computed.Add((member, set.ClrType.GetProperty(member)!.PropertyType, set.ClrType.GetProperty(member)!.GetValue(record)));
+                }
+            }
+
             var display = set.Schema.DisplayTemplate is { Length: > 0 } template
                 ? await services.GetRequiredService<RecordHandlers>().DisplayAsync(set, record, record.SchemaVersion, template, cancellationToken)
                 : null;
             // only the record as it was read: one saved meanwhile is read and checked again
-            if (await Generic<int>(nameof(WriteAsync), set.ClrType, context, id, record.Version, record.SchemaVersion, pins, display, !db.Database.IsNpgsql(), cancellationToken) > 0)
+            if (await Generic<int>(nameof(WriteAsync), set.ClrType, context, id, record.Version, record.SchemaVersion, pins, display, computed, !db.Database.IsNpgsql(), cancellationToken) > 0)
             {
                 changed.Add(set.Schema.Key);
                 break;
@@ -167,6 +188,15 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
         }
     }
 
+    // s.SetProperty(r => r.<member>, value) for a member the type was emitted with
+    internal static void SetMember<T>(UpdateSettersBuilder<T> setters, string member, Type type, object? value)
+    {
+        var row = Expression.Parameter(typeof(T), "r");
+        var setter = typeof(UpdateSettersBuilder<T>).GetMethods()
+            .Single(m => m.Name == nameof(UpdateSettersBuilder<T>.SetProperty) && m.GetParameters()[1].ParameterType.IsGenericParameter).MakeGenericMethod(type);
+        setter.Invoke(setters, [Expression.Lambda(typeof(Func<,>).MakeGenericType(typeof(T), type), Expression.Property(row, member), row), value]);
+    }
+
     private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
 
     private static Task<TResult> Generic<TResult>(string method, Type type, params object?[] arguments) =>
@@ -191,7 +221,9 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
     }
 
     // off PostgreSQL (xmin does it there) the token is raised by hand: the statement goes past the change tracker
-    private static Task<int> WriteAsync<T>(DbContext context, Guid id, uint token, int version, string? pins, string? display, bool raise, CancellationToken cancellationToken)
+    private static Task<int> WriteAsync<T>(
+        DbContext context, Guid id, uint token, int version, string? pins, string? display, List<(string Member, Type Type, object? Value)> computed, bool raise,
+        CancellationToken cancellationToken)
         where T : DynamicRecord =>
         context.Set<T>().Where(r => r.Id == id && r.Version == token).ExecuteUpdateAsync(
             s =>
@@ -199,6 +231,11 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
                 s.SetProperty(r => r.SchemaVersion, version);
                 s.SetProperty(r => r.ChildVersions, pins);
                 s.SetProperty(r => r.Display, display);
+                foreach (var (member, type, value) in computed)
+                {
+                    SetMember(s, member, type, value);
+                }
+
                 if (raise)
                 {
                     s.SetProperty(r => r.Version, r => r.Version + 1);

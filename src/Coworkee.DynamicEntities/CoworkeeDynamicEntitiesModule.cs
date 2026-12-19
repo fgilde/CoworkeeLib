@@ -52,6 +52,7 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         // what the other requests on records share with the four of a record: the set with its permission, the record as the user sees it
         services.AddScoped<Records.RecordHandlers>();
         services.AddScoped<ValueLists.RecomputeQueue>();
+        services.AddScoped<Records.RecordFormulas>();
         services.TryAddSingleton(TimeProvider.System);
 
         // the developer API, and the schemas declared in code (AddDynamicEntities), published by the seed
