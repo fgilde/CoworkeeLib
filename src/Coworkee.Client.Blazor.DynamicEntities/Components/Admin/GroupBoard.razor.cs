@@ -23,6 +23,9 @@ public partial class GroupBoard
     /// <summary>Nothing can be changed: an archived schema, or one of a newer library.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>A property that is shown, not removed or changed (one the code of the app declares).</summary>
+    [Parameter] public Func<DynamicPropertyDefinition, bool> Locked { get; set; } = _ => false;
+
     [Parameter] public EventCallback<DynamicSchemaDefinition> OnChanged { get; set; }
 
     /// <summary>A new property is asked for, in the named group (null: outside the groups).</summary>

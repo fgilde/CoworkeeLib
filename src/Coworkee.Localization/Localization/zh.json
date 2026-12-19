@@ -3745,7 +3745,7 @@
   "Archive": "归档",
   "This schema is archived: nobody sees or changes its records.": "此架构已归档：没有人能查看或更改其记录。",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "此架构由更新版本的应用写入。此处只能查看，不能更改。",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "此架构在应用的代码中定义。此处只能查看，不能更改。",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "此架构在应用的代码中定义。此处可以添加属性和组；代码中的属性只显示，不能更改。",
   "Properties": "属性",
   "Another administrator changed this schema. It was loaded again.": "另一位管理员更改了此架构。已重新加载。",
   "Discard the draft?": "放弃草稿？",

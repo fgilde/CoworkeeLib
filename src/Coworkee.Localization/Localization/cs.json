@@ -3745,7 +3745,7 @@
   "Archive": "Archivovat",
   "This schema is archived: nobody sees or changes its records.": "Toto schéma je archivováno: jeho záznamy nikdo nevidí ani nemění.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Toto schéma zapsala novější verze aplikace. Zde ho lze zobrazit, ne změnit.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Toto schéma je dáno kódem aplikace. Zde ho lze zobrazit, ne změnit.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Toto schéma je dáno kódem aplikace. Zde lze přidávat vlastnosti a skupiny; vlastnosti z kódu se zobrazují, nemění.",
   "Properties": "Vlastnosti",
   "Another administrator changed this schema. It was loaded again.": "Jiný správce toto schéma změnil. Bylo načteno znovu.",
   "Discard the draft?": "Zahodit koncept?",

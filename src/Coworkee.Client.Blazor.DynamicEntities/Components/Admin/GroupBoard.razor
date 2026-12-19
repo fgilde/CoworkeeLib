@@ -74,7 +74,7 @@
                     <span class="cw-schema-name">@context.Name</span> · @L[SchemaTexts.Type(context.Type)]@(context.Reference is { } reference ? $" · {reference.Target}" : string.Empty)
                 </MudText>
             </div>
-            <MudIconButton Icon="@(Disabled ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit)" Size="Size.Small" aria-label="@L["Edit"]" OnClick="() => OnEdit.InvokeAsync(context)"
+            <MudIconButton Icon="@(Disabled || Locked(context) ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit)" Size="Size.Small" aria-label="@L["Edit"]" OnClick="() => OnEdit.InvokeAsync(context)"
                            data-testid="schema-property-edit" />
             @if (!Disabled)
             {
@@ -93,8 +93,11 @@
                                      data-testid="@($"schema-property-to-{name}")">@L["Move to {0}", group is null ? L["Without group"] : DynamicTexts.Of(group.Titles, L, group.Name)]</MudMenuItem>
                     }
                 </MudMenu>
-                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Remove"]" OnClick="() => RemovePropertyAsync(context)"
-                               data-testid="schema-property-remove" />
+                @if (!Locked(context))
+                {
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Remove"]" OnClick="() => RemovePropertyAsync(context)"
+                                   data-testid="schema-property-remove" />
+                }
             }
         </div>
     </ItemRenderer>

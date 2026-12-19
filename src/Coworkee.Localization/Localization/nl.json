@@ -3745,7 +3745,7 @@
   "Archive": "Archiveren",
   "This schema is archived: nobody sees or changes its records.": "Dit schema is gearchiveerd: niemand ziet of wijzigt de records.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Een nieuwere versie van de app heeft dit schema geschreven. Het kan hier worden bekeken, niet gewijzigd.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Dit schema is vastgelegd in de code van de app. Het kan hier worden bekeken, niet gewijzigd.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Dit schema is vastgelegd in de code van de app. Hier kunnen eigenschappen en groepen worden toegevoegd; de eigenschappen uit de code worden getoond, niet gewijzigd.",
   "Properties": "Eigenschappen",
   "Another administrator changed this schema. It was loaded again.": "Een andere beheerder heeft dit schema gewijzigd. Het is opnieuw geladen.",
   "Discard the draft?": "Het concept verwerpen?",

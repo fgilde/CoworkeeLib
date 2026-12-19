@@ -3745,7 +3745,7 @@
   "Archive": "ទុកក្នុងប័ណ្ណសារ",
   "This schema is archived: nobody sees or changes its records.": "គ្រោងការណ៍នេះត្រូវបានទុកក្នុងប័ណ្ណសារ៖ គ្មាននរណាឃើញ ឬផ្លាស់ប្ដូរកំណត់ត្រារបស់វាទេ។",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "កំណែថ្មីជាងរបស់កម្មវិធីបានសរសេរគ្រោងការណ៍នេះ។ នៅទីនេះអាចមើលបាន មិនអាចផ្លាស់ប្ដូរបានទេ។",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "គ្រោងការណ៍នេះត្រូវបានកំណត់ក្នុងកូដរបស់កម្មវិធី។ នៅទីនេះអាចមើលបាន មិនអាចផ្លាស់ប្ដូរបានទេ។",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "គ្រោងការណ៍នេះត្រូវបានកំណត់ក្នុងកូដរបស់កម្មវិធី។ អាចបន្ថែមលក្ខណៈសម្បត្តិ និងក្រុមនៅទីនេះ។ លក្ខណៈសម្បត្តិរបស់កូដត្រូវបានបង្ហាញ មិនត្រូវបានផ្លាស់ប្តូរទេ។",
   "Properties": "លក្ខណៈសម្បត្តិ",
   "Another administrator changed this schema. It was loaded again.": "អ្នកគ្រប់គ្រងម្នាក់ទៀតបានផ្លាស់ប្ដូរគ្រោងការណ៍នេះ។ វាត្រូវបានផ្ទុកឡើងវិញ។",
   "Discard the draft?": "បោះបង់សេចក្តីព្រាង?",

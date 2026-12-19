@@ -3745,7 +3745,7 @@
   "Archive": "Архівувати",
   "This schema is archived: nobody sees or changes its records.": "Ця схема в архіві: її записи ніхто не бачить і не змінює.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Цю схему записала новіша версія застосунку. Тут її можна переглянути, але не змінити.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Ця схема задана в коді застосунку. Тут її можна переглянути, але не змінити.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Ця схема задана в коді застосунку. Тут можна додавати властивості та групи; властивості з коду показуються, але не змінюються.",
   "Properties": "Властивості",
   "Another administrator changed this schema. It was loaded again.": "Інший адміністратор змінив цю схему. Її завантажено знову.",
   "Discard the draft?": "Відхилити чернетку?",

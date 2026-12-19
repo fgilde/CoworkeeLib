@@ -3745,7 +3745,7 @@
   "Archive": "Archivar",
   "This schema is archived: nobody sees or changes its records.": "Este esquema está archivado: nadie ve ni cambia sus registros.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Una versión más reciente de la aplicación escribió este esquema. Aquí se puede ver, no cambiar.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Este esquema está definido en el código de la aplicación. Aquí se puede ver, no cambiar.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Este esquema está definido en el código de la aplicación. Aquí se pueden añadir propiedades y grupos; las propiedades del código se muestran, no se cambian.",
   "Properties": "Propiedades",
   "Another administrator changed this schema. It was loaded again.": "Otro administrador cambió este esquema. Se ha vuelto a cargar.",
   "Discard the draft?": "¿Descartar el borrador?",

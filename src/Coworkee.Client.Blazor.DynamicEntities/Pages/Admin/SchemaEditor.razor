@@ -60,12 +60,12 @@ else
     {
         <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="schema-newer">@L["A newer version of the app wrote this schema. It can be viewed here, not changed."]</MudAlert>
     }
-    else if (schema.Source == DynamicSchemaSource.Code)
-    {
-        <MudAlert Severity="Severity.Info" Class="mb-3" Icon="@Icons.Material.Outlined.Lock" data-testid="schema-from-code">@L["This schema is set in the code of the app. It can be viewed here, not changed."]</MudAlert>
-    }
     else
     {
+        @if (schema.Source == DynamicSchemaSource.Code)
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-3" Icon="@Icons.Material.Outlined.Lock" data-testid="schema-from-code">@L["This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed."]</MudAlert>
+        }
         <MudPaper Outlined="true" Class="pa-3 mb-4 d-flex align-center flex-wrap gap-3" data-testid="schema-state" data-state="@State">
             <MudIcon Icon="@(schema.Draft is null ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.EditNote)" Color="@(schema.Draft is null ? Color.Success : Color.Warning)" />
             <MudText Typo="Typo.body2" Class="flex-grow-1">@L[StateText]</MudText>
@@ -83,7 +83,7 @@ else
     <MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" TabPanelsClass="pt-4" data-testid="schema-tabs">
         <MudTabPanel Text="@L["Properties"]" data-testid="schema-tab-properties">
             @* the token of this render belongs to the definition of this render: the board tells a change with the pair it was made from *@
-            <GroupBoard Definition="Definition" Disabled="@(ReadOnly || _conflict)" OnChanged="definition => SaveAsync(definition, token)" OnAdd="group => EditPropertyAsync(null, group)"
+            <GroupBoard Definition="Definition" Disabled="@(ReadOnly || _conflict)" Locked="Declared" OnChanged="definition => SaveAsync(definition, token)" OnAdd="group => EditPropertyAsync(null, group)"
                         OnEdit="property => EditPropertyAsync(property, null)" />
         </MudTabPanel>
         <MudTabPanel Text="@L["Settings"]" data-testid="schema-tab-settings">

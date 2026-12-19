@@ -3745,7 +3745,7 @@
   "Archive": "Архивировать",
   "This schema is archived: nobody sees or changes its records.": "Эта схема в архиве: её записи никто не видит и не изменяет.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Эту схему записала более новая версия приложения. Здесь её можно просмотреть, но не изменить.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Эта схема задана в коде приложения. Здесь её можно просмотреть, но не изменить.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Эта схема задана в коде приложения. Здесь можно добавлять свойства и группы; свойства из кода показываются, но не изменяются.",
   "Properties": "Свойства",
   "Another administrator changed this schema. It was loaded again.": "Другой администратор изменил эту схему. Она загружена заново.",
   "Discard the draft?": "Отменить черновик?",

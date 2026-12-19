@@ -3745,7 +3745,7 @@
   "Archive": "Αρχειοθέτηση",
   "This schema is archived: nobody sees or changes its records.": "Αυτό το σχήμα είναι αρχειοθετημένο: κανείς δεν βλέπει ούτε αλλάζει τις εγγραφές του.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Μια νεότερη έκδοση της εφαρμογής έγραψε αυτό το σχήμα. Εδώ μπορεί να προβληθεί, όχι να αλλάξει.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Αυτό το σχήμα ορίζεται στον κώδικα της εφαρμογής. Εδώ μπορεί να προβληθεί, όχι να αλλάξει.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Αυτό το σχήμα ορίζεται στον κώδικα της εφαρμογής. Εδώ μπορούν να προστεθούν ιδιότητες και ομάδες· οι ιδιότητες του κώδικα εμφανίζονται, δεν αλλάζουν.",
   "Properties": "Ιδιότητες",
   "Another administrator changed this schema. It was loaded again.": "Ένας άλλος διαχειριστής άλλαξε αυτό το σχήμα. Φορτώθηκε ξανά.",
   "Discard the draft?": "Απόρριψη του πρόχειρου;",

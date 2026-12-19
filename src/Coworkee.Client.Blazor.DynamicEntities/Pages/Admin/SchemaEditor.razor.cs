@@ -63,7 +63,11 @@ public partial class SchemaEditor
     /// <summary>What is being edited: the draft, else the current version.</summary>
     private DynamicSchemaDefinition Definition => _detail!.Schema.Draft ?? Current ?? DynamicSchemaDefinition.Empty;
 
-    private bool ReadOnly => _detail!.Schema.ArchivedAt is not null || _detail.Schema.Source == DynamicSchemaSource.Code || Definition.IsNewer;
+    private bool ReadOnly => _detail!.Schema.ArchivedAt is not null || Definition.IsNewer;
+
+    // a property the code of the app declares (its id is a UUID of version 8, made from key and name): the server refuses to remove or retype it,
+    // and the next seed writes it back as the code says, so it is shown only
+    private bool Declared(DynamicPropertyDefinition property) => _detail!.Schema.Source == DynamicSchemaSource.Code && property.Id.Version == 8;
 
     private string State => _detail!.Schema.Draft is not null ? "draft" : _cosmetic ? "cosmetic" : "clean";
 
@@ -199,7 +203,7 @@ public partial class SchemaEditor
             { d => d.Group, group },
             { d => d.PublishedAs, property is null ? null : Current?.Properties.FirstOrDefault(p => p.Id == property.Id) },
             { d => d.Schemas, _schemas },
-            { d => d.Disabled, ReadOnly || _conflict },
+            { d => d.Disabled, ReadOnly || _conflict || (property is not null && Declared(property)) },
             // a conflict closes the dialog: the page says what happened and offers to load the schema again
             { d => d.Save, changed => SaveAsync(definition with { Properties = property is null ? [.. definition.Properties, changed] : [.. definition.Properties.Select(p => p.Id == changed.Id ? changed : p)] }, token, rethrow: true) },
         };

@@ -3745,7 +3745,7 @@
   "Archive": "보관",
   "This schema is archived: nobody sees or changes its records.": "이 스키마는 보관되었습니다. 아무도 레코드를 보거나 변경할 수 없습니다.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "더 새로운 버전의 앱이 이 스키마를 기록했습니다. 여기서는 볼 수만 있고 변경할 수 없습니다.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "이 스키마는 앱의 코드에 정의되어 있습니다. 여기서는 볼 수만 있고 변경할 수 없습니다.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "이 스키마는 앱의 코드에 정의되어 있습니다. 여기서 속성과 그룹을 추가할 수 있으며, 코드의 속성은 표시만 되고 변경되지 않습니다.",
   "Properties": "속성",
   "Another administrator changed this schema. It was loaded again.": "다른 관리자가 이 스키마를 변경했습니다. 다시 불러왔습니다.",
   "Discard the draft?": "초안을 버릴까요?",

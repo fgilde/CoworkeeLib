@@ -3745,7 +3745,7 @@
   "Archive": "アーカイブ",
   "This schema is archived: nobody sees or changes its records.": "このスキーマはアーカイブされています。レコードは誰にも表示されず、変更もできません。",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "このスキーマはより新しいバージョンのアプリが書き込みました。ここでは表示のみで、変更できません。",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "このスキーマはアプリのコードで定義されています。ここでは表示のみで、変更できません。",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "このスキーマはアプリのコードで定義されています。ここではプロパティとグループを追加できます。コードのプロパティは表示のみで、変更できません。",
   "Properties": "プロパティ",
   "Another administrator changed this schema. It was loaded again.": "別の管理者がこのスキーマを変更しました。再読み込みしました。",
   "Discard the draft?": "下書きを破棄しますか?",

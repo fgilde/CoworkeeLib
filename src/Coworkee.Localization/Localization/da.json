@@ -3745,7 +3745,7 @@
   "Archive": "Arkivér",
   "This schema is archived: nobody sees or changes its records.": "Dette skema er arkiveret: ingen ser eller ændrer dets poster.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "En nyere version af appen har skrevet dette skema. Det kan ses her, ikke ændres.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Dette skema er fastlagt i appens kode. Det kan ses her, ikke ændres.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Dette skema er fastlagt i appens kode. Her kan der tilføjes egenskaber og grupper; kodens egenskaber vises, men ændres ikke.",
   "Properties": "Egenskaber",
   "Another administrator changed this schema. It was loaded again.": "En anden administrator har ændret dette skema. Det er indlæst igen.",
   "Discard the draft?": "Kassér kladden?",

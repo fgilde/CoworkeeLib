@@ -3745,7 +3745,7 @@
   "Archive": "Arsipkan",
   "This schema is archived: nobody sees or changes its records.": "Skema ini diarsipkan: tidak ada yang melihat atau mengubah rekamannya.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "Versi aplikasi yang lebih baru menulis skema ini. Skema dapat dilihat di sini, tidak dapat diubah.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "Skema ini ditetapkan dalam kode aplikasi. Skema dapat dilihat di sini, tidak dapat diubah.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "Skema ini ditetapkan dalam kode aplikasi. Properti dan grup dapat ditambahkan di sini; properti dari kode ditampilkan, tidak diubah.",
   "Properties": "Properti",
   "Another administrator changed this schema. It was loaded again.": "Administrator lain mengubah skema ini. Skema telah dimuat ulang.",
   "Discard the draft?": "Buang draf?",

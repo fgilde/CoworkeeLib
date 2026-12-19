@@ -3745,7 +3745,7 @@
   "Archive": "أرشفة",
   "This schema is archived: nobody sees or changes its records.": "هذا المخطط مؤرشف: لا أحد يرى سجلاته أو يغيّرها.",
   "A newer version of the app wrote this schema. It can be viewed here, not changed.": "كتب هذا المخطط إصدار أحدث من التطبيق. يمكن عرضه هنا دون تغييره.",
-  "This schema is set in the code of the app. It can be viewed here, not changed.": "هذا المخطط محدد في كود التطبيق. يمكن عرضه هنا دون تغييره.",
+  "This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed.": "هذا المخطط محدد في كود التطبيق. يمكن إضافة خصائص ومجموعات هنا؛ أما خصائص الكود فتُعرض دون تغييرها.",
   "Properties": "الخصائص",
   "Another administrator changed this schema. It was loaded again.": "غيّر مسؤول آخر هذا المخطط. أُعيد تحميله.",
   "Discard the draft?": "تجاهل المسودة؟",

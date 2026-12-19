@@ -301,6 +301,23 @@ public sealed class SchemaEditorTests : AdminTestBase
     }
 
     [Fact]
+    public void A_schema_from_code_takes_new_properties_and_shows_those_of_the_code_only()
+    {
+        // what the code declares has an id of UUID version 8; the server refuses to remove or retype it, and adding is allowed
+        var declared = Schemas.Property(1, "Code", DynamicPropertyType.Text) with { Id = Guid.Parse("6a1d3c2e-0000-8000-8000-000000000001"), Group = "General", Order = 2 };
+        Detail = Detail with { Schema = Detail.Schema with { Source = DynamicSchemaSource.Code }, Versions = [Detail.Versions[0] with { Definition = Definition(declared) }] };
+
+        var page = Editor();
+
+        page.Find("[data-testid='schema-from-code']");
+        page.Find("[data-testid='schema-state']");
+        page.FindComponent<GroupBoard>().Instance.Disabled.ShouldBeFalse();
+        page.Find("[data-testid='schema-add-property']");
+        page.Find("[data-property='Code']").QuerySelectorAll("[data-testid='schema-property-remove']").ShouldBeEmpty();
+        page.Find("[data-property='Number']").QuerySelectorAll("[data-testid='schema-property-remove']").Length.ShouldBe(1);
+    }
+
+    [Fact]
     public void A_schema_that_does_not_exist_says_so()
     {
         Api.GetSchemaAsync("Nothing", Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(404, "dynamic.schema_not_found", null, "There is no such schema."));
