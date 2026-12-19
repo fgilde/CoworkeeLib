@@ -296,8 +296,8 @@ public sealed class NamesTests
     }
 
     [Fact]
-    public void A_value_list_property_is_refused_with_type_not_available() =>
-        ShouldRefuse(Check(Definition(P("Kind", DynamicPropertyType.ValueList))), "dynamic.type_not_available");
+    public void A_value_list_property_needs_a_value_list_of_the_installation() =>
+        ShouldRefuse(Check(Definition(P("Kind", DynamicPropertyType.ValueList))), "dynamic.value_list_unknown");
 
     [Fact]
     public void A_formula_property_may_not_be_required()

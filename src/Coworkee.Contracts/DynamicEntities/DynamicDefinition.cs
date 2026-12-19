@@ -16,13 +16,40 @@ public enum DynamicPropertyType
     Boolean,
     Choice,
 
-    /// <summary>A value of a value list. Stored in the definition; a schema with such a property cannot be published yet.</summary>
+    /// <summary>A value of a value list (<see cref="DynamicPropertyDefinition.ValueList"/>): the record stores the value's id, the label is looked up.</summary>
     ValueList,
     Reference,
     Files,
     Email,
     Url,
     Phone,
+
+    /// <summary>A number per month within a period (<see cref="DynamicPropertyDefinition.TimeSeries"/>), stored as JSON <c>{"2026-01": 12.5}</c>.</summary>
+    TimeSeries,
+}
+
+/// <summary>How the months of a time series become one value: in lists and where a formula reads the series outside another series.</summary>
+[JsonConverter(typeof(DynamicEnumConverter<DynamicSeriesAggregate>))]
+public enum DynamicSeriesAggregate
+{
+    Sum,
+    Average,
+
+    /// <summary>The value of the last month that has one.</summary>
+    Last,
+}
+
+/// <summary>
+/// The period of a time series: two paths to dates, of the record (<c>Start</c>) or of the record it belongs to (<c>owner.Start</c>). The series has
+/// a value per month from the month of <see cref="From"/> to the month of <see cref="To"/>; without both dates it has none.
+/// </summary>
+public sealed record DynamicTimeSeries(string From, string To, [property: JsonConverter(typeof(DynamicEnumConverter<DynamicSeriesAggregate>))] DynamicSeriesAggregate Aggregate = DynamicSeriesAggregate.Sum)
+{
+    /// <summary>The most months a period has: 50 years.</summary>
+    public const int MostMonths = 600;
+
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
 }
 
 /// <summary>Whether a record without a value is saved: always, with a warning, or not.</summary>
@@ -186,14 +213,14 @@ public sealed record DynamicPropertyDefinition(Guid Id, string Name, [property: 
     /// <summary>The column that holds the values; set when the version is published.</summary>
     public Guid? ColumnId { get; init; }
 
-    /// <summary>Stored only: a property with a formula is read-only and stays empty until formulas are computed.</summary>
+    /// <summary>The formula that computes the value before every save (Coworkee.Formulas); the property is read-only then.</summary>
     public string? Formula { get; init; }
 
-    /// <summary>Stored only: the value list of a <see cref="DynamicPropertyType.ValueList"/> property.</summary>
-    public Guid? ValueListId { get; init; }
+    /// <summary>The key of the value list of a <see cref="DynamicPropertyType.ValueList"/> property.</summary>
+    public string? ValueList { get; init; }
 
-    /// <summary>Stored only.</summary>
-    public JsonElement? TimeSeries { get; init; }
+    /// <summary>The period and the aggregate of a <see cref="DynamicPropertyType.TimeSeries"/> property.</summary>
+    public DynamicTimeSeries? TimeSeries { get; init; }
 
     /// <summary>Stored only: how the value is found in documents.</summary>
     public JsonElement? Ai { get; init; }

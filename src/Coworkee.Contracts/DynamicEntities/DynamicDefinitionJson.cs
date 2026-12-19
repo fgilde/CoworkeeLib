@@ -94,6 +94,7 @@ public static class DynamicDefinitionJson
         {
             CheckExtra(typeof(DynamicPropertyDefinition), property.Extra);
             CheckExtra(typeof(DynamicReference), property.Reference?.Extra);
+            CheckExtra(typeof(DynamicTimeSeries), property.TimeSeries?.Extra);
             foreach (var choice in property.Choices ?? [])
             {
                 CheckExtra(typeof(DynamicChoice), choice.Extra);
@@ -124,6 +125,7 @@ public static class DynamicDefinitionJson
         [typeof(DynamicGroupDefinition)] = [nameof(DynamicGroupDefinition.Name), nameof(DynamicGroupDefinition.Titles), nameof(DynamicGroupDefinition.Order), nameof(DynamicGroupDefinition.Extra)],
         [typeof(DynamicChoice)] = [nameof(DynamicChoice.Value), nameof(DynamicChoice.Titles), nameof(DynamicChoice.Extra)],
         [typeof(DynamicReference)] = [nameof(DynamicReference.Target), nameof(DynamicReference.BelongsTo), nameof(DynamicReference.Extra)],
+        [typeof(DynamicTimeSeries)] = [nameof(DynamicTimeSeries.From), nameof(DynamicTimeSeries.To), nameof(DynamicTimeSeries.Aggregate), nameof(DynamicTimeSeries.Extra)],
         [typeof(DynamicColumn)] =
         [
             nameof(DynamicColumn.Id), nameof(DynamicColumn.PropertyId), nameof(DynamicColumn.Name), nameof(DynamicColumn.Type), nameof(DynamicColumn.MaxLength), nameof(DynamicColumn.SinceVersion),
@@ -137,7 +139,7 @@ public static class DynamicDefinitionJson
             nameof(DynamicPropertyDefinition.MaxLength), nameof(DynamicPropertyDefinition.Pattern), nameof(DynamicPropertyDefinition.ShowInList), nameof(DynamicPropertyDefinition.ShowInDialog),
             nameof(DynamicPropertyDefinition.Facet), nameof(DynamicPropertyDefinition.Searchable), nameof(DynamicPropertyDefinition.Indexed), nameof(DynamicPropertyDefinition.Sensitive),
             nameof(DynamicPropertyDefinition.ReadPermission), nameof(DynamicPropertyDefinition.WritePermission), nameof(DynamicPropertyDefinition.Choices), nameof(DynamicPropertyDefinition.Reference),
-            nameof(DynamicPropertyDefinition.ColumnId), nameof(DynamicPropertyDefinition.Formula), nameof(DynamicPropertyDefinition.ValueListId), nameof(DynamicPropertyDefinition.TimeSeries),
+            nameof(DynamicPropertyDefinition.ColumnId), nameof(DynamicPropertyDefinition.Formula), nameof(DynamicPropertyDefinition.ValueList), nameof(DynamicPropertyDefinition.TimeSeries),
             nameof(DynamicPropertyDefinition.Ai), nameof(DynamicPropertyDefinition.Extra),
         ],
     };

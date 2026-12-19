@@ -59,7 +59,11 @@ public sealed record DynamicSchemaDescriptionDto(
     int CurrentVersion,
     IReadOnlyList<DynamicSchemaVersionDescriptionDto> Versions,
     IReadOnlyList<DynamicColumn> Columns,
-    IReadOnlyList<DynamicReferrerDto>? ReferredBy = null);
+    IReadOnlyList<DynamicReferrerDto>? ReferredBy = null)
+{
+    /// <summary>The value lists the properties of the versions name, with their values.</summary>
+    public IReadOnlyList<DynamicValueListDescriptionDto> ValueLists { get; init; } = [];
+}
 
 /// <summary>A set whose records refer to those of a schema through <paramref name="Property"/> (current version), among the sets the reader may see.</summary>
 public sealed record DynamicReferrerDto(string Set, string Property, bool BelongsTo);
@@ -73,6 +77,9 @@ public enum DynamicSchemaJobKind
     /// <summary>The values of a retyped property are converted into its new column.</summary>
     Convert,
     RemoveColumns,
+
+    /// <summary>The formulas and displays of every record of the schema are computed again (a value list, a constant changed, or by hand).</summary>
+    Recompute,
 }
 
 [JsonConverter(typeof(DynamicEnumConverter<DynamicSchemaJobStatus>))]

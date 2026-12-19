@@ -27,7 +27,8 @@ public static class DynamicClrTypes
     /// <exception cref="ArgumentOutOfRangeException">Files: they have no member.</exception>
     public static Type Of(DynamicPropertyType type) => type switch
     {
-        DynamicPropertyType.Text or DynamicPropertyType.LongText or DynamicPropertyType.Choice or DynamicPropertyType.Email or DynamicPropertyType.Url or DynamicPropertyType.Phone => typeof(string),
+        DynamicPropertyType.Text or DynamicPropertyType.LongText or DynamicPropertyType.Choice or DynamicPropertyType.Email or DynamicPropertyType.Url or DynamicPropertyType.Phone
+            or DynamicPropertyType.TimeSeries => typeof(string),
         DynamicPropertyType.Number or DynamicPropertyType.Money => typeof(decimal?),
         DynamicPropertyType.Integer => typeof(long?),
         DynamicPropertyType.Date => typeof(DateOnly?),
@@ -53,8 +54,8 @@ public static class DynamicClrTypes
 
     /// <summary>
     /// Whether a property of the type can be unique or indexed: one column of the table, of a size every database indexes. Not a long text, not a
-    /// URL (2000 characters), not money (two columns), not files; "belongs to" has the index of <c>OwnerId</c> already.
+    /// URL (2000 characters), not a time series, not money (two columns), not files; "belongs to" has the index of <c>OwnerId</c> already.
     /// </summary>
     public static bool CanIndex(DynamicPropertyType type, bool belongsTo = false) =>
-        DynamicNames.Columns("X", type, belongsTo).Count == 1 && type != DynamicPropertyType.LongText && Length(type) is null or <= TextLength;
+        DynamicNames.Columns("X", type, belongsTo).Count == 1 && type is not (DynamicPropertyType.LongText or DynamicPropertyType.TimeSeries) && Length(type) is null or <= TextLength;
 }

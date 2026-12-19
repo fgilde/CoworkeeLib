@@ -33,6 +33,18 @@ public sealed record DynamicCheckContext(
     /// <summary>Whether the schema's table has a record, deleted ones included.</summary>
     public required bool HasRecords { get; init; }
 
+    /// <summary>The value lists of the installation: key and attributes.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<DynamicListAttribute>> ValueLists { get; init; } = new Dictionary<string, IReadOnlyList<DynamicListAttribute>>();
+
+    /// <summary>The names of the constants of the installation (<c>const("Name")</c>).</summary>
+    public IReadOnlySet<string> Constants { get; init; } = new HashSet<string>();
+
+    /// <summary>Per published schema (by key): the definition of its current version; what formulas of this schema may read of it.</summary>
+    public IReadOnlyDictionary<string, DynamicSchemaDefinition> Definitions { get; init; } = new Dictionary<string, DynamicSchemaDefinition>();
+
+    /// <summary>Per published schema: its entity set and its key (<c>children("Positions")</c> names either).</summary>
+    public IReadOnlyDictionary<string, string> EntitySetKeys { get; init; } = new Dictionary<string, string>();
+
     public DynamicGroupingStyle GroupingStyle { get; init; }
 
     public DynamicPermissionMode PermissionMode { get; init; }
@@ -60,8 +72,6 @@ public static class DynamicDefinitionRules
 
     public const string EnumInvalid = "dynamic.enum_invalid";
 
-    public const string TypeNotAvailable = "dynamic.type_not_available";
-
     public const string ReferenceTarget = "dynamic.reference_target";
 
     public const string BelongsTo = "dynamic.belongs_to";
@@ -87,6 +97,24 @@ public static class DynamicDefinitionRules
 
     /// <summary>The display template names a property not everyone who sees a record may read.</summary>
     public const string DisplayRestricted = "dynamic.display_restricted";
+
+    /// <summary>A formula that cannot be read or names what does not exist.</summary>
+    public const string FormulaInvalid = "dynamic.formula_invalid";
+
+    /// <summary>A formula on a property whose values a formula cannot give (choice, reference, value list, files).</summary>
+    public const string FormulaType = "dynamic.formula_type";
+
+    /// <summary>Formulas that read each other.</summary>
+    public const string FormulaCycle = "dynamic.formula_cycle";
+
+    /// <summary>A formula reads what not everyone who may read the computed property may read.</summary>
+    public const string FormulaRestricted = "dynamic.formula_restricted";
+
+    /// <summary>A value list property without a value list of the installation, or another property that names one.</summary>
+    public const string ValueListUnknown = "dynamic.value_list_unknown";
+
+    /// <summary>A time series without a period of two dates, with a facet, or another property with a period.</summary>
+    public const string SeriesInvalid = "dynamic.series_invalid";
 
     /// <summary>The text is no definition (<see cref="DynamicVersionDiff.Same"/>).</summary>
     public const string DefinitionInvalid = "dynamic.definition_invalid";
@@ -119,6 +147,7 @@ public static class DynamicDefinitionRules
 
         CheckOwner(definition, context, errors);
         CheckDisplay(definition, context, errors);
+        FormulaRules.Check(definition, context, errors);
         if (context.PermissionMode == DynamicPermissionMode.Owner && !definition.Properties.Any(p => p.Reference is { BelongsTo: true }))
         {
             errors.Add(Rule(OwnerMissing, "permissionMode", "The schema takes the permissions of the schema it belongs to, and belongs to none."));
@@ -259,9 +288,14 @@ public static class DynamicDefinitionRules
             return;
         }
 
-        if (property.Type == DynamicPropertyType.ValueList)
+        if (property.Type == DynamicPropertyType.ValueList ? property.ValueList is not { } list || !context.ValueLists.ContainsKey(list) : property.ValueList is not null)
         {
-            Refuse(TypeNotAvailable, "is a value of a value list; value lists are not available yet.");
+            Refuse(ValueListUnknown, property.Type == DynamicPropertyType.ValueList ? $"names the value list '{property.ValueList}', which does not exist." : "is no value list and names one.");
+        }
+
+        if (property.Type == DynamicPropertyType.TimeSeries ? property.TimeSeries is null || !Enum.IsDefined(property.TimeSeries.Aggregate) || property.Facet != FacetMode.Off : property.TimeSeries is not null)
+        {
+            Refuse(SeriesInvalid, property.Type == DynamicPropertyType.TimeSeries ? "needs a period of two dates and an aggregate, and has no filter beside the list." : "is no time series and has a period.");
         }
 
         if (property.Type == DynamicPropertyType.Reference ? property.Reference is not { } reference || !context.KnownTargets.Contains(reference.Target, StringComparer.Ordinal) : property.Reference is not null)
@@ -393,6 +427,6 @@ public static class DynamicDefinitionRules
         }
     }
 
-    private static Error Rule(string code, string field, string message) =>
+    internal static Error Rule(string code, string field, string message) =>
         new(code, message, ErrorKind.Validation, new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [message] });
 }

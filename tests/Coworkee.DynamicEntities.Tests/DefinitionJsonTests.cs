@@ -175,7 +175,7 @@ public sealed class DefinitionJsonTests
         // written out for the trimmed client; this is what keeps the lists true
         var known = (IReadOnlyDictionary<Type, string[]>)typeof(DynamicDefinitionJson).GetProperty("Known", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
 
-        known.Keys.ShouldBe([typeof(DynamicSchemaDefinition), typeof(DynamicGroupDefinition), typeof(DynamicChoice), typeof(DynamicReference), typeof(DynamicColumn), typeof(DynamicPropertyDefinition)], ignoreOrder: true);
+        known.Keys.ShouldBe([typeof(DynamicSchemaDefinition), typeof(DynamicGroupDefinition), typeof(DynamicChoice), typeof(DynamicReference), typeof(DynamicTimeSeries), typeof(DynamicColumn), typeof(DynamicPropertyDefinition)], ignoreOrder: true);
         foreach (var (record, names) in known)
         {
             names.ShouldBe(record.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(p => p.Name), ignoreOrder: true, record.Name);
@@ -371,16 +371,15 @@ public sealed class DefinitionJsonTests
     }
 
     [Fact]
-    public void Seam_members_survive_the_round_trip()
+    public void Value_list_time_series_formula_and_seam_members_survive_the_round_trip()
     {
-        var list = Guid.Parse("0196b2a0-0000-7000-8000-00000000000a");
         var definition = new DynamicSchemaDefinition([],
         [
             new DynamicPropertyDefinition(VolumeId, "Double", DynamicPropertyType.Number)
             {
                 Formula = "{Volume} * 2",
-                ValueListId = list,
-                TimeSeries = JsonSerializer.SerializeToElement(new { unit = "month" }),
+                ValueList = "Countries",
+                TimeSeries = new DynamicTimeSeries("Start", "owner.End", DynamicSeriesAggregate.Last),
                 Ai = JsonSerializer.SerializeToElement(new { fromDocuments = true, aliases = new[] { "Vol." } }),
                 Default = JsonSerializer.SerializeToElement(1.5m),
                 Choices = [new DynamicChoice("a", new Dictionary<string, string> { ["en"] = "A" })],
@@ -394,8 +393,8 @@ public sealed class DefinitionJsonTests
 
         read.ShouldSatisfyAllConditions(
             p => p.Formula.ShouldBe("{Volume} * 2"),
-            p => p.ValueListId.ShouldBe(list),
-            p => p.TimeSeries!.Value.GetProperty("unit").GetString().ShouldBe("month"),
+            p => p.ValueList.ShouldBe("Countries"),
+            p => p.TimeSeries.ShouldBe(new DynamicTimeSeries("Start", "owner.End", DynamicSeriesAggregate.Last)),
             p => p.Ai!.Value.GetProperty("aliases")[0].GetString().ShouldBe("Vol."),
             p => p.Ai!.Value.GetProperty("fromDocuments").GetBoolean().ShouldBeTrue(),
             p => p.Default!.Value.GetDecimal().ShouldBe(1.5m),
