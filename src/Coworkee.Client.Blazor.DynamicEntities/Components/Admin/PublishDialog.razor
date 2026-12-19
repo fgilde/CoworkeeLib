@@ -1,0 +1,80 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="schema-publish-dialog">
+    <DialogContent>
+        @if (_preview is null)
+        {
+            @if (_problem is null)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+        }
+        else
+        {
+            <MudStack Spacing="4" Class="pt-1">
+                @if (_preview.Problems.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" data-testid="schema-publish-problems">
+                        <MudText Typo="Typo.body2">@L["The draft cannot be published yet:"]</MudText>
+                        @foreach (var problem in _preview.Problems)
+                        {
+                            <div data-problem="@problem.Code">@(problem.Name is { Length: > 0 } name ? $"{name}: " : string.Empty)@L[problem.Message]</div>
+                        }
+                    </MudAlert>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" data-testid="schema-publish-records">@L["{0} records exist. They keep their version until they are saved again.", _preview.Records]</MudText>
+
+                    <div data-testid="schema-publish-changes">
+                        <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Changes"]</MudText>
+                        @if (_preview.Diff.Changes.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["No changes"]</MudText>
+                        }
+                        @foreach (var change in _preview.Diff.Changes)
+                        {
+                            <div class="d-flex align-center gap-2 mb-1" data-change="@change.Kind" data-name="@change.Name">
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" Color="@ChangeColor(change)">@L[SchemaTexts.Change(change)]</MudChip>
+                                <MudText Typo="Typo.body2">@change.Name@(change.Kind is DynamicChangeKind.Renamed or DynamicChangeKind.Retyped ? $": {change.From} → {change.To}" : string.Empty)</MudText>
+                            </div>
+                        }
+                    </div>
+
+                    @if (_preview.NewColumns.Count > 0)
+                    {
+                        <div data-testid="schema-publish-columns">
+                            <MudText Typo="Typo.subtitle2" Class="mb-1">@L["New columns of the table"]</MudText>
+                            <MudText Typo="Typo.body2">@string.Join(", ", _preview.NewColumns)</MudText>
+                        </div>
+                    }
+
+                    @foreach (var conversion in _preview.Conversions)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3" data-conversion="@conversion.Name">
+                            <MudText Typo="Typo.subtitle2">@conversion.Name: @L[SchemaTexts.Type(conversion.From)] → @L[SchemaTexts.Type(conversion.To)]</MudText>
+                            <MudText Typo="Typo.body2">@L["{0} of {1} values can be converted.", conversion.Convertible, conversion.Total]</MudText>
+                            @if (conversion.Samples.Count > 0)
+                            {
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" data-testid="schema-publish-samples">
+                                    @L["These values stay behind in the old column:"] @string.Join(", ", conversion.Samples.Select(s => $"\"{s.Value}\""))
+                                </MudText>
+                            }
+                            <MudSwitch T="bool" Value="@_convert.Contains(conversion.PropertyId)" ValueChanged="@(on => Toggle(conversion.PropertyId, on))" Label="@L["Convert values"]" Color="Color.Primary"
+                                       Disabled="@(conversion.Convertible == 0)" data-testid="schema-publish-convert" />
+                        </MudPaper>
+                    }
+
+                    <MudTextField T="string" @bind-Value="_note" Label="@L["Note"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" MaxLength="500" data-testid="schema-publish-note" />
+                }
+            </MudStack>
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-testid="schema-publish-problem">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="schema-publish-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Publish" OnClick="PublishAsync"
+                   Disabled="@(_publishing || _preview is not { Problems.Count: 0 })" data-testid="schema-publish-confirm">@L["Publish"]</MudButton>
+    </DialogActions>
+</MudDialog>

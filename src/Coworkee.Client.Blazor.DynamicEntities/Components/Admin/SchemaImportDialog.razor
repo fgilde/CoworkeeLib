@@ -1,0 +1,43 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="schema-import-dialog">
+    <DialogContent>
+        @if (_results is null)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">@L["Choose the file of a schema export. Schemas this installation lacks are created; versions it lacks are added."]</MudText>
+            <MudFileUpload T="IBrowserFile" Accept=".json,application/json" FilesChanged="ImportAsync" Disabled="_busy" data-testid="schema-import-file">
+                <CustomContent Context="upload">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.UploadFile" Disabled="_busy" OnClick="upload.OpenFilePickerAsync">@L["Choose file"]</MudButton>
+                </CustomContent>
+                <SelectedTemplate />
+            </MudFileUpload>
+            @if (_busy)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-3" />
+            }
+        }
+        else if (_results.Count == 0)
+        {
+            <MudText Typo="Typo.body2" data-testid="schema-import-empty">@L["The file has no schema."]</MudText>
+        }
+        else
+        {
+            @foreach (var result in _results)
+            {
+                <div class="d-flex align-center flex-wrap gap-2 mb-1" data-import="@result.Key" data-outcome="@result.Outcome">
+                    <span class="cw-schema-name">@result.Key</span>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" Color="@OutcomeColor(result.Outcome)">@L[SchemaTexts.Outcome(result.Outcome)]</MudChip>
+                    @if (result.Problem is { } problem)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error">@L[problem.Message]</MudText>
+                    }
+                </div>
+            }
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-testid="schema-import-problem">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Close(DialogResult.Ok(_results is not null))" data-testid="schema-import-close">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>

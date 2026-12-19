@@ -1,0 +1,23 @@
+@{ var changes = Compare(From, To); }
+@if (changes.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="schema-diff-empty">@L["No changes"]</MudText>
+}
+@foreach (var change in changes)
+{
+    <div class="mb-2" data-diff="@change.Kind" data-name="@change.Name">
+        <div class="d-flex align-center gap-2">
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0"
+                     Color="@(change.Kind == PropertyChange.Added ? Color.Success : change.Kind == PropertyChange.Removed ? Color.Error : Color.Warning)">
+                @L[change.Kind == PropertyChange.Added ? "Added" : change.Kind == PropertyChange.Removed ? "Removed" : "Changed"]
+            </MudChip>
+            <MudText Typo="Typo.body2" Class="cw-schema-name">@change.Name</MudText>
+        </div>
+        @foreach (var member in change.Members)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block ms-4" data-member="@member.Name">
+                <span class="cw-schema-name">@member.Name</span>: @(member.From ?? "–") → @(member.To ?? "–")
+            </MudText>
+        }
+    </div>
+}

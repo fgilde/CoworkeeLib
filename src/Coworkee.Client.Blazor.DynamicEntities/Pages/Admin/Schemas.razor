@@ -1,0 +1,74 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + DynamicEntitiesPermissions.Schemas.Manage)]
+
+<PageHeader Title="Schemas" Description="Entities defined here instead of in code: their properties and groups, in versions that are published.">
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Download" OnClick="() => ExportAsync(_selected)" Disabled="@(_selected.Count == 0)" data-testid="schemas-export">
+        @L["Export"]
+    </MudButton>
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Upload" OnClick="ImportAsync" data-testid="schemas-import">@L["Import"]</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" data-testid="schemas-add">@L["New schema"]</MudButton>
+</PageHeader>
+<RealtimeSubscription Topic="@DynamicEntitiesTopics.Schemas" OnEvent="_ => LoadAsync()" />
+
+@if (_schemas is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_schemas.Count == 0)
+{
+    <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="schemas-empty">
+        <MudIcon Icon="@Icons.Material.Outlined.Schema" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.body1">@L["No schemas yet."]</MudText>
+    </MudPaper>
+}
+else
+{
+    <MudTable T="DynamicSchemaDto" Items="_schemas" MultiSelection="true" SelectedItems="_selected" SelectedItemsChanged="@(chosen => _selected = chosen)" Comparer="ByKey" Hover="true" Dense="true"
+              Outlined="true" Elevation="0" SelectOnRowClick="false" data-testid="schemas-table">
+        <HeaderContent>
+            <MudTh>@L["Title"]</MudTh>
+            <MudTh>@L["Key"]</MudTh>
+            <MudTh>@L["Entity set"]</MudTh>
+            <MudTh>@L["Version"]</MudTh>
+            <MudTh>@L["Records"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd data-schema="@context.Key">
+                <div class="d-flex align-center flex-wrap gap-2">
+                    <MudLink Href="@Href(context)" data-testid="schema-open">@DynamicTexts.Of(context.Titles, L, context.EntitySet)</MudLink>
+                    @if (context.Draft is not null)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning" Class="ma-0" data-testid="schema-draft">@L["Draft"]</MudChip>
+                    }
+                    @if (context.ArchivedAt is not null)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-testid="schema-archived">@L["Archived"]</MudChip>
+                    }
+                    @if (context.Source == DynamicSchemaSource.Code)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Lock" Class="ma-0">@L["From code"]</MudChip>
+                    }
+                </div>
+            </MudTd>
+            <MudTd>@context.Key</MudTd>
+            <MudTd>@context.EntitySet</MudTd>
+            <MudTd>@(context.CurrentVersion == 0 ? L["Not published"] : context.CurrentVersion.ToString())</MudTd>
+            <MudTd>@context.Records</MudTd>
+            <MudTd Style="text-align:right">
+                <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Actions"]"
+                         data-testid="@($"schema-menu-{context.Key}")">
+                    <MudMenuItem Icon="@Icons.Material.Outlined.Edit" Href="@Href(context)">@L["Edit"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.Download" OnClick="() => ExportAsync([context])" data-testid="schema-export">@L["Export"]</MudMenuItem>
+                    @if (context.ArchivedAt is null)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.Archive" OnClick="() => ArchiveAsync(context)" data-testid="schema-archive">@L["Archive"]</MudMenuItem>
+                    }
+                    else
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.Unarchive" OnClick="() => RestoreAsync(context)" data-testid="schema-restore">@L["Restore"]</MudMenuItem>
+                    }
+                </MudMenu>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
