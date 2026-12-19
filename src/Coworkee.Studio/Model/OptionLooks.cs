@@ -33,6 +33,7 @@ public static class OptionLooks
         ["alerts"] = "Icon.Bell",
         ["extraction"] = "Icon.Magic",
         ["cms"] = "Icon.File",
+        ["dynamicEntities"] = "Icon.Table",
         ["pdf"] = "Icon.FilePdf",
         ["developerPortal"] = "Icon.FileCode",
         ["widgets"] = "Icon.Puzzle",

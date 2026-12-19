@@ -89,6 +89,23 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void Dynamic_entities_is_an_optional_module_with_its_package_permission_and_migration()
+    {
+        var option = OptionCatalog.Find("dynamicEntities")!;
+        option.Default.ShouldBe("false");
+        option.Package.ShouldBe("Coworkee.DynamicEntities");
+        option.Flag.ShouldBe("--dynamic-entities");
+
+        var target = OptionChanges.Apply(Shop(), ["dynamicEntities"], remove: false);
+
+        SpecOptions.Resolve(target)["dynamicEntities"].ShouldBe("true");
+        OptionChanges.MigrationName(["dynamicEntities"], remove: false).ShouldBe("AddDynamicEntities");
+        PermissionCatalog.For(target).ShouldContain("DynamicEntities.Schemas.Manage");
+        PermissionCatalog.For(Shop()).ShouldNotContain("DynamicEntities.Schemas.Manage");
+        OptionCatalog.Everything["dynamicEntities"].ShouldBe("true");
+    }
+
+    [Fact]
     public void Developer_portal_is_an_optional_module_with_its_package()
     {
         var option = OptionCatalog.Find("developerPortal")!;

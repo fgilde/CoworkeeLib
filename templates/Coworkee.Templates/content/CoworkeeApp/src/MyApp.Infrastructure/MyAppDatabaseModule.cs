@@ -41,6 +41,9 @@ namespace MyApp.Infrastructure;
 #if (cms)
     , typeof(Coworkee.Cms.CoworkeeCmsModule)
 #endif
+#if (dynamicEntities)
+    , typeof(Coworkee.DynamicEntities.CoworkeeDynamicEntitiesModule)
+#endif
 #if (pdf)
     , typeof(Coworkee.Pdf.CoworkeePdfModule)
 #endif

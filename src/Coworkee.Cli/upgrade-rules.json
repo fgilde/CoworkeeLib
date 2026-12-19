@@ -1701,6 +1701,16 @@
         { "text": "Renamed text keys: apps with language files of their own rename \"EndlessScroll\" to \"Endless scrolling\", \"EndOldest: a new sign-in ends the oldest sessions. Refuse: a new sign-in is refused until a session ends.\" to \"End the oldest sessions: a new sign-in ends the oldest sessions. Refuse the sign-in: a new sign-in is refused until a session ends.\" and \"Translates the texts a language lacks. libreTranslate: free, self-hosted, no account. myMemory: free public service, 5,000 characters a day (50,000 with an email). deepL, azure, google: an API key. ai: the model of the AI assistant.\" to \"Translates the texts a language lacks. LibreTranslate: free, self-hosted, no account. MyMemory: free public service, 5,000 characters a day (50,000 with an email). DeepL, Azure Translator, Google Translate: an API key. AI: the model of the AI assistant.\"; the old keys are no longer looked up.", "find": "\"(EndlessScroll|EndOldest: a new sign-in|Translates the texts a language lacks\\. libreTranslate)", "files": [ "src/**/*.json" ] },
         { "text": "App texts and languages on the auth server: add typeof(CoworkeeTextsModule) (namespace Coworkee.Localization) to the DependsOn of the module both hosts load (the template's infrastructure module) and move services.AddSingleton<ILocalizationResourceContributor, <App>Texts>() there from the database module. The auth server then shows the labels of the app's user fields in the visitor's language and its language switch offers the app's enabled languages; without it both stay as before.", "find": "ILocalizationResourceContributor,\\s*\\w+>", "files": [ "src/**/*DatabaseModule.cs" ] }
       ]
+    },
+    {
+      "version": "0.1.60",
+      "breaking": [
+        "New optional packages Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities (schemas administrators define, their records as entity sets; tables cw.DynamicSchemas and those beside it, the records in the database schema dyn): nothing changes until an app adds them with coworkee add dynamicEntities, which adds the migration AddDynamicEntities",
+        "ShowEditAsync (Coworkee.Client.Blazor, EditDialogExtensions) takes an optional GroupingStyle: recompile code that calls it"
+      ],
+      "manual": [
+        { "text": "Dynamic entities (optional): coworkee add dynamicEntities adds Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities, the module, AddCoworkeeDynamicEntities(baseAddress), the router assembly and the migration AddDynamicEntities. By hand: [DependsOn(typeof(CoworkeeDynamicEntitiesModule))], builder.Services.AddCoworkeeDynamicEntities(baseAddress), typeof(DynamicEntitiesClientExtensions).Assembly in the AdditionalAssemblies of Routes.razor and of the web host, then coworkee migrations add AddDynamicEntities. Administrators find the schemas under /admin/schemas, the records under /data/<set>.", "find": "@page \"/(data|admin/schemas)", "files": [ "src/**/*.razor" ] }
+      ]
     }
   ]
 }

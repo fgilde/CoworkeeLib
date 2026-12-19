@@ -316,6 +316,13 @@
       "defaultValue": "false",
       "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."
     },
+    "dynamicEntities": {
+      "type": "parameter",
+      "displayName": "Dynamic entities",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets."
+    },
     "pdf": {
       "type": "parameter",
       "displayName": "Document templates",
@@ -1527,7 +1534,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !dynamicEntities && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [

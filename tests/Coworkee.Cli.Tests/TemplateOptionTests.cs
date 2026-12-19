@@ -64,8 +64,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Cms.CoworkeeCmsModule)");
         Read(app, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain("\"Coworkee.Client.Blazor.Cms\"");
         Read(app, "src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeCms(baseAddress);");
-        Read(app, "src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
-        Read(app, "src/Shop.Web/Program.cs").ShouldContain("typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
+        Read(app, "src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
         // the shipped Initial migration has no CMS tables: the template leaves it out and coworkee new adds Initial with them after the restore
         Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
         var solution = Solution.Find(app);
@@ -78,6 +77,56 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         }
 
         Directory.Exists(Path.Combine(plain, "src/Shop.Infrastructure/Migrations")).ShouldBeTrue();
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
+    public async Task Dynamic_entities_is_off_by_default_and_brings_its_packages_module_client_and_assembly()
+    {
+        var app = await template.CreateAsync("dynamic", "--dynamicEntities", "true");
+        var plain = await template.CreateAsync("no-dynamic");
+
+        Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.DynamicEntities\"");
+        Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.DynamicEntities.CoworkeeDynamicEntitiesModule)");
+        Read(app, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain("\"Coworkee.Client.Blazor.DynamicEntities\"");
+        Read(app, "src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeDynamicEntities(baseAddress);");
+        Read(app, "src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly");
+        // the shipped Initial migration has no schema tables: coworkee new adds Initial with them after the restore
+        Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
+        var solution = Solution.Find(app);
+        NewCommand.MigrationName(solution, AppState.Read(solution).Spec).ShouldBe("Initial");
+        foreach (var file in new[] { "src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Infrastructure/ShopDatabaseModule.cs", "src/Shop.Web.Client/Shop.Web.Client.csproj", "src/Shop.Web.Client/Program.cs", "src/Shop.Web.Client/Routes.razor" })
+        {
+            Read(plain, file).ShouldNotContain("DynamicEntities");
+        }
+
+        Directory.Exists(Path.Combine(plain, "src/Shop.Infrastructure/Migrations")).ShouldBeTrue();
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    // one list in Routes.razor, a line per client package; the web host maps the same list
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    public async Task Additional_assemblies_are_right_for_every_combination_of_client_packages(bool reports, bool cms, bool dynamicEntities)
+    {
+        var app = await template.CreateAsync($"assemblies-{reports}-{cms}-{dynamicEntities}".ToLowerInvariant(),
+            "--reports", reports ? "true" : "false", "--cms", cms ? "true" : "false", "--dynamicEntities", dynamicEntities ? "true" : "false");
+
+        var routes = Read(app, "src/Shop.Web.Client/Routes.razor");
+        var listed = System.Text.RegularExpressions.Regex.Matches(routes, @"^\s+typeof\(Coworkee\.Client\.Blazor\.([\w.]+)\)\.Assembly,\r?$", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value).ToArray();
+        string[] expected = ["CoworkeeClientOptions", .. reports ? ["Reporting.ReportingOptions"] : Array.Empty<string>(), .. cms ? ["Cms.CmsOptions"] : Array.Empty<string>(),
+            .. dynamicEntities ? ["DynamicEntities.DynamicEntitiesClientExtensions"] : Array.Empty<string>()];
+        listed.ShouldBe(expected);
+        routes.ShouldContain("AdditionalAssemblies=\"Assemblies\"");
+        Read(app, "src/Shop.Web/Program.cs").ShouldContain(".AddAdditionalAssemblies([typeof(Shop.Web.Client._Imports).Assembly, .. Shop.Web.Client.Routes.Assemblies]);");
         TemplateTests.ShouldHaveNoLeftovers(app);
     }
 

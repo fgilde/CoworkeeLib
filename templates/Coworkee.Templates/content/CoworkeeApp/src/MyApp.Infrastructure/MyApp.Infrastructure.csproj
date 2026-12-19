@@ -75,6 +75,9 @@
     <!--#if (cms) -->
     <CoworkeePackage Include="Coworkee.Cms" />
     <!--#endif -->
+    <!--#if (dynamicEntities) -->
+    <CoworkeePackage Include="Coworkee.DynamicEntities" />
+    <!--#endif -->
     <!--#if (pdf) -->
     <CoworkeePackage Include="Coworkee.Pdf" />
     <!--#endif -->

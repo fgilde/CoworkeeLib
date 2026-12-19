@@ -30,6 +30,7 @@ public static class PermissionCatalog
         ("alerts", ["Alerts.View", "Alerts.Manage"]),
         ("extraction", ["Extraction.View", "Extraction.Run", "Extraction.Correct"]),
         ("cms", ["Cms.Manage"]),
+        ("dynamicEntities", ["DynamicEntities.Schemas.Manage"]),
         ("pdf", ["Pdf.Templates.Manage"]),
         ("samples", [
             "Catalog.Products.View", "Catalog.Products.Create", "Catalog.Products.Edit", "Catalog.Products.Delete",

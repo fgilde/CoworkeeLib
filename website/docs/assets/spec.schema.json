@@ -180,6 +180,11 @@
           "type": "boolean",
           "default": false
         },
+        "dynamicEntities": {
+          "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets.",
+          "type": "boolean",
+          "default": false
+        },
         "pdf": {
           "description": "Document templates: every record downloads as PDF, Word or HTML from a template of its data set (a record sheet works for any set out of the box), and the table export, export schedules and the export mails gain PDF, Word and HTML from list templates. Apps add templates in code (invoices, delivery notes); administrators change every template or add their own on an admin page with a live preview on real records, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) for PDF.",
           "type": "boolean",

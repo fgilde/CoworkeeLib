@@ -33,6 +33,8 @@
     <PackageVersion Include="Coworkee.Client.Blazor.Reporting" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Cms" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Client.Blazor.Cms" Version="$(CoworkeeVersion)" />
+    <PackageVersion Include="Coworkee.DynamicEntities" Version="$(CoworkeeVersion)" />
+    <PackageVersion Include="Coworkee.Client.Blazor.DynamicEntities" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Pdf" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Ai" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Client" Version="$(CoworkeeVersion)" />
