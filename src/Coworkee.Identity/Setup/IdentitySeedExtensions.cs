@@ -44,4 +44,11 @@ public static class IdentitySeedExtensions
     public static Task RunSeedContributorAsync<T>(this IServiceProvider services, SeedContext context, CancellationToken cancellationToken = default)
         where T : ISeedContributor =>
         SeedRunner.RunOneAsync(services, provider => ActivatorUtilities.CreateInstance<T>(provider), context, cancellationToken);
+
+    /// <summary>
+    /// Every registered seed contributor the way the migrations run them: by order, the host ones once, the others for every tenant. For tests of an app
+    /// whose host is not the migrations (an api test that needs the schemas declared in code, then the records seeded after them).
+    /// </summary>
+    public static Task RunSeedContributorsAsync(this IServiceProvider services, bool development, bool isNew, CancellationToken cancellationToken = default) =>
+        ActivatorUtilities.GetServiceOrCreateInstance<SeedRunner>(services).RunAsync(development, isNew, cancellationToken);
 }

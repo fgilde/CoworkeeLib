@@ -68,7 +68,8 @@ services.AddDynamicEntities(o => o
     })
     .Schema("Move", s =>
     {
-        s.EntitySet("Moves").DisplayTemplate("{{Number}} - {{Customer.Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
+        s.EntitySet("Moves").DisplayTemplate("{{Number}} - {{Customer.Name}}").GroupingStyle(DynamicGroupingStyle.Tabs)
+            .PermissionMode(DynamicPermissionMode.Owner);   // the moves follow the permissions of their customer
         s.Group("Main", ("en", "Main"), ("de", "Allgemein")).Group("Cargo");
         s.Text("Number").Required().Unique().InGroup("Main");
         s.Reference("Customer", "Customer").BelongsTo().Required().InGroup("Main");
@@ -93,3 +94,11 @@ changes.
 ```bash
 dotnet add package Coworkee.DynamicEntities
 ```
+
+## Documentation
+
+- [Dynamic entities](https://framework.coworkee.de/modules/dynamic-entities/): schemas, versions, "belongs to", permissions, what works with
+  dynamic sets today, the developer API, schemas in code, operations and limits
+- [All packages](https://framework.coworkee.de/reference/packages/)
+
+The template brings demo schemas (Customer, Move) with `coworkee new MyApp --dynamic-entities` (samples on).

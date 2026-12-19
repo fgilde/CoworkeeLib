@@ -10,6 +10,9 @@ using Coworkee.Contracts.Workflows;
 #if (social)
 using Coworkee.Contracts.Social;
 #endif
+#if (withDynamicDemo)
+using Coworkee.Contracts.DynamicEntities;
+#endif
 using Coworkee.Identity.Setup;
 #if (samples)
 using MyApp.Contracts.Catalog;
@@ -72,6 +75,10 @@ public static class DemoSeed
 #if (samples)
         CatalogPermissions.Dashboards.View,
         DocumentPermissions.Documents.View, DocumentPermissions.Documents.Create, DocumentPermissions.Documents.Edit, DocumentPermissions.Documents.Delete,
+#endif
+#if (withDynamicDemo)
+        // the demo customers and, through them, their moves (the administrator has every permission, the schemas' own included)
+        DynamicEntitiesPermissions.View("Customer"),
 #endif
     ];
 }

@@ -105,6 +105,30 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         TemplateTests.ShouldHaveNoLeftovers(app);
     }
 
+    [Fact]
+    public async Task The_demo_schemas_come_only_with_samples_and_the_option()
+    {
+        var demo = await template.CreateAsync("dynamic-demo", "--dynamicEntities", "true", "--files", "true");
+        var bare = await template.CreateAsync("dynamic-bare", "--dynamicEntities", "true", "--files", "true", "--samples", "false");
+        var none = await template.CreateAsync("dynamic-none");
+
+        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Schema(\"Move\"");
+        Read(demo, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("context.Services.AddDemoSchemas();");
+        Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("dynamicEntities.Set(\"Moves\")");
+        Read(demo, "src/Shop.Migrations/DemoSeed.cs").ShouldContain("DynamicEntitiesPermissions.View(\"Customer\")");
+        File.Exists(Path.Combine(demo, "tests/Shop.Api.Tests/DemoSchemaTests.cs")).ShouldBeTrue();
+        foreach (var app in new[] { bare, none })
+        {
+            File.Exists(Path.Combine(app, "src/Shop.Infrastructure/DemoSchemas.cs")).ShouldBeFalse();
+            File.Exists(Path.Combine(app, "src/Shop.Migrations/DemoRecords.cs")).ShouldBeFalse();
+            File.Exists(Path.Combine(app, "tests/Shop.Api.Tests/DemoSchemaTests.cs")).ShouldBeFalse();
+            Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("DemoSchemas");
+        }
+
+        Read(bare, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("CoworkeeDynamicEntitiesModule");
+        TemplateTests.ShouldHaveNoLeftovers(demo);
+    }
+
     // one list in Routes.razor, a line per client package; the web host maps the same list
     [Theory]
     [InlineData(false, false, false)]

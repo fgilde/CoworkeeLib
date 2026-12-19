@@ -97,6 +97,10 @@ public sealed class MyAppDatabaseModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
+#if (withDynamicDemo)
+        // customers and their moves, declared in code; the migrations publish them (here, so that both the api and the migrations know them)
+        context.Services.AddDemoSchemas();
+#endif
 #if (webhooks)
         // every entity of the app's modules (and every set watched with AddRealtimeWatch) can send webhook events; administrators of the system tenant
         // tune delivery and network protection under Webhooks > Settings, the values here are the defaults

@@ -156,6 +156,7 @@ plugins:
             Chat: Chat
             Reporting: Berichte
             CMS pages: CMS-Seiten
+            Dynamic entities: Dynamische Entitäten
             Document templates: Dokumentvorlagen
             Extended attributes: Erweiterte Attribute
             Comments, tags, ratings and reactions: Kommentare, Tags, Bewertungen und Reaktionen
@@ -300,6 +301,7 @@ nav:
       - Extended attributes: modules/extended-attributes.md
       - Reporting: modules/reporting.md
       - CMS pages: modules/cms.md
+      - Dynamic entities: modules/dynamic-entities.md
       - Document templates: modules/pdf.md
       - Workflows and approvals: modules/workflows.md
       - Elsa workflows: modules/workflows-elsa.md

@@ -52,6 +52,7 @@ public sealed class DynamicSchemaBuilder(string key)
     private string? _icon;
     private string? _displayTemplate;
     private DynamicGroupingStyle _groupingStyle;
+    private DynamicPermissionMode _permissionMode;
 
     public string Key => key;
 
@@ -78,6 +79,9 @@ public sealed class DynamicSchemaBuilder(string key)
     public DynamicSchemaBuilder DisplayTemplate(string template) => Set(() => _displayTemplate = template);
 
     public DynamicSchemaBuilder GroupingStyle(DynamicGroupingStyle style) => Set(() => _groupingStyle = style);
+
+    /// <summary><see cref="DynamicPermissionMode.Owner"/>: the records follow the permissions of the schema their "belongs to" names.</summary>
+    public DynamicSchemaBuilder PermissionMode(DynamicPermissionMode mode) => Set(() => _permissionMode = mode);
 
     /// <param name="titles">Per language; none: the name in English.</param>
     public DynamicSchemaBuilder Group(string name, params (string Language, string Title)[] titles) => Set(() =>
@@ -124,6 +128,7 @@ public sealed class DynamicSchemaBuilder(string key)
         Icon = _icon,
         DisplayTemplate = _displayTemplate,
         GroupingStyle = _groupingStyle,
+        PermissionMode = _permissionMode,
     };
 
     internal DynamicSchemaDefinition Definition() => new([.. _groups], [.. _properties.Select((p, order) => p.Definition with { Order = order })]);

@@ -33,7 +33,8 @@ public sealed class SeedContributorTests(IdentityApp app) : IAsyncLifetime
     {
         var (first, second) = await TwoTenantsAsync();
 
-        await Runner.RunAsync(development: true, isNew: true, Ct);
+        // through the public helper apps use in their tests: the same run as the migrations
+        await app.App.Services.RunSeedContributorsAsync(development: true, isNew: true, Ct);
         SeedLog.Calls.ShouldBe([$"Early {first} dev new system", $"Early {second} dev new system", $"Development {first} dev new system", $"Development {second} dev new system"]);
 
         SeedLog.Reset();

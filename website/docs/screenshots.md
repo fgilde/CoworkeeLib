@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), web components on a site of its own, the tools of its app host, Coworkee Studio and the IDE extensions in Visual Studio and Rider. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, dynamic entities, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), web components on a site of its own, the tools of its app host, Coworkee Studio and the IDE extensions in Visual Studio and Rider. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -492,6 +492,46 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figure markdown>
 ![A page on a phone, Vampire](assets/screenshots/cms-phone-dark.webp){ loading=lazy }
 <figcaption>A page on a phone, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Dynamic entities: the schemas, Forest dark](assets/screenshots/dynamic-entities-schemas-dark.webp){ loading=lazy }
+<figcaption>Dynamic entities: the schemas, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![A schema from code in the editor, Forest dark](assets/screenshots/dynamic-entities-editor-dark.webp){ loading=lazy }
+<figcaption>A schema from code in the editor, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![A new property: Floor, an integer from 0 to 60](assets/screenshots/dynamic-entities-property-light.webp){ loading=lazy }
+<figcaption>A new property: Floor, an integer from 0 to 60</figcaption>
+</figure>
+
+<figure markdown>
+![Publish preview of a new property, Forest dark](assets/screenshots/dynamic-entities-publish-dark.webp){ loading=lazy }
+<figcaption>Publish preview of a new property, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![Versions of a schema compared](assets/screenshots/dynamic-entities-versions-light.webp){ loading=lazy }
+<figcaption>Versions of a schema compared</figcaption>
+</figure>
+
+<figure markdown>
+![The demo customers, Forest dark](assets/screenshots/dynamic-entities-list-dark.webp){ loading=lazy }
+<figcaption>The demo customers, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![Editing a customer, groups as tabs, Forest dark](assets/screenshots/dynamic-entities-dialog-dark.webp){ loading=lazy }
+<figcaption>Editing a customer, groups as tabs, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![A customer with its moves, Forest dark](assets/screenshots/dynamic-entities-detail-dark.webp){ loading=lazy }
+<figcaption>A customer with its moves, Forest dark</figcaption>
 </figure>
 
 <figure markdown>

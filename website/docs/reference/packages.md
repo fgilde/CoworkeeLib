@@ -34,6 +34,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Chat` | API | `Coworkee.Chat` | `CoworkeeChatModule`, `ChatEvents` |
 | `Coworkee.Reporting` | API | `Coworkee.Reporting` | `CoworkeeReportingModule`, `RunReportQuery` |
 | `Coworkee.Cms` | API | `Coworkee.Cms` | `CoworkeeCmsModule`, `CmsRenderer`, `CmsAccessService` |
+| `Coworkee.DynamicEntities` | API | `Coworkee.DynamicEntities` | `CoworkeeDynamicEntitiesModule`, `IDynamicEntities`, `AddDynamicEntities`, `DynamicSchemaBuilder` |
 | `Coworkee.Pdf` | API | `Coworkee.Pdf` | `CoworkeePdfModule`, `IPdfRenderer`, `IPdfTemplateService`, `IPdfTemplateContributor` |
 | `Coworkee.Developer` | API | `Coworkee.Developer` | `CoworkeeDeveloperModule` (SDK downloads of the developer portal, generated with Kiota) |
 | `Coworkee.Widgets.Server` | API | `Coworkee.Widgets.Server` | `CoworkeeWidgetsServerModule`, `AddCoworkeeWidgetsHost`, `AllowWidgetAnonymous` ([web components](../web/web-components.md)) |
@@ -54,6 +55,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Client.Blazor.ClientEntities.Sqlite` | WebAssembly client: the local copies in SQLite inside the browser (EF Core; `wasm-tools` workload to build) | `Coworkee.Client.Blazor.ClientEntities.Sqlite` | `AddCoworkeeClientEntitiesSqlite` |
 | `Coworkee.Client.Blazor.Reporting` | WebAssembly client: reports and dashboards | `Coworkee.Client.Blazor.Reporting` | `AddCoworkeeReporting`, `ReportingOptions`, `ReportGrid`, `ReportFacetFilter` |
 | `Coworkee.Client.Blazor.Cms` | WebAssembly client: CMS pages, their footer links and navigation entries | `Coworkee.Client.Blazor.Cms` | `AddCoworkeeCms`, `CmsOptions`, `CmsNavigationTargets`, `CmsFooterContributor` |
+| `Coworkee.Client.Blazor.DynamicEntities` | WebAssembly client: lists, record pages and edit dialogs of dynamic entities, the schema admin pages, navigation entries | `Coworkee.Client.Blazor.DynamicEntities` | `AddCoworkeeDynamicEntities`, `DynamicEntitiesClientExtensions`, `DynamicNavigationTargets` |
 | `Coworkee.Widgets` | the widgets app and its components | `Coworkee.Widgets`, `Coworkee.Widgets.Library` | `CoworkeeWidget`, `WidgetRegistry`, `AddCoworkeeWidgets`, `RunCoworkeeWidgetsAsync`, `AddLibraryWidgets` |
 | `Coworkee.Aspire` | app host | `Aspire.Hosting`, `Coworkee.Aspire.Settings` | `AddCoworkeeApp`, `CoworkeeApp`, `WithSetting`, `UseN8n`, `UseMidway` |
 | `Coworkee.Testing` | tests | `Coworkee.Testing` | `DatabaseFixture` (Postgres, SQL Server, SQLite), `DatabaseWebApplicationFactory`, `AddTestAuthentication` |

@@ -30,7 +30,7 @@ public sealed class CodeSchemaTests(DynamicApp app) : IAsyncLifetime
 
     private static void MoveV1(DynamicSchemaBuilder s)
     {
-        s.EntitySet("Moves").Title("en", "Move").DisplayTemplate("{{Number}} - {{Customer.Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
+        s.EntitySet("Moves").Title("en", "Move").DisplayTemplate("{{Number}} - {{Customer.Name}}").GroupingStyle(DynamicGroupingStyle.Tabs).PermissionMode(DynamicPermissionMode.Owner);
         s.Group("Main", ("en", "Main"), ("de", "Allgemein")).Group("Cargo");
         s.Text("Number").Required().Unique().InGroup("Main");
         s.Reference("Customer", "Customer").BelongsTo().Required().InGroup("Main");
@@ -58,6 +58,7 @@ public sealed class CodeSchemaTests(DynamicApp app) : IAsyncLifetime
         var move = await host.SchemaAsync("Move");
         (move.Schema.Source, move.Schema.CurrentVersion, move.Schema.EntitySet, move.Schema.GroupingStyle).ShouldBe((DynamicSchemaSource.Code, 1, "Moves", DynamicGroupingStyle.Tabs));
         move.Schema.DisplayTemplate.ShouldBe("{{Number}} - {{Customer.Name}}");
+        move.Schema.PermissionMode.ShouldBe(DynamicPermissionMode.Owner);
         var definition = move.Versions.Single().Definition;
         definition.Groups.Select(g => g.Name).ShouldBe(["Main", "Cargo"]);
         definition.Groups[0].Titles["de"].ShouldBe("Allgemein");
@@ -77,6 +78,19 @@ public sealed class CodeSchemaTests(DynamicApp app) : IAsyncLifetime
         // a second run changes nothing
         await SeedAsync(host);
         (await host.SchemaAsync("Move")).Versions.Count.ShouldBe(1);
+
+        // a seed of records after the sync, in the same run: the system actor holds the permissions of the sets just published
+        await host.Services.RunSeedContributorAsync<DemoRecords>(new SeedContext(_setup.TenantId, true, true), Ct);
+        (await host.CountAsync("Moves")).ShouldBe(2);
+    }
+
+    private sealed class DemoRecords(Api.IDynamicEntities dynamicEntities) : ISeedContributor
+    {
+        public async Task SeedAsync(SeedContext context, CancellationToken cancellationToken)
+        {
+            var customer = await dynamicEntities.Set("Customers").CreateAsync(new { Name = "Seeded" }, cancellationToken);
+            await dynamicEntities.Set("Moves").CreateAsync(new { Number = "M-2", Customer = customer }, cancellationToken);
+        }
     }
 
     [Fact]

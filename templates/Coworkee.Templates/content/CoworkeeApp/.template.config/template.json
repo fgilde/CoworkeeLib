@@ -327,6 +327,10 @@
       "type": "computed",
       "value": "(dynamicEntities && files)"
     },
+    "withDynamicDemo": {
+      "type": "computed",
+      "value": "(dynamicEntities && files && samples)"
+    },
     "pdf": {
       "type": "parameter",
       "displayName": "Document templates",
@@ -1677,6 +1681,14 @@
           "condition": "(!langZh)",
           "exclude": [
             "src/MyApp.Contracts/Localization/zh.json"
+          ]
+        },
+        {
+          "condition": "(!withDynamicDemo)",
+          "exclude": [
+            "src/MyApp.Infrastructure/DemoSchemas.cs",
+            "src/MyApp.Migrations/DemoRecords.cs",
+            "tests/MyApp.Api.Tests/DemoSchemaTests.cs"
           ]
         },
         {

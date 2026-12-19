@@ -1,0 +1,210 @@
+# Dynamic entities
+
+`Coworkee.DynamicEntities` (server) and `Coworkee.Client.Blazor.DynamicEntities` (client) let administrators define new kinds of records while the app runs: customers, moves, cases, devices. A **schema** has groups and typed properties; once published it is an entity set like one written in C#: its own table, OData with filters, sorting, facets and export, permissions per schema, tenants, audit trail, realtime, import, a list page, an edit dialog and a page per record. Schemas have versions, records keep the version they were saved with, and one record can **belong to** another (a move to its customer), with the owner's page showing what belongs to it.
+
+Use it for data the app's users shape themselves and that would otherwise wait for a release. Data with logic of its own (workflows, calculations in code, integrations) stays a compiled entity; both live side by side, and code can read and write dynamic records through [a typed API](#developer-api).
+
+![The schemas of an app: title, key, entity set, version, records, from code](../assets/screenshots/dynamic-entities-schemas-light.webp){ .shot loading=lazy }
+
+## Turning it on
+
+- **New app:** `coworkee new MyApp --dynamic-entities` (it needs the [files](files.md), on by default; *Everything* includes it). With samples (the default) the app also gets the [demo schemas](#the-demo-content).
+- **Existing app:** `coworkee add files dynamicEntities` (or `coworkee add dynamicEntities` when the files are on) adds the packages, the module, the client registration and the router assembly, and the migration `AddDynamicEntities`.
+- **By hand:**
+
+```csharp
+// API and migrations: tables, endpoints, permissions, the runtime that turns published schemas into entity sets
+[DependsOn(typeof(CoworkeeDynamicEntitiesModule))]
+public sealed class MyAppDatabaseModule : CoworkeeModule;
+```
+
+```csharp
+// WebAssembly client: lists under /data/{Set}, the record pages, the schema admin pages, navigation entries
+builder.Services.AddCoworkeeDynamicEntities(baseAddress);
+```
+
+Add `typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly` to the router's assemblies (in `Routes.razor` and in `AddAdditionalAssemblies` of the web host), then a migration: it adds the core tables `cw.DynamicSchemas`, `cw.DynamicSchemaVersions`, `cw.DynamicEntityStates` and `cw.DynamicSchemaJobs`. The tables of the records are not part of migrations: publishing a schema creates and changes them in the database schema `dyn`.
+
+## Schemas, properties and groups
+
+*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, host only) lists the schemas with title, key, entity set, version, number of records, a chip for a draft, an archived schema or one from code; it creates, imports, exports, archives and restores. Schemas are defined once per installation; their records belong to each tenant.
+
+A schema has a **key** (`Move`, also the name of its record type and of its permissions), an **entity set** (`Moves`, the OData set and the address `/data/Moves`), titles per language, an icon, a display template (`{{Number}} - {{Customer.Name}}`, the text that stands for a record in references, lookups and titles), a grouping style (one line, tabs or dock panels for the edit dialog and the record page), a permission mode, the tenants it is limited to and whether it shows in the navigation.
+
+![The editor of a schema from code: the notice, the state bar, groups with their properties](../assets/screenshots/dynamic-entities-editor-light.webp){ .shot loading=lazy }
+
+Properties sit in groups and are dragged inside and between them. Per property: name (fixed once published), type, titles and descriptions per language, group, required (blocks or only warns), default value, unique, indexed, minimum, maximum, length, pattern, shown in the list and in the dialog, facet (off, values, range), searchable, sensitive (masked in the audit trail), and an optional read and write permission.
+
+![The property dialog: name, type, titles, rules](../assets/screenshots/dynamic-entities-property-dark.webp){ .shot loading=lazy }
+
+| Type | Member of the record type | Column |
+|---|---|---|
+| Text | `string` | text, 450 characters (`MaxLength` limits values, not the column) |
+| LongText | `string` | text without limit |
+| Email, Url, Phone | `string` | 320, 2,000 and 50 characters, the format is checked |
+| Choice | `string` | 100 characters; the choices and their titles per language live in the schema |
+| Number | `decimal?` | decimal (28, 8) |
+| Integer | `long?` | bigint |
+| Money | `decimal?` amount and `string` `<Name>Currency` | decimal (28, 8) and 3 characters |
+| Date | `DateOnly?` | date |
+| DateTime | `DateTimeOffset?` | timestamp with time zone |
+| Boolean | `bool?` | boolean |
+| Reference | `Guid?` `<Name>Id`, plus the navigation `<Name>` when the target is a schema | uuid; none for "belongs to" (the key is `OwnerId`) |
+| Files | none | none |
+
+Every column is nullable: required, ranges and patterns are rules of the record's version, not of the database. A renamed property keeps its column; a new type adds a column (`<Name>_2`) and the publish can convert the values.
+
+## Versions
+
+Changes go into a **draft**; the state bar says whether there are none, whether only cosmetic changes went live, or whether the draft needs a publish.
+
+- **Cosmetic changes** (titles, descriptions, order, groups, display options) change the current version at once; no new type, no new columns.
+- **Publish** first shows a preview: the changes by kind, new columns, per retyped property how many values convert and samples of those that do not (with a switch *Convert values*), the number of records, and problems that block it (duplicates for a new *unique*, for instance). Publishing writes the next version, changes the table in one transaction and gives every replica the new entity set without a restart; open lists of the set get the new columns within seconds.
+- **Records keep their version.** A record saved with version 1 opens with the properties of version 1 until it is saved again or **raised**: the record page has *Raise version* with a preview of what changes; a record that belongs to another is raised with its owner, and so is everything below a record. A record the new version refuses (a new required value it lacks) stays on its version and says why.
+- **Versions** tab: every version with author, time and note, compared with the one before.
+- **Remove unused columns** (menu): columns no version in use needs any more (a property removed and no record on an old version) are dropped after a confirmation, as a job.
+- **Archive** hides a schema and its records from users; *Restore* brings both back.
+
+![The publish preview: changes, new columns, records](../assets/screenshots/dynamic-entities-publish-light.webp){ .shot loading=lazy }
+
+![Versions compared with the one before](../assets/screenshots/dynamic-entities-versions-dark.webp){ .shot loading=lazy }
+
+Raising, converting and removing columns run as jobs (`cw.DynamicSchemaJobs`), listed in the *Jobs* tab of the schema.
+
+## References and "belongs to"
+
+A Reference property points at a schema or at a compiled entity set registered for OData (users, for instance). The edit dialog picks the target with a search by its title; lists show the title. For a schema target the record type has a navigation property, so `$expand=Customer` and `{{Customer.Name}}` in a display template work; a compiled target is a key with a title lookup (`GET /api/v1/dynamic/lookup/{target}`).
+
+One reference of a schema may be marked **belongs to**:
+
+- the owner's page shows a tab per schema that belongs to it, with the normal table filtered to the owner, and creates new records there with the owner set;
+- deleting the owner deletes what belongs to it (softly), at every level;
+- the version of a child follows its owner (raising the owner raises its children);
+- with the permission mode **Owner** the child schema has no permissions of its own: whoever sees an owner sees its children, Edit on the owner allows editing them, and data filters of the owner apply.
+
+Schemas that refer to the record with a plain reference get a tab too, titled with the set and the property (*Moves (Helper)*).
+
+![A customer with its moves in a tab, and Raise version](../assets/screenshots/dynamic-entities-detail-light.webp){ .shot loading=lazy }
+
+## Records
+
+Every published schema gets a list under `/data/{Set}` (`CoworkeeDataTable`: columns of the properties shown in the list, search over the searchable texts, facets, sorting, export, import), a dialog to create and edit, and a page per record (`/data/{Set}/{id}`) with the groups as tabs, line or dock panels, and a tab per set that belongs to it or refers to it; the open tab is in the address (`?tab=`). Lists and pages update when someone else changes a record.
+
+![The list of the demo customers](../assets/screenshots/dynamic-entities-list-light.webp){ .shot loading=lazy }
+
+![The edit dialog of a customer with the groups as tabs](../assets/screenshots/dynamic-entities-dialog-light.webp){ .shot loading=lazy }
+
+The REST endpoints are `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` with `?concurrencyToken=`), `GET .../{id}/raise-preview`, `POST .../{id}/raise` and `GET .../{id}/related`; reading goes through OData (`/odata/{Set}`).
+
+## Permissions and tenants
+
+Each schema defines `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` and `.Export` (`DynamicEntitiesPermissions.View("Move")`), shown in the role editor under *Dynamic entities* with the schema's title. Administrators hold them through the system role *Admin*. A property can name its own read permission (without it the value is hidden in lists, dialogs and OData) and write permission. With the permission mode *Owner* a schema uses those of the schema its "belongs to" names.
+
+Records are per tenant (`TenantId`, the tenant's query filter); a schema can be limited to chosen tenants. [Data filters](../features/data-filters.md) apply to dynamic sets like to compiled ones.
+
+## What works with dynamic sets today
+
+| Feature | Dynamic sets |
+|---|---|
+| OData (`$filter`, `$orderby`, `$select`, `$expand` of schema references, `$count`) | yes |
+| Facets (values, range) and list search (`$search` over searchable texts) | yes |
+| Export and import of records (data transfer) | yes, with the set's Import and Export permissions |
+| Realtime (lists and record pages update) | yes |
+| Audit trail (changes recorded, sensitive values masked) | yes; the record page has no *History* tab yet |
+| [Reporting](reporting.md) | yes: the report designer offers published sets as sources |
+| [Webhooks](webhooks.md) | the catalog of entity events follows the sets registered while the app runs |
+| Personal data export and erasure | the versions a user published and the jobs they started; values in records are data of the tenant |
+| [Global search](search.md) index | no: the search indexes are configured in code per entity |
+| Files property (documents of a record) | declared and kept in the schema; no upload tab on the record page yet |
+| [Attachments](attachments.md), comments, tags | no |
+
+## Developer API
+
+`IDynamicEntities` (scoped) reads and writes records from code of the app, as the current user:
+
+```csharp
+var moves = dynamicEntities.Set("Moves");                       // the entity set or the key of the schema
+var move = await moves.FindAsync(id);                            // null when the user may not see it
+var number = move!.GetValue<string>("Number");
+await moves.UpdateAsync(id, r => r.SetValue("Status", "Done")); // sends only what changed
+var created = await moves.CreateAsync(new { Number = "M-2", Customer = customerId, Price = 900m, PriceCurrency = "EUR" });
+await moves.DeleteAsync(created);
+
+var open = await moves.Query().Where("Status == @0", "Open").OrderBy("Number desc").Take(10).ToListAsync();
+
+public sealed record Move(string Number, DateOnly? Date, decimal? Volume);
+var big = await dynamicEntities.Set<Move>("Moves").Query().Where(m => m.Volume > 10).ToListAsync();   // runs as SQL
+
+dynamic d = move.AsDynamic();                                    // d.Number, d.Status = "Done"
+var values = DynamicRecords.From(dynamicEntities.Schema("Moves")!, someObjectOrDictionaryOrJson);
+```
+
+- **Who acts:** in a request the signed-in user; in a seed contributor the system with every permission in the seed's tenant; in a background job the job's user and tenant. Reads need View and see what that user sees (tenant, data filters, "belongs to"). Writes go through the record commands: the rules of the record's version, the set's permissions, audit trail, realtime, webhooks. A refused write throws `DynamicRecordException` with the errors (`Errors[0].Code`, for instance `dynamic.required`, `auth.forbidden`, `dynamic.set_not_found`).
+- **`Where(string)`** is System.Linq.Dynamic.Core over the members of the record type: a reference is its key (`CustomerId`), the currency of money `PriceCurrency`.
+- **Typed views** (`Set<T>`) map the properties of `T`, or the parameters of its constructor, by name; the first use throws `InvalidOperationException` naming every member the schema lacks or whose type does not fit.
+- **`Schema(keyOrSet)`** returns the schema as this host serves it.
+
+### Schemas declared in code
+
+```csharp
+public override void ConfigureServices(ModuleServiceContext context) => context.Services.AddDynamicEntities(o => o
+    .Schema("Customer", s =>
+    {
+        s.EntitySet("Customers").Title("en", "Customer").Title("de", "Kunde").DisplayTemplate("{{Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
+        s.Group("Contact", ("en", "Contact"), ("de", "Kontakt")).Group("Contract", ("en", "Contract"), ("de", "Vertrag"));
+        s.Text("Name").Required().Unique().Searchable().InGroup("Contact");
+        s.Choice("Status", "Active", "Paused").Default("Active").Facet(FacetMode.Values).InGroup("Contract");
+    })
+    .Schema("Move", s =>
+    {
+        s.EntitySet("Moves").DisplayTemplate("{{Number}} - {{Customer.Name}}").PermissionMode(DynamicPermissionMode.Owner);
+        s.Text("Number").Required().Unique();
+        s.Reference("Customer", "Customer").BelongsTo().Required();
+        s.Number("Volume").Min(0).Facet(FacetMode.Range);
+    }));
+```
+
+Call it in a module of the app (its `ConfigureServices`), so the migrations host sees it too. A schema refers only to schemas declared before it or already published. The seed contributor `CodeSchemaSync` (order -100, once per run) publishes them when the migrations run: a missing schema becomes version 1 (`Source = Code`), a changed declaration the next version, titles or order alone change the current one. Removing or retyping a declared property stops the seed with a message naming schema and property; nothing is written. Seed contributors with a higher order run after it and can already write records of the new sets (the demo's `DemoRecords` does).
+
+In the admin UI a schema from code says so; administrators can add properties and groups there, the properties of the code are shown, not removed or changed (`dynamic.declared_in_code`). Properties added in the UI stay when the code changes.
+
+### Names other features read as sets
+
+`IEntitySetNameReservation` (in `Coworkee.OData`) names entity set names that a feature reads as its own, for instance the computed sources of [reporting](reporting.md). The schema rules ask every registered reservation and refuse a schema whose entity set (or key) is taken, so a dynamic set never hides behind another feature's name. Register your own when a feature of the app reads names like entity sets:
+
+```csharp
+internal sealed class MyNames : IEntitySetNameReservation
+{
+    public bool IsTaken(string name) => string.Equals(name, "Dashboards", StringComparison.OrdinalIgnoreCase);
+}
+
+services.AddSingleton<IEntitySetNameReservation, MyNames>();
+```
+
+## Export and import of schemas
+
+*Export* (list or editor menu) writes the chosen schemas with all their versions as JSON (`GET /api/v1/dynamic-schemas/export?keys=...`); *Import* takes such a file (`POST /api/v1/dynamic-schemas/import`, the file as the body) and reports per schema: created, versions added, imported as draft, unchanged, or failed with the reason. Use it to move schemas from a test to a production installation; records move with the data transfer of each set.
+
+## The demo content
+
+With `--samples` (the default) and the option, the template declares two schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
+
+- **Customer** (`Customers`): `Name` (required, unique), `Email`, `Phone`, `Since`, `Status` (Active, Paused, values facet); groups *Contact* and *Contract* as tabs; display `{{Name}}`.
+- **Move** (`Moves`): `Number` (required, unique), `Customer` (belongs to), `Date`, `Volume` (minimum 0, range facet), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
+
+`src/MyApp.Migrations/DemoRecords.cs` seeds three customers with eight moves into a new development database; the shared demo roles get `Dynamic.Customer.View` (and through the owner mode the moves). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` checks that the schemas publish, a move belongs to its customer and the view permission reads both without writing. Delete the three files to start without them; the published schemas stay in the database until archived.
+
+## Operations
+
+- **Several replicas:** a publish raises a generation number in `cw.DynamicEntityStates`; every replica compares it once per request that touches a dynamic route and rebuilds its sets before answering, so no request sees stale columns. Realtime tells open browsers.
+- **The `dyn` schema** holds one table per schema (`dyn.Moves`), created and changed by publishes, not by migrations. Database backups include it: [backups](backups.md) and `coworkee db backup` copy the whole database. Restore the core tables and `dyn` together.
+- **Providers:** PostgreSQL and SQL Server. On SQLite the tables are named `dyn_<Set>` (no schemas); it passes the tests, but is meant for development.
+- **No retrying execution strategy:** publish, raise and saves with records that belong together open their own transaction; a connection with `EnableRetryOnFailure` ends there in EF's exception. `UseCoworkeeDatabase` and the template do not turn retries on.
+- **Loaded types stay:** every shape of a schema is a type emitted in memory; an old one stays loaded until the process restarts (a few kilobytes per publish).
+
+## Limits
+
+- "Belongs to" targets schemas only; a dynamic record cannot belong to a compiled record (a shipment) yet.
+- The display text of a record is stored when the record is saved: renaming a customer does not update the display of its moves until they are saved again.
+- Schemas are defined per installation, not per tenant.
+- Not yet: formulas, value lists, time series, the AI import of documents, mappings and sends to external APIs (later parts), and the record page's *Files* and *History* tabs.
