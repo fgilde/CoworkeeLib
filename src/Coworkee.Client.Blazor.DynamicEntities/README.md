@@ -1,6 +1,6 @@
 # Coworkee.Client.Blazor.DynamicEntities
 
-Dynamic entities for Blazor WebAssembly: the schemas a user may see, row types emitted in the browser, lists, the edit dialog and navigation entries for their records.
+Dynamic entities for Blazor WebAssembly: the schemas a user may see, row types emitted in the browser, lists, the page of a record with what belongs to it, the edit dialog and navigation entries for their records.
 
 Part of [Coworkee](https://framework.coworkee.de/), a modular application framework for .NET 10, Blazor and Aspire. Start a new app with the CLI:
 

@@ -120,7 +120,8 @@ public sealed class FakeRealtime : IRealtimeConnection
 
     public Task ReconnectAsync() => Reconnected?.Invoke() ?? Task.CompletedTask;
 
-    public void Push(string topic) => _handler?.Invoke(new RealtimeEnvelope(topic, RealtimeEventTypes.EntityChanged, JsonSerializer.SerializeToElement(new { })));
+    public void Push(string topic, object? payload = null) =>
+        _handler?.Invoke(new RealtimeEnvelope(topic, RealtimeEventTypes.EntityChanged, JsonSerializer.SerializeToElement(payload ?? new { }, JsonSerializerOptions.Web)));
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

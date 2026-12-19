@@ -86,15 +86,15 @@ public sealed class DynamicEntitiesClient(DynamicSchemaStore store, DynamicRowTy
 
     /// <summary>
     /// A row to edit: of <paramref name="record"/> with its values, or a new one on the current version with the defaults of its properties and
-    /// <paramref name="ownerId"/> as the record it belongs to.
+    /// <paramref name="ownerId"/> as the record it belongs to; on <paramref name="version"/> instead when its owner pins that one.
     /// </summary>
-    public DynamicRow Row(DynamicSet set, DynamicRecordDto? record = null, Guid? ownerId = null)
+    public DynamicRow Row(DynamicSet set, DynamicRecordDto? record = null, Guid? ownerId = null, int? version = null)
     {
         _sets.AddOrUpdate(set.RowType, set);
         var row = (DynamicRow)Activator.CreateInstance(set.RowType)!;
-        (row.Id, row.SchemaVersion, row.OwnerId, row.Display) = (record?.Id ?? Guid.Empty, record?.SchemaVersion ?? set.Schema.CurrentVersion, record?.OwnerId ?? ownerId, record?.Display);
+        (row.Id, row.SchemaVersion, row.OwnerId, row.Display) = (record?.Id ?? Guid.Empty, record?.SchemaVersion ?? version ?? set.Schema.CurrentVersion, record?.OwnerId ?? ownerId, record?.Display);
         var values = record?.Values
-            ?? set.Version(0).Definition.Properties.Where(p => p.Default is not null).ToDictionary(p => p.Name, p => p.Default!.Value);
+            ?? set.Version(row.SchemaVersion).Definition.Properties.Where(p => p.Default is not null).ToDictionary(p => p.Name, p => p.Default!.Value);
         foreach (var (name, json) in values)
         {
             if (set.MemberOf(row.SchemaVersion, name) is { } member && set.RowType.GetProperty(member) is { } target && target.Name != nameof(DynamicRow.OwnerId))

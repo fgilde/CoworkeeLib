@@ -11,7 +11,7 @@ public static class DynamicEntitiesClientExtensions
 {
     /// <summary>
     /// Dynamic entities: the API client, the schemas the user may see (<see cref="DynamicSchemaStore"/>, live), the row types of their records
-    /// (<see cref="DynamicEntitiesClient"/>), the list of a set under /data/{Set} (key dynamic-list), the edit dialog (<see cref="DynamicEditDialog"/>),
+    /// (<see cref="DynamicEntitiesClient"/>), the list of a set under /data/{Set} (key dynamic-list), a record under /data/{Set}/{Id} (key dynamic-record), the edit dialog (<see cref="DynamicEditDialog"/>),
     /// a menu entry per schema under "Data", the sets as navigation and header entries (<c>dynamic-set:EntitySet</c>), and for administrators
     /// the schemas under /admin/schemas (keys dynamic-schemas and dynamic-schema).
     /// </summary>
@@ -25,6 +25,7 @@ public static class DynamicEntitiesClientExtensions
         services.AddScoped<ReferenceTitles>();
         services.AddScoped<DynamicRaise>();
         services.AddSingleton(new CoworkeePage("dynamic-list", typeof(Pages.DynamicList), "data/{Set}"));
+        services.AddSingleton(new CoworkeePage("dynamic-record", typeof(Pages.DynamicDetail), "data/{Set}/{Id:guid}"));
         // scoped, not a singleton as the fixed menus are: the entries come from the user's schemas
         services.AddScoped<INavigationContributor, DynamicNavigation>();
         services.AddScoped<DynamicNavigationTargets>();

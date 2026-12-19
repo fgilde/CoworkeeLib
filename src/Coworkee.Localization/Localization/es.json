@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "¿Elevar este registro a la versión {0}? Aparece: {1}. Desaparece: {2}. Se recalcula: {3}. Lo que pertenece al registro se eleva con él.",
   "The record does not fit version {0}: {1}": "El registro no se ajusta a la versión {0}: {1}",
   "The version was raised.": "La versión se elevó.",
-  "{0} records could not be raised and stay as they are.": "{0} registros no se pudieron elevar y quedan como están."
+  "{0} records could not be raised and stay as they are.": "{0} registros no se pudieron elevar y quedan como están.",
+  "Its version is raised together with the record it belongs to.": "Su versión se eleva junto con el registro al que pertenece.",
+  "What belongs to the record is deleted with it.": "Lo que pertenece al registro se elimina con él."
 }

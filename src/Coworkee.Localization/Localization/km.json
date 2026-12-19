@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "ដំឡើងកំណត់ត្រានេះទៅកំណែ {0}? លេចឡើង៖ {1}។ បាត់៖ {2}។ គណនាឡើងវិញ៖ {3}។ អ្វីដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រាត្រូវបានដំឡើងជាមួយវា។",
   "The record does not fit version {0}: {1}": "កំណត់ត្រាមិនសមនឹងកំណែ {0}៖ {1}",
   "The version was raised.": "កំណែត្រូវបានដំឡើង។",
-  "{0} records could not be raised and stay as they are.": "កំណត់ត្រា {0} មិនអាចដំឡើងបានទេ ហើយនៅដដែល។"
+  "{0} records could not be raised and stay as they are.": "កំណត់ត្រា {0} មិនអាចដំឡើងបានទេ ហើយនៅដដែល។",
+  "Its version is raised together with the record it belongs to.": "កំណែរបស់វាត្រូវបានលើកឡើងជាមួយកំណត់ត្រាដែលវាជាកម្មសិទ្ធិ។",
+  "What belongs to the record is deleted with it.": "អ្វីដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រានេះត្រូវបានលុបជាមួយវា។"
 }

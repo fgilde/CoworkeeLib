@@ -20,8 +20,9 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
 
     /// <param name="row">The record to change (read again from the server, with its concurrency token); null: a new one.</param>
     /// <param name="ownerId">A new record: the record it belongs to. Without it a schema that belongs to another asks for it in the dialog.</param>
+    /// <param name="version">A new record: the version it gets, when its owner pins one. Null: the current version of the schema.</param>
     /// <returns>Whether a record was saved.</returns>
-    public async Task<bool> ShowAsync(DynamicSet set, DynamicRow? row, Guid? ownerId = null)
+    public async Task<bool> ShowAsync(DynamicSet set, DynamicRow? row, Guid? ownerId = null, int? version = null)
     {
         var name = set.Schema.EntitySet;
         DynamicRecordDto? record = null;
@@ -45,12 +46,12 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
             }
         }
 
-        var model = client.Row(set, record, ownerId);
-        var version = set.Version(model.SchemaVersion);
+        var model = client.Row(set, record, ownerId, version);
+        var described = set.Version(model.SchemaVersion);
         // a new record starts with the defaults of its schema: one of them emptied is sent as "no value", else the server would put the default back
-        var defaults = record is null ? client.Values(model, version.Number).Where(v => v.Value.ValueKind != JsonValueKind.Null).Select(v => v.Key).ToHashSet() : [];
+        var defaults = record is null ? client.Values(model, described.Number).Where(v => v.Value.ValueKind != JsonValueKind.Null).Select(v => v.Key).ToHashSet() : [];
         var readOnly = new HashSet<Guid>();
-        foreach (var property in version.Definition.Properties.Where(p => p.WritePermission is { Length: > 0 }))
+        foreach (var property in described.Definition.Properties.Where(p => p.WritePermission is { Length: > 0 }))
         {
             if (!await permissions.HasAsync(property.WritePermission!))
             {
@@ -69,7 +70,7 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
             {
                 try
                 {
-                    saved = await SaveAsync(set, version, (DynamicRow)edited, record, ownerId, errors, defaults);
+                    saved = await SaveAsync(set, described, (DynamicRow)edited, record, ownerId, errors, defaults);
                 }
                 catch (ApiException exception) when (exception.Code == Conflict && record is not null)
                 {
@@ -83,18 +84,18 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
                     }
                 }
             },
-            meta => DynamicEditMeta.Configure(meta, set, version.Number, l, errors, readOnly, chooseOwner: record is not null ? false : ownerId is null ? true : null),
+            meta => DynamicEditMeta.Configure(meta, set, described.Number, l, errors, readOnly, chooseOwner: record is not null ? false : ownerId is null ? true : null),
             DynamicEditMeta.Grouping(set.Schema.GroupingStyle));
         if (again)
         {
             // the dialog closed without a save: the same record, read again
-            return await ShowAsync(set, row, ownerId);
+            return await ShowAsync(set, row, ownerId, version);
         }
 
         foreach (var warning in done ? saved?.Warnings ?? [] : [])
         {
             // saved all the same: the record lacks what its schema asks for with a warning
-            snackbar.Add($"{Title(version, warning.Name)}: {l[warning.Message]}", Severity.Warning);
+            snackbar.Add($"{Title(described, warning.Name)}: {l[warning.Message]}", Severity.Warning);
         }
 
         return done;

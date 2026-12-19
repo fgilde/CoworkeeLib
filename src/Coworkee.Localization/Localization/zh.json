@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "将此记录升级到版本 {0}?新增:{1}。消失:{2}。重新计算:{3}。属于该记录的内容会随之升级。",
   "The record does not fit version {0}: {1}": "记录不符合版本 {0}:{1}",
   "The version was raised.": "版本已升级。",
-  "{0} records could not be raised and stay as they are.": "{0} 条记录无法升级,保持原样。"
+  "{0} records could not be raised and stay as they are.": "{0} 条记录无法升级,保持原样。",
+  "Its version is raised together with the record it belongs to.": "其版本随所属记录一起提升。",
+  "What belongs to the record is deleted with it.": "属于该记录的内容会随之一起删除。"
 }

@@ -22,7 +22,7 @@ public partial class DynamicTable
     private DynamicSet? _set;
     private Dictionary<string, object?> _parameters = [];
     private bool _loaded;
-    private (string Set, Guid? Owner) _shown;
+    private (string Set, Guid? Owner, string? Filter, int? Version) _shown;
 
     [Inject] private DynamicEntitiesClient Client { get; set; } = null!;
 
@@ -36,14 +36,22 @@ public partial class DynamicTable
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
+    [Inject] private Coworkee.Client.Blazor.Navigation.CoworkeePages Links { get; set; } = null!;
+
     /// <summary>The entity set or the key of the schema.</summary>
     [Parameter, EditorRequired] public string Set { get; set; } = string.Empty;
 
     /// <summary>Only the records that belong to this record; a new one belongs to it.</summary>
     [Parameter] public Guid? OwnerId { get; set; }
 
-    /// <summary>The "belongs to" property the table is shown for: two tables of one set on a page keep their own state.</summary>
+    /// <summary>The reference property the table is shown for ("belongs to", or a plain reference): two tables of one set on a page keep their own state.</summary>
     [Parameter] public string? OwnerProperty { get; set; }
+
+    /// <summary>Only the records of this OData filter, e.g. those that refer to a record (<c>CustomerId eq &lt;id&gt;</c>).</summary>
+    [Parameter] public string? Filter { get; set; }
+
+    /// <summary>The version a new record gets: the one its owner pins. Null: the current one.</summary>
+    [Parameter] public int? NewVersion { get; set; }
 
     protected override void OnInitialized()
     {
@@ -53,9 +61,9 @@ public partial class DynamicTable
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_shown != (Set, OwnerId))
+        if (_shown != (Set, OwnerId, Filter, NewVersion))
         {
-            _shown = (Set, OwnerId);
+            _shown = (Set, OwnerId, Filter, NewVersion);
             await LoadAsync();
         }
     }
@@ -98,7 +106,7 @@ public partial class DynamicTable
             [nameof(CoworkeeDataTable<TRow>.EntitySet)] = schema.EntitySet,
             [nameof(CoworkeeDataTable<TRow>.Columns)] = edit ? WithRaise<TRow>(DynamicColumns.Build(set.RowType, schema, L, schemas), schema) : DynamicColumns.Build(set.RowType, schema, L, schemas),
             [nameof(CoworkeeDataTable<TRow>.Expand)] = DynamicColumns.Expand(set.RowType, schema, schemas),
-            [nameof(CoworkeeDataTable<TRow>.Filter)] = OwnerId is { } owner ? $"{nameof(DynamicRow.OwnerId)} eq {owner}" : null,
+            [nameof(CoworkeeDataTable<TRow>.Filter)] = OwnerId is { } owner ? $"{nameof(DynamicRow.OwnerId)} eq {owner}" : Filter,
             [nameof(CoworkeeDataTable<TRow>.RealtimeTopic)] = RealtimeTopics.Type(schema.Key),
             [nameof(CoworkeeDataTable<TRow>.StateKey)] = (OwnerProperty is null ? schema.EntitySet : $"{schema.EntitySet}-{OwnerProperty}").ToLowerInvariant(),
             [nameof(CoworkeeDataTable<TRow>.CreatePermission)] = schema.Permissions.Create,
@@ -110,9 +118,9 @@ public partial class DynamicTable
             [nameof(CoworkeeDataTable<TRow>.ExportFileName)] = schema.EntitySet.ToLowerInvariant(),
             [nameof(CoworkeeDataTable<TRow>.History)] = schema.History,
             [nameof(CoworkeeDataTable<TRow>.Documents)] = schema.Documents,
-            [nameof(CoworkeeDataTable<TRow>.RowHref)] = (Func<TRow, string?>)(row => $"/data/{schema.EntitySet}/{row.Id}"),
+            [nameof(CoworkeeDataTable<TRow>.RowHref)] = (Func<TRow, string?>)(row => Pages.DynamicDetail.Path(schema.EntitySet, row.Id) is var path && Links.Href(path) is { } href ? href : path),
             [nameof(CoworkeeDataTable<TRow>.DescribeItem)] = (Func<TRow, string>)(row => row.Display is { Length: > 0 } display ? display : title),
-            [nameof(CoworkeeDataTable<TRow>.OnCreate)] = EventCallback.Factory.Create(this, () => Dialog.ShowAsync(set, null, OwnerId)),
+            [nameof(CoworkeeDataTable<TRow>.OnCreate)] = EventCallback.Factory.Create(this, () => Dialog.ShowAsync(set, null, OwnerId, NewVersion)),
             [nameof(CoworkeeDataTable<TRow>.OnEdit)] = EventCallback.Factory.Create<TRow>(this, row => Dialog.ShowAsync(set, row)),
             [nameof(CoworkeeDataTable<TRow>.OnDelete)] = (Func<IReadOnlyCollection<TRow>, Task>)(rows => DeleteAsync(schema.EntitySet, rows)),
         };

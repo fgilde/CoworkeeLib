@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Dit record verhogen naar versie {0}? Verschijnt: {1}. Verdwijnt: {2}. Opnieuw berekend: {3}. Wat bij het record hoort, wordt mee verhoogd.",
   "The record does not fit version {0}: {1}": "Het record past niet bij versie {0}: {1}",
   "The version was raised.": "De versie is verhoogd.",
-  "{0} records could not be raised and stay as they are.": "{0} records konden niet worden verhoogd en blijven zoals ze zijn."
+  "{0} records could not be raised and stay as they are.": "{0} records konden niet worden verhoogd en blijven zoals ze zijn.",
+  "Its version is raised together with the record it belongs to.": "De versie wordt verhoogd samen met het record waartoe het behoort.",
+  "What belongs to the record is deleted with it.": "Wat bij het record hoort, wordt mee verwijderd."
 }

@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "هل تريد رفع هذا السجل إلى الإصدار {0}؟ يظهر: {1}. يختفي: {2}. يُعاد حسابه: {3}. ما ينتمي إلى السجل يُرفع معه.",
   "The record does not fit version {0}: {1}": "السجل لا يناسب الإصدار {0}: {1}",
   "The version was raised.": "تم رفع الإصدار.",
-  "{0} records could not be raised and stay as they are.": "تعذّر رفع {0} من السجلات وتبقى كما هي."
+  "{0} records could not be raised and stay as they are.": "تعذّر رفع {0} من السجلات وتبقى كما هي.",
+  "Its version is raised together with the record it belongs to.": "تُرفَع نسخته مع السجل الذي ينتمي إليه.",
+  "What belongs to the record is deleted with it.": "يُحذف معه ما ينتمي إلى السجل."
 }

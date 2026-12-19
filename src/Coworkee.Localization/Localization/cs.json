@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Povýšit tento záznam na verzi {0}? Objeví se: {1}. Zmizí: {2}. Přepočítá se: {3}. Co k záznamu patří, se povýší s ním.",
   "The record does not fit version {0}: {1}": "Záznam neodpovídá verzi {0}: {1}",
   "The version was raised.": "Verze byla povýšena.",
-  "{0} records could not be raised and stay as they are.": "{0} záznamů nebylo možné povýšit a zůstávají beze změny."
+  "{0} records could not be raised and stay as they are.": "{0} záznamů nebylo možné povýšit a zůstávají beze změny.",
+  "Its version is raised together with the record it belongs to.": "Jeho verze se zvyšuje společně se záznamem, ke kterému patří.",
+  "What belongs to the record is deleted with it.": "Co k záznamu patří, se smaže s ním."
 }

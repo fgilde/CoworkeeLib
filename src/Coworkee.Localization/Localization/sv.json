@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Höja den här posten till version {0}? Tillkommer: {1}. Försvinner: {2}. Beräknas om: {3}. Det som hör till posten höjs tillsammans med den.",
   "The record does not fit version {0}: {1}": "Posten passar inte version {0}: {1}",
   "The version was raised.": "Versionen höjdes.",
-  "{0} records could not be raised and stay as they are.": "{0} poster kunde inte höjas och förblir som de är."
+  "{0} records could not be raised and stay as they are.": "{0} poster kunde inte höjas och förblir som de är.",
+  "Its version is raised together with the record it belongs to.": "Dess version höjs tillsammans med posten den hör till.",
+  "What belongs to the record is deleted with it.": "Det som hör till posten tas bort tillsammans med den."
 }

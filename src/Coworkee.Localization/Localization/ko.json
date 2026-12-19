@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "이 레코드를 버전 {0}(으)로 올릴까요? 나타남: {1}. 사라짐: {2}. 다시 계산됨: {3}. 레코드에 속한 것도 함께 올려집니다.",
   "The record does not fit version {0}: {1}": "레코드가 버전 {0}에 맞지 않습니다: {1}",
   "The version was raised.": "버전을 올렸습니다.",
-  "{0} records could not be raised and stay as they are.": "레코드 {0}개를 올릴 수 없어 그대로 유지됩니다."
+  "{0} records could not be raised and stay as they are.": "레코드 {0}개를 올릴 수 없어 그대로 유지됩니다.",
+  "Its version is raised together with the record it belongs to.": "이 레코드의 버전은 소속된 레코드와 함께 올라갑니다.",
+  "What belongs to the record is deleted with it.": "이 레코드에 속한 항목도 함께 삭제됩니다."
 }

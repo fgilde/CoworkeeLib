@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Да се повиши ли този запис до версия {0}? Появява се: {1}. Изчезва: {2}. Преизчислява се: {3}. Това, което принадлежи на записа, се повишава с него.",
   "The record does not fit version {0}: {1}": "Записът не отговаря на версия {0}: {1}",
   "The version was raised.": "Версията беше повишена.",
-  "{0} records could not be raised and stay as they are.": "{0} записа не можаха да бъдат повишени и остават както са."
+  "{0} records could not be raised and stay as they are.": "{0} записа не можаха да бъдат повишени и остават както са.",
+  "Its version is raised together with the record it belongs to.": "Версията му се повишава заедно със записа, към който принадлежи.",
+  "What belongs to the record is deleted with it.": "Това, което принадлежи на записа, се изтрива заедно с него."
 }

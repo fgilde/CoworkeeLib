@@ -3773,5 +3773,7 @@
   "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Diesen Datensatz auf Version {0} anheben? Erscheint: {1}. Verschwindet: {2}. Neu berechnet: {3}. Was zum Datensatz gehört, wird mit angehoben.",
   "The record does not fit version {0}: {1}": "Der Datensatz passt nicht zu Version {0}: {1}",
   "The version was raised.": "Die Version wurde angehoben.",
-  "{0} records could not be raised and stay as they are.": "{0} Datensätze konnten nicht angehoben werden und bleiben, wie sie sind."
+  "{0} records could not be raised and stay as they are.": "{0} Datensätze konnten nicht angehoben werden und bleiben, wie sie sind.",
+  "Its version is raised together with the record it belongs to.": "Seine Version wird zusammen mit dem Datensatz angehoben, zu dem er gehört.",
+  "What belongs to the record is deleted with it.": "Was zum Datensatz gehört, wird mit ihm gelöscht."
 }
