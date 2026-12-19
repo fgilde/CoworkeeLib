@@ -129,9 +129,9 @@ public sealed class DynamicApp : DatabaseFixture
 public sealed class DynamicTestDbContext(DbContextOptions<DynamicTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
-// with the consumers that list the sets by themselves: a save of a record passes their sinks (webhooks, alerts)
+// with the consumers that list the sets by themselves: a save of a record passes their sinks (webhooks, alerts); documents of records (PDF)
 [DependsOn(typeof(CoworkeeDynamicEntitiesModule), typeof(CoworkeeIdentityModule), typeof(Webhooks.CoworkeeWebhooksModule), typeof(Alerts.CoworkeeAlertsModule),
-    typeof(Reporting.CoworkeeReportingModule))]
+    typeof(Reporting.CoworkeeReportingModule), typeof(Pdf.CoworkeePdfModule))]
 public sealed class TestDynamicModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)

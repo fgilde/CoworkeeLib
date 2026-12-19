@@ -60,7 +60,14 @@ internal sealed class EntityHistoryTexts(CoworkeeDbContext db, IServiceProvider 
             }
 
             var element = JsonSerializer.Deserialize<JsonElement>(json);
-            return element.ValueKind == JsonValueKind.String ? element.GetString() : element.GetRawText();
+            return element.ValueKind switch
+            {
+                JsonValueKind.String => element.GetString(),
+                // without the zeros of a column's scale: 32.00000000 is 32, 12.50 is 12.5
+                JsonValueKind.Number when element.TryGetDecimal(out var number) =>
+                    (number / 1.0000000000000000000000000000m).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                _ => element.GetRawText(),
+            };
         }
         catch (JsonException)
         {

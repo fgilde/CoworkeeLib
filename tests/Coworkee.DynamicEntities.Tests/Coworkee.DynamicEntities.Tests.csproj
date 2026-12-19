@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Alerts\Coworkee.Alerts.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Reporting\Coworkee.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Pdf\Coworkee.Pdf.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Testcontainers" />
   </ItemGroup>

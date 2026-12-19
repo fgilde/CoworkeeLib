@@ -92,6 +92,9 @@ public sealed class ConsumerTests(DynamicApp app) : IAsyncLifetime
 
         var history = await OkAsync<EntityHistoryDto>(await _host.Admin.GetAsync($"/api/v1/history/Moves/{move.Id}", Ct));
         (history.CanRestore, history.Entries.Count).ShouldBe((true, 2));
+        // a number read back from its column has the column's scale: shown without those zeros
+        var volume = history.Entries[0].Changes.Single(c => c.Property == "Volume");
+        (volume.OldText, volume.NewText).ShouldBe(("2", "3"));
         var restore = new EntityHistoryRestoreRequest(history.Entries[^1].Id);
         var preview = await OkAsync<EntityHistoryPreviewDto>(await _host.Admin.PostAsJsonAsync($"/api/v1/history/Moves/{move.Id}/preview", restore, Ct));
         var restored = await _host.Admin.PostAsJsonAsync($"/api/v1/history/Moves/{move.Id}/restore", restore with { Version = preview.Version }, Ct);

@@ -68,6 +68,23 @@ public sealed class BelongsToTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_record_that_belongs_to_another_one_is_a_document_with_its_sample()
+    {
+        // a move with a date and its customer, the customer with its moves: the navigations go round and a date has static members of its own type
+        await _host.PublishedAsync("Customer", "Customers", Definition(Property(1, "Name", DynamicPropertyType.Text)));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, OfCustomer, Property(3, "Day", DynamicPropertyType.Date)));
+        var customer = await _host.RecordAsync("Customers", ("Name", "Acme"));
+        var move = await OkAsync<DynamicRecordDto>(await _host.PostRecordAsync("Moves", Values(("Number", "M-1"), ("Day", "2026-12-08")), ownerId: customer.Id));
+
+        var sample = await _host.Admin.GetAsync("/api/v1/pdf/sets/Moves/sample", Ct);
+        sample.StatusCode.ShouldBe(HttpStatusCode.OK, await sample.Content.ReadAsStringAsync(Ct));
+        var html = await _host.Admin.GetAsync($"/api/v1/documents/Moves/{move.Id}?format=Html", Ct);
+        var text = await html.Content.ReadAsStringAsync(Ct);
+        html.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+        text.ShouldContain("M-1");
+    }
+
+    [Fact]
     public async Task Deleting_the_owner_deletes_children_of_all_levels_softly()
     {
         await SchemasAsync();

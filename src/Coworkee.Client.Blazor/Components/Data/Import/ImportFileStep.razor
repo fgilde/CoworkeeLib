@@ -5,7 +5,7 @@
     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" data-testid="import-hint">@hint</MudAlert>
 }
 <div data-testid="import-file">
-    <MudExUploadEdit T="UploadableFile" UploadRequestDataLoaded="UploadAsync" ItemIsVisibleFunc="@(_ => false)" AllowMultiple="false" AllowFolderUpload="false" AllowExternalUrl="false"
+    <MudExUploadEdit T="UploadableFile" UploadRequestDataLoaded="UploadAsync" ItemIsVisibleFunc="@(_ => false)" ShowClearButton="false" AllowMultiple="false" AllowFolderUpload="false" AllowExternalUrl="false"
                      AllowDuplicates="true" Extensions="@Extensions" MaxFileSize="@MaxBytes" TextUploadFile="@(ReadsDocuments ? "Choose a CSV, Excel, JSON, PDF or picture file" : "Choose a CSV, Excel or JSON file")"
                      ButtonVariant="Variant.Outlined" ButtonColor="Color.Default" ExternalProviderRendering="ExternalProviderRendering.Images" ExternalPickerImageSize="@("30px")" />
     <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["At most 20 MB. The first row names the columns."]</MudText>
