@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Hævningen af versionen mislykkedes uventet. Det, der blev hævet, bliver.",
   "Version raised": "Version hævet",
   "Raise version": "Hæv version",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Hæv denne post til version {0}? Kommer til: {1}. Forsvinder: {2}. Genberegnes: {3}. Det, der hører til posten, hæves sammen med den.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Hæv denne post til version {0}? Kommer til: {1}. Forsvinder: {2}. Beregnes fremover, en gemt værdi bliver: {3}. Alt, der hører til posten, hæves sammen med den, også poster, du ikke kan se.",
   "The record does not fit version {0}: {1}": "Posten passer ikke til version {0}: {1}",
   "The version was raised.": "Versionen blev hævet.",
   "{0} records could not be raised and stay as they are.": "{0} poster kunne ikke hæves og forbliver, som de er.",

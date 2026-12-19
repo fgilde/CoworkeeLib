@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "فشل رفع الإصدار بشكل غير متوقع. ما تم رفعه يبقى.",
   "Version raised": "تم رفع الإصدار",
   "Raise version": "رفع الإصدار",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "هل تريد رفع هذا السجل إلى الإصدار {0}؟ يظهر: {1}. يختفي: {2}. يُعاد حسابه: {3}. ما ينتمي إلى السجل يُرفع معه.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "هل تريد رفع هذا السجل إلى الإصدار {0}؟ يظهر: {1}. يختفي: {2}. يُحسب من الآن فصاعدًا، وتبقى القيمة المخزنة: {3}. كل ما ينتمي إلى السجل يُرفع معه، بما في ذلك السجلات التي لا يمكنك رؤيتها.",
   "The record does not fit version {0}: {1}": "السجل لا يناسب الإصدار {0}: {1}",
   "The version was raised.": "تم رفع الإصدار.",
   "{0} records could not be raised and stay as they are.": "تعذّر رفع {0} من السجلات وتبقى كما هي.",

@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Povýšení verze neočekávaně selhalo. Co bylo povýšeno, zůstává.",
   "Version raised": "Verze povýšena",
   "Raise version": "Povýšit verzi",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Povýšit tento záznam na verzi {0}? Objeví se: {1}. Zmizí: {2}. Přepočítá se: {3}. Co k záznamu patří, se povýší s ním.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Povýšit tento záznam na verzi {0}? Objeví se: {1}. Zmizí: {2}. Nově počítáno, uložená hodnota zůstává: {3}. Vše, co k záznamu patří, se povýší s ním, i záznamy, které nevidíte.",
   "The record does not fit version {0}: {1}": "Záznam neodpovídá verzi {0}: {1}",
   "The version was raised.": "Verze byla povýšena.",
   "{0} records could not be raised and stay as they are.": "{0} záznamů nebylo možné povýšit a zůstávají beze změny.",

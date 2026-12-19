@@ -7,6 +7,7 @@ using Coworkee.DynamicEntities.Runtime;
 using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.DynamicEntities.Records;
 
@@ -61,34 +62,84 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
         return changed;
     }
 
-    /// <summary>What <paramref name="version"/> refuses of the record as it is: its values by the names of that version, checked like a new record.</summary>
+    /// <summary>
+    /// What <paramref name="version"/> refuses of the record as it is: its values by the names of that version, checked like a new record. A value
+    /// in a property a formula computes in that version is no problem: it stays as it is (formulas are not computed yet).
+    /// </summary>
     internal static IReadOnlyList<DynamicProblemDto> Problems(DynamicSetModel set, DynamicRecord record, int version) =>
-        RecordValidation.Check(
+        [.. RecordValidation.Check(
             set, version,
             set.Names[version].ToDictionary(n => n.Key, n => set.ClrType.GetProperty(n.Value)!.GetValue(record), StringComparer.OrdinalIgnoreCase),
-            creating: true).Errors;
+            creating: true).Errors.Where(e => e.Code != RecordValidation.ReadOnly)];
+
+    /// <summary>
+    /// Whether raising the record changes something: it, or a record under it at any level, is on a version before the current one of its schema,
+    /// or pins older versions than the current ones. Every record under it counts, also those the user does not see: they are raised with it.
+    /// </summary>
+    // ponytail: walks every record under the record until one is behind; a stored flag on the owner when trees of many thousand records are opened often
+    internal static async Task<bool> BehindAsync(IServiceProvider services, DynamicModelSnapshot snapshot, DynamicSetModel set, Guid id, int version, string? pins, CancellationToken cancellationToken)
+    {
+        if (version < set.Schema.CurrentVersion || pins != OwnerRules.Pin(snapshot, set.Schema.Key))
+        {
+            return true;
+        }
+
+        foreach (var child in OwnerRules.Children(snapshot, set.Schema.Key))
+        {
+            foreach (var (owned, ownedVersion, ownedPins) in await Generic<List<(Guid, int, string?)>>(nameof(UnderAsync), child.ClrType, services.DbContextFor(child.ClrType), id, cancellationToken))
+            {
+                if (await BehindAsync(services, snapshot, child, owned, ownedVersion == 0 ? child.Schema.CurrentVersion : ownedVersion, ownedPins, cancellationToken))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private async Task RaiseAsync(DynamicSetModel set, Guid tenant, Guid id, int to, DynamicSchemaJob job, HashSet<string> changed, CancellationToken cancellationToken)
     {
         var context = services.DbContextFor(set.ClrType);
-        if (await Generic<DynamicRecord?>(nameof(ReadAsync), set.ClrType, context, tenant, id, cancellationToken) is not { } record)
-        {
-            // deleted since
-            return;
-        }
-
-        var from = record.SchemaVersion == 0 ? set.Schema.CurrentVersion : record.SchemaVersion;
-        if (from < to && (!set.Definitions.ContainsKey(from) || Problems(set, record, to).Count > 0))
-        {
-            job.Failed++;
-            return;
-        }
-
         var pins = OwnerRules.Pin(runtime.Current, set.Schema.Key);
-        if (from < to || record.ChildVersions != pins)
+        for (var attempt = 1; ; attempt++)
         {
-            await Generic<int>(nameof(WriteAsync), set.ClrType, context, id, Math.Max(from, to), pins, !db.Database.IsNpgsql(), cancellationToken);
-            changed.Add(set.Schema.Key);
+            if (await Generic<DynamicRecord?>(nameof(ReadAsync), set.ClrType, context, tenant, id, cancellationToken) is not { } record)
+            {
+                // deleted since
+                return;
+            }
+
+            var from = record.SchemaVersion == 0 ? set.Schema.CurrentVersion : record.SchemaVersion;
+            if (from < to && (!set.Definitions.ContainsKey(from) || Problems(set, record, to).Count > 0))
+            {
+                job.Failed++;
+                return;
+            }
+
+            if (from >= to && record.ChildVersions == pins)
+            {
+                break;
+            }
+
+            // the display by the names of the new version, as a save would render it
+            record.SchemaVersion = Math.Max(from, to);
+            var display = set.Schema.DisplayTemplate is { Length: > 0 } template
+                ? await services.GetRequiredService<RecordHandlers>().DisplayAsync(set, record, record.SchemaVersion, template, cancellationToken)
+                : null;
+            // only the record as it was read: one saved meanwhile is read and checked again
+            if (await Generic<int>(nameof(WriteAsync), set.ClrType, context, id, record.Version, record.SchemaVersion, pins, display, !db.Database.IsNpgsql(), cancellationToken) > 0)
+            {
+                changed.Add(set.Schema.Key);
+                break;
+            }
+
+            if (attempt == 3)
+            {
+                // changed again and again while the job ran: left for the next raise
+                job.Failed++;
+                return;
+            }
         }
 
         job.Processed++;
@@ -126,6 +177,12 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
         where T : DynamicRecord =>
         await context.Set<T>().AsNoTracking().FirstOrDefaultAsync(r => r.Id == id && r.TenantId == tenant, cancellationToken);
 
+    // the context's filters: of the user's tenant, not deleted
+    private static async Task<List<(Guid, int, string?)>> UnderAsync<T>(DbContext context, Guid owner, CancellationToken cancellationToken)
+        where T : DynamicRecord =>
+        [.. (await context.Set<T>().Where(r => r.OwnerId == owner).Select(r => new { r.Id, r.SchemaVersion, r.ChildVersions }).ToListAsync(cancellationToken))
+            .Select(r => (r.Id, r.SchemaVersion, r.ChildVersions))];
+
     private static Task<List<Guid>> OwnedAsync<T>(DbContext context, Guid tenant, Guid owner, Guid? after, CancellationToken cancellationToken)
         where T : DynamicRecord
     {
@@ -134,13 +191,14 @@ internal sealed class RaiseJob(IServiceProvider services, DynamicRuntime runtime
     }
 
     // off PostgreSQL (xmin does it there) the token is raised by hand: the statement goes past the change tracker
-    private static Task<int> WriteAsync<T>(DbContext context, Guid id, int version, string? pins, bool raise, CancellationToken cancellationToken)
+    private static Task<int> WriteAsync<T>(DbContext context, Guid id, uint token, int version, string? pins, string? display, bool raise, CancellationToken cancellationToken)
         where T : DynamicRecord =>
-        context.Set<T>().Where(r => r.Id == id).ExecuteUpdateAsync(
+        context.Set<T>().Where(r => r.Id == id && r.Version == token).ExecuteUpdateAsync(
             s =>
             {
                 s.SetProperty(r => r.SchemaVersion, version);
                 s.SetProperty(r => r.ChildVersions, pins);
+                s.SetProperty(r => r.Display, display);
                 if (raise)
                 {
                     s.SetProperty(r => r.Version, r => r.Version + 1);

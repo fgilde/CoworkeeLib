@@ -87,6 +87,13 @@ internal sealed partial class DynamicSchemaJobRunner(
                     new EntityChangedPayload(key, string.Empty, EntityChangedPayload.Updated, []), CancellationToken.None);
             }
 
+            // and to the page of the raised record: it, or what is under it, changed
+            if (!convert && changed.Count > 0 && JsonSerializer.Deserialize<Records.RaiseJobArgs>(job.Args ?? "null") is { } raised)
+            {
+                await realtime.PublishAsync(job.TenantId, RealtimeTopics.Entity(job.SchemaKey, raised.RecordId), RealtimeEventTypes.EntityChanged,
+                    new EntityChangedPayload(job.SchemaKey, raised.RecordId.ToString(), EntityChangedPayload.Updated, []), CancellationToken.None);
+            }
+
             if (convert)
             {
                 await realtime.PublishAsync(null, DynamicEntitiesTopics.Schemas, RealtimeEventTypes.Signal, new object(), CancellationToken.None);

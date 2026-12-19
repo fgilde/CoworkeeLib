@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Повышение версии неожиданно не удалось. То, что было повышено, остаётся.",
   "Version raised": "Версия повышена",
   "Raise version": "Повысить версию",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Повысить эту запись до версии {0}? Появляется: {1}. Исчезает: {2}. Пересчитывается: {3}. То, что принадлежит записи, повышается вместе с ней.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Повысить эту запись до версии {0}? Появляется: {1}. Исчезает: {2}. Отныне вычисляется, сохранённое значение остаётся: {3}. Всё, что принадлежит записи, повышается вместе с ней, включая записи, которые вы не видите.",
   "The record does not fit version {0}: {1}": "Запись не соответствует версии {0}: {1}",
   "The version was raised.": "Версия повышена.",
   "{0} records could not be raised and stay as they are.": "Не удалось повысить записей: {0}; они остаются как есть.",

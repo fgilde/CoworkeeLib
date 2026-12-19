@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Menaikkan versi gagal secara tak terduga. Yang sudah dinaikkan tetap.",
   "Version raised": "Versi dinaikkan",
   "Raise version": "Naikkan versi",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Naikkan rekaman ini ke versi {0}? Muncul: {1}. Hilang: {2}. Dihitung ulang: {3}. Yang termasuk dalam rekaman ikut dinaikkan.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Naikkan rekaman ini ke versi {0}? Muncul: {1}. Hilang: {2}. Dihitung mulai sekarang, nilai yang tersimpan tetap: {3}. Semua yang termasuk dalam rekaman ikut dinaikkan, juga rekaman yang tidak dapat Anda lihat.",
   "The record does not fit version {0}: {1}": "Rekaman tidak sesuai dengan versi {0}: {1}",
   "The version was raised.": "Versi telah dinaikkan.",
   "{0} records could not be raised and stay as they are.": "{0} rekaman tidak dapat dinaikkan dan tetap seperti semula.",

@@ -164,11 +164,23 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
         var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.ClrType, cancellationToken);
         bool Readable(string? name) => name is not null && set.MemberOf(version, name) is { } member && !denied.Contains(member);
         var all = ((IDynamicRecord)record).Values;
+        // only the schemas the reader may see are named
+        var pins = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (key, pinned) in OwnerRules.Pins(record.ChildVersions))
+        {
+            if (runtime.Served(key) is { Registration.Permission: { } view } && runtime.Current.ByKey(key) is { } child
+                && await permissions.IsGrantedAsync(view, cancellationToken) && await DynamicTenants.AllowsAsync(services, child.Schema, cancellationToken))
+            {
+                pins[key] = pinned;
+            }
+        }
+
         return new DynamicRecordDto(
             record.Id, version, record.Version, record.Display, record.OwnerId,
             all.Where(v => Readable(v.Key)).ToDictionary(v => v.Key, v => RecordValues.Write(v.Value), StringComparer.Ordinal),
             [.. RecordValidation.Check(set, version, all, creating: true).Warnings.Where(w => Readable(w.Name))],
-            OwnerRules.Pins(record.ChildVersions) is { Count: > 0 } pins ? pins : null);
+            pins.Count > 0 ? pins : null,
+            await RaiseJob.BehindAsync(services, runtime.Current, set, record.Id, version, record.ChildVersions, cancellationToken));
     }
 
     // the version a record's values are named and checked by: its own; a host that does not know it yet is behind (409, as for any change it meets)
@@ -347,7 +359,7 @@ internal sealed class RecordHandlers(IServiceProvider services, DynamicRuntime r
     };
 
     // ponytail: R11, the display of a record does not follow when a record it refers to is renamed; the recompute job of part 2 covers it
-    private async Task<string> DisplayAsync(DynamicSetModel set, DynamicRecord record, int version, string template, CancellationToken cancellationToken)
+    internal async Task<string> DisplayAsync(DynamicSetModel set, DynamicRecord record, int version, string template, CancellationToken cancellationToken)
     {
         // one text for everyone who sees the record, kept by the audit trail: nothing of what only some of them may read
         var restricted = DynamicDefinitionRules.Restricted(set.Definition(version));

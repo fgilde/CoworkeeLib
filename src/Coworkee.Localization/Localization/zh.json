@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "升级版本意外失败。已升级的内容保持不变。",
   "Version raised": "版本已升级",
   "Raise version": "升级版本",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "将此记录升级到版本 {0}?新增:{1}。消失:{2}。重新计算:{3}。属于该记录的内容会随之升级。",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "将此记录升级到版本 {0}?新增:{1}。消失:{2}。今后由公式计算,已存储的值保留:{3}。属于该记录的所有内容都会随之升级,包括您看不到的记录。",
   "The record does not fit version {0}: {1}": "记录不符合版本 {0}:{1}",
   "The version was raised.": "版本已升级。",
   "{0} records could not be raised and stay as they are.": "{0} 条记录无法升级,保持原样。",

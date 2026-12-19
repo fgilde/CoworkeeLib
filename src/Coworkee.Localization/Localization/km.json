@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "ការដំឡើងកំណែបានបរាជ័យដោយមិនបានរំពឹងទុក។ អ្វីដែលបានដំឡើងនៅដដែល។",
   "Version raised": "បានដំឡើងកំណែ",
   "Raise version": "ដំឡើងកំណែ",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "ដំឡើងកំណត់ត្រានេះទៅកំណែ {0}? លេចឡើង៖ {1}។ បាត់៖ {2}។ គណនាឡើងវិញ៖ {3}។ អ្វីដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រាត្រូវបានដំឡើងជាមួយវា។",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "ដំឡើងកំណត់ត្រានេះទៅកំណែ {0}? លេចឡើង៖ {1}។ បាត់៖ {2}។ គណនាចាប់ពីពេលនេះ តម្លៃដែលបានរក្សាទុកនៅដដែល៖ {3}។ អ្វីៗទាំងអស់ដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រាត្រូវបានដំឡើងជាមួយវា រួមទាំងកំណត់ត្រាដែលអ្នកមើលមិនឃើញ។",
   "The record does not fit version {0}: {1}": "កំណត់ត្រាមិនសមនឹងកំណែ {0}៖ {1}",
   "The version was raised.": "កំណែត្រូវបានដំឡើង។",
   "{0} records could not be raised and stay as they are.": "កំណត់ត្រា {0} មិនអាចដំឡើងបានទេ ហើយនៅដដែល។",

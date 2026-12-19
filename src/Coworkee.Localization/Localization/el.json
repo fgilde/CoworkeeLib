@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Η αναβάθμιση της έκδοσης απέτυχε απροσδόκητα. Ό,τι αναβαθμίστηκε παραμένει.",
   "Version raised": "Η έκδοση αναβαθμίστηκε",
   "Raise version": "Αναβάθμιση έκδοσης",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Να αναβαθμιστεί αυτή η εγγραφή στην έκδοση {0}; Εμφανίζεται: {1}. Εξαφανίζεται: {2}. Υπολογίζεται ξανά: {3}. Ό,τι ανήκει στην εγγραφή αναβαθμίζεται μαζί της.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Να αναβαθμιστεί αυτή η εγγραφή στην έκδοση {0}; Εμφανίζεται: {1}. Εξαφανίζεται: {2}. Υπολογίζεται από εδώ και πέρα, μια αποθηκευμένη τιμή παραμένει: {3}. Ό,τι ανήκει στην εγγραφή αναβαθμίζεται μαζί της, και εγγραφές που δεν βλέπετε.",
   "The record does not fit version {0}: {1}": "Η εγγραφή δεν ταιριάζει στην έκδοση {0}: {1}",
   "The version was raised.": "Η έκδοση αναβαθμίστηκε.",
   "{0} records could not be raised and stay as they are.": "{0} εγγραφές δεν ήταν δυνατό να αναβαθμιστούν και παραμένουν ως έχουν.",

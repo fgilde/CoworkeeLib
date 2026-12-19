@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Het verhogen van de versie is onverwacht mislukt. Wat is verhoogd, blijft.",
   "Version raised": "Versie verhoogd",
   "Raise version": "Versie verhogen",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Dit record verhogen naar versie {0}? Verschijnt: {1}. Verdwijnt: {2}. Opnieuw berekend: {3}. Wat bij het record hoort, wordt mee verhoogd.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Dit record verhogen naar versie {0}? Verschijnt: {1}. Verdwijnt: {2}. Voortaan berekend, een opgeslagen waarde blijft: {3}. Alles wat bij het record hoort, wordt mee verhoogd, ook records die u niet ziet.",
   "The record does not fit version {0}: {1}": "Het record past niet bij versie {0}: {1}",
   "The version was raised.": "De versie is verhoogd.",
   "{0} records could not be raised and stay as they are.": "{0} records konden niet worden verhoogd en blijven zoals ze zijn.",

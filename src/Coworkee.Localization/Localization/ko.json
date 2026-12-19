@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "버전 올리기가 예기치 않게 실패했습니다. 올려진 것은 그대로 유지됩니다.",
   "Version raised": "버전 올림",
   "Raise version": "버전 올리기",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "이 레코드를 버전 {0}(으)로 올릴까요? 나타남: {1}. 사라짐: {2}. 다시 계산됨: {3}. 레코드에 속한 것도 함께 올려집니다.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "이 레코드를 버전 {0}(으)로 올릴까요? 나타남: {1}. 사라짐: {2}. 이제부터 계산됨, 저장된 값은 유지됨: {3}. 레코드에 속한 모든 것이 함께 올려지며, 볼 수 없는 레코드도 포함됩니다.",
   "The record does not fit version {0}: {1}": "레코드가 버전 {0}에 맞지 않습니다: {1}",
   "The version was raised.": "버전을 올렸습니다.",
   "{0} records could not be raised and stay as they are.": "레코드 {0}개를 올릴 수 없어 그대로 유지됩니다.",

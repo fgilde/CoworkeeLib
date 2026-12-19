@@ -31,8 +31,8 @@ public sealed class DynamicRaise(IDialogService dialogs, IDynamicEntitiesApi api
             static string Names(IReadOnlyList<string> names) => names.Count == 0 ? "-" : string.Join(", ", names);
             if (!await dialogs.ConfirmAsync(
                 l["Raise version"],
-                l["Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.",
-                    preview.To, Names(preview.Appear), Names(preview.Disappear), Names(preview.Recomputed)],
+                l["Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.",
+                    preview.To, Names(preview.Appear), Names(preview.Disappear), Names(preview.Computed)],
                 l["Raise version"], l["Cancel"], Icons.Material.Outlined.Upgrade))
             {
                 return false;

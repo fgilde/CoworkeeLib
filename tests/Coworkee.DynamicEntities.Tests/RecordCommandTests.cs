@@ -76,7 +76,7 @@ public sealed class RecordCommandTests(DynamicApp app) : IAsyncLifetime
         // read again: the same record, by the set or by the key of the schema; what a record is in code is no part of any answer
         var read = await _host.JsonAsync($"{RecordsRoot}/Move/{created.Id}");
         read.GetProperty("concurrencyToken").GetUInt32().ShouldBe(created.ConcurrencyToken);
-        read.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "schemaVersion", "concurrencyToken", "display", "ownerId", "values", "warnings", "childVersions"]);
+        read.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "schemaVersion", "concurrencyToken", "display", "ownerId", "values", "warnings", "childVersions", "behind"]);
         var listed = (await _host.JsonAsync("/odata/Moves")).GetProperty("value")[0];
         listed.EnumerateObject().Select(p => p.Name).ShouldNotContain(name => name.Equals("Schema", StringComparison.OrdinalIgnoreCase) || name.Equals("Values", StringComparison.OrdinalIgnoreCase));
 

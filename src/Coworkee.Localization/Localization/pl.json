@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Podniesienie wersji nieoczekiwanie się nie powiodło. To, co zostało podniesione, pozostaje.",
   "Version raised": "Wersja podniesiona",
   "Raise version": "Podnieś wersję",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Podnieść ten rekord do wersji {0}? Pojawia się: {1}. Znika: {2}. Przeliczane: {3}. To, co należy do rekordu, jest podnoszone razem z nim.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Podnieść ten rekord do wersji {0}? Pojawia się: {1}. Znika: {2}. Odtąd obliczane, zapisana wartość pozostaje: {3}. Wszystko, co należy do rekordu, jest podnoszone razem z nim, także rekordy, których nie widzisz.",
   "The record does not fit version {0}: {1}": "Rekord nie pasuje do wersji {0}: {1}",
   "The version was raised.": "Wersja została podniesiona.",
   "{0} records could not be raised and stay as they are.": "Nie udało się podnieść {0} rekordów; pozostają bez zmian.",

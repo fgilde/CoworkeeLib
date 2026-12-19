@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Sürümün yükseltilmesi beklenmedik şekilde başarısız oldu. Yükseltilenler kalır.",
   "Version raised": "Sürüm yükseltildi",
   "Raise version": "Sürümü yükselt",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Bu kayıt {0} sürümüne yükseltilsin mi? Eklenir: {1}. Kaybolur: {2}. Yeniden hesaplanır: {3}. Kayda ait olanlar onunla birlikte yükseltilir.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Bu kayıt {0} sürümüne yükseltilsin mi? Eklenir: {1}. Kaybolur: {2}. Bundan sonra hesaplanır, kayıtlı değer kalır: {3}. Kayda ait olan her şey, göremediğiniz kayıtlar da dahil, onunla birlikte yükseltilir.",
   "The record does not fit version {0}: {1}": "Kayıt {0} sürümüne uymuyor: {1}",
   "The version was raised.": "Sürüm yükseltildi.",
   "{0} records could not be raised and stay as they are.": "{0} kayıt yükseltilemedi ve olduğu gibi kalıyor.",

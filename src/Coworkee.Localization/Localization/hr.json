@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "Podizanje verzije neočekivano nije uspjelo. Ono što je podignuto ostaje.",
   "Version raised": "Verzija podignuta",
   "Raise version": "Podigni verziju",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Podići ovaj zapis na verziju {0}? Pojavljuje se: {1}. Nestaje: {2}. Ponovno se izračunava: {3}. Ono što pripada zapisu podiže se s njim.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "Podići ovaj zapis na verziju {0}? Pojavljuje se: {1}. Nestaje: {2}. Od sada se izračunava, spremljena vrijednost ostaje: {3}. Sve što pripada zapisu podiže se s njim, i zapisi koje ne vidite.",
   "The record does not fit version {0}: {1}": "Zapis ne odgovara verziji {0}: {1}",
   "The version was raised.": "Verzija je podignuta.",
   "{0} records could not be raised and stay as they are.": "{0} zapisa nije bilo moguće podići i ostaju kakvi jesu.",

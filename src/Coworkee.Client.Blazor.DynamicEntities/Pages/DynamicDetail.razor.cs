@@ -92,8 +92,8 @@ public partial class DynamicDetail
         L.Changed -= Follow;
     }
 
-    /// <summary>The record is on a version before the current one of its schema.</summary>
-    private bool Behind => _record!.SchemaVersion < _set!.Schema.CurrentVersion;
+    /// <summary>Raising would change something: the record, or a record under it, is behind the current version of its schema (the server knows).</summary>
+    private bool Behind => _record!.Behind;
 
     // where the page goes when its record is gone: the record it belongs to, else the list
     private string Back => Href(_record?.OwnerId is { } owner && _owner?.Set is { } set ? Path(set, owner) : DynamicNavigationTargets.Path(_set?.Schema.EntitySet ?? Set));

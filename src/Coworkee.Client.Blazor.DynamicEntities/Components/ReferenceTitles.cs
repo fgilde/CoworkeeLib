@@ -35,16 +35,29 @@ public sealed class ReferenceTitles(IDynamicEntitiesApi api)
 
     private async Task<IReadOnlyDictionary<Guid, string>> LoadAsync(string target, HashSet<Guid> ids)
     {
-        // the cells of one render ask one after the other: their keys go out together
+        // the cells of one render ask one after the other: their keys go out together, at most 200 a call (what the server takes)
         await Task.Yield();
         _asked.Remove(target);
+        var titles = new Dictionary<Guid, string>();
         try
         {
-            return (await api.LookupAsync(target, ids)).ToDictionary(t => t.Id, t => t.Title);
+            foreach (var chunk in ids.Chunk(200))
+            {
+                foreach (var title in await api.LookupAsync(target, chunk))
+                {
+                    titles[title.Id] = title.Title;
+                }
+            }
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            return new Dictionary<Guid, string>();
+            // not kept: the next render asks again
+            foreach (var id in ids)
+            {
+                _titles.Remove((target, id));
+            }
         }
+
+        return titles;
     }
 }

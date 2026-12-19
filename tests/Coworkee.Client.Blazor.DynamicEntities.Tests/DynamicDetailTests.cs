@@ -43,8 +43,8 @@ public sealed class DynamicDetailTests : DynamicTestBase
 
     private int RecordCalls => Api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(Api.GetRecordAsync));
 
-    private DynamicRecordDto Customer(int version = 1) => new(Id, version, 7, _name, null, new Dictionary<string, JsonElement> { ["Name"] = JsonSerializer.SerializeToElement(_name) }, [],
-        new Dictionary<string, int> { ["Contact"] = 1 });
+    private DynamicRecordDto Customer(int version = 1, bool? behind = null) => new(Id, version, 7, _name, null, new Dictionary<string, JsonElement> { ["Name"] = JsonSerializer.SerializeToElement(_name) }, [],
+        new Dictionary<string, int> { ["Contact"] = 1 }, behind ?? version < Described[1].CurrentVersion);
 
     private IRenderedComponent<DynamicDetail> Page(string set = "Customers", Guid? id = null)
     {
@@ -211,12 +211,21 @@ public sealed class DynamicDetailTests : DynamicTestBase
     }
 
     [Fact]
+    public void A_record_on_the_current_version_with_a_record_behind_under_it_can_be_raised()
+    {
+        // what the server says, not the record's own version: a contact under it that its version refused stays behind
+        Api.GetRecordAsync("Customers", Id, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(Customer(behind: true)));
+
+        Page().Find("[data-testid='record-raise']");
+    }
+
+    [Fact]
     public void A_record_that_belongs_to_another_links_to_it_and_is_raised_with_it()
     {
         Described[2] = Described[2] with { CurrentVersion = 2, Versions = [Described[2].Versions[0], Described[2].Versions[0] with { Number = 2 }] };
         Granted.Add(DynamicEntitiesPermissions.Edit("Customer"));
         Api.GetRecordAsync("Contacts", Contact, Arg.Any<CancellationToken>())
-            .Returns(new DynamicRecordDto(Contact, 1, 3, "Ada", Id, new Dictionary<string, JsonElement> { ["Name"] = JsonSerializer.SerializeToElement("Ada") }, []));
+            .Returns(new DynamicRecordDto(Contact, 1, 3, "Ada", Id, new Dictionary<string, JsonElement> { ["Name"] = JsonSerializer.SerializeToElement("Ada") }, [], Behind: true));
         Api.GetRelatedAsync("Contacts", Contact, Arg.Any<CancellationToken>()).Returns([]);
 
         var page = Page("Contacts", Contact);

@@ -9,7 +9,9 @@ using Coworkee.Core.Security;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Runtime;
 using Coworkee.DynamicEntities.Schemas;
+using Coworkee.DynamicEntities.Consumers;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.OData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -47,21 +49,29 @@ internal sealed partial class RaiseHandlers(
             }
         }
 
+        // the sets the user may see, the records as the list shows them; the others are raised as well and not named (the owner's Edit covers what belongs to it)
         var children = new List<RaiseChildDto>();
         var pins = OwnerRules.Pins(record.ChildVersions);
         foreach (var child in OwnerRules.Children(runtime.Current, set.Schema.Key))
         {
+            if (runtime.Served(child.Schema.Key) is not { Registration.Permission: { } view } || !await permissions.IsGrantedAsync(view, cancellationToken)
+                || !await DynamicTenants.AllowsAsync(services, child.Schema, cancellationToken))
+            {
+                continue;
+            }
+
             // ponytail: the records directly under this one are counted; those under them are raised as well and not listed
-            var count = await (Task<int>)typeof(RaiseHandlers).GetMethod(nameof(CountAsync), BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(child.ClrType)
-                .Invoke(null, [services.DbContextFor(child.ClrType), record.Id, cancellationToken])!;
-            children.Add(new(child.Schema.EntitySet, pins.GetValueOrDefault(child.Schema.Key, child.Schema.CurrentVersion), child.Schema.CurrentVersion, count));
+            var (count, lowest) = await (Task<(int, int?)>)typeof(RaiseHandlers).GetMethod(nameof(UnderAsync), BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(child.ClrType).Invoke(null, [services, record.Id, cancellationToken])!;
+            var current = child.Schema.CurrentVersion;
+            children.Add(new(child.Schema.EntitySet, lowest ?? pins.GetValueOrDefault(child.Schema.Key, current), current, count));
         }
 
         return new RaisePreviewDto(
             from, to,
             [.. next.Where(p => old.All(o => o.Id != p.Id) && !hidden.Contains(p.Name)).Select(p => p.Name)],
             [.. old.Where(p => next.All(n => n.Id != p.Id) && !hidden.Contains(p.Name)).Select(p => p.Name)],
-            [.. next.Where(p => p.Formula is not null && !hidden.Contains(p.Name)).Select(p => p.Name)],
+            [.. next.Where(p => p.Formula is not null && old.FirstOrDefault(o => o.Id == p.Id)?.Formula is null && !hidden.Contains(p.Name)).Select(p => p.Name)],
             [.. RaiseJob.Problems(set, record, to).Where(p => p.Name is null || !hidden.Contains(p.Name))],
             children);
     }
@@ -126,16 +136,19 @@ internal sealed partial class RaiseHandlers(
             return Error.Conflict(RaisedWithOwnerCode, "A record that belongs to another one is raised with the record it belongs to.");
         }
 
-        // the same version, and what is under the record is pinned as it would be now: nothing to do
-        return from == to && record.ChildVersions == OwnerRules.Pin(runtime.Current, set.Schema.Key)
+        // the same version, and the record and everything under it are as a raise would leave them: nothing to do
+        return from == to && !await RaiseJob.BehindAsync(services, runtime.Current, set, record.Id, Math.Max(from, set.Schema.CurrentVersion), record.ChildVersions, cancellationToken)
             ? Error.Conflict(VersionCurrentCode, "The record has the newest version already.")
             : (set, record, from, to);
     }
 
-    // of the tenant and not deleted (the filters of the context)
-    private static Task<int> CountAsync<T>(DbContext context, Guid owner, CancellationToken cancellationToken)
-        where T : DynamicRecord =>
-        context.Set<T>().CountAsync(r => r.OwnerId == owner, cancellationToken);
+    // as the list of the set shows them, with the lowest version among them (a version 0, the current one, is left out)
+    private static async Task<(int, int?)> UnderAsync<T>(IServiceProvider services, Guid owner, CancellationToken cancellationToken)
+        where T : DynamicRecord
+    {
+        var rows = (await ODataEntityAccess.VisibleAsync<T>(services, cancellationToken)).Where(r => r.OwnerId == owner);
+        return (await rows.CountAsync(cancellationToken), await rows.Where(r => r.SchemaVersion > 0).MinAsync(r => (int?)r.SchemaVersion, cancellationToken));
+    }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The job {JobId} on the records of a schema could not be queued; it is queued again later.")]
     private partial void LogNotQueued(Exception exception, Guid jobId);

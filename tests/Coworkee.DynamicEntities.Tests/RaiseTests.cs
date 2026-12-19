@@ -55,10 +55,10 @@ public sealed class RaiseTests(DynamicApp app) : IAsyncLifetime
         db.Set<AuditEntry>().AsNoTracking().Include(e => e.Changes).Where(e => e.Reason == RaiseJob.Reason).ToListAsync(Ct));
 
     [Fact]
-    public async Task The_preview_lists_what_appears_disappears_and_gets_recomputed()
+    public async Task The_preview_lists_what_appears_disappears_and_gets_computed()
     {
         var secret = Property(5, "Secret", DynamicPropertyType.Text) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage };
-        await _host.PublishedAsync("Move", "Moves", Definition(Number, Note, Total));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Note, Total with { Formula = null }));
         var move = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Note", "keep me"));
         await _host.PublishedAsync("Move", "Moves", Definition(Number with { Name = "Code" }, Total, Reference, secret));
         await _host.PublishedAsync("Move", "Moves", Definition(Number with { Name = "Code" }, Total, Reference, secret, Property(6, "Later", DynamicPropertyType.Text)));
@@ -68,7 +68,7 @@ public sealed class RaiseTests(DynamicApp app) : IAsyncLifetime
         (preview.From, preview.To).ShouldBe((1, 3));
         preview.Appear.ShouldBe(["Reference", "Secret", "Later"]);
         preview.Disappear.ShouldBe(["Note"]);
-        preview.Recomputed.ShouldBe(["Total"]);
+        preview.Computed.ShouldBe(["Total"]);
         preview.Problems.ShouldBeEmpty();
         preview.Children.ShouldBeEmpty();
         (await OkAsync<RaisePreviewDto>(await _host.Admin.GetAsync(Url("Moves", move.Id, "raise-preview") + "?toVersion=2", Ct))).Appear.ShouldBe(["Reference", "Secret"]);
@@ -102,6 +102,8 @@ public sealed class RaiseTests(DynamicApp app) : IAsyncLifetime
 
         (job.Kind, job.SchemaKey, job.Status, job.Total, job.Processed, job.Failed).ShouldBe((DynamicSchemaJobKind.Raise, "Move", DynamicSchemaJobStatus.Completed, 1, 1, 0));
         job.FinishedAt.ShouldNotBeNull();
+        // the page of the record follows it
+        _host.Realtime.Published.ShouldContain(m => m.Topic == RealtimeTopics.Entity("Move", move.Id));
         var raised = await OkAsync<DynamicRecordDto>(await _host.Admin.GetAsync($"{RecordsRoot}/Moves/{move.Id}", Ct));
         raised.SchemaVersion.ShouldBe(2);
         // the token moved: who had the record open meets a conflict instead of saving by the names of the old version
@@ -210,6 +212,89 @@ public sealed class RaiseTests(DynamicApp app) : IAsyncLifetime
 
         // nothing is left to raise
         await SchemaApi.RefusedAsync(await _host.Admin.PostAsync(Url("Customers", customer.Id, "raise"), null, Ct), HttpStatusCode.Conflict, RaiseHandlers.VersionCurrentCode);
+    }
+
+    [Fact]
+    public async Task A_value_in_a_property_a_formula_computes_now_stays_and_does_not_block_the_raise()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Total with { Formula = null }));
+        var move = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Total", 5));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, Total));
+        // the template changed meanwhile: the raise renders the display as a save would
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PutAsJsonAsync($"{Root}/Move", Request("Move", "Moves") with { DisplayTemplate = "{{Number}}" }, Json, Ct));
+
+        var preview = await OkAsync<RaisePreviewDto>(await _host.Admin.GetAsync(Url("Moves", move.Id, "raise-preview"), Ct));
+        preview.Computed.ShouldBe(["Total"]);
+        preview.Problems.ShouldBeEmpty();
+
+        var job = await RaisedAsync("Moves", move.Id);
+
+        (job.Processed, job.Failed).ShouldBe((1, 0));
+        var raised = await OkAsync<DynamicRecordDto>(await _host.Admin.GetAsync($"{RecordsRoot}/Moves/{move.Id}", Ct));
+        raised.SchemaVersion.ShouldBe(2);
+        raised.Values["Total"].GetDecimal().ShouldBe(5m);
+        raised.Display.ShouldBe("M-1");
+    }
+
+    [Fact]
+    public async Task A_child_its_version_refused_is_raised_with_its_owner_once_it_fits()
+    {
+        var ofCustomer = TestSchemas.Reference(2, "Customer", "Customer", belongsTo: true);
+        var note = Property(5, "Note", DynamicPropertyType.Text);
+        await _host.PublishedAsync("Customer", "Customers", Definition(Property(1, "Name", DynamicPropertyType.Text)));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, ofCustomer, note));
+        var customer = await _host.RecordAsync("Customers", ("Name", "Acme"));
+        var move = await OkAsync<DynamicRecordDto>(await _host.PostRecordAsync("Moves", Values(("Number", "M-1")), ownerId: customer.Id));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, ofCustomer, note with { Required = RequiredMode.Block }));
+        async Task<DynamicRecordDto> CustomerAsync() => await OkAsync<DynamicRecordDto>(await _host.Admin.GetAsync($"{RecordsRoot}/Customers/{customer.Id}", Ct));
+        (await CustomerAsync()).Behind.ShouldBeTrue();
+
+        (await RaisedAsync("Customers", customer.Id)).Failed.ShouldBe(1);
+
+        // the customer pins the new version while the move is still behind: it says so, and the preview shows the version the move has
+        var pinned = await CustomerAsync();
+        pinned.ChildVersions.ShouldBe(new Dictionary<string, int> { ["Move"] = 2 });
+        pinned.Behind.ShouldBeTrue();
+        (await OkAsync<RaisePreviewDto>(await _host.Admin.GetAsync(Url("Customers", customer.Id, "raise-preview"), Ct))).Children.ShouldBe([new RaiseChildDto("Moves", 1, 2, 1)]);
+
+        await OkAsync<DynamicRecordDto>(await _host.PutRecordAsync("Moves", move.Id, Values(("Note", "now"))));
+        var job = await RaisedAsync("Customers", customer.Id);
+
+        (job.Processed, job.Failed).ShouldBe((2, 0));
+        (await _host.RowAsync("Move", move.Id))!.SchemaVersion.ShouldBe(2);
+        (await CustomerAsync()).Behind.ShouldBeFalse();
+        await SchemaApi.RefusedAsync(await _host.Admin.PostAsync(Url("Customers", customer.Id, "raise"), null, Ct), HttpStatusCode.Conflict, RaiseHandlers.VersionCurrentCode);
+    }
+
+    [Fact]
+    public async Task The_preview_names_only_sets_the_user_sees_and_the_raise_takes_everything_that_belongs_to_the_record()
+    {
+        var ofCustomer = TestSchemas.Reference(2, "Customer", "Customer", belongsTo: true);
+        await _host.PublishedAsync("Customer", "Customers", Definition(Property(1, "Name", DynamicPropertyType.Text)));
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, ofCustomer));
+        var customer = await _host.RecordAsync("Customers", ("Name", "Acme"));
+        var moves = new List<Guid>();
+        foreach (var number in new[] { "M-1", "M-2" })
+        {
+            moves.Add((await OkAsync<DynamicRecordDto>(await _host.PostRecordAsync("Moves", Values(("Number", number)), ownerId: customer.Id))).Id);
+        }
+
+        await _host.PublishedAsync("Move", "Moves", Definition(Number, ofCustomer, Property(5, "Note", DynamicPropertyType.Text)));
+        var editor = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Customer"), DynamicEntitiesPermissions.Edit("Customer")));
+
+        // who may not see the moves learns neither their set nor their number nor the version they get
+        (await OkAsync<RaisePreviewDto>(await editor.GetAsync(Url("Customers", customer.Id, "raise-preview"), Ct))).Children.ShouldBeEmpty();
+        var seen = await OkAsync<DynamicRecordDto>(await editor.GetAsync($"{RecordsRoot}/Customers/{customer.Id}", Ct));
+        seen.ChildVersions.ShouldBeNull();
+        seen.Behind.ShouldBeTrue();
+        (await OkAsync<RaisePreviewDto>(await _host.Admin.GetAsync(Url("Customers", customer.Id, "raise-preview"), Ct))).Children.ShouldBe([new RaiseChildDto("Moves", 1, 2, 2)]);
+
+        // the customer's Edit covers what belongs to it
+        (await RaisedAsync("Customers", customer.Id, editor)).Processed.ShouldBe(3);
+        foreach (var move in moves)
+        {
+            (await _host.RowAsync("Move", move))!.SchemaVersion.ShouldBe(2);
+        }
     }
 
     [Fact]

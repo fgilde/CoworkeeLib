@@ -190,6 +190,27 @@ public sealed class DynamicListTests : DynamicTestBase
     }
 
     [Fact]
+    public async Task Titles_go_out_at_most_200_keys_a_call_and_a_failed_call_is_asked_again()
+    {
+        var titles = new ReferenceTitles(Api);
+        Guid[] keys = [.. Enumerable.Range(0, 201).Select(_ => Guid.NewGuid())];
+        Api.LookupAsync("Users", Arg.Any<IReadOnlyCollection<Guid>?>(), null, null, Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<IReadOnlyCollection<Guid>?>()!.Select(id => new ReferenceTitleDto(id, "T")).ToList());
+
+        // as the cells of one render ask: on the renderer's dispatcher, one after the other
+        var asked = await Renderer.Dispatcher.InvokeAsync(() => keys.Select(id => titles.OfAsync("Users", id)).ToArray());
+        (await Task.WhenAll(asked)).ShouldAllBe(t => t == "T");
+        Api.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(IDynamicEntitiesApi.LookupAsync))
+            .Select(c => ((IReadOnlyCollection<Guid>)c.GetArguments()[1]!).Count).ShouldBe([200, 1]);
+
+        var other = Guid.NewGuid();
+        Api.LookupAsync("Users", Arg.Any<IReadOnlyCollection<Guid>?>(), null, null, Arg.Any<CancellationToken>()).Returns<IReadOnlyList<ReferenceTitleDto>>(_ => throw new HttpRequestException());
+        (await titles.OfAsync("Users", other)).ShouldBeNull();
+        Api.LookupAsync("Users", Arg.Any<IReadOnlyCollection<Guid>?>(), null, null, Arg.Any<CancellationToken>()).Returns([new ReferenceTitleDto(other, "Back")]);
+        (await titles.OfAsync("Users", other)).ShouldBe("Back");
+    }
+
+    [Fact]
     public async Task A_reference_to_a_set_of_the_apps_code_is_picked_through_the_lookup()
     {
         var (ada, bob, chosen) = (Guid.NewGuid(), Guid.NewGuid(), (Guid?)null);
@@ -223,7 +244,7 @@ public sealed class DynamicListTests : DynamicTestBase
         list.WaitForAssertion(() => list.FindAll("[data-testid='raise-version']").Count.ShouldBe(1));
         // the click ends with the job: it is not awaited before the question is answered
         var raised = list.Find("[data-testid='raise-version']").ClickAsync(new());
-        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Appears: Reference. Disappears: Note. Recomputed: Total."));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Appears: Reference. Disappears: Note. Computed from now on, a stored value stays: Total."));
         await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Raise version").ClickAsync(new());
         await raised;
 

@@ -3770,7 +3770,7 @@
   "Raising the version failed unexpectedly. What was raised stays.": "La elevación de la versión falló inesperadamente. Lo que se elevó se conserva.",
   "Version raised": "Versión elevada",
   "Raise version": "Elevar versión",
-  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "¿Elevar este registro a la versión {0}? Aparece: {1}. Desaparece: {2}. Se recalcula: {3}. Lo que pertenece al registro se eleva con él.",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Computed from now on, a stored value stays: {3}. Everything that belongs to the record is raised with it, also records you cannot see.": "¿Elevar este registro a la versión {0}? Aparece: {1}. Desaparece: {2}. Se calcula a partir de ahora, un valor guardado se conserva: {3}. Todo lo que pertenece al registro se eleva con él, también registros que usted no ve.",
   "The record does not fit version {0}: {1}": "El registro no se ajusta a la versión {0}: {1}",
   "The version was raised.": "La versión se elevó.",
   "{0} records could not be raised and stay as they are.": "{0} registros no se pudieron elevar y quedan como están.",
