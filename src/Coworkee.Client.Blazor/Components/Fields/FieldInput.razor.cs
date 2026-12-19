@@ -43,7 +43,8 @@ public partial class FieldInput
     private decimal? Number => Value switch
     {
         null => null,
-        decimal number => number,
+        // without the zeros a database column's scale adds: 12.50000000 shows as 12.5
+        decimal number => number / 1.0000000000000000000000000000m,
         IConvertible other when decimal.TryParse(other.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) => number,
         _ => null,
     };

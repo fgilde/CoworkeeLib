@@ -218,6 +218,8 @@ public sealed class SchemaEditorTests : AdminTestBase
         {
             var version = new DynamicSchemaVersionDto(2, Detail.Schema.Draft!, DateTimeOffset.UtcNow, null, null);
             Detail = Detail with { Schema = Detail.Schema with { Draft = null, CurrentVersion = 2, ConcurrencyToken = 6 }, Versions = [.. Detail.Versions, version] };
+            // the signal of the publish reaches the page before the answer does
+            Realtime.Push(DynamicEntitiesTopics.Schemas);
             return version;
         });
         var page = Editor();
@@ -233,6 +235,8 @@ public sealed class SchemaEditorTests : AdminTestBase
         // the versions tab counts the new one
         page.Find("[data-testid='schema-tabs']").TextContent.ShouldContain("2");
         Snackbar.ShownSnackbars.ShouldContain(s => s.Message!.ToString() == "Published");
+        // found in the browser: the page took its own publish for the change of another administrator
+        Snackbar.ShownSnackbars.ShouldNotContain(s => s.Message!.ToString()!.StartsWith("Another administrator"));
     }
 
     [Fact]

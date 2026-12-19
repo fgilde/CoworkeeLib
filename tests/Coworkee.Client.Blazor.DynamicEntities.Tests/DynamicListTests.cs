@@ -17,7 +17,7 @@ public sealed class DynamicListTests : DynamicTestBase
     {
         OData.Rows["Moves"] =
         [
-            $$"""{"Id":"{{First}}","SchemaVersion":2,"Display":"M-1","Number":"M-1","Volume":7,"Reference":"R-1","Customer":{"Id":"{{Guid.NewGuid()}}","Display":"Acme"},"Internal":"not-a-column"}""",
+            $$"""{"Id":"{{First}}","SchemaVersion":2,"Display":"M-1","Number":"M-1","Volume":7.50000000,"Reference":"R-1","Customer":{"Id":"{{Guid.NewGuid()}}","Display":"Acme"},"Internal":"not-a-column"}""",
         ];
         Render<MudPopoverProvider>();
     }
@@ -42,6 +42,9 @@ public sealed class DynamicListTests : DynamicTestBase
         list.WaitForAssertion(() => list.Markup.ShouldContain("Acme"));
         OData.Queries.First(q => q.Set == "Moves").Query.Expand.ShouldBe("Customer");
         list.Markup.ShouldContain("R-1");
+        // a number shows without the zeros of its column's scale (found in the browser: 12.50000000)
+        list.Markup.ShouldContain(7.5m.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        list.Markup.ShouldNotContain("50000000");
     }
 
     [Fact]

@@ -176,7 +176,7 @@ public partial class SchemaEditor
         }
     }
 
-    private async Task PublishAsync()
+    private Task PublishAsync() => OwnAsync(async () =>
     {
         if (await PublishDialog.ShowAsync(Dialogs, L, Key, Title, _detail!.Schema.ConcurrencyToken))
         {
@@ -190,18 +190,35 @@ public partial class SchemaEditor
             // a publish refused because the schema changed left the dialog with its message: the page shows the schema as it is now
             await LoadAsync();
         }
+    });
+
+    /// <summary>
+    /// A change of this page up to its own reload: the signal of it arrives before or after the answer and is no change of "another administrator".
+    /// What someone else saved meanwhile is in the reload (and a conflict for the change itself).
+    /// </summary>
+    private async Task OwnAsync(Func<Task> change)
+    {
+        _saving = true;
+        try
+        {
+            await change();
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 
-    private async Task DiscardAsync()
+    private Task DiscardAsync() => OwnAsync(async () =>
     {
         if (await Dialogs.ConfirmAsync(L["Discard the draft?"], L["The changes since the current version are lost."], L["Discard"], L["Cancel"], Icons.Material.Outlined.Undo)
             && await RunAsync(() => Api.DiscardDraftAsync(Key, _detail!.Schema.ConcurrencyToken)))
         {
             await ReloadAsync();
         }
-    }
+    });
 
-    private async Task ArchiveAsync()
+    private Task ArchiveAsync() => OwnAsync(async () =>
     {
         if (await Dialogs.ConfirmAsync(L["Archive {0}?", Title], L["The records stay, but nobody sees or changes them until the schema is restored."], L["Archive"], L["Cancel"],
                 Icons.Material.Outlined.Archive)
@@ -209,17 +226,17 @@ public partial class SchemaEditor
         {
             await ReloadAsync();
         }
-    }
+    });
 
-    private async Task RestoreAsync()
+    private Task RestoreAsync() => OwnAsync(async () =>
     {
         if (await RunAsync(() => Api.RestoreAsync(Key, _detail!.Schema.ConcurrencyToken)))
         {
             await ReloadAsync();
         }
-    }
+    });
 
-    private async Task RemoveColumnsAsync()
+    private Task RemoveColumnsAsync() => OwnAsync(async () =>
     {
         if (await UnusedColumnsDialog.ShowAsync(Dialogs, L, Key))
         {
@@ -227,7 +244,7 @@ public partial class SchemaEditor
             await LoadAsync();
             _ = _jobs?.ReloadAsync();
         }
-    }
+    });
 
     private async Task ExportAsync()
     {

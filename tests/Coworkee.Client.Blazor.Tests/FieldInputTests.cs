@@ -39,6 +39,8 @@ public sealed class FieldInputTests : ClientTestBase
 
         var number = Field(FieldInputKind.Number, 7.5m).FindComponent<MudNumericField<decimal?>>();
         number.Instance.Value.ShouldBe(7.5m);
+        // found in the browser: a number of a column with eight decimals showed as 12.50000000
+        Field(FieldInputKind.Number, 12.50000000m).FindComponent<MudNumericField<decimal?>>().Instance.Value!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture).ShouldBe("12.5");
         await number.InvokeAsync(() => number.Instance.ValueChanged.InvokeAsync(8m));
         got.ShouldBe(8m);
 

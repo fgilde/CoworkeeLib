@@ -32,6 +32,11 @@ public static class DynamicColumns
             {
                 builder.AddComponentParameter(3, "Format", "N2");
             }
+            else if (property.Type is DynamicPropertyType.Number)
+            {
+                // the column has DynamicClrTypes.Scale decimals: 12.50000000 shows as 12.5
+                builder.AddComponentParameter(3, "Format", "0.########");
+            }
             else if (property.Type is DynamicPropertyType.DateTime)
             {
                 builder.AddComponentParameter(3, "Format", "g");
