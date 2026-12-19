@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- no dependencies: the server, the WebAssembly client and later packages (mappings, external APIs) share the language -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Coworkee.Formulas.Tests" />
+  </ItemGroup>
+</Project>
