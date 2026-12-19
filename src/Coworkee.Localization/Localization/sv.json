@@ -3775,5 +3775,6 @@
   "The version was raised.": "Versionen höjdes.",
   "{0} records could not be raised and stay as they are.": "{0} poster kunde inte höjas och förblir som de är.",
   "Its version is raised together with the record it belongs to.": "Dess version höjs tillsammans med posten den hör till.",
-  "What belongs to the record is deleted with it.": "Det som hör till posten tas bort tillsammans med den."
+  "What belongs to the record is deleted with it.": "Det som hör till posten tas bort tillsammans med den.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Egenskapen '{0}' är deklarerad i koden: den kan inte tas bort eller få en annan typ."
 }

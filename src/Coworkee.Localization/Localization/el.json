@@ -3775,5 +3775,6 @@
   "The version was raised.": "Η έκδοση αναβαθμίστηκε.",
   "{0} records could not be raised and stay as they are.": "{0} εγγραφές δεν ήταν δυνατό να αναβαθμιστούν και παραμένουν ως έχουν.",
   "Its version is raised together with the record it belongs to.": "Η έκδοσή της αναβαθμίζεται μαζί με την εγγραφή στην οποία ανήκει.",
-  "What belongs to the record is deleted with it.": "Ό,τι ανήκει στην εγγραφή διαγράφεται μαζί της."
+  "What belongs to the record is deleted with it.": "Ό,τι ανήκει στην εγγραφή διαγράφεται μαζί της.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Η ιδιότητα '{0}' δηλώνεται στον κώδικα: δεν μπορεί να αφαιρεθεί ούτε να αλλάξει τύπο."
 }

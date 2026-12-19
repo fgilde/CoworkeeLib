@@ -3775,5 +3775,6 @@
   "The version was raised.": "Verze byla povýšena.",
   "{0} records could not be raised and stay as they are.": "{0} záznamů nebylo možné povýšit a zůstávají beze změny.",
   "Its version is raised together with the record it belongs to.": "Jeho verze se zvyšuje společně se záznamem, ke kterému patří.",
-  "What belongs to the record is deleted with it.": "Co k záznamu patří, se smaže s ním."
+  "What belongs to the record is deleted with it.": "Co k záznamu patří, se smaže s ním.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Vlastnost '{0}' je deklarována v kódu: nelze ji odebrat ani změnit její typ."
 }

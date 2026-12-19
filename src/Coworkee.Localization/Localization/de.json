@@ -3775,5 +3775,6 @@
   "The version was raised.": "Die Version wurde angehoben.",
   "{0} records could not be raised and stay as they are.": "{0} Datensätze konnten nicht angehoben werden und bleiben, wie sie sind.",
   "Its version is raised together with the record it belongs to.": "Seine Version wird zusammen mit dem Datensatz angehoben, zu dem er gehört.",
-  "What belongs to the record is deleted with it.": "Was zum Datensatz gehört, wird mit ihm gelöscht."
+  "What belongs to the record is deleted with it.": "Was zum Datensatz gehört, wird mit ihm gelöscht.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Die Eigenschaft '{0}' ist im Code deklariert: Sie kann nicht entfernt werden und keinen anderen Typ bekommen."
 }

@@ -3775,5 +3775,6 @@
   "The version was raised.": "De versie is verhoogd.",
   "{0} records could not be raised and stay as they are.": "{0} records konden niet worden verhoogd en blijven zoals ze zijn.",
   "Its version is raised together with the record it belongs to.": "De versie wordt verhoogd samen met het record waartoe het behoort.",
-  "What belongs to the record is deleted with it.": "Wat bij het record hoort, wordt mee verwijderd."
+  "What belongs to the record is deleted with it.": "Wat bij het record hoort, wordt mee verwijderd.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "De eigenschap '{0}' is in de code gedeclareerd: ze kan niet worden verwijderd of een ander type krijgen."
 }

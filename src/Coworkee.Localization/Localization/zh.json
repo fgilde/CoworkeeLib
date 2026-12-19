@@ -3775,5 +3775,6 @@
   "The version was raised.": "版本已升级。",
   "{0} records could not be raised and stay as they are.": "{0} 条记录无法升级,保持原样。",
   "Its version is raised together with the record it belongs to.": "其版本随所属记录一起提升。",
-  "What belongs to the record is deleted with it.": "属于该记录的内容会随之一起删除。"
+  "What belongs to the record is deleted with it.": "属于该记录的内容会随之一起删除。",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "属性 '{0}' 在代码中声明：不能删除或更改其类型。"
 }

@@ -3775,5 +3775,6 @@
   "The version was raised.": "កំណែត្រូវបានដំឡើង។",
   "{0} records could not be raised and stay as they are.": "កំណត់ត្រា {0} មិនអាចដំឡើងបានទេ ហើយនៅដដែល។",
   "Its version is raised together with the record it belongs to.": "កំណែរបស់វាត្រូវបានលើកឡើងជាមួយកំណត់ត្រាដែលវាជាកម្មសិទ្ធិ។",
-  "What belongs to the record is deleted with it.": "អ្វីដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រានេះត្រូវបានលុបជាមួយវា។"
+  "What belongs to the record is deleted with it.": "អ្វីដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រានេះត្រូវបានលុបជាមួយវា។",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "លក្ខណៈ '{0}' ត្រូវបានប្រកាសនៅក្នុងកូដ៖ មិនអាចលុប ឬប្តូរប្រភេទបានទេ។"
 }

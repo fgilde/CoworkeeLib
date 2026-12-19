@@ -53,6 +53,11 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddScoped<Records.RecordHandlers>();
         services.TryAddSingleton(TimeProvider.System);
 
+        // the developer API, and the schemas declared in code (AddDynamicEntities), published by the seed
+        services.AddScoped<Api.IDynamicEntities, Api.DynamicEntities>();
+        services.AddDynamicEntities();
+        services.AddTransient<Application.Setup.ISeedContributor, Schemas.CodeSchemaSync>();
+
         // catalog, generation, activation: the published schemas are entity sets on every host, without a restart
         services.AddSingleton<DynamicSchemaCatalog>();
         services.AddSingleton<DynamicRuntime>();

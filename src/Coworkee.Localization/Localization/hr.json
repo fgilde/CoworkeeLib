@@ -3775,5 +3775,6 @@
   "The version was raised.": "Verzija je podignuta.",
   "{0} records could not be raised and stay as they are.": "{0} zapisa nije bilo moguće podići i ostaju kakvi jesu.",
   "Its version is raised together with the record it belongs to.": "Njegova se verzija podiže zajedno sa zapisom kojem pripada.",
-  "What belongs to the record is deleted with it.": "Ono što pripada zapisu briše se s njim."
+  "What belongs to the record is deleted with it.": "Ono što pripada zapisu briše se s njim.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Svojstvo '{0}' deklarirano je u kodu: ne može se ukloniti niti dobiti drugi tip."
 }

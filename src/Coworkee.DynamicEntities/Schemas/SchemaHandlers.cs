@@ -138,6 +138,11 @@ internal sealed class SchemaHandlers(
             return SchemaStore.Combine(errors);
         }
 
+        if (schema.Source == DynamicSchemaSource.Code && stored.CurrentDefinition is { } declared && CodeSchemaSync.Check(declared, draft) is { } fromCode)
+        {
+            return fromCode;
+        }
+
         // only after the rules: the comparison takes two definitions that passed them
         if (stored.CurrentDefinition is { } current && DynamicVersionDiff.Compare(current, draft).Cosmetic)
         {

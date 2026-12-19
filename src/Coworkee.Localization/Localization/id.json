@@ -3775,5 +3775,6 @@
   "The version was raised.": "Versi telah dinaikkan.",
   "{0} records could not be raised and stay as they are.": "{0} rekaman tidak dapat dinaikkan dan tetap seperti semula.",
   "Its version is raised together with the record it belongs to.": "Versinya dinaikkan bersama rekaman tempatnya bernaung.",
-  "What belongs to the record is deleted with it.": "Yang menjadi bagian dari rekaman ini ikut dihapus."
+  "What belongs to the record is deleted with it.": "Yang menjadi bagian dari rekaman ini ikut dihapus.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Properti '{0}' dideklarasikan dalam kode: tidak dapat dihapus atau diubah jenisnya."
 }

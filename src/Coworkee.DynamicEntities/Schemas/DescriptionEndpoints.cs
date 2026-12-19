@@ -65,7 +65,7 @@ internal sealed class ListSchemaDescriptionsHandler(IServiceProvider services, D
         });
     }
 
-    private static DynamicSchemaDescriptionDto Describe(DynamicSetModel set, string holder, IReadOnlySet<string> denied, IReadOnlySet<string> lacking)
+    internal static DynamicSchemaDescriptionDto Describe(DynamicSetModel set, string holder, IReadOnlySet<string> denied, IReadOnlySet<string> lacking)
     {
         var schema = set.Schema;
         var versions = new List<DynamicSchemaVersionDescriptionDto>();

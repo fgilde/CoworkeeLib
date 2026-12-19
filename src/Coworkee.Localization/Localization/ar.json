@@ -3775,5 +3775,6 @@
   "The version was raised.": "تم رفع الإصدار.",
   "{0} records could not be raised and stay as they are.": "تعذّر رفع {0} من السجلات وتبقى كما هي.",
   "Its version is raised together with the record it belongs to.": "تُرفَع نسخته مع السجل الذي ينتمي إليه.",
-  "What belongs to the record is deleted with it.": "يُحذف معه ما ينتمي إلى السجل."
+  "What belongs to the record is deleted with it.": "يُحذف معه ما ينتمي إلى السجل.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "الخاصية '{0}' معرّفة في الشيفرة: لا يمكن إزالتها أو تغيير نوعها."
 }

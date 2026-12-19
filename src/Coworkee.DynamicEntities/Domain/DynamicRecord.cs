@@ -77,7 +77,7 @@ public abstract class DynamicRecord : AuditedEntity, IMultiTenant, ISoftDelete, 
     /// </summary>
     internal static void Describe(DynamicSetModel set, bool current)
     {
-        var table = Accessors.GetOrAdd(set.ClrType, _ => new(set.Schema.Key, set.Schema.CurrentVersion));
+        var table = Accessors.GetOrAdd(set.ClrType, _ => new(set.Schema.Key, set.Schema.EntitySet, set.Schema.CurrentVersion));
         foreach (var (version, names) in set.Names)
         {
             table.Versions[version] = names.ToDictionary(n => n.Key, n => set.ClrType.GetProperty(n.Value)!, StringComparer.OrdinalIgnoreCase);
@@ -88,6 +88,10 @@ public abstract class DynamicRecord : AuditedEntity, IMultiTenant, ISoftDelete, 
             table.CurrentVersion = set.Schema.CurrentVersion;
         }
     }
+
+    /// <summary>The key of the schema whose entity set is <paramref name="entitySet"/>, of the record types this process built (an entity set never changes).</summary>
+    internal static string? KeyOf(string entitySet) =>
+        Accessors.Values.FirstOrDefault(a => string.Equals(a.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase))?.Schema;
 
     // ponytail: reflection per call; compiled accessors when a profile of an import shows it
     private PropertyInfo Member(string name) => Names.TryGetValue(name, out var member)
@@ -129,11 +133,13 @@ public abstract class DynamicRecord : AuditedEntity, IMultiTenant, ISoftDelete, 
 }
 
 /// <summary>What <see cref="DynamicRecord"/> needs of a schema: per version the member behind each property name.</summary>
-internal sealed class DynamicAccessors(string schema, int currentVersion)
+internal sealed class DynamicAccessors(string schema, string entitySet, int currentVersion)
 {
     private volatile int _currentVersion = currentVersion;
 
     public string Schema => schema;
+
+    public string EntitySet => entitySet;
 
     public int CurrentVersion { get => _currentVersion; set => _currentVersion = value; }
 

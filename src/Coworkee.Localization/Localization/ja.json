@@ -3775,5 +3775,6 @@
   "The version was raised.": "バージョンを引き上げました。",
   "{0} records could not be raised and stay as they are.": "{0} 件のレコードは引き上げられず、そのまま残ります。",
   "Its version is raised together with the record it belongs to.": "このレコードのバージョンは、所属先のレコードと一緒に引き上げられます。",
-  "What belongs to the record is deleted with it.": "このレコードに属するものも一緒に削除されます。"
+  "What belongs to the record is deleted with it.": "このレコードに属するものも一緒に削除されます。",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "プロパティ '{0}' はコードで宣言されています。削除したり型を変更したりすることはできません。"
 }

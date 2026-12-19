@@ -3775,5 +3775,6 @@
   "The version was raised.": "Версията беше повишена.",
   "{0} records could not be raised and stay as they are.": "{0} записа не можаха да бъдат повишени и остават както са.",
   "Its version is raised together with the record it belongs to.": "Версията му се повишава заедно със записа, към който принадлежи.",
-  "What belongs to the record is deleted with it.": "Това, което принадлежи на записа, се изтрива заедно с него."
+  "What belongs to the record is deleted with it.": "Това, което принадлежи на записа, се изтрива заедно с него.",
+  "The property '{0}' is declared in code: it cannot be removed or get another type.": "Свойството '{0}' е декларирано в кода: не може да бъде премахнато или да получи друг тип."
 }
