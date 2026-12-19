@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Tüm kayıtlar, örn. Orders: bir büyük harf, ardından harfler ve rakamlar.",
   "Move to {0}": "{0} konumuna taşı",
   "Load the record again?": "Kayıt yeniden yüklensin mi?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Bu arada başka biri bu kaydı değiştirdi. Yeniden yüklemek, burada değiştirdiklerinizi atar."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Bu arada başka biri bu kaydı değiştirdi. Yeniden yüklemek, burada değiştirdiklerinizi atar.",
+  "The schema has no such version after the one the record has.": "Şemada, kaydın sürümünden sonra böyle bir sürüm yok.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Başka bir kayda ait olan kayıt, ait olduğu kayıtla birlikte yükseltilir.",
+  "The record has the newest version already.": "Kayıt zaten en yeni sürümde.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Sürümün yükseltilmesi beklenmedik şekilde başarısız oldu. Yükseltilenler kalır.",
+  "Version raised": "Sürüm yükseltildi",
+  "Raise version": "Sürümü yükselt",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Bu kayıt {0} sürümüne yükseltilsin mi? Eklenir: {1}. Kaybolur: {2}. Yeniden hesaplanır: {3}. Kayda ait olanlar onunla birlikte yükseltilir.",
+  "The record does not fit version {0}: {1}": "Kayıt {0} sürümüne uymuyor: {1}",
+  "The version was raised.": "Sürüm yükseltildi.",
+  "{0} records could not be raised and stay as they are.": "{0} kayıt yükseltilemedi ve olduğu gibi kalıyor."
 }

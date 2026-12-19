@@ -68,7 +68,8 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
         foreach (var (method, url, body) in routes)
         {
             using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : Body(body) };
-            (await plain.SendAsync(request, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"{method} {url}");
+            // a job is read by who started it (a raise of a record): for anyone else without the permission there is none
+            (await plain.SendAsync(request, Ct)).StatusCode.ShouldBe(url.Contains("/jobs/", StringComparison.Ordinal) ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden, $"{method} {url}");
             // and the administrator is not: the request itself is one the route takes
             using var again = new HttpRequestMessage(method, url) { Content = body is null ? null : Body(body) };
             (await _host.Admin.SendAsync(again, Ct)).StatusCode.ShouldNotBeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized, HttpStatusCode.MethodNotAllowed, HttpStatusCode.InternalServerError);

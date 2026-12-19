@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Wszystkie rekordy, np. Orders: wielka litera, potem litery i cyfry.",
   "Move to {0}": "Przenieś do {0}",
   "Load the record again?": "Wczytać rekord ponownie?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Ktoś inny zmienił w międzyczasie ten rekord. Ponowne wczytanie odrzuca to, co tutaj zmieniono."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Ktoś inny zmienił w międzyczasie ten rekord. Ponowne wczytanie odrzuca to, co tutaj zmieniono.",
+  "The schema has no such version after the one the record has.": "Schemat nie ma takiej wersji po wersji rekordu.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Rekord, który należy do innego, jest podnoszony razem z rekordem, do którego należy.",
+  "The record has the newest version already.": "Rekord ma już najnowszą wersję.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Podniesienie wersji nieoczekiwanie się nie powiodło. To, co zostało podniesione, pozostaje.",
+  "Version raised": "Wersja podniesiona",
+  "Raise version": "Podnieś wersję",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Podnieść ten rekord do wersji {0}? Pojawia się: {1}. Znika: {2}. Przeliczane: {3}. To, co należy do rekordu, jest podnoszone razem z nim.",
+  "The record does not fit version {0}: {1}": "Rekord nie pasuje do wersji {0}: {1}",
+  "The version was raised.": "Wersja została podniesiona.",
+  "{0} records could not be raised and stay as they are.": "Nie udało się podnieść {0} rekordów; pozostają bez zmian."
 }

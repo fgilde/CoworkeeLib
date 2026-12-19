@@ -34,6 +34,12 @@ public interface IDynamicEntitiesApi
     /// <summary>Who refers to the record: per set and reference property the number of records the user sees, those that belong to it and plain references.</summary>
     Task<IReadOnlyList<RelatedSetDto>> GetRelatedAsync(string set, Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>What raising the record to <paramref name="toVersion"/> (null: the current version) changes and what that version refuses of it.</summary>
+    Task<RaisePreviewDto> PreviewRaiseAsync(string set, Guid id, int? toVersion = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Raises the record and what belongs to it in a job; the answer is the job's key for <see cref="GetJobAsync"/>.</summary>
+    Task<Guid> RaiseAsync(string set, Guid id, int? toVersion = null, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<DynamicSchemaDto>> GetSchemasAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A schema with its versions and the columns of its table.</summary>
@@ -63,6 +69,7 @@ public interface IDynamicEntitiesApi
 
     Task<IReadOnlyList<DynamicSchemaJobDto>> GetJobsAsync(string? key = null, CancellationToken cancellationToken = default);
 
+    /// <summary>A job the user started, or any job of the tenant for who manages the schemas.</summary>
     Task<DynamicSchemaJobDto> GetJobAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default);

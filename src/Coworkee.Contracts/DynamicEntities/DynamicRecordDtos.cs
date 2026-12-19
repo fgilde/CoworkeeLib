@@ -29,3 +29,14 @@ public sealed record ReferenceTitleDto(Guid Id, string Title);
 /// <summary>The records of a set that refer to one record through <paramref name="Property"/>, as far as the reader may see them.</summary>
 /// <param name="BelongsTo">They belong to the record: its children.</param>
 public sealed record RelatedSetDto(string Set, string Property, bool BelongsTo, int Count);
+
+/// <summary>What raising a record to a newer version changes, by the names of the properties.</summary>
+/// <param name="Recomputed">The properties of the new version with a formula.</param>
+/// <param name="Problems">What the new version refuses of the record as it is; the record is not raised while there is one.</param>
+/// <param name="Children">Per schema whose records belong to the record: the version they have and the one they get with it.</param>
+public sealed record RaisePreviewDto(
+    int From, int To, IReadOnlyList<string> Appear, IReadOnlyList<string> Disappear, IReadOnlyList<string> Recomputed, IReadOnlyList<DynamicProblemDto> Problems,
+    IReadOnlyList<RaiseChildDto> Children);
+
+/// <param name="Count">The records of the set directly under the record.</param>
+public sealed record RaiseChildDto(string Set, int From, int To, int Count);

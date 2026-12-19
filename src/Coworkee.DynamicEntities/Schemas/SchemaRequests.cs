@@ -82,5 +82,6 @@ public sealed record ImportSchemasCommand(string Json) : ICommand<Result<IReadOn
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
 public sealed record ListSchemaJobsQuery(string? Key = null) : IQuery<Result<IReadOnlyList<DynamicSchemaJobDto>>>;
 
-[RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+/// <summary>A job of the caller's tenant: one the caller started (a raise of a record), or any for who manages the schemas.</summary>
+[NoPermissionRequired("Who started a job follows it; any other job needs the permission to manage the schemas, which the handler asks for.")]
 public sealed record GetSchemaJobQuery(Guid Id) : IQuery<Result<DynamicSchemaJobDto>>;

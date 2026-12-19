@@ -207,6 +207,51 @@ public sealed class DynamicListTests : DynamicTestBase
     }
 
     [Fact]
+    public async Task A_record_behind_the_current_version_is_raised_from_its_row()
+    {
+        var (old, owned, job) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        OData.Rows["Moves"].Add($$"""{"Id":"{{old}}","SchemaVersion":1,"Number":"M-2"}""");
+        OData.Rows["Moves"].Add($$"""{"Id":"{{owned}}","SchemaVersion":1,"Number":"M-3","OwnerId":"{{Guid.NewGuid()}}"}""");
+        var dialogs = Render<MudDialogProvider>();
+        Api.PreviewRaiseAsync("Moves", old, null, Arg.Any<CancellationToken>()).Returns(new RaisePreviewDto(1, 2, ["Reference"], ["Note"], ["Total"], [], []));
+        Api.RaiseAsync("Moves", old, null, Arg.Any<CancellationToken>()).Returns(job);
+        Api.GetJobAsync(job, Arg.Any<CancellationToken>()).Returns(new DynamicSchemaJobDto(job, DynamicSchemaJobKind.Raise, "Move", DynamicSchemaJobStatus.Completed, 1, 1, 0, null, DateTimeOffset.UtcNow, null, null));
+
+        var list = List();
+
+        // only the record that is behind and belongs to nobody
+        list.WaitForAssertion(() => list.FindAll("[data-testid='raise-version']").Count.ShouldBe(1));
+        // the click ends with the job: it is not awaited before the question is answered
+        var raised = list.Find("[data-testid='raise-version']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Appears: Reference. Disappears: Note. Recomputed: Total."));
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Raise version").ClickAsync(new());
+        await raised;
+
+        await EventuallyAsync(() => Services.GetRequiredService<ISnackbar>().ShownSnackbars.Any(s => s.Message.ToString() == "The version was raised."), "the job is followed to its end");
+        await Api.Received(1).RaiseAsync("Moves", old, null, Arg.Any<CancellationToken>());
+
+        // what the version refuses is told and nothing is started
+        Api.PreviewRaiseAsync("Moves", old, null, Arg.Any<CancellationToken>())
+            .Returns(new RaisePreviewDto(1, 2, [], [], [], [new("dynamic.required", "A value is required.", "Reference")], []));
+        (await Services.GetRequiredService<DynamicRaise>().RunAsync("Moves", old)).ShouldBeFalse();
+        Services.GetRequiredService<ISnackbar>().ShownSnackbars.ShouldContain(s => s.Message.ToString() == "The record does not fit version 2: Reference (A value is required.)");
+        await Api.Received(1).RaiseAsync("Moves", old, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Without_edit_no_row_offers_to_raise_its_version()
+    {
+        OData.Rows["Moves"].Add($$"""{"Id":"{{Guid.NewGuid()}}","SchemaVersion":1,"Number":"M-2"}""");
+        Granted.Remove(DynamicEntitiesPermissions.Edit("Move"));
+        Grant();
+
+        var list = List();
+
+        list.WaitForAssertion(() => list.FindAll("tbody tr").Count.ShouldBe(2));
+        list.FindAll("[data-testid='raise-version']").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Money_shows_with_its_currency_and_a_moment_in_the_time_of_the_browser_as_the_edit_dialog_shows_it()
     {
         Described[0] = Schemas.Move(DynamicGroupingStyle.Line, Schemas.Property(11, "Arrival", DynamicPropertyType.DateTime) with { Order = 9 });

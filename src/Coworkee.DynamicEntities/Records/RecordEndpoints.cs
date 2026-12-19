@@ -29,6 +29,11 @@ internal static class RecordEndpoints
             return updated.IsSuccess ? await SavedAsync(d, set, id, ct) : updated.Error!.ToProblem();
         }).Produces<DynamicRecordDto>();
         api.MapDelete("/{id:guid}", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteDynamicRecordCommand(set, id), ct).ToHttpResult());
+        api.MapGet("/{id:guid}/raise-preview", (string set, Guid id, int? toVersion, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new PreviewRaiseQuery(set, id, toVersion), ct).ToHttpResult());
+        // the answer is the key of the job: GET /api/v1/dynamic-schemas/jobs/{id} follows it
+        api.MapPost("/{id:guid}/raise", (string set, Guid id, int? toVersion, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new RaiseRecordVersionCommand(set, id, toVersion), ct).ToHttpResult());
         api.MapGet("/{id:guid}/related", (string set, Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new RelatedRecordsQuery(set, id), ct).ToHttpResult());
 
         // the literal route wins over {set}; no schema is named Lookup (DynamicDefinitionRules.RouteNames)

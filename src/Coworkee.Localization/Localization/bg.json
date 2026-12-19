@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Всички записи, напр. Orders: главна буква, след това букви и цифри.",
   "Move to {0}": "Преместване в {0}",
   "Load the record again?": "Да се зареди ли записът отново?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Някой друг промени този запис междувременно. Повторното зареждане отхвърля това, което сте променили тук."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Някой друг промени този запис междувременно. Повторното зареждане отхвърля това, което сте променили тук.",
+  "The schema has no such version after the one the record has.": "Схемата няма такава версия след тази на записа.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Запис, който принадлежи на друг, се повишава заедно със записа, на който принадлежи.",
+  "The record has the newest version already.": "Записът вече е с най-новата версия.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Повишаването на версията неочаквано не успя. Повишеното остава.",
+  "Version raised": "Версията е повишена",
+  "Raise version": "Повишаване на версията",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Да се повиши ли този запис до версия {0}? Появява се: {1}. Изчезва: {2}. Преизчислява се: {3}. Това, което принадлежи на записа, се повишава с него.",
+  "The record does not fit version {0}: {1}": "Записът не отговаря на версия {0}: {1}",
+  "The version was raised.": "Версията беше повишена.",
+  "{0} records could not be raised and stay as they are.": "{0} записа не можаха да бъдат повишени и остават както са."
 }

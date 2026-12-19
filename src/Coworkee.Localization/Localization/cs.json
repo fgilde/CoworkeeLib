@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Všechny záznamy, např. Orders: velké písmeno, potom písmena a číslice.",
   "Move to {0}": "Přesunout do {0}",
   "Load the record again?": "Načíst záznam znovu?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Někdo jiný mezitím tento záznam změnil. Opětovným načtením zahodíte, co jste zde změnili."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Někdo jiný mezitím tento záznam změnil. Opětovným načtením zahodíte, co jste zde změnili.",
+  "The schema has no such version after the one the record has.": "Schéma nemá takovou verzi po verzi, kterou má záznam.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Záznam, který patří k jinému, se povyšuje se záznamem, ke kterému patří.",
+  "The record has the newest version already.": "Záznam již má nejnovější verzi.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Povýšení verze neočekávaně selhalo. Co bylo povýšeno, zůstává.",
+  "Version raised": "Verze povýšena",
+  "Raise version": "Povýšit verzi",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Povýšit tento záznam na verzi {0}? Objeví se: {1}. Zmizí: {2}. Přepočítá se: {3}. Co k záznamu patří, se povýší s ním.",
+  "The record does not fit version {0}: {1}": "Záznam neodpovídá verzi {0}: {1}",
+  "The version was raised.": "Verze byla povýšena.",
+  "{0} records could not be raised and stay as they are.": "{0} záznamů nebylo možné povýšit a zůstávají beze změny."
 }

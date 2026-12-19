@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Todos os registos, p. ex. Orders: uma letra maiúscula, depois letras e dígitos.",
   "Move to {0}": "Mover para {0}",
   "Load the record again?": "Carregar o registo novamente?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Outra pessoa alterou este registo entretanto. Carregá-lo novamente descarta o que alterou aqui."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Outra pessoa alterou este registo entretanto. Carregá-lo novamente descarta o que alterou aqui.",
+  "The schema has no such version after the one the record has.": "O esquema não tem essa versão depois da que o registo tem.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Um registo que pertence a outro é elevado com o registo a que pertence.",
+  "The record has the newest version already.": "O registo já tem a versão mais recente.",
+  "Raising the version failed unexpectedly. What was raised stays.": "A elevação da versão falhou inesperadamente. O que foi elevado mantém-se.",
+  "Version raised": "Versão elevada",
+  "Raise version": "Elevar versão",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Elevar este registo para a versão {0}? Aparece: {1}. Desaparece: {2}. Recalculado: {3}. O que pertence ao registo é elevado com ele.",
+  "The record does not fit version {0}: {1}": "O registo não se ajusta à versão {0}: {1}",
+  "The version was raised.": "A versão foi elevada.",
+  "{0} records could not be raised and stay as they are.": "Não foi possível elevar {0} registos, que ficam como estão."
 }

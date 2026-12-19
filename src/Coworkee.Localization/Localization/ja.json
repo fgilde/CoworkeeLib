@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "すべてのレコード (例: Orders)。大文字1文字に続けて英数字。",
   "Move to {0}": "{0} に移動",
   "Load the record again?": "レコードを読み込み直しますか?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "このレコードはその間に他のユーザーによって変更されました。読み込み直すと、ここで変更した内容は破棄されます。"
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "このレコードはその間に他のユーザーによって変更されました。読み込み直すと、ここで変更した内容は破棄されます。",
+  "The schema has no such version after the one the record has.": "スキーマには、レコードのバージョンより後にそのようなバージョンがありません。",
+  "A record that belongs to another one is raised with the record it belongs to.": "他のレコードに属するレコードは、属している先のレコードと一緒に引き上げられます。",
+  "The record has the newest version already.": "レコードはすでに最新のバージョンです。",
+  "Raising the version failed unexpectedly. What was raised stays.": "バージョンの引き上げが予期せず失敗しました。引き上げ済みのものはそのまま残ります。",
+  "Version raised": "バージョンを引き上げました",
+  "Raise version": "バージョンを引き上げる",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "このレコードをバージョン {0} に引き上げますか? 追加: {1}。削除: {2}。再計算: {3}。このレコードに属するものも一緒に引き上げられます。",
+  "The record does not fit version {0}: {1}": "レコードはバージョン {0} に適合しません: {1}",
+  "The version was raised.": "バージョンを引き上げました。",
+  "{0} records could not be raised and stay as they are.": "{0} 件のレコードは引き上げられず、そのまま残ります。"
 }

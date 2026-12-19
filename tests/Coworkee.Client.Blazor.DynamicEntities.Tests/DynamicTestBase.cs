@@ -37,6 +37,7 @@ public abstract class DynamicTestBase : BunitContext
         Services.AddScoped<DynamicEntitiesClient>();
         Services.AddScoped<DynamicEntities.Components.DynamicEditDialog>();
         Services.AddScoped<DynamicEntities.Components.ReferenceTitles>();
+        Services.AddScoped<DynamicEntities.Components.DynamicRaise>();
         Services.AddScoped<INavigationContributor, Navigation.DynamicNavigation>();
         Services.AddScoped<Navigation.DynamicNavigationTargets>();
         Services.AddSingleton<Data.IODataClient>(OData);

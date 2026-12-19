@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Semua rekaman, mis. Orders: satu huruf kapital, lalu huruf dan angka.",
   "Move to {0}": "Pindahkan ke {0}",
   "Load the record again?": "Muat ulang rekaman?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Orang lain telah mengubah rekaman ini sementara itu. Memuatnya ulang membuang apa yang Anda ubah di sini."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Orang lain telah mengubah rekaman ini sementara itu. Memuatnya ulang membuang apa yang Anda ubah di sini.",
+  "The schema has no such version after the one the record has.": "Skema tidak memiliki versi tersebut setelah versi yang dimiliki rekaman.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Rekaman yang termasuk dalam rekaman lain dinaikkan bersama rekaman induknya.",
+  "The record has the newest version already.": "Rekaman sudah memiliki versi terbaru.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Menaikkan versi gagal secara tak terduga. Yang sudah dinaikkan tetap.",
+  "Version raised": "Versi dinaikkan",
+  "Raise version": "Naikkan versi",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Naikkan rekaman ini ke versi {0}? Muncul: {1}. Hilang: {2}. Dihitung ulang: {3}. Yang termasuk dalam rekaman ikut dinaikkan.",
+  "The record does not fit version {0}: {1}": "Rekaman tidak sesuai dengan versi {0}: {1}",
+  "The version was raised.": "Versi telah dinaikkan.",
+  "{0} records could not be raised and stay as they are.": "{0} rekaman tidak dapat dinaikkan dan tetap seperti semula."
 }

@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "كل السجلات، مثل Orders: حرف كبير ثم حروف وأرقام.",
   "Move to {0}": "نقل إلى {0}",
   "Load the record again?": "هل تريد تحميل السجل من جديد؟",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "قام شخص آخر بتغيير هذا السجل في هذه الأثناء. تحميله من جديد يتجاهل ما غيّرته هنا."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "قام شخص آخر بتغيير هذا السجل في هذه الأثناء. تحميله من جديد يتجاهل ما غيّرته هنا.",
+  "The schema has no such version after the one the record has.": "لا يملك المخطط إصدارًا كهذا بعد إصدار السجل.",
+  "A record that belongs to another one is raised with the record it belongs to.": "السجل الذي ينتمي إلى سجل آخر يُرفع مع السجل الذي ينتمي إليه.",
+  "The record has the newest version already.": "السجل لديه أحدث إصدار بالفعل.",
+  "Raising the version failed unexpectedly. What was raised stays.": "فشل رفع الإصدار بشكل غير متوقع. ما تم رفعه يبقى.",
+  "Version raised": "تم رفع الإصدار",
+  "Raise version": "رفع الإصدار",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "هل تريد رفع هذا السجل إلى الإصدار {0}؟ يظهر: {1}. يختفي: {2}. يُعاد حسابه: {3}. ما ينتمي إلى السجل يُرفع معه.",
+  "The record does not fit version {0}: {1}": "السجل لا يناسب الإصدار {0}: {1}",
+  "The version was raised.": "تم رفع الإصدار.",
+  "{0} records could not be raised and stay as they are.": "تعذّر رفع {0} من السجلات وتبقى كما هي."
 }

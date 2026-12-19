@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle poster, f.eks. Orders: et stort bogstav, derefter bogstaver og cifre.",
   "Move to {0}": "Flyt til {0}",
   "Load the record again?": "Indlæs posten igen?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "En anden har ændret denne post i mellemtiden. Hvis du indlæser den igen, kasseres det, du har ændret her."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "En anden har ændret denne post i mellemtiden. Hvis du indlæser den igen, kasseres det, du har ændret her.",
+  "The schema has no such version after the one the record has.": "Skemaet har ingen sådan version efter den, posten har.",
+  "A record that belongs to another one is raised with the record it belongs to.": "En post, der hører til en anden, hæves sammen med den post, den hører til.",
+  "The record has the newest version already.": "Posten har allerede den nyeste version.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Hævningen af versionen mislykkedes uventet. Det, der blev hævet, bliver.",
+  "Version raised": "Version hævet",
+  "Raise version": "Hæv version",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Hæv denne post til version {0}? Kommer til: {1}. Forsvinder: {2}. Genberegnes: {3}. Det, der hører til posten, hæves sammen med den.",
+  "The record does not fit version {0}: {1}": "Posten passer ikke til version {0}: {1}",
+  "The version was raised.": "Versionen blev hævet.",
+  "{0} records could not be raised and stay as they are.": "{0} poster kunne ikke hæves og forbliver, som de er."
 }

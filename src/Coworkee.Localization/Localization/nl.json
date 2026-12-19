@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle records, bv. Orders: een hoofdletter, daarna letters en cijfers.",
   "Move to {0}": "Verplaatsen naar {0}",
   "Load the record again?": "Record opnieuw laden?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Iemand anders heeft dit record intussen gewijzigd. Opnieuw laden verwerpt wat je hier hebt gewijzigd."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Iemand anders heeft dit record intussen gewijzigd. Opnieuw laden verwerpt wat je hier hebt gewijzigd.",
+  "The schema has no such version after the one the record has.": "Het schema heeft geen dergelijke versie na die van het record.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Een record dat bij een ander hoort, wordt verhoogd met het record waarbij het hoort.",
+  "The record has the newest version already.": "Het record heeft al de nieuwste versie.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Het verhogen van de versie is onverwacht mislukt. Wat is verhoogd, blijft.",
+  "Version raised": "Versie verhoogd",
+  "Raise version": "Versie verhogen",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Dit record verhogen naar versie {0}? Verschijnt: {1}. Verdwijnt: {2}. Opnieuw berekend: {3}. Wat bij het record hoort, wordt mee verhoogd.",
+  "The record does not fit version {0}: {1}": "Het record past niet bij versie {0}: {1}",
+  "The version was raised.": "De versie is verhoogd.",
+  "{0} records could not be raised and stay as they are.": "{0} records konden niet worden verhoogd en blijven zoals ze zijn."
 }

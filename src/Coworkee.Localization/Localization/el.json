@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Όλες οι εγγραφές, π.χ. Orders: ένα κεφαλαίο γράμμα και μετά γράμματα και ψηφία.",
   "Move to {0}": "Μετακίνηση σε {0}",
   "Load the record again?": "Να φορτωθεί ξανά η εγγραφή;",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Κάποιος άλλος άλλαξε αυτή την εγγραφή στο μεταξύ. Αν τη φορτώσετε ξανά, χάνονται όσα αλλάξατε εδώ."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Κάποιος άλλος άλλαξε αυτή την εγγραφή στο μεταξύ. Αν τη φορτώσετε ξανά, χάνονται όσα αλλάξατε εδώ.",
+  "The schema has no such version after the one the record has.": "Το σχήμα δεν έχει τέτοια έκδοση μετά από αυτήν που έχει η εγγραφή.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Μια εγγραφή που ανήκει σε άλλη αναβαθμίζεται μαζί με την εγγραφή στην οποία ανήκει.",
+  "The record has the newest version already.": "Η εγγραφή έχει ήδη τη νεότερη έκδοση.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Η αναβάθμιση της έκδοσης απέτυχε απροσδόκητα. Ό,τι αναβαθμίστηκε παραμένει.",
+  "Version raised": "Η έκδοση αναβαθμίστηκε",
+  "Raise version": "Αναβάθμιση έκδοσης",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Να αναβαθμιστεί αυτή η εγγραφή στην έκδοση {0}; Εμφανίζεται: {1}. Εξαφανίζεται: {2}. Υπολογίζεται ξανά: {3}. Ό,τι ανήκει στην εγγραφή αναβαθμίζεται μαζί της.",
+  "The record does not fit version {0}: {1}": "Η εγγραφή δεν ταιριάζει στην έκδοση {0}: {1}",
+  "The version was raised.": "Η έκδοση αναβαθμίστηκε.",
+  "{0} records could not be raised and stay as they are.": "{0} εγγραφές δεν ήταν δυνατό να αναβαθμιστούν και παραμένουν ως έχουν."
 }

@@ -70,6 +70,17 @@ public sealed class ApiTests
     }
 
     [Fact]
+    public async Task Raising_a_record_has_its_preview_and_answers_the_key_of_its_job()
+    {
+        var (id, job) = (Guid.NewGuid(), Guid.NewGuid());
+
+        (await Api(new RaisePreviewDto(1, 2, ["Reference"], ["Note"], [], [], [])).PreviewRaiseAsync("Moves", id, cancellationToken: Ct)).Appear.ShouldBe(["Reference"]);
+        (await Api(job).RaiseAsync("Moves", id, 2, Ct)).ShouldBe(job);
+
+        _requested.ShouldBe([("GET", $"/api/v1/dynamic/Moves/{id}/raise-preview", null), ("POST", $"/api/v1/dynamic/Moves/{id}/raise?toVersion=2", null)]);
+    }
+
+    [Fact]
     public async Task A_refusal_names_its_code_and_the_message_per_property()
     {
         var refused = await Should.ThrowAsync<ApiException>(() => Api(

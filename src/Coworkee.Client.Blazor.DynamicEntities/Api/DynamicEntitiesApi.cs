@@ -35,6 +35,12 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     public async Task<IReadOnlyList<RelatedSetDto>> GetRelatedAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
         await GetAsync<RelatedSetDto[]>($"{Records}/{Name(set)}/{id}/related", cancellationToken);
 
+    public Task<RaisePreviewDto> PreviewRaiseAsync(string set, Guid id, int? toVersion = null, CancellationToken cancellationToken = default) =>
+        GetAsync<RaisePreviewDto>($"{Records}/{Name(set)}/{id}/raise-preview{To(toVersion)}", cancellationToken);
+
+    public Task<Guid> RaiseAsync(string set, Guid id, int? toVersion = null, CancellationToken cancellationToken = default) =>
+        SendAsync<Guid>(HttpMethod.Post, $"{Records}/{Name(set)}/{id}/raise{To(toVersion)}", null, cancellationToken);
+
     public async Task<IReadOnlyList<DynamicSchemaDto>> GetSchemasAsync(CancellationToken cancellationToken = default) => await GetAsync<DynamicSchemaDto[]>(Schemas, cancellationToken);
 
     public Task<DynamicSchemaDetailDto> GetSchemaAsync(string key, CancellationToken cancellationToken = default) =>
@@ -92,6 +98,8 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
 
     // a name from the address bar never becomes another route
     private static string Name(string name) => Uri.EscapeDataString(name);
+
+    private static string To(int? version) => version is null ? string.Empty : $"?toVersion={version}";
 
     private static string Token(uint? token) => token is null ? string.Empty : $"?concurrencyToken={token}";
 }

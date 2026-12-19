@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "Alle Datensätze, z. B. Orders: ein Großbuchstabe, dann Buchstaben und Ziffern.",
   "Move to {0}": "Nach {0} verschieben",
   "Load the record again?": "Datensatz neu laden?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Jemand anderes hat diesen Datensatz inzwischen geändert. Beim Neuladen geht verloren, was Sie hier geändert haben."
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "Jemand anderes hat diesen Datensatz inzwischen geändert. Beim Neuladen geht verloren, was Sie hier geändert haben.",
+  "The schema has no such version after the one the record has.": "Das Schema hat keine solche Version nach der, die der Datensatz hat.",
+  "A record that belongs to another one is raised with the record it belongs to.": "Ein Datensatz, der zu einem anderen gehört, wird mit dem Datensatz angehoben, zu dem er gehört.",
+  "The record has the newest version already.": "Der Datensatz hat bereits die neueste Version.",
+  "Raising the version failed unexpectedly. What was raised stays.": "Das Anheben der Version ist unerwartet fehlgeschlagen. Was angehoben wurde, bleibt.",
+  "Version raised": "Version angehoben",
+  "Raise version": "Version anheben",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "Diesen Datensatz auf Version {0} anheben? Erscheint: {1}. Verschwindet: {2}. Neu berechnet: {3}. Was zum Datensatz gehört, wird mit angehoben.",
+  "The record does not fit version {0}: {1}": "Der Datensatz passt nicht zu Version {0}: {1}",
+  "The version was raised.": "Die Version wurde angehoben.",
+  "{0} records could not be raised and stay as they are.": "{0} Datensätze konnten nicht angehoben werden und bleiben, wie sie sind."
 }

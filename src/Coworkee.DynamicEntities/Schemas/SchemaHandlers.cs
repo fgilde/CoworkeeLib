@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.DynamicEntities;
 using Coworkee.Core.Results;
@@ -15,7 +16,8 @@ namespace Coworkee.DynamicEntities.Schemas;
 /// The schema administration but publish and transfer. Every write reads the stored schema first (<see cref="SchemaStore.LoadAsync"/>): a draft or
 /// a version of a newer library is never written over, and a definition from a request is normalised and passes the rules before it is stored.
 /// </summary>
-internal sealed class SchemaHandlers(CoworkeeDbContext db, SchemaStore store, DynamicDdl ddl, DynamicRuntime runtime, ICurrentUser currentUser, TimeProvider clock)
+internal sealed class SchemaHandlers(
+    CoworkeeDbContext db, SchemaStore store, DynamicDdl ddl, DynamicRuntime runtime, ICurrentUser currentUser, TimeProvider clock, IPermissionChecker permissions)
     : IHandler<ListSchemasQuery, Result<IReadOnlyList<DynamicSchemaDto>>>,
       IHandler<GetSchemaQuery, Result<DynamicSchemaDetailDto>>,
       IHandler<CreateSchemaCommand, Result<DynamicSchemaDto>>,
@@ -258,6 +260,7 @@ internal sealed class SchemaHandlers(CoworkeeDbContext db, SchemaStore store, Dy
 
     public async Task<Result<DynamicSchemaJobDto>> HandleAsync(GetSchemaJobQuery query, CancellationToken cancellationToken) =>
         await Jobs().SingleOrDefaultAsync(j => j.Id == query.Id, cancellationToken) is { } job
+        && (job.UserId == currentUser.UserId || await permissions.IsGrantedAsync(DynamicEntitiesPermissions.Schemas.Manage, cancellationToken))
             ? ToDto(job)
             : Error.NotFound(SchemaStore.JobNotFoundCode, "There is no such job.");
 

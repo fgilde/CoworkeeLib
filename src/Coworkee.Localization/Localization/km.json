@@ -3763,5 +3763,15 @@
   "All records, e.g. Orders: a capital letter, then letters and digits.": "កំណត់ត្រាទាំងអស់ ឧ. Orders៖ អក្សរធំមួយ បន្ទាប់មកអក្សរ និងលេខ។",
   "Move to {0}": "ផ្លាស់ទីទៅ {0}",
   "Load the record again?": "ផ្ទុកកំណត់ត្រាឡើងវិញ?",
-  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "កំណត់ត្រានេះត្រូវបានអ្នកផ្សេងផ្លាស់ប្ដូរក្នុងពេលនេះ។ ការផ្ទុកឡើងវិញនឹងបោះបង់អ្វីដែលអ្នកបានផ្លាស់ប្ដូរនៅទីនេះ។"
+  "Someone else changed this record meanwhile. Loading it again discards what you changed here.": "កំណត់ត្រានេះត្រូវបានអ្នកផ្សេងផ្លាស់ប្ដូរក្នុងពេលនេះ។ ការផ្ទុកឡើងវិញនឹងបោះបង់អ្វីដែលអ្នកបានផ្លាស់ប្ដូរនៅទីនេះ។",
+  "The schema has no such version after the one the record has.": "គ្រោងការណ៍មិនមានកំណែបែបនេះបន្ទាប់ពីកំណែដែលកំណត់ត្រាមានទេ។",
+  "A record that belongs to another one is raised with the record it belongs to.": "កំណត់ត្រាដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រាផ្សេង ត្រូវបានដំឡើងជាមួយកំណត់ត្រាដែលវាជាកម្មសិទ្ធិ។",
+  "The record has the newest version already.": "កំណត់ត្រាមានកំណែថ្មីបំផុតរួចហើយ។",
+  "Raising the version failed unexpectedly. What was raised stays.": "ការដំឡើងកំណែបានបរាជ័យដោយមិនបានរំពឹងទុក។ អ្វីដែលបានដំឡើងនៅដដែល។",
+  "Version raised": "បានដំឡើងកំណែ",
+  "Raise version": "ដំឡើងកំណែ",
+  "Raise this record to version {0}? Appears: {1}. Disappears: {2}. Recomputed: {3}. What belongs to the record is raised with it.": "ដំឡើងកំណត់ត្រានេះទៅកំណែ {0}? លេចឡើង៖ {1}។ បាត់៖ {2}។ គណនាឡើងវិញ៖ {3}។ អ្វីដែលជាកម្មសិទ្ធិរបស់កំណត់ត្រាត្រូវបានដំឡើងជាមួយវា។",
+  "The record does not fit version {0}: {1}": "កំណត់ត្រាមិនសមនឹងកំណែ {0}៖ {1}",
+  "The version was raised.": "កំណែត្រូវបានដំឡើង។",
+  "{0} records could not be raised and stay as they are.": "កំណត់ត្រា {0} មិនអាចដំឡើងបានទេ ហើយនៅដដែល។"
 }

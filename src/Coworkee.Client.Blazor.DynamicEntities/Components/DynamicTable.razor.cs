@@ -28,6 +28,8 @@ public partial class DynamicTable
 
     [Inject] private DynamicEditDialog Dialog { get; set; } = null!;
 
+    [Inject] private DynamicRaise Raise { get; set; } = null!;
+
     [Inject] private PermissionStore Permissions { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
@@ -78,13 +80,14 @@ public partial class DynamicTable
         {
             var all = await Client.Store.AllAsync();
             var export = await Permissions.HasAsync(set.Schema.Permissions.Export);
-            _parameters = (Dictionary<string, object?>)Typed.MakeGenericMethod(set.RowType).Invoke(this, [set, all, export])!;
+            var edit = await Permissions.HasAsync(set.Schema.Permissions.Edit);
+            _parameters = (Dictionary<string, object?>)Typed.MakeGenericMethod(set.RowType).Invoke(this, [set, all, export, edit])!;
         }
 
         (_set, _loaded) = (set, true);
     }
 
-    private Dictionary<string, object?> Parameters<TRow>(DynamicSet set, IReadOnlyList<DynamicSchemaDescriptionDto> all, bool export)
+    private Dictionary<string, object?> Parameters<TRow>(DynamicSet set, IReadOnlyList<DynamicSchemaDescriptionDto> all, bool export, bool edit)
         where TRow : DynamicRow
     {
         var schema = set.Schema;
@@ -93,7 +96,7 @@ public partial class DynamicTable
         return new()
         {
             [nameof(CoworkeeDataTable<TRow>.EntitySet)] = schema.EntitySet,
-            [nameof(CoworkeeDataTable<TRow>.Columns)] = DynamicColumns.Build(set.RowType, schema, L, schemas),
+            [nameof(CoworkeeDataTable<TRow>.Columns)] = edit ? WithRaise<TRow>(DynamicColumns.Build(set.RowType, schema, L, schemas), schema) : DynamicColumns.Build(set.RowType, schema, L, schemas),
             [nameof(CoworkeeDataTable<TRow>.Expand)] = DynamicColumns.Expand(set.RowType, schema, schemas),
             [nameof(CoworkeeDataTable<TRow>.Filter)] = OwnerId is { } owner ? $"{nameof(DynamicRow.OwnerId)} eq {owner}" : null,
             [nameof(CoworkeeDataTable<TRow>.RealtimeTopic)] = RealtimeTopics.Type(schema.Key),
@@ -114,6 +117,32 @@ public partial class DynamicTable
             [nameof(CoworkeeDataTable<TRow>.OnDelete)] = (Func<IReadOnlyCollection<TRow>, Task>)(rows => DeleteAsync(schema.EntitySet, rows)),
         };
     }
+
+    // a last column without a title: a record that is behind the current version of its schema can be raised from its row. Not one that belongs
+    // to another record: it is raised with that one
+    private RenderFragment WithRaise<TRow>(RenderFragment columns, DynamicSchemaDescriptionDto schema)
+        where TRow : DynamicRow => builder =>
+    {
+        builder.AddContent(0, columns);
+        builder.OpenComponent<TemplateColumn<TRow>>(1);
+        builder.AddComponentParameter(2, nameof(TemplateColumn<TRow>.Sortable), false);
+        builder.AddComponentParameter(3, nameof(TemplateColumn<TRow>.Filterable), false);
+        builder.AddComponentParameter(4, nameof(TemplateColumn<TRow>.CellTemplate), (RenderFragment<CellContext<TRow>>)(context => cell =>
+        {
+            if (context.Item is { OwnerId: null, SchemaVersion: > 0 } row && row.SchemaVersion < schema.CurrentVersion)
+            {
+                cell.OpenComponent<MudIconButton>(0);
+                cell.AddComponentParameter(1, nameof(MudIconButton.Icon), Icons.Material.Outlined.Upgrade);
+                cell.AddComponentParameter(2, nameof(MudIconButton.Size), Size.Small);
+                cell.AddComponentParameter(3, nameof(MudIconButton.OnClick),
+                    EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => Raise.RunAsync(schema.EntitySet, row.Id)));
+                cell.AddComponentParameter(4, nameof(MudIconButton.UserAttributes),
+                    new Dictionary<string, object?> { ["title"] = L["Raise version"], ["aria-label"] = L["Raise version"], ["data-testid"] = "raise-version" });
+                cell.CloseComponent();
+            }
+        }));
+        builder.CloseComponent();
+    };
 
     private async Task DeleteAsync(string set, IEnumerable<DynamicRow> rows)
     {
