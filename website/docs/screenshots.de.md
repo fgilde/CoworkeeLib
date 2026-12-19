@@ -535,6 +535,21 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
+![Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
+<figcaption>Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Der Verlauf eines Umzugs](assets/screenshots/dynamic-entities-history-light.webp){ loading=lazy }
+<figcaption>Der Verlauf eines Umzugs</figcaption>
+</figure>
+
+<figure markdown>
+![Herunterladen als… auf einer Datensatzseite, Forest dunkel](assets/screenshots/dynamic-entities-documents-dark.webp){ loading=lazy }
+<figcaption>Herunterladen als… auf einer Datensatzseite, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Web-Komponenten im Entwicklerportal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
 <figcaption>Web-Komponenten im Entwicklerportal, Ocean</figcaption>
 </figure>

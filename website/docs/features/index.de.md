@@ -65,6 +65,10 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
     Impressum, Hilfe und Startseiten in Markdown oder HTML mit Versionen und Zugriffsregeln, mit oder ohne Layout, in Navigation, Kopfzeile und Fußzeile.
 
+-   **[Dynamische Entitäten](dynamic-entities.md)**
+
+    Kunden, Fälle oder Geräte, von Administratoren zur Laufzeit angelegt: typisierte Eigenschaften, Versionen, Datensätze, die zu anderen gehören, jedes Schema ein OData-Set mit Listen, Dialogen, Datensatzseiten, Verlauf und Dateien.
+
 -   **[Lokalisierung](localization.md)**
 
     23 mitgelieferte Sprachen, Texte zur Laufzeit bearbeiten und maschinell übersetzen mit LibreTranslate, DeepL und anderen.

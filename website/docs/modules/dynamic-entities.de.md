@@ -94,6 +94,14 @@ Jedes veröffentlichte Schema bekommt eine Liste unter `/data/{Set}` (`CoworkeeD
 
 ![Der Bearbeiten-Dialog eines Kunden mit den Gruppen als Tabs](../assets/screenshots/dynamic-entities-dialog-light.webp){ .shot loading=lazy }
 
+Die Datensatzseite hat außerdem einen Tab pro Files-Eigenschaft mit den Anhängen dieses Slots (hochladen, ansehen, löschen mit Bearbeiten), einen Tab *Verlauf* mit jeder Änderung und dem Wiederherstellen eines früheren Stands (mit der Schema-Einstellung *Verlauf* und `Audit.View`) und *Herunterladen als…* mit den Dokumentvorlagen des Sets (mit der Schema-Einstellung *Dokumente* und dem Pdf-Modul).
+
+![Der Tab Unterlagen eines Umzugs: ein Grundriss und eine Inventarliste angehängt](../assets/screenshots/dynamic-entities-files-light.webp){ .shot loading=lazy }
+
+![Der Verlauf eines Umzugs: Status, Volumen und Notizen geändert, jeweils mit Autor und Zeit](../assets/screenshots/dynamic-entities-history-dark.webp){ .shot loading=lazy }
+
+![Herunterladen als…: die Vorlagen Move sheet und Record sheet als PDF, Word oder HTML](../assets/screenshots/dynamic-entities-documents-light.webp){ .shot loading=lazy }
+
 Die REST-Endpunkte sind `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` mit `?concurrencyToken=`), `GET .../{id}/raise-preview`, `POST .../{id}/raise` und `GET .../{id}/related`; gelesen wird über OData (`/odata/{Set}`).
 
 ## Berechtigungen und Mandanten

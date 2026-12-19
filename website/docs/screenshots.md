@@ -535,6 +535,21 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
+![The Papers tab of a move with two attachments, Forest dark](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
+<figcaption>The Papers tab of a move with two attachments, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![The history of a move](assets/screenshots/dynamic-entities-history-light.webp){ loading=lazy }
+<figcaption>The history of a move</figcaption>
+</figure>
+
+<figure markdown>
+![Download as… on a record page, Forest dark](assets/screenshots/dynamic-entities-documents-dark.webp){ loading=lazy }
+<figcaption>Download as… on a record page, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Web components in the developer portal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
 <figcaption>Web components in the developer portal, Ocean</figcaption>
 </figure>

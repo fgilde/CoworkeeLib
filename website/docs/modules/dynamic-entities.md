@@ -94,6 +94,14 @@ Every published schema gets a list under `/data/{Set}` (`CoworkeeDataTable`: col
 
 ![The edit dialog of a customer with the groups as tabs](../assets/screenshots/dynamic-entities-dialog-light.webp){ .shot loading=lazy }
 
+The record page also has a tab per Files property with the attachments of that slot (upload, preview, delete with Edit), a *History* tab with every change and a restore of an earlier state (with the schema's *History* setting and `Audit.View`), and *Download as…* with the document templates of the set (with the schema's *Documents* setting and the Pdf module).
+
+![The Papers tab of a move: a floor plan and an inventory list attached](../assets/screenshots/dynamic-entities-files-light.webp){ .shot loading=lazy }
+
+![The history of a move: status, volume and notes changed, each with author and time](../assets/screenshots/dynamic-entities-history-dark.webp){ .shot loading=lazy }
+
+![Download as…: the templates Move sheet and Record sheet as PDF, Word or HTML](../assets/screenshots/dynamic-entities-documents-light.webp){ .shot loading=lazy }
+
 The REST endpoints are `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` with `?concurrencyToken=`), `GET .../{id}/raise-preview`, `POST .../{id}/raise` and `GET .../{id}/related`; reading goes through OData (`/odata/{Set}`).
 
 ## Permissions and tenants
