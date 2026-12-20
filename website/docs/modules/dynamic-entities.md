@@ -156,6 +156,25 @@ The record page also has a tab per Files property with the attachments of that s
 
 The REST endpoints are `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` with `?concurrencyToken=`), `POST /api/v1/dynamic/{set}/compute` (the computed values for unsaved input), `GET .../{id}/raise-preview`, `POST .../{id}/raise` and `GET .../{id}/related`; reading goes through OData (`/odata/{Set}`).
 
+## Import from documents
+
+With the [document extraction](extraction.md) and an AI model, records come from PDFs and pictures: an invoice, a delivery note, a moving inventory. The import reads the properties of the current version that are marked **Read from documents by the import** (property dialog, section *Documents*; in code `.FromDocuments(description, formatHint, aliases)`). Computed properties, references, files and time series are not read.
+
+**What the AI is told.** The schema of the import is built from those properties: the title (English first), the type (a choice becomes a list of its values, money gets a currency field next to it), *Where the value stands* (description), *Format*, *Other names in documents* (aliases) and *Examples*. A ValueList property sends the labels of its list as *known values*: the AI may answer with a text the list lacks, which then reaches the review. One document can hold several records: the answer is a list of them.
+
+**Reference pictures.** Under the document settings of a property, administrators (`DynamicEntities.Schemas.Manage`) upload up to three pictures of earlier documents and mark the place of the value in percent of the picture (x, y, width, height; the preview shows the frame) with a hint. The AI gets each picture before the document, framed in red and labelled as an example whose values must not be taken. Pictures are stored per installation, like schemas: use ones without personal data, every import request carries them.
+
+**The flow.** The list of a set shows *Import from documents* in its toolbar for users with the set's Create and Import permissions, when the schema has such properties and the app has an AI model the user may run. In the dialog:
+
+1. **Upload** up to ten documents (PDF or pictures, at most 20 MB each, scanned for viruses). Each starts an extraction job; the panel of each document shows its progress live and lets the user correct the values (the [extraction panel](extraction.md#the-panel)).
+2. **Check** turns the extracted rows into records without saving: values are read like in the edit dialog (a value that does not fit becomes a problem of the row); value-list texts are matched against the list: label, alias, match key (an attribute marked as such), then a close spelling (similarity of at least 80 % with one clear best). Each match must be unique. Texts that match nothing are listed under *Values the lists do not have*: pick the value they mean for this import, or, with `Schemas.Manage`, *Add as alias* (the next imports match it by themselves) or *Add as new value*.
+3. **Existing records.** *Find existing records by* names the key properties (default: the unique ones among the read properties). A row whose keys equal those of a record the user can see updates it according to the strategy: *Leave unchanged* (skip), *Fill empty values*, *Keep values changed by hand* (overwrites only values no user changed since the record was created or last imported: read from the [audit trail](auditing.md): a value changed before the audit trail recorded it counts as unchanged), *Overwrite*.
+4. **Save** creates and updates the records one by one with the user's permissions and the set's rules (the same checks as the edit dialog). The documents are attached to the chosen Files property of every record they produced. The audit entry of each change carries the reason *Document import: file name*. The summary lists created, updated, skipped and failed rows; documents with a failed row stay for another try, the others are removed.
+
+Documents waiting for an import belong to the user who uploaded them (at most 20 at a time, removed after seven days). Without the extraction module or without an AI model the button is hidden and the API answers 403 `dynamic.import_unavailable`; everything runs on a self-hosted model (Ollama) as well.
+
+REST: `GET|POST /api/v1/dynamic/{set}/imports` (the file as form field `file`, optional `?ownerId=`), `DELETE .../imports/{id}`, `POST .../imports/check`, `POST .../imports/save`; reference pictures under `GET|POST /api/v1/dynamic-schemas/{key}/reference-images` (`?propertyId=&x=&y=&width=&height=&hint=`), `PUT|DELETE /api/v1/dynamic-schemas/reference-images/{id}` and `GET .../{id}/content`.
+
 ## Permissions and tenants
 
 Each schema defines `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` and `.Export` (`DynamicEntitiesPermissions.View("Move")`), shown in the role editor under *Dynamic entities* with the schema's title. Administrators hold them through the system role *Admin*. A property can name its own read permission (without it the value is hidden in lists, dialogs and OData) and write permission. With the permission mode *Owner* a schema uses those of the schema its "belongs to" names.
@@ -177,6 +196,7 @@ Records are per tenant (`TenantId`, the tenant's query filter); a schema can be 
 | [Global search](search.md) | yes, with the schema's *Search* setting: the display (or the first searchable text) is the hit's title, a hit opens the list |
 | Files property | yes: one [attachment](attachments.md) slot per Files property and a tab on the record page; seen by whoever sees the record, changed with Edit |
 | Documents from templates | yes, with the schema's *Documents* setting: the record page and the list offer *Download as…* when the Pdf module is on |
+| [Import from documents](#import-from-documents) | yes, with the extraction module and an AI model: records from PDFs and pictures, reviewed before they are saved |
 | Comments, tags | no |
 
 ## Developer API
@@ -264,7 +284,7 @@ With `--samples` (the default) and the option, the template declares a value lis
 
 - **MoveTypes** (value list): *Private* and *Office*, each with a `Rate` per m³ per period (*Private* 85 until the end of 2026, 90 from 2027).
 - **Customer** (`Customers`): `Name` (required, unique), `Email`, `Phone`, `Since`, `Until`, `Revenue` (time series from `Since` to `Until`), `Status` (Active, Paused, values facet); groups *Contact* and *Contract* as tabs; display `{{Name}}`.
-- **Move** (`Moves`): `Number` (required, unique), `Customer` (belongs to), `Date`, `Type` (value list *MoveTypes*, values facet), `Volume` (minimum 0, range facet), `Estimate` (formula `round({Volume} * {Type.Rate}, 2)`), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
+- **Move** (`Moves`): `Number` (required, unique), `Customer` (belongs to), `Date`, `Type` (value list *MoveTypes*, values facet), `Volume` (minimum 0, range facet), `Estimate` (formula `round({Volume} * {Type.Rate}, 2)`), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); `Number`, `Date`, `Type`, `Volume` and `Price` are read from documents by the import; display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
 
 `src/MyApp.Migrations/DemoRecords.cs` seeds three customers with eight moves into a new development database; the shared demo roles get `Dynamic.Customer.View` (and through the owner mode the moves). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` checks that the schemas publish, a move belongs to its customer, its estimate is computed from the rate of its type and the view permission reads both without writing. Delete the three files to start without them; the published schemas stay in the database until archived.
 
@@ -283,5 +303,6 @@ With `--samples` (the default) and the option, the template declares a value lis
 - Schemas, value lists and constants are defined per installation, not per tenant.
 - Computed values are stored: a value computed with today's rate stays until the record is saved or recomputed again; a change of a referenced record (`{Customer.Name}`) is not followed.
 - The aggregate of a time series cannot be sorted or filtered in lists.
-- Not yet: the AI import of documents, mappings and sends to external APIs (later parts), comments and tags on records.
+- Not yet: mappings and sends to external APIs (later parts), comments and tags on records.
+- The import from documents saves in the request: a few hundred rows per check and save are fine, larger batches belong to the data transfer of the set.
 - A raise of a version writes one audit entry on the record it started from, not one per record it changed.

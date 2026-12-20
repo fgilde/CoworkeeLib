@@ -61,6 +61,19 @@ Field types are `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum`
 
 The panel and the API name a schema by its key. In code you may pass any schema; without a key it is stored under `schema-` and a hash of its fields.
 
+### Reference pictures and known values
+
+A field can carry up to three **reference pictures** (`ExtractionField.References`, `ExtractionField.MaxReferences`): a picture of an earlier document with the place of the value marked. Each is an `ExtractionReference(SourceKind, SourceId, Region, Hint)`: the picture is read through the [source](#sources) of its kind, `Region` is the area in fractions of the picture (`new ExtractionRegion(0.6, 0.05, 0.3, 0.08)`: x, y, width, height from the top left), `Hint` a sentence for the AI. Before the document, the extractor sends each picture with the area framed in red and a label: *Example for the field "Invoice number" (Number). The relevant area is marked red … Do NOT take the values from the example.* The document itself follows with the label *The document to extract from:*. At most eight pictures of up to 2 MB go into a request; only models that read files get them. `Problem()` refuses more than three per field or a region outside the picture.
+
+```csharp
+new ExtractionField("Number", ExtractionFieldType.Text, "Invoice number")
+{
+    References = [new ExtractionReference("my-pictures", pictureId.ToString(), new ExtractionRegion(0.62, 0.04, 0.3, 0.07), "Below the logo")],
+}
+```
+
+`OpenValues = true` makes `AllowedValues` **known values** instead of a choice: the prompt lists them as "Known values" and the answer may hold another text (no `enum` in the JSON schema). The import of [dynamic entities](dynamic-entities.md#import-from-documents) uses it for value lists, so a value the list lacks reaches the review instead of being bent to the closest one. Files sent to the AI can carry a label of their own: `AiChatFile(Name, ContentType, Content, Label)`; the label goes as a text right before the file.
+
 ## Sources
 
 Extractions belong to a document, named by a source kind and an id. The kind `file` is built in: the stored files of [Coworkee.Files](files.md), read with the folder permissions of the current user. An app adds its own kinds with a resolver:

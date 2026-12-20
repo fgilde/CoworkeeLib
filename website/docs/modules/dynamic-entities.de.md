@@ -156,6 +156,25 @@ Die Datensatzseite hat außerdem einen Tab pro Files-Eigenschaft mit den Anhäng
 
 Die REST-Endpunkte sind `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` mit `?concurrencyToken=`), `POST /api/v1/dynamic/{set}/compute` (die berechneten Werte für ungespeicherte Eingaben), `GET .../{id}/raise-preview`, `POST .../{id}/raise` und `GET .../{id}/related`; gelesen wird über OData (`/odata/{Set}`).
 
+## Import aus Dokumenten
+
+Mit der [Dokumentextraktion](extraction.md) und einem KI-Modell entstehen Datensätze aus PDFs und Bildern: einer Rechnung, einem Lieferschein, einer Umzugsliste. Der Import liest die Eigenschaften der aktuellen Version, die als **Beim Import aus Dokumenten lesen** markiert sind (Eigenschaftsdialog, Abschnitt *Dokumente*; im Code `.FromDocuments(description, formatHint, aliases)`). Berechnete Eigenschaften, Verweise, Dateien und Zeitreihen werden nicht gelesen.
+
+**Was die KI erfährt.** Das Schema des Imports entsteht aus diesen Eigenschaften: der Titel (Englisch zuerst), der Typ (eine Auswahl wird zur Liste ihrer Werte, Geld bekommt ein Währungsfeld daneben), *Wo der Wert steht* (Beschreibung), *Format*, *Andere Namen in Dokumenten* (Aliase) und *Beispiele*. Eine ValueList-Eigenschaft sendet die Labels ihrer Liste als *bekannte Werte*: Die KI darf mit einem Text antworten, den die Liste nicht hat; er landet dann in der Prüfung. Ein Dokument kann mehrere Datensätze enthalten: Die Antwort ist eine Liste davon.
+
+**Referenzbilder.** In den Dokument-Einstellungen einer Eigenschaft laden Administratoren (`DynamicEntities.Schemas.Manage`) bis zu drei Bilder früherer Dokumente hoch und markieren die Stelle des Werts in Prozent des Bildes (x, y, Breite, Höhe; die Vorschau zeigt den Rahmen) mit einem Hinweis. Die KI bekommt jedes Bild vor dem Dokument, rot umrahmt und als Beispiel beschriftet, dessen Werte sie nicht übernehmen darf. Bilder gelten pro Installation wie Schemas: Verwenden Sie solche ohne personenbezogene Daten, jede Import-Anfrage enthält sie.
+
+**Der Ablauf.** Die Liste eines Sets zeigt *Aus Dokumenten importieren* in der Werkzeugleiste für Benutzer mit den Berechtigungen Create und Import des Sets, wenn das Schema solche Eigenschaften hat und die App ein KI-Modell hat, das der Benutzer ausführen darf. Im Dialog:
+
+1. **Hochladen** von bis zu zehn Dokumenten (PDF oder Bilder, je höchstens 20 MB, auf Viren geprüft). Jedes startet einen Extraktionsjob; das Panel jedes Dokuments zeigt den Fortschritt live und erlaubt Korrekturen der Werte (das [Extraktionspanel](extraction.md#das-panel)).
+2. **Prüfen** macht aus den extrahierten Zeilen Datensätze, ohne zu speichern: Werte werden wie im Bearbeiten-Dialog gelesen (ein unpassender Wert wird zum Problem der Zeile); Texte für Wertelisten werden mit der Liste abgeglichen: Label, Alias, Match-Key (ein so markiertes Attribut), dann eine ähnliche Schreibweise (Ähnlichkeit von mindestens 80 % mit einem eindeutig besten Treffer). Jeder Treffer muss eindeutig sein. Texte ohne Treffer stehen unter *Werte, die die Listen nicht haben*: Wählen Sie den Wert, den sie für diesen Import meinen, oder mit `Schemas.Manage` *Als Alias hinzufügen* (die nächsten Importe finden ihn selbst) bzw. *Als neuen Wert hinzufügen*.
+3. **Vorhandene Datensätze.** *Vorhandene Datensätze finden über* nennt die Schlüssel-Eigenschaften (Vorgabe: die eindeutigen unter den gelesenen). Eine Zeile, deren Schlüssel denen eines für den Benutzer sichtbaren Datensatzes gleichen, ändert ihn nach der Strategie: *Unverändert lassen* (überspringen), *Leere Werte füllen*, *Von Hand geänderte Werte behalten* (überschreibt nur Werte, die seit Anlage oder letztem Import kein Benutzer geändert hat: gelesen aus dem [Audit-Trail](auditing.md): Ein Wert, der geändert wurde, bevor der Audit-Trail ihn erfasste, gilt als unverändert), *Überschreiben*.
+4. **Speichern** legt die Datensätze einzeln mit den Rechten des Benutzers und den Regeln des Sets an oder ändert sie (dieselben Prüfungen wie im Bearbeiten-Dialog). Die Dokumente werden an die gewählte Files-Eigenschaft jedes Datensatzes gehängt, den sie ergeben haben. Der Audit-Eintrag jeder Änderung trägt den Grund *Document import: Dateiname*. Die Zusammenfassung nennt angelegte, geänderte, übersprungene und fehlgeschlagene Zeilen; Dokumente mit einer fehlgeschlagenen Zeile bleiben für einen weiteren Versuch, die anderen werden entfernt.
+
+Dokumente, die auf einen Import warten, gehören dem Benutzer, der sie hochgeladen hat (höchstens 20 gleichzeitig, nach sieben Tagen entfernt). Ohne Extraktionsmodul oder ohne KI-Modell ist der Knopf ausgeblendet, und die API antwortet 403 `dynamic.import_unavailable`; alles läuft auch mit einem selbst gehosteten Modell (Ollama).
+
+REST: `GET|POST /api/v1/dynamic/{set}/imports` (die Datei als Formularfeld `file`, optional `?ownerId=`), `DELETE .../imports/{id}`, `POST .../imports/check`, `POST .../imports/save`; Referenzbilder unter `GET|POST /api/v1/dynamic-schemas/{key}/reference-images` (`?propertyId=&x=&y=&width=&height=&hint=`), `PUT|DELETE /api/v1/dynamic-schemas/reference-images/{id}` und `GET .../{id}/content`.
+
 ## Berechtigungen und Mandanten
 
 Jedes Schema definiert `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` und `.Export` (`DynamicEntitiesPermissions.View("Move")`), im Rollen-Editor unter *Dynamic entities* mit dem Titel des Schemas. Administratoren haben sie über die Systemrolle *Admin*. Eine Eigenschaft kann eine eigene Leseberechtigung (ohne sie ist der Wert in Listen, Dialogen und OData verborgen) und Schreibberechtigung nennen. Mit dem Berechtigungsmodus *Owner* nutzt ein Schema die des Schemas, das sein „gehört zu" nennt.
@@ -177,6 +196,7 @@ Datensätze gehören einem Mandanten (`TenantId`, der Abfragefilter des Mandante
 | [Globale Suche](search.md) | ja, mit der Einstellung *Suche* des Schemas: die Anzeige (oder der erste durchsuchbare Text) ist der Titel des Treffers, ein Treffer öffnet die Liste |
 | Files-Eigenschaft | ja: ein [Anhang](attachments.md)-Platz pro Files-Eigenschaft und ein Tab auf der Datensatzseite; sichtbar für alle, die den Datensatz sehen, änderbar mit Bearbeiten |
 | Dokumente aus Vorlagen | ja, mit der Einstellung *Dokumente* des Schemas: Datensatzseite und Liste bieten *Herunterladen als…*, wenn das Pdf-Modul an ist |
+| [Import aus Dokumenten](#import-aus-dokumenten) | ja, mit Extraktionsmodul und KI-Modell: Datensätze aus PDFs und Bildern, vor dem Speichern geprüft |
 | Kommentare, Tags | nein |
 
 ## Entwickler-API
@@ -264,7 +284,7 @@ Mit `--samples` (Standard) und der Option deklariert das Template eine Wertelist
 
 - **MoveTypes** (Werteliste): *Private* und *Office*, jeweils mit einem `Rate` pro m³ pro Zeitraum (*Private* 85 bis Ende 2026, 90 ab 2027).
 - **Customer** (`Customers`): `Name` (Pflicht, eindeutig), `Email`, `Phone`, `Since`, `Until`, `Revenue` (Zeitreihe von `Since` bis `Until`), `Status` (Active, Paused, Werte-Facette); Gruppen *Kontakt* und *Vertrag* als Tabs; Anzeige `{{Name}}`.
-- **Move** (`Moves`): `Number` (Pflicht, eindeutig), `Customer` (gehört zu), `Date`, `Type` (Werteliste *MoveTypes*, Werte-Facette), `Volume` (Minimum 0, Bereichs-Facette), `Estimate` (Formel `round({Volume} * {Type.Rate}, 2)`), `Price` (Geld), `Status` (Open, Planned, Done, Werte-Facette), `Notes`, `Papers` (Dateien); Anzeige `{{Number}} - {{Customer.Name}}`; Berechtigungsmodus Owner.
+- **Move** (`Moves`): `Number` (Pflicht, eindeutig), `Customer` (gehört zu), `Date`, `Type` (Werteliste *MoveTypes*, Werte-Facette), `Volume` (Minimum 0, Bereichs-Facette), `Estimate` (Formel `round({Volume} * {Type.Rate}, 2)`), `Price` (Geld), `Status` (Open, Planned, Done, Werte-Facette), `Notes`, `Papers` (Dateien); `Number`, `Date`, `Type`, `Volume` und `Price` liest der Import aus Dokumenten; Anzeige `{{Number}} - {{Customer.Name}}`; Berechtigungsmodus Owner.
 
 `src/MyApp.Migrations/DemoRecords.cs` legt in einer neuen Entwicklungsdatenbank drei Kunden mit acht Umzügen an; die gemeinsamen Demo-Rollen bekommen `Dynamic.Customer.View` (und über den Owner-Modus die Umzüge). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` prüft, dass die Schemas veröffentlicht werden, ein Umzug zu seinem Kunden gehört, seine Schätzung aus dem Satz seiner Art berechnet wird und die View-Berechtigung beide liest, ohne zu schreiben. Die drei Dateien löschen, um ohne sie zu starten; die veröffentlichten Schemas bleiben in der Datenbank, bis sie archiviert werden.
 
@@ -283,5 +303,6 @@ Mit `--samples` (Standard) und der Option deklariert das Template eine Wertelist
 - Schemas, Wertelisten und Konstanten gelten pro Installation, nicht pro Mandant.
 - Berechnete Werte werden gespeichert: Ein mit dem heutigen Satz berechneter Wert bleibt, bis der Datensatz erneut gespeichert oder neu berechnet wird; die Änderung eines verwiesenen Datensatzes (`{Customer.Name}`) wird nicht verfolgt.
 - Das Aggregat einer Zeitreihe lässt sich in Listen nicht sortieren oder filtern.
-- Noch nicht: der KI-Import aus Dokumenten, Mappings und Sendungen an externe APIs (spätere Teile), Kommentare und Tags an Datensätzen.
+- Noch nicht: Mappings und Sendungen an externe APIs (spätere Teile), Kommentare und Tags an Datensätzen.
+- Der Import aus Dokumenten speichert in der Anfrage: einige hundert Zeilen pro Prüfen und Speichern sind kein Problem, größere Mengen gehören in den Datentransfer des Sets.
 - Das Anheben einer Version schreibt einen Protokolleintrag am Datensatz, bei dem es begann, nicht einen pro geändertem Datensatz.
