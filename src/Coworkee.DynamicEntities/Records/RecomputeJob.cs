@@ -32,7 +32,11 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
         List<Guid> tenants;
         if (owner is not null)
         {
-            tenants = job.TenantId is { } own ? [own] : [];
+            // queued by a save without a tenant (a host user): the tenant of the records under the owner
+            await using var scope = scopes.CreateAsyncScope();
+            tenants = job.TenantId is { } own
+                ? [own]
+                : await Generic<List<Guid>>(nameof(OwnerTenantsAsync), set.ClrType, scope.ServiceProvider.DbContextFor(set.ClrType), owner.Value, cancellationToken);
         }
         else
         {
@@ -125,6 +129,10 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
     private static Task<List<Guid>> TenantsAsync<T>(DbContext context, CancellationToken cancellationToken)
         where T : DynamicRecord =>
         context.Set<T>().IgnoreQueryFilters().Where(r => !r.IsDeleted).Select(r => r.TenantId).Distinct().ToListAsync(cancellationToken);
+
+    private static Task<List<Guid>> OwnerTenantsAsync<T>(DbContext context, Guid owner, CancellationToken cancellationToken)
+        where T : DynamicRecord =>
+        context.Set<T>().IgnoreQueryFilters().Where(r => r.OwnerId == owner && !r.IsDeleted).Select(r => r.TenantId).Distinct().ToListAsync(cancellationToken);
 
     // of the tenant the job acts as (the filters of the context), by key
     private static async Task<List<DynamicRecord>> BatchAsync<T>(DbContext context, Guid? owner, Guid? after, CancellationToken cancellationToken)

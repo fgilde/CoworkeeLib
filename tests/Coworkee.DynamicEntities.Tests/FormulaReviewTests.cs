@@ -9,6 +9,7 @@ using Coworkee.DynamicEntities.Records;
 using Coworkee.DynamicEntities.Schemas;
 using Coworkee.Infrastructure.Auditing;
 using Coworkee.Identity.Setup;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Coworkee.DynamicEntities.Tests.RecordApi;
 using static Coworkee.DynamicEntities.Tests.SchemaApi;
@@ -185,6 +186,34 @@ public sealed class FormulaReviewTests(DynamicApp app) : IAsyncLifetime
         await _host.RunJobsAsync();
         (await _host.RowAsync("Position", mine))!.GetValue("Weighted").ShouldBe(3m);
         (await _host.RowAsync("Position", theirs, other))!.GetValue("Weighted").ShouldBe(999m);
+    }
+
+    [Fact]
+    public async Task An_owner_job_queued_without_a_tenant_computes_the_children_in_the_tenant_of_the_owner()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(P(1, "Factor")));
+        await _host.PublishedAsync("Position", "Positions", Definition(Reference(1, "Move", "Move", belongsTo: true), P(2, "Amount"),
+            P(3, "Weighted", formula: "{Amount} * {owner.Factor}")));
+        var move = await _host.RecordAsync("Moves", ("Factor", 2m));
+        var mine = await _host.SaveAsync("Position", _setup.TenantId, ("Move", move.Id), ("Amount", 1m), ("Weighted", 2m));
+        await _host.SaveAsync("Position", _setup.TenantId, ("Move", move.Id), ("Amount", 2m), ("Weighted", 4m));
+        var most = RecordFormulas.MostFollowed;
+        RecordFormulas.MostFollowed = 1;
+        try
+        {
+            await OkAsync<DynamicRecordDto>(await _host.PutRecordAsync("Moves", move.Id, Values(("Factor", 3m))));
+        }
+        finally
+        {
+            RecordFormulas.MostFollowed = most;
+        }
+
+        // as a save by a user without a tenant (a host user) queues it
+        await _host.InScopeAsync(_host.TenantId, async services => await services.GetRequiredService<Coworkee.Infrastructure.Persistence.CoworkeeDbContext>()
+            .Set<Domain.DynamicSchemaJob>().ExecuteUpdateAsync(s => s.SetProperty(j => j.TenantId, (Guid?)null), Ct));
+        await _host.RunJobsAsync();
+
+        (await _host.RowAsync("Position", mine))!.GetValue("Weighted").ShouldBe(3m);
     }
 
     [Fact]
