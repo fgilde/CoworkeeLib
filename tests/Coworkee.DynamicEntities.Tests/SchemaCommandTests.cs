@@ -34,6 +34,16 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
+    // a reference picture is sent as a form file
+    private const string File = "<file>";
+
+    private static HttpContent? Content(string? body) => body switch
+    {
+        null => null,
+        File => new MultipartFormDataContent { { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]) { Headers = { ContentType = new("image/png") } }, "file", "example.png" } },
+        _ => Body(body),
+    };
+
     [Fact]
     public async Task Without_manage_every_schema_request_is_forbidden()
     {
@@ -61,6 +71,11 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
             (HttpMethod.Get, $"{Root}/Move/unused-columns", null),
             (HttpMethod.Post, $"{Root}/Move/unused-columns", $$"""{"columnIds":["{{Guid.NewGuid()}}"]}"""),
             (HttpMethod.Post, $"{Root}/Move/recompute", null),
+            (HttpMethod.Get, $"{Root}/Move/reference-images", null),
+            (HttpMethod.Post, $"{Root}/Move/reference-images?propertyId={Number.Id}", File),
+            (HttpMethod.Put, $"{Root}/reference-images/{Guid.NewGuid()}", """{"hint":"top right"}"""),
+            (HttpMethod.Delete, $"{Root}/reference-images/{Guid.NewGuid()}", null),
+            (HttpMethod.Get, $"{Root}/reference-images/{Guid.NewGuid()}/content", null),
         ];
 
         // every route of the area is in the list
@@ -68,11 +83,11 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
             .Count(e => e.RoutePattern.RawText!.StartsWith(Root, StringComparison.Ordinal)).ShouldBe(routes.Length);
         foreach (var (method, url, body) in routes)
         {
-            using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : Body(body) };
+            using var request = new HttpRequestMessage(method, url) { Content = Content(body) };
             // a job is read by who started it (a raise of a record): for anyone else without the permission there is none
             (await plain.SendAsync(request, Ct)).StatusCode.ShouldBe(url.Contains("/jobs/", StringComparison.Ordinal) ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden, $"{method} {url}");
             // and the administrator is not: the request itself is one the route takes
-            using var again = new HttpRequestMessage(method, url) { Content = body is null ? null : Body(body) };
+            using var again = new HttpRequestMessage(method, url) { Content = Content(body) };
             (await _host.Admin.SendAsync(again, Ct)).StatusCode.ShouldNotBeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized, HttpStatusCode.MethodNotAllowed, HttpStatusCode.InternalServerError);
         }
     }
