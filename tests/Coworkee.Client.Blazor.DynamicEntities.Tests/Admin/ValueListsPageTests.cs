@@ -123,10 +123,13 @@ public sealed class ValueListsPageTests : AdminTestBase
         await OpenAsync(() => ListValueDialog.ShowAsync(DialogService, L, Lists[0], null, 3), "list-value-dialog");
         await Dialogs.Find("[data-testid='period-add']").ClickAsync(new());
 
-        // a capped width cut "12/31/2026" to "12/31/202" beside the clear and calendar buttons
-        var pickers = Dialogs.FindComponent<PeriodValuesEditor>().FindComponents<MudDatePicker>();
-        pickers.Count.ShouldBe(2);
-        pickers.ShouldAllBe(p => p.Instance.Style!.Contains("width:210px") && p.Instance.Style.Contains("flex:none") && !p.Instance.Style.Contains("max-width"));
+        // a capped width cut "12/31/2026" to "12/31/202" beside the clear and calendar buttons; a width on the picker itself left its flex item wide
+        var editor = Dialogs.FindComponent<PeriodValuesEditor>();
+        editor.FindComponents<MudDatePicker>().Count.ShouldBe(2);
+        var boxes = editor.FindAll("[data-testid='period-date']");
+        boxes.Count.ShouldBe(2);
+        boxes.ShouldAllBe(b => b.GetAttribute("style") == "width:210px;flex:none" && b.QuerySelector(".mud-picker") != null);
+        editor.FindComponents<MudDatePicker>().ShouldAllBe(p => p.Instance.Style == null);
     }
 
     [Fact]

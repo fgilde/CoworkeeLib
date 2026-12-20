@@ -3,10 +3,14 @@
     @foreach (var (period, index) in Value.Select((p, i) => (p, i)))
     {
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" data-testid="period-value">
-            <MudDatePicker Label="@L["From"]" Date="@period.From?.ToDateTime(TimeOnly.MinValue)" DateChanged="d => SetAsync(index, period with { From = Day(d) })"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" Style="@DateStyle" />
-            <MudDatePicker Label="@L["To"]" Date="@period.To?.ToDateTime(TimeOnly.MinValue)" DateChanged="d => SetAsync(index, period with { To = Day(d) })"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" Style="@DateStyle" />
+            <div style="@DateStyle" data-testid="period-date">
+                <MudDatePicker Label="@L["From"]" Date="@period.From?.ToDateTime(TimeOnly.MinValue)" DateChanged="d => SetAsync(index, period with { From = Day(d) })"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" />
+            </div>
+            <div style="@DateStyle" data-testid="period-date">
+                <MudDatePicker Label="@L["To"]" Date="@period.To?.ToDateTime(TimeOnly.MinValue)" DateChanged="d => SetAsync(index, period with { To = Day(d) })"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" />
+            </div>
             <div class="flex-grow-1">
                 <AttributeInput Value="period.Value" ValueChanged="v => SetAsync(index, period with { Value = v })" Type="Type" Label="@L["Value"]" />
             </div>
