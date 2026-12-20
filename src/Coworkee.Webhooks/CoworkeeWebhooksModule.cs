@@ -26,24 +26,13 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         var services = context.Services;
-        services.AddOptions<WebhookOptions>().BindConfiguration(WebhookOptions.Section)
-            // Midway's capture listener of the app host is a trusted test target, exactly its address and nothing else
-            .PostConfigure<IOptions<CoworkeeMidwayOptions>>((webhooks, midway) =>
-            {
-                if (midway.Value.IsWired && Uri.TryCreate(midway.Value.CaptureUrl, UriKind.Absolute, out var capture))
-                {
-                    // the capture path only (Midway's UI and API share its host and port)
-                    webhooks.TrustedUrls = [.. webhooks.TrustedUrls, capture.AbsoluteUri.TrimEnd('/') + "/"];
-                }
-            });
-        services.AddOptions<CoworkeeMidwayOptions>().BindConfiguration(CoworkeeMidwayOptions.Section);
+        // the options, the URL guard and the guarded clients, shared with the other modules that call outside
+        services.AddOutgoingRequests();
         services.AddMessagingFromAssembly(typeof(CoworkeeWebhooksModule).Assembly);
         services.AddSingleton<IModelContributor, WebhookModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, WebhookPermissionDefinitions>();
-        services.AddSingleton<WebhookUrlGuard>();
         services.AddSingleton<WebhookEntities>();
         services.AddSingleton<WebhookEndpoints>();
-        services.AddScoped<WebhookSettings>();
         services.AddSingleton<Settings.ISettingDefinitionContributor, WebhookSettingDefinitions>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Realtime.Watch.IRealtimeWatchListener, WebhookWatchListener>());
         services.AddSingleton<WebhookSecrets>();
@@ -56,20 +45,6 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
         services.AddScoped<WebhookDeliveryRetention>();
         services.AddRetentionTarget<WebhookDeliveryRetention>();
         services.AddRecurringJob<WebhookLogCleanup>("coworkee-webhooks-log-cleanup", "17 3 * * *");
-        // two clients, so a connection opened while private networks were allowed is never reused after they are switched off; each attempt has its
-        // own timeout (WebhookOptions.Timeout), the client's 100 seconds would cap it
-        foreach (var (name, allowPrivate) in new[] { (WebhookDeliveryJob.HttpClientName, false), (WebhookDeliveryJob.PrivateHttpClientName, true) })
-        {
-            services.AddHttpClient(name)
-                .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
-                .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
-                {
-                    ConnectCallback = (context, ct) => provider.GetRequiredService<WebhookUrlGuard>().ConnectAsync(context, allowPrivate, ct),
-                    AllowAutoRedirect = false,
-                    UseProxy = false,
-                    PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                });
-        }
     }
 
     public void ConfigureApplication(WebApplication app)
