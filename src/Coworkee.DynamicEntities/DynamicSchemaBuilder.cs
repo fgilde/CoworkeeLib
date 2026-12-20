@@ -222,6 +222,18 @@ public sealed class DynamicPropertyBuilder
 
     public DynamicPropertyBuilder HideInList() => Change(p => p with { ShowInList = false });
 
+    /// <summary>The import from documents reads the value: <paramref name="description"/> tells the AI where it stands, <paramref name="formatHint"/> how it is written, <paramref name="aliases"/> its other names in documents.</summary>
+    public DynamicPropertyBuilder FromDocuments(string? description = null, string? formatHint = null, params string[] aliases) => Change(p => p with
+    {
+        Ai = (p.Ai ?? new DynamicPropertyAi()) with
+        {
+            FromDocuments = true,
+            Description = description ?? p.Ai?.Description,
+            FormatHint = formatHint ?? p.Ai?.FormatHint,
+            Aliases = aliases.Length > 0 ? aliases : p.Ai?.Aliases,
+        },
+    });
+
     /// <summary>The value is computed before every save, e.g. <c>{Amount} * const("Vat")</c>; nobody writes it.</summary>
     public DynamicPropertyBuilder Formula(string formula) => Change(p => p with { Formula = formula });
 

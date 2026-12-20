@@ -36,14 +36,14 @@ public static class DemoSchemas
         {
             // the moves follow the permissions of their customer: whoever may see a customer sees its moves
             s.EntitySet("Moves").Title("en", "Move").Title("de", "Umzug").DisplayTemplate("{{Number}} - {{Customer.Name}}").PermissionMode(DynamicPermissionMode.Owner);
-            s.Text("Number").Required().Unique().MaxLength(20).Searchable().Title("de", "Nummer");
+            s.Text("Number").Required().Unique().MaxLength(20).Searchable().FromDocuments(formatHint: "M- and digits", aliases: ["Order no.", "Auftragsnr."]).Title("de", "Nummer");
             s.Reference("Customer", "Customer").BelongsTo().Required().Title("de", "Kunde");
-            s.Date("Date").Title("de", "Datum");
-            s.ValueList("Type", "MoveTypes").Facet(FacetMode.Values).Title("de", "Art");
-            s.Number("Volume").Min(0).Facet(FacetMode.Range).Title("en", "Volume (m³)").Title("de", "Volumen (m³)");
+            s.Date("Date").FromDocuments("the day of the move").Title("de", "Datum");
+            s.ValueList("Type", "MoveTypes").FromDocuments().Facet(FacetMode.Values).Title("de", "Art");
+            s.Number("Volume").Min(0).FromDocuments(formatHint: "cubic metres", aliases: ["m³"]).Facet(FacetMode.Range).Title("en", "Volume (m³)").Title("de", "Volumen (m³)");
             // computed before every save and live in the edit dialog: the rate of the type valid today
             s.Number("Estimate").Formula("round({Volume} * {Type.Rate}, 2)").Title("en", "Estimate (EUR)").Title("de", "Schätzung (EUR)");
-            s.Money("Price").Title("de", "Preis");
+            s.Money("Price").FromDocuments(aliases: ["Total", "Gesamtbetrag"]).Title("de", "Preis");
             s.Choice("Status", "Open", "Planned", "Done").Choice("Open", "de", "Offen").Choice("Planned", "de", "Geplant").Choice("Done", "de", "Erledigt")
                 .Default("Open").Facet(FacetMode.Values);
             s.LongText("Notes").HideInList().Title("de", "Notizen");

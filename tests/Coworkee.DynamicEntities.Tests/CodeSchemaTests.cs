@@ -32,7 +32,7 @@ public sealed class CodeSchemaTests(DynamicApp app) : IAsyncLifetime
     {
         s.EntitySet("Moves").Title("en", "Move").DisplayTemplate("{{Number}} - {{Customer.Name}}").GroupingStyle(DynamicGroupingStyle.Tabs).PermissionMode(DynamicPermissionMode.Owner);
         s.Group("Main", ("en", "Main"), ("de", "Allgemein")).Group("Cargo");
-        s.Text("Number").Required().Unique().InGroup("Main");
+        s.Text("Number").Required().Unique().InGroup("Main").FromDocuments("top right", formatHint: "M- and digits", aliases: ["Move no."]);
         s.Reference("Customer", "Customer").BelongsTo().Required().InGroup("Main");
         s.Choice("Status", "Open", "Done").Default("Open").Facet(FacetMode.Values).InGroup("Main");
         s.Number("Volume").Min(0).InGroup("Cargo").Title("de", "Volumen");
@@ -65,6 +65,10 @@ public sealed class CodeSchemaTests(DynamicApp app) : IAsyncLifetime
         var customer = definition.Properties.Single(p => p.Name == "Customer");
         (customer.Reference!.Target, customer.Reference.BelongsTo, customer.Required).ShouldBe(("Customer", true, RequiredMode.Block));
         definition.Properties.Single(p => p.Name == "Status").Choices!.Select(c => c.Value).ShouldBe(["Open", "Done"]);
+        // read by the import from documents, with what tells the AI where and how
+        var ai = definition.Properties.Single(p => p.Name == "Number").Ai.ShouldNotBeNull();
+        (ai.FromDocuments, ai.Description, ai.FormatHint).ShouldBe((true, "top right", "M- and digits"));
+        ai.Aliases.ShouldBe(["Move no."]);
         // ids are the same wherever the code runs: a hash of key and name
         customer.Id.ShouldBe(DynamicSchemaBuilder.PropertyId("Move", "Customer"));
         (await host.SchemaAsync("Customer")).Schema.Titles["de"].ShouldBe("Kunde");
