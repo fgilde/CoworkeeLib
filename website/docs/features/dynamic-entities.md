@@ -1,6 +1,6 @@
 ---
 title: "Dynamic entities for Blazor apps"
-description: "Administrators define new kinds of records while a .NET app runs: typed properties, groups, versions and 'belongs to'; each schema becomes an OData entity set with permissions, tenants, lists, dialogs, record pages, history and files, without a release."
+description: "Administrators define new kinds of records while a .NET app runs: typed properties, groups, versions, 'belongs to', value lists, formulas and time series; each schema becomes an OData entity set with permissions, tenants, lists, dialogs, record pages, history and files, without a release."
 ---
 
 # Dynamic entities
@@ -34,8 +34,12 @@ The record page also has the *History* of the record (who changed what, restore 
 
 ![The papers of a move in its Files tab](../assets/screenshots/dynamic-entities-files-dark.webp){ .shot loading=lazy }
 
+## Value lists, formulas, time series
+
+Properties choose from **value lists** (countries, move types) whose values carry attributes, plain or per period: the VAT rate of a country, the price per m³ of a move type from January. A property with a **formula** is computed before every save and live in the edit dialog: `round({Volume} * {Type.Rate}, 2)`, `{Customer.Name}`, `sum(children("Positions").Amount)`, `const("Rate")` for a constant valid on the day. A **time series** holds a number per month between two dates of the record. Changing a list or a constant computes the records that read it again, as a job.
+
 ## From code too
 
-Code reads and writes the same records through `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typed views with LINQ to SQL), and an app can declare schemas in code (`AddDynamicEntities(o => o.Schema("Customer", ...))`), which the migrations publish. The template's demo brings two of them, Customer and Move, with three customers and eight moves.
+Code reads and writes the same records through `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typed views with LINQ to SQL), and an app can declare schemas in code (`AddDynamicEntities(o => o.Schema("Customer", ...))`), which the migrations publish. The template's demo brings two of them, Customer and Move, with three customers and eight moves, a value list of move types and a computed estimate.
 
 Everything in detail, with the types, versions, permissions, what works with dynamic sets today, the developer API and the limits: [Dynamic entities](../modules/dynamic-entities.md).

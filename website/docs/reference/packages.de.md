@@ -35,6 +35,7 @@ Welches Paket wohin gehört und was in den `using`-Block kommt.
 | `Coworkee.Reporting` | API | `Coworkee.Reporting` | `CoworkeeReportingModule`, `RunReportQuery` |
 | `Coworkee.Cms` | API | `Coworkee.Cms` | `CoworkeeCmsModule`, `CmsRenderer`, `CmsAccessService` |
 | `Coworkee.DynamicEntities` | API | `Coworkee.DynamicEntities` | `CoworkeeDynamicEntitiesModule`, `IDynamicEntities`, `AddDynamicEntities`, `DynamicSchemaBuilder` |
+| `Coworkee.Formulas` | Server und Client | `Coworkee.Formulas` | `Formula`, `IFormulaContext`, `FormulaScope`, `FormulaException` (die Formelsprache der [dynamischen Entitäten](../modules/dynamic-entities.md#formeln), ohne Abhängigkeiten) |
 | `Coworkee.Pdf` | API | `Coworkee.Pdf` | `CoworkeePdfModule`, `IPdfRenderer`, `IPdfTemplateService`, `IPdfTemplateContributor` |
 | `Coworkee.Developer` | API | `Coworkee.Developer` | `CoworkeeDeveloperModule` (SDK-Downloads des Entwicklerportals, mit Kiota erzeugt) |
 | `Coworkee.Widgets.Server` | API | `Coworkee.Widgets.Server` | `CoworkeeWidgetsServerModule`, `AddCoworkeeWidgetsHost`, `AllowWidgetAnonymous` ([Web-Komponenten](../web/web-components.md)) |

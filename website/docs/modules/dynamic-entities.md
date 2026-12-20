@@ -23,7 +23,7 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 builder.Services.AddCoworkeeDynamicEntities(baseAddress);
 ```
 
-Add `typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly` to the router's assemblies (in `Routes.razor` and in `AddAdditionalAssemblies` of the web host), then a migration: it adds the core tables `cw.DynamicSchemas`, `cw.DynamicSchemaVersions`, `cw.DynamicEntityStates` and `cw.DynamicSchemaJobs`. The tables of the records are not part of migrations: publishing a schema creates and changes them in the database schema `dyn`.
+Add `typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly` to the router's assemblies (in `Routes.razor` and in `AddAdditionalAssemblies` of the web host), then a migration: it adds the core tables `cw.DynamicSchemas`, `cw.DynamicSchemaVersions`, `cw.DynamicEntityStates`, `cw.DynamicSchemaJobs`, `cw.DynamicValueLists`, `cw.DynamicListValues` and `cw.DynamicConstants`. The tables of the records are not part of migrations: publishing a schema creates and changes them in the database schema `dyn`.
 
 ## Schemas, properties and groups
 
@@ -33,7 +33,7 @@ A schema has a **key** (`Move`, also the name of its record type and of its perm
 
 ![The editor of a schema from code: the notice, the state bar, groups with their properties](../assets/screenshots/dynamic-entities-editor-light.webp){ .shot loading=lazy }
 
-Properties sit in groups and are dragged inside and between them. Per property: name (fixed once published), type, titles and descriptions per language, group, required (blocks or only warns), default value, unique, indexed, minimum, maximum, length, pattern, shown in the list and in the dialog, facet (off, values, range), searchable, sensitive (masked in the audit trail), and an optional read and write permission.
+Properties sit in groups and are dragged inside and between them. Per property: name (fixed once published), type, titles and descriptions per language, group, required (blocks or only warns), default value, unique, indexed, minimum, maximum, length, pattern, shown in the list and in the dialog, facet (off, values, range), searchable, sensitive (masked in the audit trail), an optional read and write permission, and a [formula](#formulas) that computes the value.
 
 ![The property dialog: name, type, titles, rules](../assets/screenshots/dynamic-entities-property-dark.webp){ .shot loading=lazy }
 
@@ -50,6 +50,8 @@ Properties sit in groups and are dragged inside and between them. Per property: 
 | DateTime | `DateTimeOffset?` | timestamp with time zone |
 | Boolean | `bool?` | boolean |
 | Reference | `Guid?` `<Name>Id`, plus the navigation `<Name>` when the target is a schema | uuid; none for "belongs to" (the key is `OwnerId`) |
+| ValueList | `Guid?`, the id of the [value](#value-lists) | uuid |
+| TimeSeries | `string`, JSON `{"2026-01": 1200}` ([time series](#time-series)) | text without limit |
 | Files | none | none |
 
 Every column is nullable: required, ranges and patterns are rules of the record's version, not of the database. A renamed property keeps its column; a new type adds a column (`<Name>_2`) and the publish can convert the values.
@@ -86,6 +88,56 @@ Schemas that refer to the record with a plain reference get a tab too, titled wi
 
 ![A customer with its moves in a tab, and Raise version](../assets/screenshots/dynamic-entities-detail-light.webp){ .shot loading=lazy }
 
+## Value lists
+
+A **value list** is a set of values that properties choose from and that formulas read: countries with their VAT rate, move types with a price per m³, cost centres. *Administration → System → Value lists* (`DynamicEntities.Schemas.Manage`, host only) has two tabs: the lists with their values, and the [constants](#constants).
+
+- A list has a **key** (`Countries`: a capital letter, then letters and digits; properties name the list by it, it never changes), titles per language and its **attributes**: name, type (text, number, date, yes/no), whether it has a value per period, an optional *match key* (it identifies a value, for imports later) and an optional *target property*.
+- A **value** has a label (what imports and the API call it), titles per language, aliases (other names an import finds it by), the days it is valid, an order and its attribute values: one value, or one per period (*from*, *to*, both optional).
+- A property of type **ValueList** names a list. The record stores the value's id and shows its title; the dialog offers the values valid today (and the one the record has). A value chosen anew must be valid on the day of the save; a record keeps a value that expired.
+- **Target property:** when a save gives a record another value of the list and does not change the target itself, the attribute's value (the one valid today) goes into that property: the VAT rate of the chosen country into the record's own `VatRate`, which users may then change.
+- Lists, values and constants are defined once per installation, like schemas. Users who see a schema get the values (labels and titles, no attributes) of the lists it uses with its description; facets and lists show titles.
+- A list or a value that schemas use cannot be deleted while they use it; an attribute or constant a formula reads is refused there too (`dynamic.in_use`). Every change reaches open pages at once.
+
+REST: `GET|POST /api/v1/dynamic-value-lists`, `PUT|DELETE /api/v1/dynamic-value-lists/{key}`, `GET|POST .../{key}/values`, `PUT|DELETE .../{key}/values/{id}` (`PUT` with `?concurrencyToken=`).
+
+### Constants
+
+A **constant** is a named value per period that formulas read with `const("Rate")`: a VAT rate, a fuel surcharge, a minimum price. Its periods (*from*, *to*, a number, a text, a date or true/false) say which value holds on which day; the name cannot change once created. REST: `GET|POST /api/v1/dynamic-constants`, `PUT|DELETE /api/v1/dynamic-constants/{id}`.
+
+## Formulas
+
+A property with a **formula** is computed from other values before every save; users cannot change it (it is never required; a request may send the value it has, another value is refused with `dynamic.read_only`). The edit dialog shows the result while the user types (`POST /api/v1/dynamic/{set}/compute`, the same code as the save), and the property dialog checks a formula as it is typed.
+
+```text
+{Volume} * {Type.Rate}                                  a property, an attribute of the value list value
+round({Volume} * const("Rate"), 2)                      a constant valid on the day of computation
+if({Status} = "Done", {Price}, 0)
+{Customer.Name} & " (" & {Number} & ")"                 a property of the referenced record
+{owner.Discount}                                         a property of the record it belongs to
+sum(children("Positions").Amount)                        the records that belong to this one
+on({Date}, const("Rate"))                                the constant valid on the record's date
+```
+
+- **Values:** numbers, texts, dates, yes/no, empty. Arithmetic `+ - * /`, comparisons `= != < <= > >=`, `and`, `or`, `not`, `&` joins texts. An empty value in arithmetic or a comparison of order gives empty; `=` and `!=` treat empty as a value.
+- **Functions:** `if`, `coalesce`, `min`, `max`, `sum`, `avg`, `count`, `abs`, `round`, `floor`, `ceiling`, `today`, `date`, `year`, `month`, `day`, `addDays`, `addMonths`, `days`, `months`, `len`, `upper`, `lower`, `const("Name")`, `on(date, expression)`, `children("Set").Property`.
+- **Paths:** `{Property}`, `{Reference.Property}` (up to four steps), `{ValueList.Attribute}`, `{owner.Property}`. A formula may read other computed properties; the order follows what each reads, and a cycle is refused when the schema is published.
+- **Day of computation:** constants and attributes with periods take the value of the day the record is computed (the save, a recompute), a month inside a [time series](#time-series), or the date `on(date, ...)` names.
+- **Errors:** a formula that cannot be computed (division by zero, a text where a number belongs) refuses the save with `dynamic.formula_error` at its property; nothing is stored half computed.
+- **Permissions:** a formula may read a property with a read permission only when the computed property has the same read permission or is sensitive; a schema cannot read restricted members of another schema. The publish refuses it otherwise.
+- **What follows:** a save of a record computes its owners up the chain that sum its set with `children(...)`, then the records below each changed owner that read `owner.`. A change of a referenced record (`{Customer.Name}`), a value list or a constant does not change stored values on its own: changing a list or constant queues a **recompute** of the schemas that read it, and *Compute formulas again* in the schema menu (`POST /api/v1/dynamic-schemas/{key}/recompute`) starts one by hand. The recompute runs as a job (the schema's *Jobs* tab) over every tenant's records, saves each changed record with audit entry and realtime message, counts records it could not compute and keeps their values.
+- **Raise:** raising a record to a version with new formulas computes them; the preview lists them as *Computed*.
+
+`Coworkee.Formulas` is the language as a package without dependencies (`Formula.Parse(text).Evaluate(context, FormulaScope.On(today))`), for code of the app that needs the same expressions.
+
+## Time series
+
+A **TimeSeries** property holds a number per month between two dates: *From* and *To* name a date of the record (`Start`) or of the record it belongs to (`owner.Start`), up to 600 months. The edit dialog shows a field per month and the total; months outside the period are refused, and a period without both dates has no months yet.
+
+- The list and formulas see the **aggregate** the property names: the sum, the average or the value of the last month (`{Revenue}` in a formula).
+- A time series can have a formula itself: it is computed per month, with the month as the day of computation, so `{Hours} * const("Rate")` takes each month's rate and `{Planned}` inside it is that month's value of another series.
+- The value is stored as JSON in one column (`{"2026-01": 1200, "2026-02": 950}`), so the aggregate cannot be sorted or filtered in lists.
+
 ## Records
 
 Every published schema gets a list under `/data/{Set}` (`CoworkeeDataTable`: columns of the properties shown in the list, search over the searchable texts, facets, sorting, export, import), a dialog to create and edit, and a page per record (`/data/{Set}/{id}`) with the groups as tabs, line or dock panels, and a tab per set that belongs to it or refers to it; the open tab is in the address (`?tab=`). Lists and pages update when someone else changes a record.
@@ -102,7 +154,7 @@ The record page also has a tab per Files property with the attachments of that s
 
 ![Download as…: the templates Move sheet and Record sheet as PDF, Word or HTML](../assets/screenshots/dynamic-entities-documents-light.webp){ .shot loading=lazy }
 
-The REST endpoints are `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` with `?concurrencyToken=`), `GET .../{id}/raise-preview`, `POST .../{id}/raise` and `GET .../{id}/related`; reading goes through OData (`/odata/{Set}`).
+The REST endpoints are `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` with `?concurrencyToken=`), `POST /api/v1/dynamic/{set}/compute` (the computed values for unsaved input), `GET .../{id}/raise-preview`, `POST .../{id}/raise` and `GET .../{id}/related`; reading goes through OData (`/odata/{Set}`).
 
 ## Permissions and tenants
 
@@ -115,7 +167,7 @@ Records are per tenant (`TenantId`, the tenant's query filter); a schema can be 
 | Feature | Dynamic sets |
 |---|---|
 | OData (`$filter`, `$orderby`, `$select`, `$expand` of schema references, `$count`) | yes |
-| Facets (values, range; a reference or "belongs to" counts by the target's display) and list search (`$search` over searchable texts) | yes: a property's *Facet* setting is part of the record type, so changing it publishes a new type |
+| Facets (values, range; a reference or "belongs to" counts by the target's display, a value list by the value's title) and list search (`$search` over searchable texts) | yes: a property's *Facet* setting is part of the record type, so changing it publishes a new type |
 | Export and import of records (data transfer) | yes, with the set's Import and Export permissions |
 | Realtime (lists and record pages update) | yes |
 | Audit trail and [history](auditing.md) (changes recorded, sensitive values masked, restore of an earlier state) | yes, with the schema's *History* setting: the record page has a *History* tab for users with `Audit.View`; a restore is an edit (the set's Edit permission, the record's version and rules) |
@@ -157,23 +209,35 @@ var values = DynamicRecords.From(dynamicEntities.Schema("Moves")!, someObjectOrD
 
 ```csharp
 public override void ConfigureServices(ModuleServiceContext context) => context.Services.AddDynamicEntities(o => o
+    .ValueList("MoveTypes", l => l
+        .Title("en", "Move type").Title("de", "Umzugsart")
+        .Attribute("Rate", DynamicAttributeType.Number, perPeriod: true)
+        .Value("Private", v => v.Title("de", "Privat").Attribute("Rate", null, new DateOnly(2026, 12, 31), 85).Attribute("Rate", new DateOnly(2027, 1, 1), null, 90))
+        .Value("Office", v => v.Alias("Business").Attribute("Rate", null, null, 110)))
     .Schema("Customer", s =>
     {
         s.EntitySet("Customers").Title("en", "Customer").Title("de", "Kunde").DisplayTemplate("{{Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
         s.Group("Contact", ("en", "Contact"), ("de", "Kontakt")).Group("Contract", ("en", "Contract"), ("de", "Vertrag"));
         s.Text("Name").Required().Unique().Searchable().InGroup("Contact");
         s.Choice("Status", "Active", "Paused").Default("Active").Facet(FacetMode.Values).InGroup("Contract");
+        s.Date("Since").InGroup("Contract");
+        s.Date("Until").InGroup("Contract");
+        s.TimeSeries("Revenue", "Since", "Until").InGroup("Contract");            // a number per month, the list shows the sum
     })
     .Schema("Move", s =>
     {
         s.EntitySet("Moves").DisplayTemplate("{{Number}} - {{Customer.Name}}").PermissionMode(DynamicPermissionMode.Owner);
         s.Text("Number").Required().Unique();
         s.Reference("Customer", "Customer").BelongsTo().Required();
+        s.ValueList("Type", "MoveTypes");
         s.Number("Volume").Min(0).Facet(FacetMode.Range);
+        s.Number("Estimate").Formula("round({Volume} * {Type.Rate}, 2)");
     }));
 ```
 
 Call it in a module of the app (its `ConfigureServices`), so the migrations host sees it too. A schema refers only to schemas declared before it or already published. The seed contributor `CodeSchemaSync` (order -100, once per run) publishes them when the migrations run: a missing schema becomes version 1 (`Source = Code`), a changed declaration the next version, titles or order alone change the current one. Removing or retyping a declared property stops the seed with a message naming schema and property; nothing is written. Seed contributors with a higher order run after it and can already write records of the new sets (the demo's `DemoRecords` does).
+
+A value list from code is synced before the schemas: created when missing, its titles, attributes and declared values set again on every run; values the admin UI added stay. The id of a declared value is the same in every installation, `DynamicValueListBuilder.ValueId("MoveTypes", "Office")`, so code and seeds can set it (`CreateAsync(new { Number = "M-2", Type = DynamicValueListBuilder.ValueId("MoveTypes", "Office") })`).
 
 In the admin UI a schema from code says so; administrators can add properties and groups there, the properties of the code are shown, not removed or changed (`dynamic.declared_in_code`). Properties added in the UI stay when the code changes.
 
@@ -196,12 +260,13 @@ services.AddSingleton<IEntitySetNameReservation, MyNames>();
 
 ## The demo content
 
-With `--samples` (the default) and the option, the template declares two schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
+With `--samples` (the default) and the option, the template declares a value list and two schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
 
-- **Customer** (`Customers`): `Name` (required, unique), `Email`, `Phone`, `Since`, `Status` (Active, Paused, values facet); groups *Contact* and *Contract* as tabs; display `{{Name}}`.
-- **Move** (`Moves`): `Number` (required, unique), `Customer` (belongs to), `Date`, `Volume` (minimum 0, range facet), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
+- **MoveTypes** (value list): *Private* and *Office*, each with a `Rate` per m³ per period (*Private* 85 until the end of 2026, 90 from 2027).
+- **Customer** (`Customers`): `Name` (required, unique), `Email`, `Phone`, `Since`, `Until`, `Revenue` (time series from `Since` to `Until`), `Status` (Active, Paused, values facet); groups *Contact* and *Contract* as tabs; display `{{Name}}`.
+- **Move** (`Moves`): `Number` (required, unique), `Customer` (belongs to), `Date`, `Type` (value list *MoveTypes*, values facet), `Volume` (minimum 0, range facet), `Estimate` (formula `round({Volume} * {Type.Rate}, 2)`), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
 
-`src/MyApp.Migrations/DemoRecords.cs` seeds three customers with eight moves into a new development database; the shared demo roles get `Dynamic.Customer.View` (and through the owner mode the moves). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` checks that the schemas publish, a move belongs to its customer and the view permission reads both without writing. Delete the three files to start without them; the published schemas stay in the database until archived.
+`src/MyApp.Migrations/DemoRecords.cs` seeds three customers with eight moves into a new development database; the shared demo roles get `Dynamic.Customer.View` (and through the owner mode the moves). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` checks that the schemas publish, a move belongs to its customer, its estimate is computed from the rate of its type and the view permission reads both without writing. Delete the three files to start without them; the published schemas stay in the database until archived.
 
 ## Operations
 
@@ -215,6 +280,8 @@ With `--samples` (the default) and the option, the template declares two schemas
 
 - "Belongs to" targets schemas only; a dynamic record cannot belong to a compiled record (a shipment) yet.
 - The display text of a record is stored when the record is saved: renaming a customer does not update the display of its moves until they are saved again.
-- Schemas are defined per installation, not per tenant.
-- Not yet: formulas, value lists, time series, the AI import of documents, mappings and sends to external APIs (later parts), comments and tags on records.
+- Schemas, value lists and constants are defined per installation, not per tenant.
+- Computed values are stored: a value computed with today's rate stays until the record is saved or recomputed again; a change of a referenced record (`{Customer.Name}`) is not followed.
+- The aggregate of a time series cannot be sorted or filtered in lists.
+- Not yet: the AI import of documents, mappings and sends to external APIs (later parts), comments and tags on records.
 - A raise of a version writes one audit entry on the record it started from, not one per record it changed.

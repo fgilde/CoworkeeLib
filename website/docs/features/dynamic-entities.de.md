@@ -1,6 +1,6 @@
 ---
 title: "Dynamische Entitäten für Blazor-Apps"
-description: "Administratoren legen neue Arten von Datensätzen an, während eine .NET-App läuft: typisierte Eigenschaften, Gruppen, Versionen und „gehört zu“; jedes Schema wird ein OData-Entity-Set mit Berechtigungen, Mandanten, Listen, Dialogen, Datensatzseiten, Verlauf und Dateien, ohne Release."
+description: "Administratoren legen neue Arten von Datensätzen an, während eine .NET-App läuft: typisierte Eigenschaften, Gruppen, Versionen, „gehört zu“, Wertelisten, Formeln und Zeitreihen; jedes Schema wird ein OData-Entity-Set mit Berechtigungen, Mandanten, Listen, Dialogen, Datensatzseiten, Verlauf und Dateien, ohne Release."
 ---
 
 # Dynamische Entitäten
@@ -34,8 +34,12 @@ Die Datensatzseite hat außerdem den *Verlauf* des Datensatzes (wer was geänder
 
 ![Die Unterlagen eines Umzugs in seinem Dateien-Tab](../assets/screenshots/dynamic-entities-files-dark.webp){ .shot loading=lazy }
 
+## Wertelisten, Formeln, Zeitreihen
+
+Eigenschaften wählen aus **Wertelisten** (Länder, Umzugsarten), deren Werte Attribute tragen, einfach oder pro Zeitraum: den Mehrwertsteuersatz eines Landes, den Preis pro m³ einer Umzugsart ab Januar. Eine Eigenschaft mit **Formel** wird vor jedem Speichern und live im Bearbeitungsdialog berechnet: `round({Volume} * {Type.Rate}, 2)`, `{Customer.Name}`, `sum(children("Positions").Amount)`, `const("Rate")` für eine am Tag gültige Konstante. Eine **Zeitreihe** hält eine Zahl pro Monat zwischen zwei Daten des Datensatzes. Eine Änderung an Liste oder Konstante berechnet die Datensätze, die sie lesen, als Job neu.
+
 ## Auch aus dem Code
 
-Code liest und schreibt dieselben Datensätze über `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typisierte Sichten mit LINQ nach SQL), und eine App kann Schemas im Code deklarieren (`AddDynamicEntities(o => o.Schema("Customer", ...))`), die die Migrationen veröffentlichen. Die Demo des Templates bringt zwei davon mit, Customer und Move, mit drei Kunden und acht Umzügen.
+Code liest und schreibt dieselben Datensätze über `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typisierte Sichten mit LINQ nach SQL), und eine App kann Schemas im Code deklarieren (`AddDynamicEntities(o => o.Schema("Customer", ...))`), die die Migrationen veröffentlichen. Die Demo des Templates bringt zwei davon mit, Customer und Move, mit drei Kunden und acht Umzügen, einer Werteliste der Umzugsarten und einer berechneten Schätzung.
 
 Alles im Detail, mit den Typen, Versionen, Berechtigungen, was heute mit dynamischen Sets geht, der Entwickler-API und den Grenzen: [Dynamische Entitäten](../modules/dynamic-entities.md).

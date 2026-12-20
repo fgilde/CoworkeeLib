@@ -35,6 +35,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Reporting` | API | `Coworkee.Reporting` | `CoworkeeReportingModule`, `RunReportQuery` |
 | `Coworkee.Cms` | API | `Coworkee.Cms` | `CoworkeeCmsModule`, `CmsRenderer`, `CmsAccessService` |
 | `Coworkee.DynamicEntities` | API | `Coworkee.DynamicEntities` | `CoworkeeDynamicEntitiesModule`, `IDynamicEntities`, `AddDynamicEntities`, `DynamicSchemaBuilder` |
+| `Coworkee.Formulas` | server and client | `Coworkee.Formulas` | `Formula`, `IFormulaContext`, `FormulaScope`, `FormulaException` (the formula language of [dynamic entities](../modules/dynamic-entities.md#formulas), no dependencies) |
 | `Coworkee.Pdf` | API | `Coworkee.Pdf` | `CoworkeePdfModule`, `IPdfRenderer`, `IPdfTemplateService`, `IPdfTemplateContributor` |
 | `Coworkee.Developer` | API | `Coworkee.Developer` | `CoworkeeDeveloperModule` (SDK downloads of the developer portal, generated with Kiota) |
 | `Coworkee.Widgets.Server` | API | `Coworkee.Widgets.Server` | `CoworkeeWidgetsServerModule`, `AddCoworkeeWidgetsHost`, `AllowWidgetAnonymous` ([web components](../web/web-components.md)) |

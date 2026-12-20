@@ -23,7 +23,7 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 builder.Services.AddCoworkeeDynamicEntities(baseAddress);
 ```
 
-`typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly` zu den Assemblies des Routers hinzufügen (in `Routes.razor` und in `AddAdditionalAssemblies` des Web-Hosts), dann eine Migration: Sie bringt die Kerntabellen `cw.DynamicSchemas`, `cw.DynamicSchemaVersions`, `cw.DynamicEntityStates` und `cw.DynamicSchemaJobs`. Die Tabellen der Datensätze gehören nicht zu den Migrationen: Das Veröffentlichen eines Schemas legt sie im Datenbankschema `dyn` an und ändert sie.
+`typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly` zu den Assemblies des Routers hinzufügen (in `Routes.razor` und in `AddAdditionalAssemblies` des Web-Hosts), dann eine Migration: Sie bringt die Kerntabellen `cw.DynamicSchemas`, `cw.DynamicSchemaVersions`, `cw.DynamicEntityStates`, `cw.DynamicSchemaJobs`, `cw.DynamicValueLists`, `cw.DynamicListValues` und `cw.DynamicConstants`. Die Tabellen der Datensätze gehören nicht zu den Migrationen: Das Veröffentlichen eines Schemas legt sie im Datenbankschema `dyn` an und ändert sie.
 
 ## Schemas, Eigenschaften und Gruppen
 
@@ -33,7 +33,7 @@ Ein Schema hat einen **Schlüssel** (`Move`, auch der Name seines Datensatztyps 
 
 ![Der Editor eines Schemas aus dem Code: der Hinweis, die Statusleiste, Gruppen mit ihren Eigenschaften](../assets/screenshots/dynamic-entities-editor-light.webp){ .shot loading=lazy }
 
-Eigenschaften liegen in Gruppen und werden innerhalb und zwischen ihnen gezogen. Pro Eigenschaft: Name (nach dem Veröffentlichen fest), Typ, Titel und Beschreibungen pro Sprache, Gruppe, Pflicht (blockiert oder warnt nur), Standardwert, eindeutig, indiziert, Minimum, Maximum, Länge, Muster, in der Liste und im Dialog sichtbar, Facette (aus, Werte, Bereich), durchsuchbar, sensibel (im Änderungsprotokoll maskiert) und optional eine Lese- und eine Schreibberechtigung.
+Eigenschaften liegen in Gruppen und werden innerhalb und zwischen ihnen gezogen. Pro Eigenschaft: Name (nach dem Veröffentlichen fest), Typ, Titel und Beschreibungen pro Sprache, Gruppe, Pflicht (blockiert oder warnt nur), Standardwert, eindeutig, indiziert, Minimum, Maximum, Länge, Muster, in der Liste und im Dialog sichtbar, Facette (aus, Werte, Bereich), durchsuchbar, sensibel (im Änderungsprotokoll maskiert), optional eine Lese- und eine Schreibberechtigung und eine [Formel](#formeln), die den Wert berechnet.
 
 ![Der Eigenschaften-Dialog: Name, Typ, Titel, Regeln](../assets/screenshots/dynamic-entities-property-dark.webp){ .shot loading=lazy }
 
@@ -50,6 +50,8 @@ Eigenschaften liegen in Gruppen und werden innerhalb und zwischen ihnen gezogen.
 | DateTime | `DateTimeOffset?` | timestamp mit Zeitzone |
 | Boolean | `bool?` | boolean |
 | Reference | `Guid?` `<Name>Id`, dazu die Navigation `<Name>`, wenn das Ziel ein Schema ist | uuid; keine bei „gehört zu" (der Schlüssel ist `OwnerId`) |
+| ValueList | `Guid?`, die Id des [Werts](#wertelisten) | uuid |
+| TimeSeries | `string`, JSON `{"2026-01": 1200}` ([Zeitreihen](#zeitreihen)) | Text ohne Grenze |
 | Files | keins | keine |
 
 Jede Spalte ist nullable: Pflicht, Bereiche und Muster sind Regeln der Version des Datensatzes, nicht der Datenbank. Eine umbenannte Eigenschaft behält ihre Spalte; ein neuer Typ fügt eine Spalte hinzu (`<Name>_2`), und das Veröffentlichen kann die Werte umwandeln.
@@ -86,6 +88,56 @@ Schemas, die mit einem einfachen Verweis auf den Datensatz zeigen, bekommen eben
 
 ![Ein Kunde mit seinen Umzügen in einem Tab, und Version anheben](../assets/screenshots/dynamic-entities-detail-light.webp){ .shot loading=lazy }
 
+## Wertelisten
+
+Eine **Werteliste** ist eine Menge von Werten, aus denen Eigenschaften wählen und die Formeln lesen: Länder mit ihrem Mehrwertsteuersatz, Umzugsarten mit einem Preis pro m³, Kostenstellen. *Administration → System → Wertelisten* (`DynamicEntities.Schemas.Manage`, nur Host) hat zwei Tabs: die Listen mit ihren Werten und die [Konstanten](#konstanten).
+
+- Eine Liste hat einen **Schlüssel** (`Countries`: ein Großbuchstabe, dann Buchstaben und Ziffern; Eigenschaften nennen die Liste damit, er ändert sich nie), Titel pro Sprache und ihre **Attribute**: Name, Typ (Text, Zahl, Datum, Ja/Nein), ob es einen Wert pro Zeitraum hat, optional einen *Match-Schlüssel* (er kennzeichnet einen Wert, für spätere Importe) und optional eine *Zieleigenschaft*.
+- Ein **Wert** hat ein Label (so nennen ihn Importe und die API), Titel pro Sprache, Aliasse (andere Namen, über die ein Import ihn findet), die Tage, an denen er gültig ist, eine Reihenfolge und seine Attributwerte: ein Wert oder einer pro Zeitraum (*ab*, *bis*, beide optional).
+- Eine Eigenschaft vom Typ **ValueList** nennt eine Liste. Der Datensatz speichert die Id des Werts und zeigt seinen Titel; der Dialog bietet die heute gültigen Werte an (und den, den der Datensatz hat). Ein neu gewählter Wert muss am Tag des Speicherns gültig sein; ein Datensatz behält einen abgelaufenen Wert.
+- **Zieleigenschaft:** Bekommt ein Datensatz beim Speichern einen anderen Wert der Liste und ändert die Speicherung das Ziel nicht selbst, kommt der heute gültige Wert des Attributs in diese Eigenschaft: der Mehrwertsteuersatz des gewählten Landes in das eigene `VatRate` des Datensatzes, das Benutzer danach ändern können.
+- Listen, Werte und Konstanten gelten pro Installation, wie Schemas. Wer ein Schema sieht, bekommt mit seiner Beschreibung die Werte (Labels und Titel, keine Attribute) der Listen, die es verwendet; Facetten und Listen zeigen Titel.
+- Eine Liste oder ein Wert, die Schemas verwenden, lässt sich nicht löschen, solange sie verwendet werden; ein Attribut oder eine Konstante, die eine Formel liest, wird ebenso abgelehnt (`dynamic.in_use`). Jede Änderung erreicht offene Seiten sofort.
+
+REST: `GET|POST /api/v1/dynamic-value-lists`, `PUT|DELETE /api/v1/dynamic-value-lists/{key}`, `GET|POST .../{key}/values`, `PUT|DELETE .../{key}/values/{id}` (`PUT` mit `?concurrencyToken=`).
+
+### Konstanten
+
+Eine **Konstante** ist ein benannter Wert pro Zeitraum, den Formeln mit `const("Rate")` lesen: ein Mehrwertsteuersatz, ein Treibstoffzuschlag, ein Mindestpreis. Ihre Zeiträume (*ab*, *bis*, eine Zahl, ein Text, ein Datum oder true/false) sagen, welcher Wert an welchem Tag gilt; der Name ändert sich nach dem Anlegen nicht. REST: `GET|POST /api/v1/dynamic-constants`, `PUT|DELETE /api/v1/dynamic-constants/{id}`.
+
+## Formeln
+
+Eine Eigenschaft mit einer **Formel** wird vor jedem Speichern aus anderen Werten berechnet; Benutzer können sie nicht ändern (sie ist nie Pflicht; eine Anfrage darf den Wert senden, den sie hat, ein anderer wird mit `dynamic.read_only` abgelehnt). Der Bearbeitungsdialog zeigt das Ergebnis, während getippt wird (`POST /api/v1/dynamic/{set}/compute`, derselbe Code wie beim Speichern), und der Eigenschaften-Dialog prüft eine Formel beim Tippen.
+
+```text
+{Volume} * {Type.Rate}                                  eine Eigenschaft, ein Attribut des Werts der Werteliste
+round({Volume} * const("Rate"), 2)                      eine Konstante, gültig am Tag der Berechnung
+if({Status} = "Done", {Price}, 0)
+{Customer.Name} & " (" & {Number} & ")"                 eine Eigenschaft des verwiesenen Datensatzes
+{owner.Discount}                                         eine Eigenschaft des Datensatzes, zu dem er gehört
+sum(children("Positions").Amount)                        die Datensätze, die zu diesem gehören
+on({Date}, const("Rate"))                                die Konstante, gültig am Datum des Datensatzes
+```
+
+- **Werte:** Zahlen, Texte, Daten, Ja/Nein, leer. Rechnen mit `+ - * /`, Vergleiche `= != < <= > >=`, `and`, `or`, `not`, `&` verbindet Texte. Ein leerer Wert in einer Rechnung oder einem Größenvergleich ergibt leer; `=` und `!=` behandeln leer als Wert.
+- **Funktionen:** `if`, `coalesce`, `min`, `max`, `sum`, `avg`, `count`, `abs`, `round`, `floor`, `ceiling`, `today`, `date`, `year`, `month`, `day`, `addDays`, `addMonths`, `days`, `months`, `len`, `upper`, `lower`, `const("Name")`, `on(date, expression)`, `children("Set").Property`.
+- **Pfade:** `{Property}`, `{Reference.Property}` (bis zu vier Schritte), `{ValueList.Attribute}`, `{owner.Property}`. Eine Formel darf andere berechnete Eigenschaften lesen; die Reihenfolge folgt dem, was jede liest, und ein Zyklus wird beim Veröffentlichen abgelehnt.
+- **Tag der Berechnung:** Konstanten und Attribute mit Zeiträumen nehmen den Wert des Tages, an dem der Datensatz berechnet wird (Speichern, Neuberechnung), eines Monats in einer [Zeitreihe](#zeitreihen) oder des Datums, das `on(date, ...)` nennt.
+- **Fehler:** Eine Formel, die sich nicht berechnen lässt (Division durch null, ein Text, wo eine Zahl hingehört), lehnt das Speichern mit `dynamic.formula_error` an ihrer Eigenschaft ab; nichts wird halb berechnet gespeichert.
+- **Berechtigungen:** Eine Formel darf eine Eigenschaft mit Leseberechtigung nur lesen, wenn die berechnete Eigenschaft dieselbe Leseberechtigung hat oder sensibel ist; ein Schema kann keine eingeschränkten Member eines anderen Schemas lesen. Sonst lehnt das Veröffentlichen ab.
+- **Was folgt:** Das Speichern eines Datensatzes berechnet seine Besitzer die Kette hinauf, die sein Set mit `children(...)` zusammenfassen, dann die Datensätze unter jedem geänderten Besitzer, die `owner.` lesen. Die Änderung eines verwiesenen Datensatzes (`{Customer.Name}`), einer Werteliste oder einer Konstante ändert gespeicherte Werte nicht von selbst: Eine Änderung an Liste oder Konstante stellt eine **Neuberechnung** der Schemas ein, die sie lesen, und *Formeln neu berechnen* im Menü des Schemas (`POST /api/v1/dynamic-schemas/{key}/recompute`) startet eine von Hand. Die Neuberechnung läuft als Job (Tab *Jobs* des Schemas) über die Datensätze aller Mandanten, speichert jeden geänderten Datensatz mit Protokolleintrag und Echtzeit-Nachricht, zählt Datensätze, die sie nicht berechnen konnte, und behält deren Werte.
+- **Anheben:** Das Anheben eines Datensatzes auf eine Version mit neuen Formeln berechnet sie; die Vorschau führt sie als *Berechnet*.
+
+`Coworkee.Formulas` ist die Sprache als Paket ohne Abhängigkeiten (`Formula.Parse(text).Evaluate(context, FormulaScope.On(today))`), für Code der App, der dieselben Ausdrücke braucht.
+
+## Zeitreihen
+
+Eine Eigenschaft **TimeSeries** hält eine Zahl pro Monat zwischen zwei Daten: *Von* und *Bis* nennen ein Datum des Datensatzes (`Start`) oder des Datensatzes, zu dem er gehört (`owner.Start`), bis zu 600 Monate. Der Bearbeitungsdialog zeigt ein Feld pro Monat und die Summe; Monate außerhalb des Zeitraums werden abgelehnt, und ein Zeitraum ohne beide Daten hat noch keine Monate.
+
+- Die Liste und Formeln sehen das **Aggregat**, das die Eigenschaft nennt: die Summe, den Durchschnitt oder den Wert des letzten Monats (`{Revenue}` in einer Formel).
+- Eine Zeitreihe kann selbst eine Formel haben: Sie wird pro Monat berechnet, mit dem Monat als Tag der Berechnung, so nimmt `{Hours} * const("Rate")` den Satz jedes Monats, und `{Planned}` darin ist der Wert dieses Monats einer anderen Zeitreihe.
+- Der Wert liegt als JSON in einer Spalte (`{"2026-01": 1200, "2026-02": 950}`), deshalb lässt sich das Aggregat in Listen nicht sortieren oder filtern.
+
 ## Datensätze
 
 Jedes veröffentlichte Schema bekommt eine Liste unter `/data/{Set}` (`CoworkeeDataTable`: Spalten der Eigenschaften, die in der Liste stehen, Suche über die durchsuchbaren Texte, Facetten, Sortierung, Export, Import), einen Dialog zum Anlegen und Bearbeiten und eine Seite pro Datensatz (`/data/{Set}/{id}`) mit den Gruppen als Tabs, Linie oder Dock-Panels und einem Tab pro Set, das zu ihm gehört oder auf ihn verweist; der offene Tab steht in der Adresse (`?tab=`). Listen und Seiten aktualisieren sich, wenn jemand anderes einen Datensatz ändert.
@@ -102,7 +154,7 @@ Die Datensatzseite hat außerdem einen Tab pro Files-Eigenschaft mit den Anhäng
 
 ![Herunterladen als…: die Vorlagen Move sheet und Record sheet als PDF, Word oder HTML](../assets/screenshots/dynamic-entities-documents-light.webp){ .shot loading=lazy }
 
-Die REST-Endpunkte sind `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` mit `?concurrencyToken=`), `GET .../{id}/raise-preview`, `POST .../{id}/raise` und `GET .../{id}/related`; gelesen wird über OData (`/odata/{Set}`).
+Die REST-Endpunkte sind `POST /api/v1/dynamic/{set}`, `GET|PUT|DELETE /api/v1/dynamic/{set}/{id}` (`PUT` mit `?concurrencyToken=`), `POST /api/v1/dynamic/{set}/compute` (die berechneten Werte für ungespeicherte Eingaben), `GET .../{id}/raise-preview`, `POST .../{id}/raise` und `GET .../{id}/related`; gelesen wird über OData (`/odata/{Set}`).
 
 ## Berechtigungen und Mandanten
 
@@ -115,7 +167,7 @@ Datensätze gehören einem Mandanten (`TenantId`, der Abfragefilter des Mandante
 | Funktion | Dynamische Sets |
 |---|---|
 | OData (`$filter`, `$orderby`, `$select`, `$expand` von Schema-Verweisen, `$count`) | ja |
-| Facetten (Werte, Bereich; ein Verweis oder "gehört zu" zählt nach der Anzeige des Ziels) und Listensuche (`$search` über durchsuchbare Texte) | ja: die Einstellung *Facette* einer Eigenschaft gehört zum Datensatztyp, eine Änderung veröffentlicht einen neuen Typ |
+| Facetten (Werte, Bereich; ein Verweis oder "gehört zu" zählt nach der Anzeige des Ziels, eine Werteliste nach dem Titel des Werts) und Listensuche (`$search` über durchsuchbare Texte) | ja: die Einstellung *Facette* einer Eigenschaft gehört zum Datensatztyp, eine Änderung veröffentlicht einen neuen Typ |
 | Export und Import von Datensätzen (Datentransfer) | ja, mit den Import- und Export-Berechtigungen des Sets |
 | Echtzeit (Listen und Datensatzseiten aktualisieren sich) | ja |
 | Änderungsprotokoll und [Verlauf](auditing.md) (Änderungen erfasst, sensible Werte maskiert, Wiederherstellen eines früheren Stands) | ja, mit der Einstellung *Verlauf* des Schemas: die Datensatzseite hat einen Tab *Verlauf* für Benutzer mit `Audit.View`; Wiederherstellen ist eine Bearbeitung (Bearbeiten-Berechtigung des Sets, Version und Regeln des Datensatzes) |
@@ -157,23 +209,35 @@ var values = DynamicRecords.From(dynamicEntities.Schema("Moves")!, someObjectOrD
 
 ```csharp
 public override void ConfigureServices(ModuleServiceContext context) => context.Services.AddDynamicEntities(o => o
+    .ValueList("MoveTypes", l => l
+        .Title("en", "Move type").Title("de", "Umzugsart")
+        .Attribute("Rate", DynamicAttributeType.Number, perPeriod: true)
+        .Value("Private", v => v.Title("de", "Privat").Attribute("Rate", null, new DateOnly(2026, 12, 31), 85).Attribute("Rate", new DateOnly(2027, 1, 1), null, 90))
+        .Value("Office", v => v.Alias("Business").Attribute("Rate", null, null, 110)))
     .Schema("Customer", s =>
     {
         s.EntitySet("Customers").Title("en", "Customer").Title("de", "Kunde").DisplayTemplate("{{Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
         s.Group("Contact", ("en", "Contact"), ("de", "Kontakt")).Group("Contract", ("en", "Contract"), ("de", "Vertrag"));
         s.Text("Name").Required().Unique().Searchable().InGroup("Contact");
         s.Choice("Status", "Active", "Paused").Default("Active").Facet(FacetMode.Values).InGroup("Contract");
+        s.Date("Since").InGroup("Contract");
+        s.Date("Until").InGroup("Contract");
+        s.TimeSeries("Revenue", "Since", "Until").InGroup("Contract");            // eine Zahl pro Monat, die Liste zeigt die Summe
     })
     .Schema("Move", s =>
     {
         s.EntitySet("Moves").DisplayTemplate("{{Number}} - {{Customer.Name}}").PermissionMode(DynamicPermissionMode.Owner);
         s.Text("Number").Required().Unique();
         s.Reference("Customer", "Customer").BelongsTo().Required();
+        s.ValueList("Type", "MoveTypes");
         s.Number("Volume").Min(0).Facet(FacetMode.Range);
+        s.Number("Estimate").Formula("round({Volume} * {Type.Rate}, 2)");
     }));
 ```
 
 In einem Modul der App aufrufen (in seinem `ConfigureServices`), damit auch der Migrations-Host es sieht. Ein Schema verweist nur auf Schemas, die vor ihm deklariert oder schon veröffentlicht sind. Der Seed-Contributor `CodeSchemaSync` (Order -100, einmal pro Lauf) veröffentlicht sie, wenn die Migrationen laufen: ein fehlendes Schema wird Version 1 (`Source = Code`), eine geänderte Deklaration die nächste Version, Titel oder Reihenfolge allein ändern die aktuelle. Eine deklarierte Eigenschaft zu entfernen oder umzutypisieren stoppt den Seed mit einer Meldung, die Schema und Eigenschaft nennt; nichts wird geschrieben. Seed-Contributors mit höherer Order laufen danach und können schon Datensätze der neuen Sets schreiben (das `DemoRecords` der Demo tut es).
+
+Eine Werteliste aus dem Code wird vor den Schemas abgeglichen: angelegt, wenn sie fehlt, ihre Titel, Attribute und deklarierten Werte bei jedem Lauf neu gesetzt; Werte aus der Verwaltung bleiben. Die Id eines deklarierten Werts ist in jeder Installation dieselbe, `DynamicValueListBuilder.ValueId("MoveTypes", "Office")`, so können Code und Seeds sie setzen (`CreateAsync(new { Number = "M-2", Type = DynamicValueListBuilder.ValueId("MoveTypes", "Office") })`).
 
 In der Verwaltung sagt ein Schema aus dem Code das; Administratoren können dort Eigenschaften und Gruppen hinzufügen, die Eigenschaften aus dem Code werden angezeigt, nicht entfernt oder geändert (`dynamic.declared_in_code`). In der Oberfläche hinzugefügte Eigenschaften bleiben, wenn sich der Code ändert.
 
@@ -196,12 +260,13 @@ services.AddSingleton<IEntitySetNameReservation, MyNames>();
 
 ## Der Demo-Inhalt
 
-Mit `--samples` (Standard) und der Option deklariert das Template zwei Schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
+Mit `--samples` (Standard) und der Option deklariert das Template eine Werteliste und zwei Schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
 
-- **Customer** (`Customers`): `Name` (Pflicht, eindeutig), `Email`, `Phone`, `Since`, `Status` (Active, Paused, Werte-Facette); Gruppen *Kontakt* und *Vertrag* als Tabs; Anzeige `{{Name}}`.
-- **Move** (`Moves`): `Number` (Pflicht, eindeutig), `Customer` (gehört zu), `Date`, `Volume` (Minimum 0, Bereichs-Facette), `Price` (Geld), `Status` (Open, Planned, Done, Werte-Facette), `Notes`, `Papers` (Dateien); Anzeige `{{Number}} - {{Customer.Name}}`; Berechtigungsmodus Owner.
+- **MoveTypes** (Werteliste): *Private* und *Office*, jeweils mit einem `Rate` pro m³ pro Zeitraum (*Private* 85 bis Ende 2026, 90 ab 2027).
+- **Customer** (`Customers`): `Name` (Pflicht, eindeutig), `Email`, `Phone`, `Since`, `Until`, `Revenue` (Zeitreihe von `Since` bis `Until`), `Status` (Active, Paused, Werte-Facette); Gruppen *Kontakt* und *Vertrag* als Tabs; Anzeige `{{Name}}`.
+- **Move** (`Moves`): `Number` (Pflicht, eindeutig), `Customer` (gehört zu), `Date`, `Type` (Werteliste *MoveTypes*, Werte-Facette), `Volume` (Minimum 0, Bereichs-Facette), `Estimate` (Formel `round({Volume} * {Type.Rate}, 2)`), `Price` (Geld), `Status` (Open, Planned, Done, Werte-Facette), `Notes`, `Papers` (Dateien); Anzeige `{{Number}} - {{Customer.Name}}`; Berechtigungsmodus Owner.
 
-`src/MyApp.Migrations/DemoRecords.cs` legt in einer neuen Entwicklungsdatenbank drei Kunden mit acht Umzügen an; die gemeinsamen Demo-Rollen bekommen `Dynamic.Customer.View` (und über den Owner-Modus die Umzüge). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` prüft, dass die Schemas veröffentlicht werden, ein Umzug zu seinem Kunden gehört und die View-Berechtigung beide liest, ohne zu schreiben. Die drei Dateien löschen, um ohne sie zu starten; die veröffentlichten Schemas bleiben in der Datenbank, bis sie archiviert werden.
+`src/MyApp.Migrations/DemoRecords.cs` legt in einer neuen Entwicklungsdatenbank drei Kunden mit acht Umzügen an; die gemeinsamen Demo-Rollen bekommen `Dynamic.Customer.View` (und über den Owner-Modus die Umzüge). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` prüft, dass die Schemas veröffentlicht werden, ein Umzug zu seinem Kunden gehört, seine Schätzung aus dem Satz seiner Art berechnet wird und die View-Berechtigung beide liest, ohne zu schreiben. Die drei Dateien löschen, um ohne sie zu starten; die veröffentlichten Schemas bleiben in der Datenbank, bis sie archiviert werden.
 
 ## Betrieb
 
@@ -215,6 +280,8 @@ Mit `--samples` (Standard) und der Option deklariert das Template zwei Schemas i
 
 - „Gehört zu" zielt nur auf Schemas; ein dynamischer Datensatz kann noch nicht zu einem kompilierten Datensatz (einer Sendung) gehören.
 - Der Anzeigetext eines Datensatzes wird beim Speichern abgelegt: Einen Kunden umzubenennen ändert die Anzeige seiner Umzüge erst, wenn sie erneut gespeichert werden.
-- Schemas gelten pro Installation, nicht pro Mandant.
-- Noch nicht: Formeln, Wertelisten, Zeitreihen, der KI-Import aus Dokumenten, Mappings und Sendungen an externe APIs (spätere Teile), Kommentare und Tags an Datensätzen.
+- Schemas, Wertelisten und Konstanten gelten pro Installation, nicht pro Mandant.
+- Berechnete Werte werden gespeichert: Ein mit dem heutigen Satz berechneter Wert bleibt, bis der Datensatz erneut gespeichert oder neu berechnet wird; die Änderung eines verwiesenen Datensatzes (`{Customer.Name}`) wird nicht verfolgt.
+- Das Aggregat einer Zeitreihe lässt sich in Listen nicht sortieren oder filtern.
+- Noch nicht: der KI-Import aus Dokumenten, Mappings und Sendungen an externe APIs (spätere Teile), Kommentare und Tags an Datensätzen.
 - Das Anheben einer Version schreibt einen Protokolleintrag am Datensatz, bei dem es begann, nicht einen pro geändertem Datensatz.
