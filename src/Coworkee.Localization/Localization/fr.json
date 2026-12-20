@@ -3918,7 +3918,7 @@
   "Token": "Jeton",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Un document OpenAPI 3 ou Swagger 2 en JSON donne une opération par chemin et méthode ; celle de même clé est mise à jour, ses réglages de statut restent.",
   "The file is larger than 5 MB.": "Le fichier dépasse 5 Mo.",
-  "{0} records, {1} tries": "{0} enregistrements, {1} essais",
+  "Records: {0}, tries: {1}": "Enregistrements : {0}, essais : {1}",
   "Result id": "Id du résultat",
   "Calls": "Appels",
   "Explain the error": "Expliquer l'erreur",

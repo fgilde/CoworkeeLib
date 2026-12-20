@@ -3918,7 +3918,7 @@
   "Token": "トークン",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 形式の OpenAPI 3 または Swagger 2 ドキュメントから、パスとメソッドごとにオペレーションを作ります。同じキーのものは更新され、ステータス設定は残ります。",
   "The file is larger than 5 MB.": "ファイルが 5 MB を超えています。",
-  "{0} records, {1} tries": "{0} 件のレコード、{1} 回の試行",
+  "Records: {0}, tries: {1}": "レコード: {0}、試行: {1}",
   "Result id": "結果 ID",
   "Calls": "呼び出し",
   "Explain the error": "エラーを説明",

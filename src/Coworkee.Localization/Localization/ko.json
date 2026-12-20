@@ -3918,7 +3918,7 @@
   "Token": "토큰",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 형식의 OpenAPI 3 또는 Swagger 2 문서는 경로와 메서드마다 작업 정의를 만듭니다. 같은 키의 작업 정의는 업데이트되고 상태 설정은 유지됩니다.",
   "The file is larger than 5 MB.": "파일이 5MB보다 큽니다.",
-  "{0} records, {1} tries": "레코드 {0}개, 시도 {1}회",
+  "Records: {0}, tries: {1}": "레코드: {0}, 시도: {1}",
   "Result id": "결과 ID",
   "Calls": "호출",
   "Explain the error": "오류 설명",

@@ -3918,7 +3918,7 @@
   "Token": "Token",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 lub Swagger 2 w JSON daje operację na każdą ścieżkę i metodę; ta o tym samym kluczu jest aktualizowana, jej ustawienia statusu zostają.",
   "The file is larger than 5 MB.": "Plik jest większy niż 5 MB.",
-  "{0} records, {1} tries": "{0} rekordów, {1} prób",
+  "Records: {0}, tries: {1}": "Rekordy: {0}, próby: {1}",
   "Result id": "Id wyniku",
   "Calls": "Wywołania",
   "Explain the error": "Wyjaśnij błąd",

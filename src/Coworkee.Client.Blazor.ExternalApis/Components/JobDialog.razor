@@ -11,7 +11,7 @@
             <MudStack Spacing="3" Class="pt-1">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                     <MudChip T="string" Size="Size.Small" Color="@ExternalApiTexts.Color(job.Status)" Class="ma-0" data-testid="job-status">@ExternalApiTexts.Status(job.Status, L)</MudChip>
-                    <MudText Typo="Typo.body2">@L["{0} records, {1} tries", job.RecordIds.Count, job.Attempts]</MudText>
+                    <MudText Typo="Typo.body2" data-testid="job-counts">@L["Records: {0}, tries: {1}", job.RecordIds.Count, job.Attempts]</MudText>
                     @if (job.ResultId is { } id)
                     {
                         <MudText Typo="Typo.body2">@L["Result id"]: <code>@id</code></MudText>

@@ -3918,7 +3918,7 @@
   "Token": "令牌",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 格式的 OpenAPI 3 或 Swagger 2 文档按路径和方法各生成一个操作；键相同的操作会被更新，其状态设置保留。",
   "The file is larger than 5 MB.": "文件大于 5 MB。",
-  "{0} records, {1} tries": "{0} 条记录，{1} 次尝试",
+  "Records: {0}, tries: {1}": "记录：{0}，尝试：{1}",
   "Result id": "结果 ID",
   "Calls": "调用",
   "Explain the error": "解释错误",

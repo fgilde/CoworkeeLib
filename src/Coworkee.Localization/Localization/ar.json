@@ -3918,7 +3918,7 @@
   "Token": "الرمز المميز",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "مستند OpenAPI 3 أو Swagger 2 بصيغة JSON يعطي عملية لكل مسار وطريقة؛ وتُحدَّث العملية ذات المفتاح نفسه وتبقى إعدادات حالتها.",
   "The file is larger than 5 MB.": "الملف أكبر من 5 ميغابايت.",
-  "{0} records, {1} tries": "{0} سجلات، {1} محاولات",
+  "Records: {0}, tries: {1}": "السجلات: {0}، المحاولات: {1}",
   "Result id": "معرّف النتيجة",
   "Calls": "الاستدعاءات",
   "Explain the error": "شرح الخطأ",

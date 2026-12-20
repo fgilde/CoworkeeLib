@@ -3918,7 +3918,7 @@
   "Token": "ថូខឹន",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "ឯកសារ OpenAPI 3 ឬ Swagger 2 ជា JSON ផ្តល់ប្រតិបត្តិការមួយសម្រាប់ផ្លូវ និងវិធីនីមួយៗ; ប្រតិបត្តិការដែលមានគន្លឹះដូចគ្នាត្រូវបានធ្វើបច្ចុប្បន្នភាព ហើយការកំណត់ស្ថានភាពនៅដដែល។",
   "The file is larger than 5 MB.": "ឯកសារធំជាង 5 MB។",
-  "{0} records, {1} tries": "{0} កំណត់ត្រា, {1} ដងព្យាយាម",
+  "Records: {0}, tries: {1}": "កំណត់ត្រា: {0}, ការព្យាយាម: {1}",
   "Result id": "លេខសម្គាល់លទ្ធផល",
   "Calls": "ការហៅ",
   "Explain the error": "ពន្យល់កំហុស",

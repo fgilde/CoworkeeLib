@@ -3918,7 +3918,7 @@
   "Token": "Διακριτικό",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ένα έγγραφο OpenAPI 3 ή Swagger 2 σε JSON δίνει μία λειτουργία ανά διαδρομή και μέθοδο· αυτή με το ίδιο κλειδί ενημερώνεται και οι ρυθμίσεις κατάστασής της μένουν.",
   "The file is larger than 5 MB.": "Το αρχείο είναι μεγαλύτερο από 5 MB.",
-  "{0} records, {1} tries": "{0} εγγραφές, {1} προσπάθειες",
+  "Records: {0}, tries: {1}": "Εγγραφές: {0}, προσπάθειες: {1}",
   "Result id": "Id αποτελέσματος",
   "Calls": "Κλήσεις",
   "Explain the error": "Εξήγηση του σφάλματος",

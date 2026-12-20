@@ -3918,7 +3918,7 @@
   "Token": "Belirteç",
   "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON olarak bir OpenAPI 3 veya Swagger 2 belgesi her yol ve yöntem için bir işlem verir; aynı anahtarlı olan güncellenir, durum ayarları kalır.",
   "The file is larger than 5 MB.": "Dosya 5 MB'tan büyük.",
-  "{0} records, {1} tries": "{0} kayıt, {1} deneme",
+  "Records: {0}, tries: {1}": "Kayıt: {0}, deneme: {1}",
   "Result id": "Sonuç kimliği",
   "Calls": "Çağrılar",
   "Explain the error": "Hatayı açıkla",

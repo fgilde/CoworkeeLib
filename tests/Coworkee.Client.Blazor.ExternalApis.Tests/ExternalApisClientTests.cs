@@ -139,6 +139,8 @@ public sealed class ExternalApisClientTests : BunitContext
         _ = _dialogs.InvokeAsync(() => JobDialog.ShowAsync(dialogs, l, job));
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='job-error']").TextContent.ShouldContain("422"));
         _dialogs.Find("[data-testid='job-result']").TextContent.ShouldContain("number taken");
+        // counts without a plural to get wrong ("1 records, 1 tries")
+        _dialogs.Find("[data-testid='job-counts']").TextContent.ShouldBe("Records: 1, tries: 3");
 
         await _dialogs.Find("[data-testid='job-explain']").ClickAsync(new());
         await _api.Received(1).ExplainAsync(job.Id, Arg.Any<CancellationToken>());
