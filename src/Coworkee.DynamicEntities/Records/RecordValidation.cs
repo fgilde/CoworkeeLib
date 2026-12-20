@@ -117,7 +117,8 @@ public static class RecordValidation
         errors[0].Code, errors[0].Message, ErrorKind.Validation,
         errors.GroupBy(e => e.Name ?? "", StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Select(e => e.Message).Distinct().ToArray(), StringComparer.Ordinal));
 
-    private static string? Broken(DynamicPropertyDefinition property, object value)
+    /// <summary>The code of the rule <paramref name="value"/> breaks (range, length, choice, form, pattern); null when it keeps them.</summary>
+    internal static string? Broken(DynamicPropertyDefinition property, object value)
     {
         switch (value)
         {

@@ -12,13 +12,14 @@ public static partial class RecordDisplay
     /// Fills <paramref name="template"/>: <c>{{Name}}</c> is the value of the record's property, <c>{{Reference.Name}}</c> what
     /// <paramref name="referenceTitle"/> answers for the path (<c>Reference.Name</c>) and the key the reference holds. A property the record's
     /// version does not have, a missing value and a property among <paramref name="restricted"/> are empty. At most
-    /// <see cref="DynamicRecord.DisplayLength"/> characters.
+    /// <see cref="DynamicRecord.DisplayLength"/> characters. A value of a value list is the label <paramref name="labels"/> has for its id.
     /// </summary>
     /// <param name="restricted">
     /// The names whose values not everyone who sees the record may read (<see cref="Runtime.DynamicDefinitionRules.Restricted"/>): the display is
     /// shown to all of them, and it is written into the audit trail as it is.
     /// </param>
-    public static string Render(string template, IDynamicRecord record, Func<string, Guid, string?> referenceTitle, IReadOnlySet<string>? restricted = null)
+    public static string Render(
+        string template, IDynamicRecord record, Func<string, Guid, string?> referenceTitle, IReadOnlySet<string>? restricted = null, IReadOnlyDictionary<Guid, string>? labels = null)
     {
         var values = record.Values;
         var text = Placeholder().Replace(template, match =>
@@ -30,6 +31,7 @@ public static partial class RecordDisplay
             {
                 null => "",
                 Guid id when dot > 0 => referenceTitle(path, id) ?? "",
+                Guid id when labels?.TryGetValue(id, out var label) == true => label,
                 _ when dot > 0 => "",
                 var value => Text(value),
             };

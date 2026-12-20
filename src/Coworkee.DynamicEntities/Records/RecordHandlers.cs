@@ -17,6 +17,7 @@ using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
 using Coworkee.OData.DataFilters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.DynamicEntities.Records;
 
@@ -86,7 +87,8 @@ internal sealed class RecordHandlers(
         }
 
         services.DbContextFor(set.ClrType).Add(record);
-        return await FollowAsync(set, record, deleted: false, cancellationToken) is { } followed ? followed : record.Id;
+        await FollowAsync(set, record, deleted: false, cancellationToken);
+        return record.Id;
     }
 
     public async Task<Result> HandleAsync(UpdateDynamicRecordCommand command, CancellationToken cancellationToken)
@@ -103,11 +105,18 @@ internal sealed class RecordHandlers(
         }
 
         // a change between this read and the save is refused by the save itself: the token is the row's concurrency token
-        return command.ConcurrencyToken is { } token && token != record.Version
-            ? Error.Conflict(Schemas.SchemaStore.ConflictCode, "The record was changed by someone else meanwhile. Load it again.")
-            : await WriteAsync(found.Value, record, Named(command.Values), creating: false, cancellationToken) is { } refused ? refused
-            : await FollowAsync(found.Value, record, deleted: false, cancellationToken) is { } followed ? followed
-            : Result.Success();
+        if (command.ConcurrencyToken is { } token && token != record.Version)
+        {
+            return Error.Conflict(Schemas.SchemaStore.ConflictCode, "The record was changed by someone else meanwhile. Load it again.");
+        }
+
+        if (await WriteAsync(found.Value, record, Named(command.Values), creating: false, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
+        await FollowAsync(found.Value, record, deleted: false, cancellationToken);
+        return Result.Success();
     }
 
     public async Task<Result> HandleAsync(DeleteDynamicRecordCommand command, CancellationToken cancellationToken)
@@ -126,7 +135,8 @@ internal sealed class RecordHandlers(
         // the record is ISoftDelete: the save keeps the row. What belongs to it leaves with it, in the same save
         await RemoveOwnedAsync(found.Value, record.Id, cancellationToken);
         services.DbContextFor(found.Value.ClrType).Remove(record);
-        return await FollowAsync(found.Value, record, deleted: true, cancellationToken) is { } followed ? followed : Result.Success();
+        await FollowAsync(found.Value, record, deleted: true, cancellationToken);
+        return Result.Success();
     }
 
     /// <summary>
@@ -165,40 +175,22 @@ internal sealed class RecordHandlers(
         }
 
         var prepared = await PrepareAsync(set, record, values, creating: request.Id is null, cancellationToken);
+        // what the reader may not read of a stored record they may not read here either: a computed value can tell what it is computed from
+        var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.ClrType, cancellationToken);
+        bool Readable(string name) => set.MemberOf(prepared.Version, name) is { } member && !denied.Contains(member);
         return new DynamicComputeDto(
-            prepared.Outcome.Computed.ToDictionary(name => name, name => RecordValues.Write(prepared.Values.GetValueOrDefault(name)), StringComparer.Ordinal),
-            prepared.Outcome.Months, prepared.Errors);
+            prepared.Outcome.Computed.Where(Readable).ToDictionary(name => name, name => RecordValues.Write(prepared.Values.GetValueOrDefault(name)), StringComparer.Ordinal),
+            prepared.Outcome.Months.Where(m => Readable(m.Key)).ToDictionary(m => m.Key, m => m.Value, StringComparer.OrdinalIgnoreCase),
+            [.. prepared.Errors.Where(e => e.Name is not { } name || set.MemberOf(prepared.Version, name) is null || Readable(name))]);
     }
 
-    // what the formulas of other records give after this change; refused: nothing of the change stays tracked (an import goes on with its next row)
-    private async Task<Error?> FollowAsync(DynamicSetModel set, DynamicRecord record, bool deleted, CancellationToken cancellationToken)
+    // what the formulas of other records give after this change, with their displays; never a reason to refuse it
+    private async Task FollowAsync(DynamicSetModel set, DynamicRecord record, bool deleted, CancellationToken cancellationToken)
     {
-        var (problems, changed) = await formulas.FollowAsync(set, record, deleted, cancellationToken);
-        if (problems.Count == 0)
+        foreach (var (model, other) in (await formulas.FollowAsync(set, record, deleted, cancellationToken)).Where(c => c.Set.Schema.DisplayTemplate is { Length: > 0 }))
         {
-            foreach (var (model, other) in changed.Where(c => c.Set.Schema.DisplayTemplate is { Length: > 0 }))
-            {
-                other.Display = await DisplayAsync(model, other, Version(model, other), model.Schema.DisplayTemplate!, cancellationToken);
-            }
-
-            return null;
+            other.Display = await DisplayAsync(model, other, Version(model, other), model.Schema.DisplayTemplate!, cancellationToken);
         }
-
-        foreach (var (model, touched) in changed.Append((set, record)))
-        {
-            var entry = services.DbContextFor(model.ClrType).Entry(touched);
-            if (entry.State == EntityState.Added)
-            {
-                entry.State = EntityState.Detached;
-            }
-            else
-            {
-                entry.CurrentValues.SetValues(entry.OriginalValues);
-                entry.State = EntityState.Unchanged;
-            }
-        }
-
-        return RecordValidation.ToError(problems);
     }
 
     // ponytail: every record under the owner is loaded and deleted by itself (an audit entry and a message each, as for any delete); a job like
@@ -451,7 +443,7 @@ internal sealed class RecordHandlers(
         _ => throw new FormatException("A currency is a text."),
     };
 
-    // ponytail: R11, the display of a record does not follow when a record it refers to is renamed; the recompute job of part 2 covers it
+    // ponytail: R11, the display of a record does not follow when a record it refers to is renamed (a recompute of the schema renders it again)
     internal async Task<string> DisplayAsync(DynamicSetModel set, DynamicRecord record, int version, string template, CancellationToken cancellationToken)
     {
         // one text for everyone who sees the record, kept by the audit trail: nothing of what only some of them may read
@@ -467,8 +459,14 @@ internal sealed class RecordHandlers(
             }
         }
 
+        // a value of a list shows as its label (the label of the moment: a renamed value reaches stored displays through the recompute job)
+        var ids = set.Definition(version).Properties
+            .Where(p => p.Type == DynamicPropertyType.ValueList && !restricted.Contains(p.Name) && set.MemberOf(version, p.Name) is not null && record.GetValue(p.Name) is Guid)
+            .Select(p => (Guid)record.GetValue(p.Name)!).ToList();
+        var labels = ids.Count == 0 ? null : await services.GetRequiredService<CoworkeeDbContext>().Set<DynamicListValue>().AsNoTracking()
+            .Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Label, cancellationToken);
         return RecordDisplay.Render(
-            template, record, (path, id) => referred.GetValueOrDefault(id) is { } target ? Title(target, path[(path.IndexOf('.', StringComparison.Ordinal) + 1)..]) : null, restricted);
+            template, record, (path, id) => referred.GetValueOrDefault(id) is { } target ? Title(target, path[(path.IndexOf('.', StringComparison.Ordinal) + 1)..]) : null, restricted, labels);
     }
 
     // a member of the record a reference names that everyone who sees the set may read: a property of a record, or a member of a compiled entity

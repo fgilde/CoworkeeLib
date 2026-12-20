@@ -12,7 +12,8 @@ namespace Coworkee.DynamicEntities.Records;
 /// <summary>
 /// The work of a <see cref="DynamicSchemaJobKind.Recompute"/> job: the formulas of every record of the schema are computed again, tenant by tenant
 /// (all of them), as their tenant, in batches by key. A record whose formulas give the same keeps its row; a changed one is saved
-/// like any change (audit trail, realtime); one whose formula fails keeps its values and counts as failed, and so does one someone saved meanwhile.
+/// like any change (audit trail, realtime), its display rendered again; one whose formula fails keeps its values and counts as failed. A batch
+/// in which someone saved a record meanwhile is computed once more; only a second conflict counts it as failed.
 /// </summary>
 // ponytail: owners whose formulas take children(...) of this schema are not computed again with it: their next save or their own recompute
 internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime runtime, CoworkeeDbContext db)
@@ -38,45 +39,73 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
             Guid? last = null;
             while (true)
             {
-                // a scope per batch: what it read is forgotten after it
-                await using var scope = scopes.CreateAsyncScope();
-                var context = scope.ServiceProvider.DbContextFor(set.ClrType);
-                var formulas = scope.ServiceProvider.GetRequiredService<RecordFormulas>();
-                var handlers = scope.ServiceProvider.GetRequiredService<RecordHandlers>();
-                var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, context, last, cancellationToken);
-                var failed = 0;
-                foreach (var record in batch)
-                {
-                    last = record.Id;
-                    var problems = new List<DynamicProblemDto>();
-                    if (await formulas.RecomputeAsync(set, record, problems, cancellationToken) && set.Schema.DisplayTemplate is { Length: > 0 } template)
-                    {
-                        record.Display = await handlers.DisplayAsync(set, record, RecordHandlers.Version(set, record), template, cancellationToken);
-                    }
-
-                    failed += problems.Count > 0 ? 1 : 0;
-                }
-
-                try
-                {
-                    await context.SaveChangesAsync(cancellationToken);
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    // ponytail: a batch in which someone saved a record meanwhile is left as it is (each record saved by itself if that is common)
-                    failed = batch.Count;
-                }
-
-                (job.Processed, job.Failed) = (job.Processed + batch.Count - failed, job.Failed + failed);
+                // a batch someone saved a record of meanwhile is computed once more from what is stored then; a second conflict counts it as failed
+                var (count, failed, end) = await BatchOrNullAsync(set, last, cancellationToken) ?? await BatchOrNullAsync(set, last, cancellationToken) ?? await SkippedAsync(set, last, cancellationToken);
+                last = end;
+                (job.Processed, job.Failed) = (job.Processed + count - failed, job.Failed + failed);
                 job.Total = job.Processed + job.Failed;
                 // the progress the schema editor follows; also how the job learns that its row is gone
                 await db.SaveChangesAsync(cancellationToken);
-                if (batch.Count < RaiseJob.BatchSize)
+                if (count < RaiseJob.BatchSize)
                 {
                     break;
                 }
             }
         }
+    }
+
+    // one batch in a scope of its own (what it read is forgotten after it): the records, how many failed, the last key; null on a concurrency conflict
+    private async Task<(int Count, int Failed, Guid? Last)?> BatchOrNullAsync(DynamicSetModel set, Guid? after, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var context = scope.ServiceProvider.DbContextFor(set.ClrType);
+        var formulas = scope.ServiceProvider.GetRequiredService<RecordFormulas>();
+        var handlers = scope.ServiceProvider.GetRequiredService<RecordHandlers>();
+        var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, context, after, cancellationToken);
+        var failed = 0;
+        foreach (var record in batch)
+        {
+            var problems = new List<DynamicProblemDto>();
+            try
+            {
+                await formulas.RecomputeAsync(set, record, problems, cancellationToken);
+                // the display follows the values, and the labels of the list values it names (a renamed value)
+                if (problems.Count == 0 && set.Schema.DisplayTemplate is { Length: > 0 } template
+                    && await handlers.DisplayAsync(set, record, RecordHandlers.Version(set, record), template, cancellationToken) is var display && display != record.Display)
+                {
+                    record.Display = display;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // one record that cannot be computed (a value past what the engine takes) leaves the others to be computed; it keeps its values
+                problems.Add(RecordValidation.Problem(RecordValidation.FormulaError, string.Empty));
+                var entry = context.Entry(record);
+                entry.CurrentValues.SetValues(entry.OriginalValues);
+                entry.State = EntityState.Unchanged;
+            }
+
+            failed += problems.Count > 0 ? 1 : 0;
+        }
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return null;
+        }
+
+        return (batch.Count, failed, batch.Count > 0 ? batch[^1].Id : after);
+    }
+
+    // a batch that met a conflict twice: counted as failed, the job goes on after it
+    private async Task<(int Count, int Failed, Guid? Last)> SkippedAsync(DynamicSetModel set, Guid? after, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, scope.ServiceProvider.DbContextFor(set.ClrType), after, cancellationToken);
+        return (batch.Count, batch.Count, batch.Count > 0 ? batch[^1].Id : after);
     }
 
     private static Task<TResult> Generic<TResult>(string method, Type type, params object?[] arguments) =>

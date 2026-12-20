@@ -9,6 +9,7 @@ using Coworkee.Formulas;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.DynamicEntities.Records;
 
@@ -66,14 +67,26 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
 
             foreach (var attribute in ValueListHandlers.Attributes(list).Where(a => a.TargetProperty is not null && !named.Contains(a.TargetProperty)))
             {
-                if (properties.FirstOrDefault(p => Named(p, attribute.TargetProperty!)) is not { Formula: null, Type: not (DynamicPropertyType.Files or DynamicPropertyType.TimeSeries) } target)
+                // a target the user may not write keeps its value: picking a value is no way around the property's write permission
+                if (properties.FirstOrDefault(p => Named(p, attribute.TargetProperty!)) is not
+                        { Formula: null, Type: not (DynamicPropertyType.Files or DynamicPropertyType.TimeSeries or DynamicPropertyType.Reference) } target
+                    || (target.WritePermission is { Length: > 0 } permission
+                        && !await Services.GetRequiredService<Application.Authorization.IPermissionChecker>().IsGrantedAsync(permission, cancellationToken)))
                 {
                     continue;
                 }
 
                 try
                 {
-                    values[target.Name] = Element(value, attribute, Today) is { } element ? RecordValues.Read(target, element) : null;
+                    var filled = Element(value, attribute, Today) is { } element ? RecordValues.Read(target, element) : null;
+                    // the rules a value someone writes keeps (length, range, choice, form)
+                    if (filled is not null && RecordValidation.Broken(target, filled) is { } broken)
+                    {
+                        outcome.Problems.Add(RecordValidation.Problem(broken, target.Name));
+                        continue;
+                    }
+
+                    values[target.Name] = filled;
                     outcome.Computed.Add(target.Name);
                 }
                 catch (FormatException)
@@ -140,10 +153,11 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
             try
             {
                 var value = property.Type == DynamicPropertyType.TimeSeries ? run.Series(property, formulas[name], outcome) : Convert(property, formulas[name].Evaluate(run, FormulaScope.On(Today)));
-                if (value is string text && text.Length > (DynamicClrTypes.Length(property.Type) ?? int.MaxValue))
+                // a computed value keeps the property's rules too (length, Min and Max)
+                if (value is not null && property.Type != DynamicPropertyType.TimeSeries && RecordValidation.Broken(property, value) is { } broken)
                 {
-                    (values[property.Name], value) = (null, null);
-                    outcome.Problems.Add(RecordValidation.Problem(RecordValidation.Length, property.Name));
+                    values[property.Name] = null;
+                    outcome.Problems.Add(RecordValidation.Problem(broken, property.Name));
                     continue;
                 }
 
@@ -183,7 +197,8 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
             {
                 var stored = DynamicSeriesValues.Parse((written ? sent : Read(record, property.Name)) as string);
                 var allowed = months.Select(DynamicSeriesValues.Month).ToHashSet(StringComparer.Ordinal);
-                if (stored.Keys.Any(m => !allowed.Contains(m)))
+                // a month the columns of what reads it could not hold is out of range as well
+                if (stored.Keys.Any(m => !allowed.Contains(m)) || (written && stored.Values.Any(v => Math.Abs(v) >= Largest)))
                 {
                     outcome.Problems.Add(RecordValidation.Problem(RecordValidation.Range, property.Name));
                 }
@@ -201,16 +216,17 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         return outcome;
     }
 
+    /// <summary>The most records under one owner computed again inside a save; with more, a recompute job of their schema does it.</summary>
+    internal const int MostFollowed = 500;
+
     /// <summary>
     /// After a record changed (or is deleted): its owners up the chain whose formulas take the children of its set are computed again, then the
-    /// records under each changed record whose formulas read their owner. Changes the tracked records; the problems name the property as
-    /// <c>Set.Property</c>, of the record they belong to.
+    /// records under each changed record whose formulas read a value of it that changed. Changes the tracked records. A formula of another record
+    /// that fails is no reason to refuse this change: that record's computed value becomes empty (the recompute job counts it later).
     /// </summary>
-    /// <returns>The problems and the records it changed.</returns>
-    public async Task<(List<DynamicProblemDto> Problems, List<(DynamicSetModel Set, DynamicRecord Record)> Changed)> FollowAsync(
-        DynamicSetModel set, DynamicRecord record, bool deleted, CancellationToken cancellationToken)
+    /// <returns>The records it changed.</returns>
+    public async Task<List<(DynamicSetModel Set, DynamicRecord Record)>> FollowAsync(DynamicSetModel set, DynamicRecord record, bool deleted, CancellationToken cancellationToken)
     {
-        var problems = new List<DynamicProblemDto>();
         var changed = new List<(DynamicSetModel Set, DynamicRecord Record)>();
         var (childSet, child) = (set, record);
         while (OwnerRules.Belongs(childSet.Definition(RecordHandlers.Version(childSet, child))) is { } belongs && child.OwnerId is { } ownerId
@@ -218,7 +234,7 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                && ownerSet.Definitions.Values.SelectMany(Parsed).Any(f => f.Children.Any(c => Runtime.Current.Find(c.Set)?.Schema.Key == childSet.Schema.Key))
                && await TrackedAsync(ownerSet, ownerId, cancellationToken) is { } owner)
         {
-            if (!await RecomputeAsync(ownerSet, owner, problems, cancellationToken))
+            if (!await RecomputeAsync(ownerSet, owner, [], cancellationToken, lenient: true))
             {
                 break;
             }
@@ -231,11 +247,26 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         var next = new Queue<(DynamicSetModel Set, DynamicRecord Record)>(deleted ? changed : [(set, record), .. changed]);
         while (next.TryDequeue(out var current))
         {
-            foreach (var under in OwnerRules.Children(Runtime.Current, current.Set.Schema.Key).Where(c => c.Definitions.Values.Any(ReadsOwner)))
+            foreach (var under in OwnerRules.Children(Runtime.Current, current.Set.Schema.Key))
             {
-                foreach (var row in await Generic<List<DynamicRecord>>(nameof(ChildrenAsync), under.ClrType, Services.DbContextFor(under.ClrType), current.Record.Id, cancellationToken))
+                // only what reads a value of the owner that this save changed
+                var read = under.Definitions.Values.SelectMany(OwnerNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (read.Count == 0 || !Modified(current.Set, current.Record, read))
                 {
-                    if (seen.Add(row.Id) && await RecomputeAsync(under, row, problems, cancellationToken))
+                    continue;
+                }
+
+                var db = Services.DbContextFor(under.ClrType);
+                if (await Generic<int>(nameof(CountChildrenAsync), under.ClrType, db, current.Record.Id, cancellationToken) > MostFollowed)
+                {
+                    // ponytail: the job computes every record of the schema, of every tenant; one that takes the owner's records only when that is too much
+                    await Services.GetRequiredService<RecomputeQueue>().QueueAsync([under.Schema.Key], cancellationToken);
+                    continue;
+                }
+
+                foreach (var row in await Generic<List<DynamicRecord>>(nameof(ChildrenAsync), under.ClrType, db, current.Record.Id, cancellationToken))
+                {
+                    if (seen.Add(row.Id) && await RecomputeAsync(under, row, [], cancellationToken, lenient: true))
                     {
                         changed.Add((under, row));
                         next.Enqueue((under, row));
@@ -244,22 +275,42 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
             }
         }
 
-        return (problems, changed);
+        return changed;
     }
 
-    /// <summary>Computes the formulas of a stored record again and sets what changed. False: nothing changed, or a formula failed (then nothing is set).</summary>
-    internal async Task<bool> RecomputeAsync(DynamicSetModel set, DynamicRecord record, List<DynamicProblemDto> problems, CancellationToken cancellationToken)
+    // the owner's properties the formulas and periods of a version read through owner.
+    private static IEnumerable<string> OwnerNames(DynamicSchemaDefinition definition) =>
+        Parsed(definition).SelectMany(f => f.Paths).Concat(definition.Properties.Where(p => p.TimeSeries is not null).SelectMany(p => Periods(p.TimeSeries!)))
+            .Where(p => p.IsOwner && p.Segments.Count > 1).Select(p => p.Segments[1]);
+
+    // whether the save changes one of the names: a new record has nothing under it yet
+    private bool Modified(DynamicSetModel set, DynamicRecord record, IReadOnlySet<string> names)
+    {
+        var entry = Services.DbContextFor(set.ClrType).Entry(record);
+        var version = RecordHandlers.Version(set, record);
+        return entry.State == EntityState.Modified
+            && names.Any(name => set.MemberOf(version, name) is { } member && entry.Properties.Any(p => p.Metadata.Name == member && p.IsModified));
+    }
+
+    /// <summary>
+    /// Computes the formulas of a stored record again and sets what changed. False: nothing changed, or a formula failed (then nothing is set,
+    /// unless <paramref name="lenient"/>: then what failed becomes empty and the rest is set).
+    /// </summary>
+    internal async Task<bool> RecomputeAsync(DynamicSetModel set, DynamicRecord record, List<DynamicProblemDto> problems, CancellationToken cancellationToken, bool lenient = false)
     {
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         var outcome = await ApplyAsync(set, RecordHandlers.Version(set, record), record, values, new HashSet<string>(), creating: false, cancellationToken);
         if (outcome.Problems.Count > 0)
         {
             problems.AddRange(outcome.Problems.Select(p => p with { Name = $"{set.Schema.EntitySet}.{p.Name}" }));
-            return false;
+            if (!lenient)
+            {
+                return false;
+            }
         }
 
         var changed = false;
-        foreach (var name in outcome.Computed.Where(name => !Equals(Read(record, name), values[name])))
+        foreach (var name in (lenient ? (IEnumerable<string>)values.Keys : outcome.Computed).Where(name => !Equals(Read(record, name), values[name])).ToList())
         {
             record.SetValue(name, values[name]);
             changed = true;
@@ -309,7 +360,7 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         {
             return property.Type switch
             {
-                DynamicPropertyType.Number or DynamicPropertyType.Money => value as decimal? ?? throw type,
+                DynamicPropertyType.Number or DynamicPropertyType.Money => Fit(property, value as decimal? ?? throw type),
                 DynamicPropertyType.Integer => value is decimal number ? (long)Math.Round(number, MidpointRounding.AwayFromZero) : throw type,
                 DynamicPropertyType.Boolean => value as bool? ?? throw type,
                 DynamicPropertyType.Date => value switch { DateOnly date => date, DateTimeOffset time => DateOnly.FromDateTime(time.UtcDateTime), _ => throw type },
@@ -321,6 +372,16 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         {
             throw new FormulaException(FormulaErrorKind.Overflow, $"The formula of '{property.Name}' gives a number too large for it.");
         }
+    }
+
+    /// <summary>The largest amount a number column holds (decimal(28,8)): 10^20.</summary>
+    internal const decimal Largest = 100_000_000_000_000_000_000m;
+
+    // a number as the column keeps it: rounded to its scale, so a computation again finds the stored value the same; one the column cannot hold is an error
+    internal static decimal Fit(DynamicPropertyDefinition property, decimal number)
+    {
+        var rounded = Math.Round(number, DynamicClrTypes.Scale, MidpointRounding.AwayFromZero);
+        return Math.Abs(rounded) < Largest ? rounded : throw new FormulaException(FormulaErrorKind.Overflow, $"The formula of '{property.Name}' gives a number too large for it.");
     }
 
     private static JsonElement? Element(DynamicListValue value, DynamicListAttribute attribute, DateOnly at)
@@ -366,6 +427,10 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         where T : DynamicRecord =>
         context.ChangeTracker.Entries<T>().FirstOrDefault(e => e.Entity.Id == id && e.State != EntityState.Deleted)?.Entity
         ?? await context.Set<T>().AsTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    private static Task<int> CountChildrenAsync<T>(DbContext context, Guid owner, CancellationToken cancellationToken)
+        where T : DynamicRecord =>
+        context.Set<T>().CountAsync(r => r.OwnerId == owner, cancellationToken);
 
     // the records under an owner as the scope has them: loaded ones as they are now, new ones too, deleted ones not
     private static async Task<List<DynamicRecord>> ChildrenAsync<T>(DbContext context, Guid owner, CancellationToken cancellationToken)
@@ -515,7 +580,7 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                     case null:
                         break;
                     case decimal number:
-                        computed[DynamicSeriesValues.Month(month)] = number;
+                        computed[DynamicSeriesValues.Month(month)] = Fit(property, number);
                         break;
                     default:
                         throw new FormulaException(FormulaErrorKind.Type, $"The formula of '{property.Name}' gives no number for a month.");
@@ -608,9 +673,16 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                         throw new FormulaException(FormulaErrorKind.Type, $"'{property.Name}' is no time series.");
                     }
 
-                    return scope.Monthly
-                        ? months.TryGetValue(DynamicSeriesValues.Month(scope.At), out var month) ? month : null
-                        : DynamicSeriesValues.Aggregate(months, property.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum);
+                    try
+                    {
+                        return scope.Monthly
+                            ? months.TryGetValue(DynamicSeriesValues.Month(scope.At), out var month) ? month : null
+                            : DynamicSeriesValues.Aggregate(months, property.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum);
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new FormulaException(FormulaErrorKind.Overflow, $"The months of '{property.Name}' add up to a number too large.");
+                    }
                 case DynamicPropertyType.ValueList:
                     return value is Guid id ? ListValue(id)?.Label : null;
                 default:
