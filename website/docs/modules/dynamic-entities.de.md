@@ -192,7 +192,7 @@ Datensätze gehören einem Mandanten (`TenantId`, der Abfragefilter des Mandante
 | Änderungsprotokoll und [Verlauf](auditing.md) (Änderungen erfasst, sensible Werte maskiert, Wiederherstellen eines früheren Stands) | ja, mit der Einstellung *Verlauf* des Schemas: die Datensatzseite hat einen Tab *Verlauf* für Benutzer mit `Audit.View`; Wiederherstellen ist eine Bearbeitung (Bearbeiten-Berechtigung des Sets, Version und Regeln des Datensatzes) |
 | [Berichte](reporting.md) | ja: der Berichtsdesigner bietet veröffentlichte Sets als Quellen an |
 | [Webhooks](webhooks.md), [Alarme](alerts.md) | ja, mit `AddAllEntities()`: Ereignisse `<set>.created/updated/deleted` (die Einstellung *Webhooks* des Schemas schaltet sie ab) und Regeln über das Set |
-| Export und Löschung personenbezogener Daten | die Versionen, die ein Benutzer veröffentlicht hat, und die Jobs, die er gestartet hat; Werte in Datensätzen sind Daten des Mandanten |
+| Export und Löschung personenbezogener Daten | die Versionen, die ein Benutzer veröffentlicht hat, die Jobs, die er gestartet hat, und die Dokumente, die auf seinen Import warten (die Löschung entfernt sie); Werte in Datensätzen sind Daten des Mandanten |
 | [Globale Suche](search.md) | ja, mit der Einstellung *Suche* des Schemas: die Anzeige (oder der erste durchsuchbare Text) ist der Titel des Treffers, ein Treffer öffnet die Liste |
 | Files-Eigenschaft | ja: ein [Anhang](attachments.md)-Platz pro Files-Eigenschaft und ein Tab auf der Datensatzseite; sichtbar für alle, die den Datensatz sehen, änderbar mit Bearbeiten |
 | Dokumente aus Vorlagen | ja, mit der Einstellung *Dokumente* des Schemas: Datensatzseite und Liste bieten *Herunterladen als…*, wenn das Pdf-Modul an ist |

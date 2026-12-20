@@ -179,7 +179,7 @@ public sealed class CoreTablesTests(DynamicApp app)
     }
 
     [Fact]
-    public async Task Erasing_a_user_keeps_the_versions_he_published_and_deletes_his_jobs()
+    public async Task Erasing_a_user_keeps_the_versions_he_published_and_deletes_his_jobs_and_import_documents()
     {
         await app.SetupAsync();
         var (user, other) = (Guid.NewGuid(), Guid.NewGuid());
@@ -189,6 +189,9 @@ public sealed class CoreTablesTests(DynamicApp app)
         await AddAsync(new DynamicSchemaVersion { SchemaId = schema.Id, Number = 2, Definition = "{}", PublishedBy = other, PublishedAt = DateTimeOffset.UtcNow });
         await AddAsync(new DynamicSchemaJob { Kind = DynamicSchemaJobKind.Convert, SchemaKey = "Move", UserId = user });
         await AddAsync(new DynamicSchemaJob { Kind = DynamicSchemaJobKind.Convert, SchemaKey = "Move", UserId = other });
+        // documents waiting for an import, in any tenant
+        await AddAsync(new DynamicImportDocument { TenantId = Guid.NewGuid(), UserId = user, SchemaKey = "Move", FileName = "ada-invoice.pdf", ContentType = "application/pdf", Content = [1] });
+        await AddAsync(new DynamicImportDocument { TenantId = Guid.NewGuid(), UserId = other, SchemaKey = "Move", FileName = "other.pdf", ContentType = "application/pdf", Content = [1] });
         var subject = new PersonalDataSubject(user, Guid.NewGuid(), "ada@acme.test");
 
         using (CurrentUserScope.Begin(new ImpersonatedUser(null, null)))
@@ -199,11 +202,14 @@ public sealed class CoreTablesTests(DynamicApp app)
             export.ShouldContain("\"Key\":\"Move\"");
             export.ShouldContain("\"Number\":1");
             export.ShouldNotContain("\"Number\":2");
+            export.ShouldContain("ada-invoice.pdf");
+            export.ShouldNotContain("other.pdf");
             await contributor.EraseAsync(subject, TestContext.Current.CancellationToken);
         }
 
         var publishers = await app.WithDbAsync(db => db.Set<DynamicSchemaVersion>().AsNoTracking().OrderBy(v => v.Number).Select(v => v.PublishedBy).ToListAsync());
         publishers.ShouldBe([PersonalDataSubject.ErasedUserId, other]);
         (await app.WithDbAsync(db => db.Set<DynamicSchemaJob>().AsNoTracking().Select(j => j.UserId).ToListAsync())).ShouldBe([other]);
+        (await app.WithDbAsync(db => db.Set<DynamicImportDocument>().IgnoreQueryFilters().AsNoTracking().Select(d => d.UserId).ToListAsync())).ShouldBe([other]);
     }
 }

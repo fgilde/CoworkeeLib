@@ -192,7 +192,7 @@ Records are per tenant (`TenantId`, the tenant's query filter); a schema can be 
 | Audit trail and [history](auditing.md) (changes recorded, sensitive values masked, restore of an earlier state) | yes, with the schema's *History* setting: the record page has a *History* tab for users with `Audit.View`; a restore is an edit (the set's Edit permission, the record's version and rules) |
 | [Reporting](reporting.md) | yes: the report designer offers published sets as sources |
 | [Webhooks](webhooks.md), [alerts](alerts.md) | yes, with `AddAllEntities()`: `<set>.created/updated/deleted` events (the schema's *Webhooks* setting turns them off) and rules over the set |
-| Personal data export and erasure | the versions a user published and the jobs they started; values in records are data of the tenant |
+| Personal data export and erasure | the versions a user published, the jobs they started and the documents waiting for their import (erasure deletes them); values in records are data of the tenant |
 | [Global search](search.md) | yes, with the schema's *Search* setting: the display (or the first searchable text) is the hit's title, a hit opens the list |
 | Files property | yes: one [attachment](attachments.md) slot per Files property and a tab on the record page; seen by whoever sees the record, changed with Edit |
 | Documents from templates | yes, with the schema's *Documents* setting: the record page and the list offer *Download as…* when the Pdf module is on |
