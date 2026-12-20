@@ -6,6 +6,7 @@ using Coworkee.BackgroundJobs;
 using Coworkee.Core.Modularity;
 using Coworkee.Domain;
 using Coworkee.DynamicEntities.Consumers;
+using Coworkee.Extraction;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Persistence;
 using Coworkee.DynamicEntities.Runtime;
@@ -53,6 +54,9 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddScoped<Records.RecordHandlers>();
         services.AddScoped<ValueLists.RecomputeQueue>();
         services.AddScoped<Records.RecordFormulas>();
+        // the import from documents: offered when the app has the extraction module (IDocumentExtractionService), its sources are known either way
+        services.AddDocumentSource<Documents.ImportDocumentSource>(Documents.DocumentImportSources.ImportKind);
+        services.AddDocumentSource<Documents.ReferenceImageSource>(Documents.DocumentImportSources.ReferenceKind);
         services.TryAddSingleton(TimeProvider.System);
 
         // the developer API, and the schemas declared in code (AddDynamicEntities), published by the seed
@@ -92,5 +96,6 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         Schemas.DescriptionEndpoints.Map(app);
         ValueLists.ValueListEndpoints.Map(app);
         Records.RecordEndpoints.Map(app);
+        Documents.DocumentImportEndpoints.Map(app);
     }
 }

@@ -9,6 +9,8 @@
     <!-- a schema limited to a feature asks the feature checker when the app has one -->
     <ProjectReference Include="..\Coworkee.Features\Coworkee.Features.csproj" />
     <ProjectReference Include="..\Coworkee.Formulas\Coworkee.Formulas.csproj" />
+    <!-- the import from documents; offered only when the app adds the extraction module -->
+    <ProjectReference Include="..\Coworkee.Extraction\Coworkee.Extraction.csproj" />
     <!-- Where(string, params object[]) of the developer API -->
     <PackageReference Include="System.Linq.Dynamic.Core" />
   </ItemGroup>

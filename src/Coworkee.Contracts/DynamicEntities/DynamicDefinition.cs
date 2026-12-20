@@ -39,6 +39,27 @@ public enum DynamicSeriesAggregate
     Last,
 }
 
+/// <summary>How the value of a property is found in documents; every member goes into the AI's description of the field.</summary>
+public sealed record DynamicPropertyAi
+{
+    /// <summary>The import from documents extracts this property.</summary>
+    public bool FromDocuments { get; init; }
+
+    /// <summary>Where and how the value stands in a document, e.g. "top right, below the logo".</summary>
+    public string? Description { get; init; }
+
+    /// <summary>How the value is written, e.g. "two letters and seven digits".</summary>
+    public string? FormatHint { get; init; }
+
+    /// <summary>Other names documents use for it, e.g. "Inv. no.".</summary>
+    public IReadOnlyList<string>? Aliases { get; init; }
+
+    public IReadOnlyList<string>? Examples { get; init; }
+
+    [JsonExtensionData]
+    public DynamicExtraMembers? Extra { get; init; }
+}
+
 /// <summary>
 /// The period of a time series: two paths to dates, of the record (<c>Start</c>) or of the record it belongs to (<c>owner.Start</c>). The series has
 /// a value per month from the month of <see cref="From"/> to the month of <see cref="To"/>; without both dates it has none.
@@ -222,8 +243,8 @@ public sealed record DynamicPropertyDefinition(Guid Id, string Name, [property: 
     /// <summary>The period and the aggregate of a <see cref="DynamicPropertyType.TimeSeries"/> property.</summary>
     public DynamicTimeSeries? TimeSeries { get; init; }
 
-    /// <summary>Stored only: how the value is found in documents.</summary>
-    public JsonElement? Ai { get; init; }
+    /// <summary>How the value is found in documents: the import from documents extracts the properties marked <see cref="DynamicPropertyAi.FromDocuments"/>.</summary>
+    public DynamicPropertyAi? Ai { get; init; }
 
     [JsonExtensionData]
     public DynamicExtraMembers? Extra { get; init; }

@@ -35,7 +35,7 @@ public sealed class VersionDiffTests
                 Number with
                 {
                     Titles = Texts("No."), Descriptions = Texts("The number on the paper"), Order = 5, Group = "Later", ShowInList = false,
-                    Ai = JsonSerializer.SerializeToElement(new { description = "top right" }),
+                    Ai = new DynamicPropertyAi { Description = "top right" },
                 },
                 Volume,
             ]);

@@ -129,9 +129,10 @@ public sealed class DynamicApp : DatabaseFixture
 public sealed class DynamicTestDbContext(DbContextOptions<DynamicTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
-// with the consumers that list the sets by themselves: a save of a record passes their sinks (webhooks, alerts); documents of records (PDF)
+// with the consumers that list the sets by themselves: a save of a record passes their sinks (webhooks, alerts); documents of records (PDF);
+// the extraction behind the import from documents
 [DependsOn(typeof(CoworkeeDynamicEntitiesModule), typeof(CoworkeeIdentityModule), typeof(Webhooks.CoworkeeWebhooksModule), typeof(Alerts.CoworkeeAlertsModule),
-    typeof(Reporting.CoworkeeReportingModule), typeof(Pdf.CoworkeePdfModule))]
+    typeof(Reporting.CoworkeeReportingModule), typeof(Pdf.CoworkeePdfModule), typeof(Extraction.CoworkeeExtractionModule))]
 public sealed class TestDynamicModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)

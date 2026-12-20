@@ -95,6 +95,7 @@ public static class DynamicDefinitionJson
             CheckExtra(typeof(DynamicPropertyDefinition), property.Extra);
             CheckExtra(typeof(DynamicReference), property.Reference?.Extra);
             CheckExtra(typeof(DynamicTimeSeries), property.TimeSeries?.Extra);
+            CheckExtra(typeof(DynamicPropertyAi), property.Ai?.Extra);
             foreach (var choice in property.Choices ?? [])
             {
                 CheckExtra(typeof(DynamicChoice), choice.Extra);
@@ -126,6 +127,8 @@ public static class DynamicDefinitionJson
         [typeof(DynamicChoice)] = [nameof(DynamicChoice.Value), nameof(DynamicChoice.Titles), nameof(DynamicChoice.Extra)],
         [typeof(DynamicReference)] = [nameof(DynamicReference.Target), nameof(DynamicReference.BelongsTo), nameof(DynamicReference.Extra)],
         [typeof(DynamicTimeSeries)] = [nameof(DynamicTimeSeries.From), nameof(DynamicTimeSeries.To), nameof(DynamicTimeSeries.Aggregate), nameof(DynamicTimeSeries.Extra)],
+        [typeof(DynamicPropertyAi)] =
+            [nameof(DynamicPropertyAi.FromDocuments), nameof(DynamicPropertyAi.Description), nameof(DynamicPropertyAi.FormatHint), nameof(DynamicPropertyAi.Aliases), nameof(DynamicPropertyAi.Examples), nameof(DynamicPropertyAi.Extra)],
         [typeof(DynamicColumn)] =
         [
             nameof(DynamicColumn.Id), nameof(DynamicColumn.PropertyId), nameof(DynamicColumn.Name), nameof(DynamicColumn.Type), nameof(DynamicColumn.MaxLength), nameof(DynamicColumn.SinceVersion),

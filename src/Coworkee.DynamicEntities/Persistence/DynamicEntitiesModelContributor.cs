@@ -67,6 +67,25 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             state.ToTable("DynamicEntityStates", Schema);
             state.Property(s => s.Id).ValueGeneratedNever();
         });
+        modelBuilder.Entity<DynamicImportDocument>(document =>
+        {
+            document.ToTable("DynamicImportDocuments", Schema);
+            document.Property(d => d.SchemaKey).HasMaxLength(DynamicSchema.KeyLength);
+            document.Property(d => d.FileName).HasMaxLength(DynamicImportDocument.FileNameLength);
+            document.Property(d => d.ContentType).HasMaxLength(DynamicImportDocument.ContentTypeLength);
+            document.Property(d => d.Content).IsSensitive();
+            document.HasIndex(d => new { d.TenantId, d.UserId, d.CreatedAt });
+        });
+        modelBuilder.Entity<DynamicReferenceImage>(image =>
+        {
+            image.ToTable("DynamicReferenceImages", Schema);
+            image.Property(i => i.SchemaKey).HasMaxLength(DynamicSchema.KeyLength);
+            image.Property(i => i.FileName).HasMaxLength(DynamicImportDocument.FileNameLength);
+            image.Property(i => i.ContentType).HasMaxLength(DynamicImportDocument.ContentTypeLength);
+            image.Property(i => i.Hint).HasMaxLength(DynamicReferenceImage.HintLength);
+            image.Property(i => i.Content).IsSensitive();
+            image.HasIndex(i => new { i.SchemaKey, i.PropertyId });
+        });
         modelBuilder.Entity<DynamicSchemaJob>(job =>
         {
             job.ToTable("DynamicSchemaJobs", Schema);
