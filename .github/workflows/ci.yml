@@ -75,7 +75,8 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # the dynamic entities tests alone run about 40 minutes on PostgreSQL
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
