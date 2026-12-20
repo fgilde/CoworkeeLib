@@ -138,6 +138,49 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
         return (await response.Content.ReadFromJsonAsync<DynamicSchemaImportResult[]>(CoworkeeJson.Web, cancellationToken))!;
     }
 
+    public async Task<IReadOnlyList<DynamicImportDocumentDto>> GetImportDocumentsAsync(string set, CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicImportDocumentDto[]>($"{Records}/{Name(set)}/imports", cancellationToken);
+
+    public async Task<DynamicImportDocumentDto> UploadImportDocumentAsync(string set, string fileName, string contentType, Stream content, Guid? ownerId = null, CancellationToken cancellationToken = default)
+    {
+        using var form = new MultipartFormDataContent { { File(content, contentType), "file", fileName } };
+        using var response = await SendContentAsync(HttpMethod.Post, $"{Records}/{Name(set)}/imports{(ownerId is { } owner ? $"?ownerId={owner}" : null)}", form, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<DynamicImportDocumentDto>(CoworkeeJson.Web, cancellationToken))!;
+    }
+
+    public Task DiscardImportDocumentAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"{Records}/{Name(set)}/imports/{id}", null, cancellationToken);
+
+    public Task<DynamicImportCheckDto> CheckImportAsync(string set, DynamicImportCheckRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicImportCheckDto>(HttpMethod.Post, $"{Records}/{Name(set)}/imports/check", request, cancellationToken);
+
+    public Task<DynamicImportResultDto> SaveImportAsync(string set, DynamicImportSaveRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicImportResultDto>(HttpMethod.Post, $"{Records}/{Name(set)}/imports/save", request, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicReferenceImageDto>> GetReferenceImagesAsync(string key, CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicReferenceImageDto[]>($"{Schemas}/{Name(key)}/reference-images", cancellationToken);
+
+    public async Task<DynamicReferenceImageDto> AddReferenceImageAsync(string key, Guid propertyId, string fileName, string contentType, Stream content, CancellationToken cancellationToken = default)
+    {
+        using var form = new MultipartFormDataContent { { File(content, contentType), "file", fileName } };
+        using var response = await SendContentAsync(HttpMethod.Post, $"{Schemas}/{Name(key)}/reference-images?propertyId={propertyId}", form, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<DynamicReferenceImageDto>(CoworkeeJson.Web, cancellationToken))!;
+    }
+
+    public Task<DynamicReferenceImageDto> UpdateReferenceImageAsync(Guid id, DynamicReferenceImageRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicReferenceImageDto>(HttpMethod.Put, $"{Schemas}/reference-images/{id}", request, cancellationToken);
+
+    public Task DeleteReferenceImageAsync(Guid id, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Delete, $"{Schemas}/reference-images/{id}", null, cancellationToken);
+
+    public string ReferenceImageUrl(Guid id) => $"{Schemas}/reference-images/{id}/content";
+
+    private static StreamContent File(Stream content, string contentType)
+    {
+        var file = new StreamContent(content);
+        file.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(contentType, out var type) ? type : new("application/octet-stream");
+        return file;
+    }
+
     // a name from the address bar never becomes another route
     private static string Name(string name) => Uri.EscapeDataString(name);
 

@@ -203,6 +203,7 @@ public partial class SchemaEditor
             { d => d.Group, group },
             { d => d.PublishedAs, property is null ? null : Current?.Properties.FirstOrDefault(p => p.Id == property.Id) },
             { d => d.Schemas, _schemas },
+            { d => d.SchemaKey, Key },
             { d => d.Disabled, ReadOnly || _conflict || (property is not null && Declared(property)) },
             // a conflict closes the dialog: the page says what happened and offers to load the schema again
             { d => d.Save, changed => SaveAsync(definition with { Properties = property is null ? [.. definition.Properties, changed] : [.. definition.Properties.Select(p => p.Id == changed.Id ? changed : p)] }, token, rethrow: true) },

@@ -73,6 +73,23 @@ public partial class PropertyDialog
     /// <summary>Shown only: an archived schema, or one this library cannot change.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>The schema the property is of: its reference pictures are stored under it.</summary>
+    [Parameter] public string? SchemaKey { get; set; }
+
+    private DynamicPropertyAi Ai => _p.Ai ?? new DynamicPropertyAi();
+
+    // the import from documents reads every type a document can hold; computed values, references, files and series are not read
+    private bool Extractable => _p.Formula is null && _p.Type is not (DynamicPropertyType.Reference or DynamicPropertyType.Files or DynamicPropertyType.TimeSeries);
+
+    private void SetAi(Func<DynamicPropertyAi, DynamicPropertyAi> change)
+    {
+        var ai = change(Ai);
+        _p = _p with { Ai = ai is { FromDocuments: false, Description: null, FormatHint: null, Aliases: null, Examples: null, Extra: null } ? null : ai };
+    }
+
+    private static IReadOnlyList<string>? List(string? text) =>
+        text?.Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } items ? items : null;
+
     /// <summary>Opens the dialog; true once the property was saved.</summary>
     public static async Task<bool> ShowAsync(IDialogService dialogs, CoworkeeLocalizer l, DialogParameters<PropertyDialog> parameters)
     {

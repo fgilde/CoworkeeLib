@@ -111,4 +111,28 @@ public interface IDynamicEntitiesApi
 
     /// <param name="json">The file of an export, as it is.</param>
     Task<IReadOnlyList<DynamicSchemaImportResult>> ImportAsync(string json, CancellationToken cancellationToken = default);
+
+    /// <summary>The documents of the user waiting for the import of the set from documents.</summary>
+    Task<IReadOnlyList<DynamicImportDocumentDto>> GetImportDocumentsAsync(string set, CancellationToken cancellationToken = default);
+
+    /// <summary>Uploads a document and starts its extraction; <paramref name="ownerId"/>: the record the imported ones belong to.</summary>
+    Task<DynamicImportDocumentDto> UploadImportDocumentAsync(string set, string fileName, string contentType, Stream content, Guid? ownerId = null, CancellationToken cancellationToken = default);
+
+    Task DiscardImportDocumentAsync(string set, Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>What saving the extracted records would do: list values matched, unmatched texts, existing records.</summary>
+    Task<DynamicImportCheckDto> CheckImportAsync(string set, DynamicImportCheckRequest request, CancellationToken cancellationToken = default);
+
+    Task<DynamicImportResultDto> SaveImportAsync(string set, DynamicImportSaveRequest request, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DynamicReferenceImageDto>> GetReferenceImagesAsync(string key, CancellationToken cancellationToken = default);
+
+    Task<DynamicReferenceImageDto> AddReferenceImageAsync(string key, Guid propertyId, string fileName, string contentType, Stream content, CancellationToken cancellationToken = default);
+
+    Task<DynamicReferenceImageDto> UpdateReferenceImageAsync(Guid id, DynamicReferenceImageRequest request, CancellationToken cancellationToken = default);
+
+    Task DeleteReferenceImageAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>The address of a reference picture's content, relative to the API.</summary>
+    string ReferenceImageUrl(Guid id);
 }

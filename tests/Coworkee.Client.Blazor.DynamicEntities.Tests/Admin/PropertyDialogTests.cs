@@ -245,4 +245,34 @@ public sealed class PropertyDialogTests : AdminTestBase
         (await Done(shown)).ShouldBeTrue();
         _saved[0].Choices!.Select(c => (c.Value, c.Titles.GetValueOrDefault("en"))).ShouldBe([("sea", "By sea"), ("air", null)]);
     }
+
+    [Fact]
+    public async Task Read_from_documents_keeps_the_hints_for_the_ai_and_empty_hints_leave_no_ai_settings()
+    {
+        var shown = await OpenAsync();
+        await TypeNameAsync("Invoice");
+        Dialogs.FindAll("[data-testid='schema-property-ai-description']").ShouldBeEmpty();
+
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Read from documents by the import").Instance.ValueChanged.InvokeAsync(true));
+        Task Text(string label, string text) => Dialogs.InvokeAsync(() => Dialogs.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == label).Instance.ValueChanged.InvokeAsync(text));
+        await Text("Where the value stands", " top right, after \"Invoice no.\" ");
+        await Text("Other names in documents", "Bill number, Rechnungsnr.,");
+        await Text("Examples", "RE-2026-001");
+        await SaveAsync();
+
+        (await Done(shown)).ShouldBeTrue();
+        var ai = _saved.ShouldHaveSingleItem().Ai.ShouldNotBeNull();
+        ai.FromDocuments.ShouldBeTrue();
+        ai.Description.ShouldBe("top right, after \"Invoice no.\"");
+        ai.Aliases.ShouldBe(["Bill number", "Rechnungsnr."]);
+        ai.Examples.ShouldBe(["RE-2026-001"]);
+
+        // switched off with nothing else set: the property carries no AI settings
+        _saved.Clear();
+        shown = await OpenAsync(new DynamicPropertyDefinition(Guid.NewGuid(), "Total", DynamicPropertyType.Number) { Ai = new DynamicPropertyAi { FromDocuments = true } });
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Read from documents by the import").Instance.ValueChanged.InvokeAsync(false));
+        await SaveAsync();
+        (await Done(shown)).ShouldBeTrue();
+        _saved.ShouldHaveSingleItem().Ai.ShouldBeNull();
+    }
 }

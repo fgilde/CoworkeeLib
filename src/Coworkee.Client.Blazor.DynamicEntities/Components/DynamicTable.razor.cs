@@ -123,6 +123,13 @@ public partial class DynamicTable
             [nameof(CoworkeeDataTable<TRow>.OnCreate)] = EventCallback.Factory.Create(this, () => Dialog.ShowAsync(set, null, OwnerId, NewVersion)),
             [nameof(CoworkeeDataTable<TRow>.OnEdit)] = EventCallback.Factory.Create<TRow>(this, row => Dialog.ShowAsync(set, row)),
             [nameof(CoworkeeDataTable<TRow>.OnDelete)] = (Func<IReadOnlyCollection<TRow>, Task>)(rows => DeleteAsync(schema.EntitySet, rows)),
+            [nameof(CoworkeeDataTable<TRow>.ToolBarContent)] = DocumentImportDialog.Offered(schema) ? (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<DocumentImportButton>(0);
+                builder.AddComponentParameter(1, nameof(DocumentImportButton.Schema), schema);
+                builder.AddComponentParameter(2, nameof(DocumentImportButton.OwnerId), OwnerId);
+                builder.CloseComponent();
+            }) : null,
         };
     }
 

@@ -180,6 +180,33 @@
                 </MudSelect>
             </MudStack>
 
+            @if (Extractable)
+            {
+                <MudStack Spacing="1" data-field="ai">
+                    <MudText Typo="Typo.subtitle1">@L["Documents"]</MudText>
+                    <MudSwitch T="bool" Value="Ai.FromDocuments" ValueChanged="@(on => SetAi(a => a with { FromDocuments = on }))" Label="@L["Read from documents by the import"]" Color="Color.Primary"
+                               Disabled="Disabled" data-testid="schema-property-from-documents" />
+                    @if (Ai.FromDocuments)
+                    {
+                        <MudTextField T="string" Value="Ai.Description" ValueChanged="@(text => SetAi(a => a with { Description = Blank(text) }))" Label="@L["Where the value stands"]" Lines="2"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Disabled="Disabled" HelperText="@L["E.g. top right, below the logo; told to the AI."]"
+                                      data-testid="schema-property-ai-description" />
+                        <MudTextField T="string" Value="Ai.FormatHint" ValueChanged="@(text => SetAi(a => a with { FormatHint = Blank(text) }))" Label="@L["Format"]"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Disabled="Disabled" data-testid="schema-property-ai-format" />
+                        <MudTextField T="string" Value="@(Ai.Aliases is { } aliases ? string.Join(", ", aliases) : null)" ValueChanged="@(text => SetAi(a => a with { Aliases = List(text) }))"
+                                      Label="@L["Other names in documents"]" HelperText="@L["Separated by commas."]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Disabled="Disabled"
+                                      data-testid="schema-property-ai-aliases" />
+                        <MudTextField T="string" Value="@(Ai.Examples is { } examples ? string.Join(", ", examples) : null)" ValueChanged="@(text => SetAi(a => a with { Examples = List(text) }))"
+                                      Label="@L["Examples"]" HelperText="@L["Separated by commas."]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Disabled="Disabled"
+                                      data-testid="schema-property-ai-examples" />
+                        @if (SchemaKey is { } key)
+                        {
+                            <ReferencePictures SchemaKey="@key" PropertyId="_p.Id" Disabled="Disabled" />
+                        }
+                    }
+                </MudStack>
+            }
+
             <MudStack Spacing="3" data-field="permissions">
                 <MudText Typo="Typo.subtitle1">@L["Access"]</MudText>
                 <MudSwitch T="bool" Value="_p.Sensitive" ValueChanged="@(on => _p = _p with { Sensitive = on })" Label="@L["Sensitive: masked in the history"]" Color="Color.Primary" Disabled="Disabled" />

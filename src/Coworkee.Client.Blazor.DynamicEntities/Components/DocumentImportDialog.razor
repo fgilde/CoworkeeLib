@@ -1,0 +1,115 @@
+@using Coworkee.Client.Blazor.Components.Extraction
+@using Coworkee.Contracts.Extraction
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="document-import-dialog">
+    <DialogContent>
+        @if (_result is { } result)
+        {
+            <MudAlert Severity="@(result.Failed.Count == 0 ? Severity.Success : Severity.Warning)" Dense="true" data-testid="document-import-result">
+                @L["{0} created, {1} updated, {2} skipped.", result.Created, result.Updated, result.Skipped]
+            </MudAlert>
+            @foreach (var failure in result.Failed)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1" data-testid="document-import-failure">@FileName(failure.DocumentId) #@(failure.Index + 1): @failure.Message</MudText>
+            }
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">@L["Upload documents (PDF or pictures). The AI reads the properties marked to be found in documents; check and correct the values before they are saved."]</MudText>
+            <MudFileUpload T="IReadOnlyList<IBrowserFile>" Accept=".pdf,image/*" FilesChanged="UploadAsync" Disabled="_busy" MaximumFileCount="10" data-testid="document-import-file">
+                <CustomContent Context="upload">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.UploadFile" Disabled="_busy" OnClick="upload.OpenFilePickerAsync">@L["Choose documents"]</MudButton>
+                </CustomContent>
+                <SelectedTemplate />
+            </MudFileUpload>
+            @foreach (var document in _documents)
+            {
+                <div class="mt-3" @key="document.Id" data-document="@document.Id">
+                    <div class="d-flex align-center gap-2">
+                        <MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" />
+                        <MudText Typo="Typo.subtitle2" Class="flex-grow-1">@document.FileName</MudText>
+                        <MudTooltip Text="@L["Discard"]">
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Discard"]" Disabled="_busy" OnClick="() => DiscardAsync(document)" data-testid="document-import-discard" />
+                        </MudTooltip>
+                    </div>
+                    <ExtractedDataPanel SourceKind="@document.SourceKind" SourceId="@document.SourceId" SchemaKey="@document.SchemaKey" Title="@document.FileName" Changed="_ => ChangedAsync()" />
+                </div>
+            }
+            @if (_documents.Count > 0)
+            {
+                <MudGrid Spacing="2" Class="mt-4">
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" Label="@L["Find existing records by"]" MultiSelection="true" SelectedValues="_keys" SelectedValuesChanged="KeysChanged" Dense="true" data-testid="document-import-keys">
+                            @foreach (var property in _extracted)
+                            {
+                                <MudSelectItem Value="@property.Name">@DynamicTexts.Title(property, L)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="DynamicDuplicateStrategy" Label="@L["Existing records"]" @bind-Value="_strategy" Dense="true" Disabled="_keys.Count == 0" data-testid="document-import-strategy">
+                            @foreach (var strategy in Enum.GetValues<DynamicDuplicateStrategy>())
+                            {
+                                <MudSelectItem Value="strategy">@L[StrategyText(strategy)]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="string" Label="@L["Attach the document to"]" @bind-Value="_filesProperty" Clearable="true" Dense="true" Disabled="_files.Count == 0" data-testid="document-import-files">
+                            @foreach (var property in _files)
+                            {
+                                <MudSelectItem Value="@property.Name">@DynamicTexts.Title(property, L)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            }
+            @if (_check is { } check)
+            {
+                <MudText Typo="Typo.body2" Class="mt-3" data-testid="document-import-summary">
+                    @L["{0} new records, {1} existing records.", check.Rows.Count(r => r.ExistingId is null), check.Rows.Count(r => r.ExistingId is not null)]
+                </MudText>
+                @foreach (var state in check.Documents.Where(d => d.Status is not ExtractionStatus.Done))
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block">@state.FileName: @(state.Error ?? L["The values are not read yet."])</MudText>
+                }
+                @if (check.Unmatched.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-3">@L["Values the lists do not have"]</MudText>
+                    @foreach (var unmatched in check.Unmatched)
+                    {
+                        <div class="d-flex align-center flex-wrap gap-2 mt-1" data-unmatched="@unmatched.Text">
+                            <MudText Typo="Typo.body2" Style="min-width: 12rem">@PropertyTitle(unmatched.Property): <b>@unmatched.Text</b> (@unmatched.Count)</MudText>
+                            <MudSelect T="Guid?" Label="@L["Means"]" Value="Choice(unmatched)" ValueChanged="value => Choose(unmatched, value)" Dense="true" Clearable="true" Style="max-width: 16rem" data-testid="document-import-choice">
+                                @foreach (var value in ListValues(unmatched.ValueList))
+                                {
+                                    <MudSelectItem T="Guid?" Value="value.Id">@DynamicTexts.Of(value.Titles, L, value.Label)</MudSelectItem>
+                                }
+                            </MudSelect>
+                            @if (_manage)
+                            {
+                                <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="_busy || Choice(unmatched) is null" OnClick="() => AddAliasAsync(unmatched)" data-testid="document-import-alias">@L["Add as alias"]</MudButton>
+                                <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="_busy" OnClick="() => AddValueAsync(unmatched)" data-testid="document-import-value">@L["Add as new value"]</MudButton>
+                            }
+                        </div>
+                    }
+                }
+            }
+            @if (_busy)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-3" />
+            }
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-testid="document-import-problem">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Close(DialogResult.Ok(_result is not null))" data-testid="document-import-close">@L["Close"]</MudButton>
+        @if (_result is null)
+        {
+            <MudButton Variant="Variant.Outlined" Disabled="_busy || _documents.Count == 0" OnClick="CheckAsync" data-testid="document-import-check">@L["Check"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy || _check is not { Rows.Count: > 0 }" OnClick="SaveAsync" data-testid="document-import-save">@L["Save records"]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
