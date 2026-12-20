@@ -39,6 +39,36 @@
         }
     </tbody>
 </MudSimpleTable>
+<MudStack Spacing="1" Class="mb-3" data-testid="import-computed">
+    <MudStack Row="true" AlignItems="AlignItems.Center">
+        <MudText Typo="Typo.subtitle2">@L["Computed fields"]</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Functions" OnClick="AddExpression" data-testid="import-computed-add">@L["Add computed field"]</MudButton>
+    </MudStack>
+    @if (State.Expressions.Count > 0)
+    {
+        <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="import-computed-names">
+            @L["Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:"] @CellNames
+        </MudText>
+    }
+    @for (var i = 0; i < State.Expressions.Count; i++)
+    {
+        var index = i;
+        var expression = State.Expressions[index];
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" @key="index">
+            <MudSelect T="string" Value="expression.Target" ValueChanged="f => SetExpression(index, expression with { Target = f ?? string.Empty })" Variant="Variant.Outlined"
+                       Margin="Margin.Dense" Placeholder="@L["Field"]" Style="max-width:220px" data-testid="@($"import-computed-field-{index}")">
+                @foreach (var field in State.Target.Fields.Where(f => !f.KeyOnly))
+                {
+                    <MudSelectItem T="string" Value="field.Name">@Label(field)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" Value="expression.Formula" ValueChanged="f => SetExpression(index, expression with { Formula = f ?? string.Empty })" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Placeholder="@L["Formula, e.g. round({Price} * 1.19, 2)"]" DebounceInterval="400" data-testid="@($"import-computed-formula-{index}")" />
+            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove"]" title="@L["Remove"]" OnClick="() => RemoveExpression(index)" />
+        </MudStack>
+    }
+</MudStack>
 @if (State.MissingRequired.ToList() is { Count: > 0 } missing)
 {
     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" data-testid="import-missing">@L["Not mapped yet: {0}", string.Join(", ", missing.Select(f => L[f.Label]))]</MudAlert>

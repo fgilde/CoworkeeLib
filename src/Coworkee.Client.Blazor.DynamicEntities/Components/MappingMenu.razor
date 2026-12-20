@@ -1,0 +1,16 @@
+<RealtimeSubscription Topic="@DynamicEntitiesTopics.Schemas" OnEvent="_ => LoadAsync()" />
+@if (_mappings is { Count: > 0 } mappings)
+{
+    <MudMenu Icon="@Icons.Material.Outlined.CompareArrows" Size="Size.Small" Class="@Class" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+             AriaLabel="@L["Mappings"]" title="@L["Mappings"]" data-testid="mapping-menu">
+        @foreach (var mapping in mappings)
+        {
+            <MudMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="() => ViewAsync(mapping)" data-testid="mapping-view-as">@L["View as: {0}", L[mapping.Title]]</MudMenuItem>
+        }
+        <MudDivider />
+        @foreach (var mapping in mappings)
+        {
+            <MudMenuItem Icon="@Icons.Material.Outlined.DriveFileMove" OnClick="() => TransferAsync(mapping)" data-testid="mapping-transfer">@L["Transfer to: {0}", L[mapping.Title]]</MudMenuItem>
+        }
+    </MudMenu>
+}

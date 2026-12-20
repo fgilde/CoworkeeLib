@@ -12,6 +12,7 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     private const string Schemas = "api/v1/dynamic-schemas";
     private const string Lists = "api/v1/dynamic-value-lists";
     private const string Constants = "api/v1/dynamic-constants";
+    private const string Mappings = "api/v1/dynamic-mappings";
 
     public async Task<IReadOnlyList<DynamicSchemaDescriptionDto>> GetDescriptionsAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<DynamicSchemaDescriptionDto[]>($"{Records}/schemas", cancellationToken);
@@ -127,6 +128,32 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
         SendAsync<DynamicConstantDto>(HttpMethod.Put, $"{Constants}/{id}{Token(concurrencyToken)}", request, cancellationToken);
 
     public Task DeleteConstantAsync(Guid id, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Delete, $"{Constants}/{id}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicMappingDto>> GetMappingsAsync(string? sourceSet = null, CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicMappingDto[]>(sourceSet is null ? Mappings : $"{Mappings}?source={Name(sourceSet)}", cancellationToken);
+
+    public Task<DynamicMappingFieldsDto> GetMappingFieldsAsync(string sourceSet, string targetSet, CancellationToken cancellationToken = default) =>
+        GetAsync<DynamicMappingFieldsDto>($"{Mappings}/fields?source={Name(sourceSet)}&target={Name(targetSet)}", cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicMappedRecordDto>> PreviewMappingAsync(DynamicMappingPreviewRequest request, CancellationToken cancellationToken = default) =>
+        await SendAsync<DynamicMappedRecordDto[]>(HttpMethod.Post, $"{Mappings}/preview", request, cancellationToken);
+
+    public async Task<IReadOnlyList<Contracts.Data.MappingRule>> SuggestMappingAsync(DynamicMappingSuggestRequest request, CancellationToken cancellationToken = default) =>
+        await SendAsync<Contracts.Data.MappingRule[]>(HttpMethod.Post, $"{Mappings}/suggest", request, cancellationToken);
+
+    public Task<DynamicMappingDto> CreateMappingAsync(DynamicMappingRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicMappingDto>(HttpMethod.Post, Mappings, request, cancellationToken);
+
+    public Task<DynamicMappingDto> UpdateMappingAsync(Guid id, DynamicMappingRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicMappingDto>(HttpMethod.Put, $"{Mappings}/{id}{Token(concurrencyToken)}", request, cancellationToken);
+
+    public Task DeleteMappingAsync(Guid id, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Delete, $"{Mappings}/{id}", null, cancellationToken);
+
+    public Task<DynamicMappingViewDto> ViewMappingAsync(Guid id, IReadOnlyList<Guid>? ids = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicMappingViewDto>(HttpMethod.Post, $"{Mappings}/{id}/view", new DynamicMappingRecordsRequest(ids), cancellationToken);
+
+    public Task<Contracts.Data.DataTransferJobDto> TransferMappingAsync(Guid id, IReadOnlyList<Guid>? ids = null, CancellationToken cancellationToken = default) =>
+        SendAsync<Contracts.Data.DataTransferJobDto>(HttpMethod.Post, $"{Mappings}/{id}/transfer", new DynamicMappingRecordsRequest(ids), cancellationToken);
 
     public Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default) =>
         GetAsync<DynamicSchemaExport>($"{Schemas}/export?{string.Join('&', keys.Select(k => $"keys={Name(k)}"))}", cancellationToken);

@@ -119,6 +119,34 @@ public sealed class ImportWizardTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_computed_field_is_filled_by_a_formula_over_the_cells_instead_of_a_column_and_kept_with_the_profile()
+    {
+        Transfer.GetProfilesAsync("Widgets", Arg.Any<CancellationToken>()).Returns([]);
+        var state = new ImportWizardState(Target);
+        state.Apply(Sheet);
+        var step = Render<ImportMappingStep>(p => p.Add(s => s.State, state));
+
+        await step.Find("[data-testid='import-computed-add']").ClickAsync(new());
+        step.WaitForAssertion(() => step.Find("[data-testid='import-computed-names']").TextContent.ShouldContain("{Preis}"));
+        state.Expressions.ShouldHaveSingleItem();
+
+        state.SetExpression(0, new MappingRule("Color", "upper({Note})"));
+        state.MissingRequired.ShouldBeEmpty();
+        state.Settings().Expressions.ShouldBe([new MappingRule("Color", "upper({Note})")]);
+        var profile = state.Profile("Computed");
+        profile.Expressions.ShouldBe([new MappingRule("Color", "upper({Note})")]);
+
+        // a column that takes the field takes it from the formula
+        state.SetColumn(2, "Color");
+        state.Expressions.ShouldBeEmpty();
+        state.Settings().Expressions.ShouldBeNull();
+
+        state.Apply(new ImportProfileDto(Guid.Empty, "Widgets", "Computed", profile.Columns, ImportMode.Create, null, null) { Expressions = profile.Expressions });
+        state.Columns.ShouldBe(["Name", "Price", null]);
+        state.Computed.ShouldBe([new MappingRule("Color", "upper({Note})")]);
+    }
+
+    [Fact]
     public async Task The_mapping_step_shows_suggestions_asks_for_a_key_and_saves_the_mapping()
     {
         Transfer.GetProfilesAsync("Widgets", Arg.Any<CancellationToken>()).Returns([]);

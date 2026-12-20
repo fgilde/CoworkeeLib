@@ -13,7 +13,7 @@ public static class DynamicEntitiesClientExtensions
     /// Dynamic entities: the API client, the schemas the user may see (<see cref="DynamicSchemaStore"/>, live), the row types of their records
     /// (<see cref="DynamicEntitiesClient"/>), the list of a set under /data/{Set} (key dynamic-list), a record under /data/{Set}/{Id} (key dynamic-record), the edit dialog (<see cref="DynamicEditDialog"/>),
     /// a menu entry per schema under "Data", the sets as navigation and header entries (<c>dynamic-set:EntitySet</c>), and for administrators
-    /// the schemas under /admin/schemas (keys dynamic-schemas and dynamic-schema) and the value lists and constants under /admin/value-lists
+    /// the schemas under /admin/schemas (keys dynamic-schemas and dynamic-schema) the value lists and constants under /admin/value-lists, the mappings under /admin/mappings
     /// (key dynamic-value-lists). Call it after <c>AddCoworkeeClient</c>: the facets of value list properties show the titles of the values.
     /// </summary>
     public static IServiceCollection AddCoworkeeDynamicEntities(this IServiceCollection services, Uri baseAddress)
@@ -35,6 +35,7 @@ public static class DynamicEntitiesClientExtensions
         services.AddSingleton<INavigationContributor, DynamicAdminNavigation>();
         services.AddScoped<INavigationTargetProvider>(provider => provider.GetRequiredService<DynamicNavigationTargets>());
         services.AddSingleton(new CoworkeePage("dynamic-value-lists", typeof(Pages.Admin.ValueLists), "admin/value-lists"));
+        services.AddSingleton(new CoworkeePage("dynamic-mappings", typeof(Pages.Admin.Mappings), "admin/mappings"));
         // the facets of value list properties show the titles of the values (after AddCoworkeeClient, which brings the options)
         if (services.LastOrDefault(d => d.ServiceType == typeof(CoworkeeClientOptions))?.ImplementationInstance is CoworkeeClientOptions options)
         {

@@ -1,0 +1,93 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="mapping-dialog">
+    <DialogContent>
+        <MudStack Spacing="4" Class="pt-1">
+            <MudTextField T="string" @bind-Value="_title" Label="@L["Title"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="200" Required="true"
+                          AutoFocus="@(Mapping is null)" data-testid="mapping-title" />
+            <MudStack Row="true" Spacing="3" Wrap="Wrap.Wrap">
+                <MudSelect T="string" Value="_source" ValueChanged="SourceChangedAsync" Label="@L["From"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:220px"
+                           data-testid="mapping-source">
+                    @foreach (var set in _sources)
+                    {
+                        <MudSelectItem T="string" Value="@set.EntitySet">@SetTitle(set.EntitySet, set.Title)</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string" Value="_target" ValueChanged="TargetChangedAsync" Label="@L["To"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:220px"
+                           data-testid="mapping-target">
+                    @foreach (var set in _sources.Where(s => s.CanImport))
+                    {
+                        <MudSelectItem T="string" Value="@set.EntitySet">@SetTitle(set.EntitySet, set.Title)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudStack>
+            @if (_fields is { } fields)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="mapping-source-names">
+                    @L["Formulas read the source as {Name}:"] @string.Join(", ", fields.Source.Select(n => $"{{{n}}}"))
+                </MudText>
+                <MudSimpleTable Dense="true" Outlined="true" Elevation="0" data-testid="mapping-rules">
+                    <thead>
+                        <tr><th>@L["Field"]</th><th>@L["Formula"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var field in fields.Target)
+                        {
+                            <tr @key="field.Name">
+                                <td style="white-space:nowrap">@L[field.Label]@(field.Required ? " *" : string.Empty)</td>
+                                <td style="width:100%">
+                                    <MudTextField T="string" Value="@Formula(field.Name)" ValueChanged="v => SetFormula(field.Name, v)" Variant="Variant.Text" Margin="Margin.Dense"
+                                                  Placeholder="@L["empty: not filled"]" DebounceInterval="500" OnDebounceIntervalElapsed="_ => PreviewAsync()"
+                                                  Error="@(_errors.ContainsKey(field.Name))" ErrorText="@_errors.GetValueOrDefault(field.Name)" data-testid="@($"mapping-rule-{field.Name}")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                @if (_preview is { Count: > 0 } preview)
+                {
+                    <MudText Typo="Typo.subtitle2">@L["Preview on records of the source"]</MudText>
+                    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Style="overflow-x:auto" data-testid="mapping-preview">
+                        <thead>
+                            <tr>
+                                @foreach (var rule in Rules)
+                                {
+                                    <th>@L[Label(rule.Target)]</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var record in preview)
+                            {
+                                <tr>
+                                    @foreach (var rule in Rules)
+                                    {
+                                        <td>
+                                            @if (record.Errors.TryGetValue(rule.Target, out var error))
+                                            {
+                                                <MudText Typo="Typo.caption" Color="Color.Error">@L[error]</MudText>
+                                            }
+                                            else
+                                            {
+                                                @MappingValues.Text(record.Values.GetValueOrDefault(rule.Target), L)
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            }
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="mapping-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton StartIcon="@Icons.Material.Outlined.AutoAwesome" OnClick="SuggestAsync" Disabled="@(_fields is null || _busy)" data-testid="mapping-suggest">@L["Suggest with AI"]</MudButton>
+        <MudSpacer />
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_title) || _fields is null || Rules.Count == 0)" data-testid="mapping-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

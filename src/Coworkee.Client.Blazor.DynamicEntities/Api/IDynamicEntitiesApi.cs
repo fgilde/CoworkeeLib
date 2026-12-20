@@ -107,6 +107,27 @@ public interface IDynamicEntitiesApi
 
     Task DeleteConstantAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>The mappings whose source the user may read (of <paramref name="sourceSet"/> only, if given); rules only with Mappings.Manage.</summary>
+    Task<IReadOnlyList<DynamicMappingDto>> GetMappingsAsync(string? sourceSet = null, CancellationToken cancellationToken = default);
+
+    Task<DynamicMappingFieldsDto> GetMappingFieldsAsync(string sourceSet, string targetSet, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DynamicMappedRecordDto>> PreviewMappingAsync(DynamicMappingPreviewRequest request, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Contracts.Data.MappingRule>> SuggestMappingAsync(DynamicMappingSuggestRequest request, CancellationToken cancellationToken = default);
+
+    Task<DynamicMappingDto> CreateMappingAsync(DynamicMappingRequest request, CancellationToken cancellationToken = default);
+
+    Task<DynamicMappingDto> UpdateMappingAsync(Guid id, DynamicMappingRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task DeleteMappingAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Records of the source as the target would get them (none chosen: the first ones the user sees); nothing is written.</summary>
+    Task<DynamicMappingViewDto> ViewMappingAsync(Guid id, IReadOnlyList<Guid>? ids = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Creates target records through the import of the target (none chosen: every record the user sees, up to the limit); the answer is the job.</summary>
+    Task<Contracts.Data.DataTransferJobDto> TransferMappingAsync(Guid id, IReadOnlyList<Guid>? ids = null, CancellationToken cancellationToken = default);
+
     Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default);
 
     /// <param name="json">The file of an export, as it is.</param>

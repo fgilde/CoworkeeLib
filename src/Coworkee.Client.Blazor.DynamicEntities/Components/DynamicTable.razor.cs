@@ -123,13 +123,25 @@ public partial class DynamicTable
             [nameof(CoworkeeDataTable<TRow>.OnCreate)] = EventCallback.Factory.Create(this, () => Dialog.ShowAsync(set, null, OwnerId, NewVersion)),
             [nameof(CoworkeeDataTable<TRow>.OnEdit)] = EventCallback.Factory.Create<TRow>(this, row => Dialog.ShowAsync(set, row)),
             [nameof(CoworkeeDataTable<TRow>.OnDelete)] = (Func<IReadOnlyCollection<TRow>, Task>)(rows => DeleteAsync(schema.EntitySet, rows)),
-            [nameof(CoworkeeDataTable<TRow>.ToolBarContent)] = DocumentImportDialog.Offered(schema) ? (RenderFragment)(builder =>
+            [nameof(CoworkeeDataTable<TRow>.ToolBarContent)] = (RenderFragment)(builder =>
             {
-                builder.OpenComponent<DocumentImportButton>(0);
-                builder.AddComponentParameter(1, nameof(DocumentImportButton.Schema), schema);
-                builder.AddComponentParameter(2, nameof(DocumentImportButton.OwnerId), OwnerId);
-                builder.CloseComponent();
-            }) : null,
+                if (DocumentImportDialog.Offered(schema))
+                {
+                    builder.OpenComponent<DocumentImportButton>(0);
+                    builder.AddComponentParameter(1, nameof(DocumentImportButton.Schema), schema);
+                    builder.AddComponentParameter(2, nameof(DocumentImportButton.OwnerId), OwnerId);
+                    builder.CloseComponent();
+                }
+
+                // the records of the set, not only those of an owner: the mappings act on what the user sees of the set
+                if (OwnerId is null)
+                {
+                    builder.OpenComponent<MappingMenu>(3);
+                    builder.AddComponentParameter(4, nameof(MappingMenu.Set), schema.EntitySet);
+                    builder.AddComponentParameter(5, nameof(MappingMenu.Class), "mb-2");
+                    builder.CloseComponent();
+                }
+            }),
         };
     }
 

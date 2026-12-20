@@ -20,6 +20,7 @@
         <MudText Typo="Typo.h5" Color="Color.Primary" data-testid="record-title">@title</MudText>
         <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-testid="record-version">@L["Version {0}", _record.SchemaVersion]</MudChip>
         <MudSpacer />
+        <MappingMenu Set="@schema.EntitySet" Ids="@([Id])" />
         @if (_documents)
         {
             <Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton EntitySet="@schema.EntitySet" Key="@Id.ToString()" />

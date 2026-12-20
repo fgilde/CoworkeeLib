@@ -31,7 +31,7 @@ public partial class ImportWizard
     private bool CanContinue => _state is not null && _step switch
     {
         0 => _state.Sheet is { RowCount: > 0 },
-        1 => _state.Columns.Any(c => c is not null) && (_state.Mode == ImportMode.Create || _state.KeyField is not null && _state.Columns.Contains(_state.KeyField)),
+        1 => (_state.Columns.Any(c => c is not null) || _state.Computed.Count > 0) && (_state.Mode == ImportMode.Create || _state.KeyField is not null && _state.Columns.Contains(_state.KeyField)),
         2 => _state.Preview is { Valid: > 0 },
         _ => false,
     };

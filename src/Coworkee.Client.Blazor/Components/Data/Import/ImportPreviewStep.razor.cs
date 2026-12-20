@@ -22,7 +22,7 @@ public partial class ImportPreviewStep
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
-    private IEnumerable<ImportFieldDto> Fields => State.Target.Fields.Where(f => State.Columns.Contains(f.Name));
+    private IEnumerable<ImportFieldDto> Fields => State.Target.Fields.Where(f => State.Columns.Contains(f.Name) || State.Computed.Any(e => e.Target == f.Name));
 
     protected override async Task OnInitializedAsync()
     {

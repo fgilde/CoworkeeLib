@@ -1,0 +1,44 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + DynamicEntitiesPermissions.Mappings.Manage)]
+
+<PageHeader Title="Mappings" Description="How records of one set become records of another: a formula per field, to transfer records or view them as the other set.">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" data-testid="mappings-add">@L["New mapping"]</MudButton>
+</PageHeader>
+@* mappings belong to the installation: every change signals the schemas' topic *@
+<RealtimeSubscription Topic="@DynamicEntitiesTopics.Schemas" OnEvent="_ => LoadAsync()" />
+
+@if (_mappings is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_mappings.Count == 0)
+{
+    <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="mappings-empty">
+        <MudIcon Icon="@Icons.Material.Outlined.CompareArrows" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.body1">@L["No mappings yet."]</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["A mapping gives each field of a target set a formula over a source set."]</MudText>
+    </MudPaper>
+}
+else
+{
+    <MudTable T="DynamicMappingDto" Items="_mappings" Hover="true" Dense="true" Outlined="true" Elevation="0" data-testid="mappings-table">
+        <HeaderContent>
+            <MudTh>@L["Title"]</MudTh>
+            <MudTh>@L["From"]</MudTh>
+            <MudTh>@L["To"]</MudTh>
+            <MudTh>@L["Rules"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd data-mapping="@context.Title">@context.Title</MudTd>
+            <MudTd>@context.SourceSet</MudTd>
+            <MudTd>@context.TargetSet</MudTd>
+            <MudTd>@context.Rules.Count</MudTd>
+            <MudTd Style="text-align:right;white-space:nowrap">
+                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Title]" title="@L["Edit"]"
+                               OnClick="() => EditAsync(context)" data-testid="mapping-edit" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Title]" title="@L["Delete"]"
+                               OnClick="() => DeleteAsync(context)" data-testid="mapping-delete" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
