@@ -78,6 +78,9 @@
     <!--#if (withDynamicEntities) -->
     <CoworkeePackage Include="Coworkee.DynamicEntities" />
     <!--#endif -->
+    <!--#if (externalApis) -->
+    <CoworkeePackage Include="Coworkee.ExternalApis" />
+    <!--#endif -->
     <!--#if (pdf) -->
     <CoworkeePackage Include="Coworkee.Pdf" />
     <!--#endif -->

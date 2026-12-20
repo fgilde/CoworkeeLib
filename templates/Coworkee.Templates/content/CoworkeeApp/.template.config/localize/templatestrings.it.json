@@ -50,6 +50,8 @@
   "symbols/cms/description": "Pagine che gli amministratori scrivono in Markdown o HTML, come le note legali, l'aiuto o una pagina di destinazione: versioni, accesso per tutti, per gli utenti connessi, per ruoli o gruppi, con o senza il layout dell'app, collegate nella navigazione, nell'intestazione o nel piè di pagina.",
   "symbols/dynamicEntities/displayName": "Entità dinamiche",
   "symbols/dynamicEntities/description": "Gli amministratori definiscono i propri tipi di dati: schemi con proprietà, versioni e record che si comportano come insiemi di entità. Richiede --files.",
+  "symbols/externalApis/displayName": "API esterne",
+  "symbols/externalApis/description": "I record vanno alle API di altri sistemi: connessioni con credenziali protette, operazioni importate da OpenAPI, collegamenti a insiemi di entità con un'azione di invio negli elenchi e nelle pagine dei record, e job sul server con nuovi tentativi, interrogazione dello stato e un registro di ogni chiamata.",
   "symbols/pdf/displayName": "Modelli di documento",
   "symbols/pdf/description": "Modelli di documento: ogni record si scarica come PDF, Word o HTML da un modello del suo set di dati (una scheda record funziona subito per ogni set), e l'esportazione della tabella, le esportazioni pianificate e le e-mail di esportazione ottengono PDF, Word e HTML dai modelli di elenco. Le app aggiungono modelli nel codice (fatture, bolle di consegna); gli amministratori modificano ogni modello o ne creano di propri in una pagina di amministrazione con anteprima dal vivo su record reali, per tenant. L'host dell'app aggiunge per il PDF un container Gotenberg (Chromium dietro un'API HTTP).",
   "symbols/developerPortal/displayName": "Portale per sviluppatori",

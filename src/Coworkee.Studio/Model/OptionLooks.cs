@@ -34,6 +34,7 @@ public static class OptionLooks
         ["extraction"] = "Icon.Magic",
         ["cms"] = "Icon.File",
         ["dynamicEntities"] = "Icon.Table",
+        ["externalApis"] = "Icon.Cloud",
         ["pdf"] = "Icon.FilePdf",
         ["developerPortal"] = "Icon.FileCode",
         ["widgets"] = "Icon.Puzzle",

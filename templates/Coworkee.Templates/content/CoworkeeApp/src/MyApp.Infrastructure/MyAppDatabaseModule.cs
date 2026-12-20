@@ -44,6 +44,9 @@ namespace MyApp.Infrastructure;
 #if (withDynamicEntities)
     , typeof(Coworkee.DynamicEntities.CoworkeeDynamicEntitiesModule)
 #endif
+#if (externalApis)
+    , typeof(Coworkee.ExternalApis.CoworkeeExternalApisModule)
+#endif
 #if (pdf)
     , typeof(Coworkee.Pdf.CoworkeePdfModule)
 #endif

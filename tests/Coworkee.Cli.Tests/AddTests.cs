@@ -111,6 +111,26 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void External_apis_is_an_optional_module_with_its_package_permissions_and_migration_on_its_own()
+    {
+        var option = OptionCatalog.Find("externalApis")!;
+        option.Default.ShouldBe("false");
+        option.Package.ShouldBe("Coworkee.ExternalApis");
+        option.Flag.ShouldBe("--external-apis");
+        option.DependsOn.ShouldBeNull();
+
+        var target = OptionChanges.Apply(Shop(), ["externalApis"], remove: false);
+
+        SpecValidator.Warnings(target).ShouldBeEmpty();
+        SpecOptions.Resolve(target)["externalApis"].ShouldBe("true");
+        OptionChanges.MigrationName(["externalApis"], remove: false).ShouldBe("AddExternalApis");
+        PermissionCatalog.For(target).ShouldContain("ExternalApis.Manage");
+        PermissionCatalog.For(target).ShouldContain("ExternalApis.Send");
+        PermissionCatalog.For(Shop()).ShouldNotContain("ExternalApis.Send");
+        OptionCatalog.Everything["externalApis"].ShouldBe("true");
+    }
+
+    [Fact]
     public void Developer_portal_is_an_optional_module_with_its_package()
     {
         var option = OptionCatalog.Find("developerPortal")!;

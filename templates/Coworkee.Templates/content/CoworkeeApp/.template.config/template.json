@@ -327,6 +327,13 @@
       "type": "computed",
       "value": "(dynamicEntities && files)"
     },
+    "externalApis": {
+      "type": "parameter",
+      "displayName": "External APIs",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Records go to the APIs of other systems: connections with protected credentials, operations imported from OpenAPI, bindings to entity sets with a send action on their lists and record pages, and jobs on the server with retries, status polling and a log of every call."
+    },
     "withDynamicDemo": {
       "type": "computed",
       "value": "(dynamicEntities && files && samples)"
@@ -1542,7 +1549,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !withDynamicEntities && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !withDynamicEntities && !externalApis && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [

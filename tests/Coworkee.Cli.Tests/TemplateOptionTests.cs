@@ -106,6 +106,27 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task External_apis_is_off_by_default_and_brings_its_packages_module_client_and_assembly()
+    {
+        var app = await template.CreateAsync("external-apis", "--externalApis", "true");
+        var plain = await template.CreateAsync("no-external-apis");
+
+        Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.ExternalApis\"");
+        Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.ExternalApis.CoworkeeExternalApisModule)");
+        Read(app, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain("\"Coworkee.Client.Blazor.ExternalApis\"");
+        Read(app, "src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeExternalApis(baseAddress);");
+        Read(app, "src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).Assembly");
+        // the shipped Initial migration has no tables of external APIs: coworkee new adds Initial with them after the restore
+        Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
+        foreach (var file in new[] { "src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Infrastructure/ShopDatabaseModule.cs", "src/Shop.Web.Client/Shop.Web.Client.csproj", "src/Shop.Web.Client/Program.cs", "src/Shop.Web.Client/Routes.razor" })
+        {
+            Read(plain, file).ShouldNotContain("ExternalApis");
+        }
+
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task The_demo_schemas_come_only_with_samples_and_the_option()
     {
         var demo = await template.CreateAsync("dynamic-demo", "--dynamicEntities", "true", "--files", "true");
