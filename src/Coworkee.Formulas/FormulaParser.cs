@@ -24,6 +24,11 @@ internal sealed class FormulaParser
     // a formula is an administrator's: deep enough for anything real, flat enough that no text can exhaust the stack
     private const int MaxDepth = 64;
 
+    /// <summary>The most operators of a formula: a chain of them is evaluated recursively, so its length is the evaluator's stack depth.</summary>
+    public const int MaxOperators = 256;
+
+    private int _operators;
+
     private readonly string _text;
     private int _at;
     private int _depth;
@@ -292,6 +297,11 @@ internal sealed class FormulaParser
             if (op is null)
             {
                 return left;
+            }
+
+            if (++_operators > MaxOperators)
+            {
+                throw Error($"A formula has {MaxOperators} operators at most.");
             }
 
             left = new Binary(op switch { "||" => "or", "&&" => "and", _ => op }, left, next(), at);

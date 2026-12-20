@@ -116,8 +116,15 @@ public sealed class ParserTests
         Should.Throw<FormulaException>(() => Formula.Parse(new string('(', 70) + "1" + new string(')', 70))).Kind.ShouldBe(FormulaErrorKind.Syntax);
         Should.Throw<FormulaException>(() => Formula.Parse(new string('-', 200) + "1")).Kind.ShouldBe(FormulaErrorKind.Syntax);
         Should.Throw<FormulaException>(() => Formula.Parse(string.Join('+', Enumerable.Repeat("1", 2001)))).Kind.ShouldBe(FormulaErrorKind.Syntax);
-        // a long flat sum is no nesting
-        Formulas.Evaluate(string.Join(" + ", Enumerable.Repeat("1", 900))).ShouldBe(900m);
+        // a long flat sum is no nesting to the parser, but the evaluator recurses per operator: their number is capped
+        Formulas.Evaluate(string.Join(" + ", Enumerable.Repeat("1", FormulaParser.MaxOperators + 1))).ShouldBe(FormulaParser.MaxOperators + 1m);
+        Should.Throw<FormulaException>(() => Formula.Parse(string.Join(" + ", Enumerable.Repeat("1", FormulaParser.MaxOperators + 2)))).Kind.ShouldBe(FormulaErrorKind.Syntax);
+        // the largest formula evaluates on a small stack (a request thread deep in the pipeline)
+        object? deep = null;
+        var thread = new Thread(() => deep = Formulas.Evaluate(string.Join(" * ", Enumerable.Repeat("(1 + 1 - 1)", FormulaParser.MaxOperators / 3))), 256 * 1024);
+        thread.Start();
+        thread.Join();
+        deep.ShouldBe(1m);
     }
 
     [Fact]
