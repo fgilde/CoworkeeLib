@@ -138,6 +138,8 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".ValueList(\"MoveTypes\"");
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Formula(\"round({Volume} * {Type.Rate}, 2)\")");
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain("s.TimeSeries(\"Revenue\", \"Since\", \"Until\")");
+        // every German title has an English one beside it: English users read titles, not property names
+        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").Split('\n').Where(l => l.Contains(".Title(\"de\"")).ShouldAllBe(l => l.Contains(".Title(\"en\""));
         Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("DynamicValueListBuilder.ValueId(\"MoveTypes\", type)");
         Read(demo, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("context.Services.AddDemoSchemas();");
         Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("dynamicEntities.Set(\"Moves\")");
