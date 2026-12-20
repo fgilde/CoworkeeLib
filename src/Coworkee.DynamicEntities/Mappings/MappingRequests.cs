@@ -10,6 +10,7 @@ namespace Coworkee.DynamicEntities.Mappings;
 // The mappings through the dispatcher, so the REST API, the assistant and MCP reach them with the same checks: managing needs Mappings.Manage;
 // listing, viewing and transferring check read on the source (and import on the target) in DynamicMappings, per mapping.
 
+[NoPermissionRequired("Lists only the mappings whose source set the user may read (checked per mapping).")]
 [AiTool("The mappings whose source set the user may read, of one source set if given (rules only for who manages mappings).")]
 public sealed record ListDynamicMappingsQuery(string? SourceSet = null) : IQuery<Result<IReadOnlyList<DynamicMappingDto>>>;
 
@@ -34,9 +35,11 @@ public sealed record PreviewDynamicMappingQuery(DynamicMappingPreviewRequest Req
 [AiTool(Exclude = true)]
 public sealed record SuggestDynamicMappingRulesQuery(DynamicMappingSuggestRequest Request) : IQuery<Result<IReadOnlyList<MappingRule>>>;
 
+[NoPermissionRequired("Read on the source set is checked per mapping, the records through the user's filters.")]
 [AiTool("Records of a mapping's source computed as its target, read-only (the given ids, else the first the user sees).")]
 public sealed record ViewDynamicMappingQuery(Guid Id, IReadOnlyList<Guid>? Ids = null) : IQuery<Result<DynamicMappingViewDto>>;
 
+[NoPermissionRequired("Read on the source and import on the target set are checked per mapping.")]
 [AiTool("Transfers records of a mapping's source into its target through the import (a job with progress and undo).")]
 public sealed record TransferDynamicMappingCommand(Guid Id, IReadOnlyList<Guid>? Ids = null) : ICommand<Result<DataTransferJobDto>>;
 
