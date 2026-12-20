@@ -2,6 +2,10 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+- Fix (CLI): `coworkee update` auf 0.1.62 zeigte auf eigene Seiten, deren Route nur so beginnt wie die Routen der dynamischen Entitäten oder externen APIs (`/data-jobs`, `/database`); jetzt nennt es nur `/data/...`, `/admin/schemas` und `/admin/external-apis`.
+
 ## 0.1.62 (2026-12-20)
 
 - Dynamische Entitäten (neue optionale Pakete `Coworkee.DynamicEntities` und `Coworkee.Client.Blazor.DynamicEntities`, Template-Option `--dynamic-entities`, braucht die Dateien, in *Everything* an): Administratoren legen unter *Administration > System > Schemas* Schemas mit Gruppen und typisierten Eigenschaften an; ein veröffentlichtes Schema ist ohne Neustart ein Entity Set (seine Tabelle im Datenbankschema `dyn`, OData, Berechtigungen `Dynamic.<Key>.*`, Mandanten, Änderungsprotokoll, Echtzeit, Import und Export), mit einer Liste unter `/data/<Set>`, einem Bearbeiten-Dialog und einer Datensatzseite. Versionen mit Entwurf, Vorschau beim Veröffentlichen und Anheben, Verweise und „gehört zu" mit Tabs auf der Seite des Besitzers, Export und Import von Schemas, die Entwickler-API `IDynamicEntities` und im Code deklarierte Schemas (`AddDynamicEntities(o => o.Schema(...))`, vom Seed veröffentlicht). Mit Beispielen bringt das Template die Demo-Schemas Customer und Move mit drei Kunden und acht Umzügen. In einer App ändert sich nichts, bis sie die Pakete hinzufügt: `coworkee add files dynamicEntities` fügt sie mit der Migration `AddDynamicEntities` hinzu. Siehe [Dynamische Entitäten](../modules/dynamic-entities.md).

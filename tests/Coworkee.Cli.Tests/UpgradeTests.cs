@@ -245,6 +245,23 @@ public sealed class UpgradeTests
     }
 
     [Fact]
+    public void Update_to_0_1_62_points_at_own_pages_on_the_routes_of_dynamic_entities_and_external_apis_only()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Pages/Moves.razor"), "@page \"/data/moves\"");
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Pages/Schemas.razor"), "@page \"/admin/schemas\"");
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Pages/Apis.razor"), "@page \"/admin/external-apis/{Id:guid}\"");
+        // a page whose route only begins like one of them (shareme's /data-jobs) is no collision
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Pages/DataJobs.razor"), "@page \"/data-jobs\"");
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Pages/Database.razor"), "@page \"/database\"");
+
+        var rule = UpgradeRules.Between("0.1.61", "0.1.62").ShouldHaveSingleItem();
+
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Web.Client/Pages/Moves.razor", "src/Shop.Web.Client/Pages/Schemas.razor", "src/Shop.Web.Client/Pages/Apis.razor"], ignoreOrder: true);
+    }
+
+    [Fact]
     public void Update_to_0_1_24_moves_the_app_host_sdk_and_the_aspire_packages_to_17_0_1()
     {
         using var folder = new TempFolder();
