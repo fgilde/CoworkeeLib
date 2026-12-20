@@ -5,5 +5,8 @@
     <ProjectReference Include="..\Coworkee.Realtime\Coworkee.Realtime.csproj" />
     <!-- the built-in source kind "file"; the files module itself stays optional -->
     <ProjectReference Include="..\Coworkee.Files\Coworkee.Files.csproj" />
+    <!-- the marked region of a reference picture -->
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 </Project>

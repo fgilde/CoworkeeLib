@@ -21,7 +21,8 @@ public interface IAiChatResponder
 public sealed record AiChatTurn(string Author, string Text, bool FromAssistant = false, IReadOnlyList<AiChatFile>? Files = null);
 
 /// <param name="Content">Empty for a file above <see cref="MaxBytes"/>: the model gets a note naming it.</param>
-public sealed record AiChatFile(string Name, string ContentType, ReadOnlyMemory<byte> Content)
+/// <param name="Label">A text the model reads right before the file, e.g. what an example picture shows.</param>
+public sealed record AiChatFile(string Name, string ContentType, ReadOnlyMemory<byte> Content, string? Label = null)
 {
     /// <summary>The largest file passed to the model.</summary>
     public const int MaxBytes = 10 * 1024 * 1024;

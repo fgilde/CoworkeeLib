@@ -86,6 +86,11 @@ public sealed partial record ExtractionSchema
                     return $"'{field.Name}' names no allowed values.";
                 }
 
+                if (field.References is { } references && (references.Count > ExtractionField.MaxReferences || references.Any(r => r.Region is { IsValid: false })))
+                {
+                    return $"'{field.Name}' has more than {ExtractionField.MaxReferences} reference pictures, or a region outside its picture.";
+                }
+
                 if (field.Fields is { Count: > 0 } nested && Check(nested, depth + 1) is { } problem)
                 {
                     return problem;
@@ -133,7 +138,7 @@ public sealed partial record ExtractionSchema
             _ => "string",
         };
         var schema = new JsonObject { ["type"] = new JsonArray(type, "null"), ["description"] = Describe(field) };
-        if (field.AllowedValues is { Count: > 0 and <= MaxEnumValues } allowed && type == "string")
+        if (field.AllowedValues is { Count: > 0 and <= MaxEnumValues } allowed && type == "string" && !field.OpenValues)
         {
             schema["enum"] = new JsonArray([.. allowed.Select(v => (JsonNode?)v), null]);
         }
@@ -176,7 +181,7 @@ public sealed partial record ExtractionSchema
 
         if (field.AllowedValues is { Count: > MaxEnumValues } many)
         {
-            parts.Add($"One of: {string.Join(", ", many.Take(500))}.");
+            parts.Add(field.OpenValues ? $"Known values: {string.Join(", ", many.Take(500))}." : $"One of: {string.Join(", ", many.Take(500))}.");
         }
 
         if (field.Required)

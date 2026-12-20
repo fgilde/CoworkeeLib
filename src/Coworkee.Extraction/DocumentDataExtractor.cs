@@ -72,6 +72,13 @@ internal sealed partial class DocumentDataExtractor(IServiceProvider services, I
             schema = proposed.Value;
         }
 
+        // the reference pictures first, each with its label, then the document
+        var references = await ExtractionReferences.CollectAsync(services, ai, schema, cancellationToken);
+        if (references.Count > 0)
+        {
+            files = [.. references, .. (files ?? []).Select(f => f with { Label = ExtractionReferences.DocumentLabel })];
+        }
+
         var instructions = ExtractionPrompt.Instructions(schema, extraction, chunks.Count > 1);
         var envelope = JsonSerializer.SerializeToElement(ExtractionPrompt.Envelope(schema));
         var parts = new List<Part>();
