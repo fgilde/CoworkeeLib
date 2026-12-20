@@ -136,7 +136,8 @@ jobs:
   providers:
     # the persistence heavy suites again on the other database providers
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # the dynamic entities tests run about 40 minutes per provider
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
