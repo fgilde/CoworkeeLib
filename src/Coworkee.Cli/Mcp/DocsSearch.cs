@@ -26,6 +26,8 @@ internal static partial class DocsSearch
         ("Building with AI", "features/building-with-ai/"),
         ("Reporting and dashboards", "features/reporting/"),
         ("CMS pages", "features/cms/"),
+        ("Dynamic entities", "features/dynamic-entities/"),
+        ("External APIs", "features/external-apis/"),
         ("Localization", "features/localization/"),
         ("Aspire and observability", "features/observability/"),
         ("Files and search", "features/files/"),
