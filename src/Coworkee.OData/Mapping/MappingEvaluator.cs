@@ -39,6 +39,9 @@ public sealed class MappingEvaluator(IServiceProvider services, ODataEntityRegis
     /// <summary>The most rules of one mapping.</summary>
     public const int MostRules = 200;
 
+    /// <summary>The longest formula of a rule.</summary>
+    public const int MostFormulaLength = 2000;
+
     /// <summary>
     /// The rules against values: <c>{Name}</c> is the entry of that name (without regard to case), <c>{Name.Inner}</c> walks into a nested
     /// dictionary or JSON object. Numbers of any kind are numbers, a JSON text a text.
@@ -107,6 +110,11 @@ public sealed class MappingEvaluator(IServiceProvider services, ODataEntityRegis
     [
         .. rules.Select(rule =>
         {
+            if (rule.Formula?.Length > MostFormulaLength)
+            {
+                return new Parsed(rule.Target, null, $"A formula has at most {MostFormulaLength} characters.");
+            }
+
             if (!Formula.TryParse(rule.Formula ?? string.Empty, out var formula, out var error))
             {
                 return new Parsed(rule.Target, null, error!.Message);

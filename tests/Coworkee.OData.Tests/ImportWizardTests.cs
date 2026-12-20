@@ -208,6 +208,12 @@ public sealed class ImportWizardTests(ODataApp app) : IAsyncLifetime
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await Admin.PostAsJsonAsync($"/api/v1/data/imports/{sheet.JobId}/preview", settings with { Expressions = [new("Price", "round(")] }, Json, Ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync($"/api/v1/data/imports/{sheet.JobId}/preview",
+                settings with { Expressions = [new("Price", "len('" + new string('a', 2100) + "')")] }, Json, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync($"/api/v1/data/imports/{sheet.JobId}/preview",
+                settings with { Expressions = [.. Enumerable.Range(0, Coworkee.OData.Mapping.MappingEvaluator.MostRules + 1).Select(_ => new MappingRule("Price", "1"))] }, Json, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var job = await PostAsync<DataTransferJobDto>($"/api/v1/data/imports/{sheet.JobId}/start", settings);
         (job.Created, job.Failed).ShouldBe((1, 1));
@@ -220,10 +226,14 @@ public sealed class ImportWizardTests(ODataApp app) : IAsyncLifetime
     public async Task A_profile_keeps_its_computed_fields_beside_the_columns()
     {
         await PostAsync<ImportProfileDto>("/api/v1/data/Widgets/import/profiles",
-            new SaveImportProfileRequest("Net", new Dictionary<string, string> { ["Name"] = "Name" }, ImportMode.Create, null, null) { Expressions = [new("Price", "{Net} * 2")] });
+            new SaveImportProfileRequest("Net", new Dictionary<string, string> { ["Name"] = "Name", ["=Total"] = "Color" }, ImportMode.Create, null, null)
+            {
+                Expressions = [new("Price", "{Net} * 2")],
+            });
 
+        // a header that starts with "=" (a spreadsheet's formula column) stays a column
         var profile = (await Admin.GetFromJsonAsync<List<ImportProfileDto>>("/api/v1/data/Widgets/import/profiles", Json, Ct))!.Single();
-        profile.Columns.ShouldBe(new Dictionary<string, string> { ["Name"] = "Name" });
+        profile.Columns.ShouldBe(new Dictionary<string, string> { ["Name"] = "Name", ["=Total"] = "Color" });
         profile.Expressions.ShouldBe([new MappingRule("Price", "{Net} * 2")]);
         (await Admin.PostAsJsonAsync("/api/v1/data/Widgets/import/profiles",
                 new SaveImportProfileRequest("Bad", new Dictionary<string, string>(), ImportMode.Create, null, null) { Expressions = [new("Price", "1 +")] }, Json, Ct))

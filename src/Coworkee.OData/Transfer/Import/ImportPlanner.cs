@@ -67,6 +67,11 @@ public sealed class ImportPlanner
             return "Choose the key column that finds the rows to update.";
         }
 
+        if (_settings.Expressions?.Count > Mapping.MappingEvaluator.MostRules)
+        {
+            return $"At most {Mapping.MappingEvaluator.MostRules} computed fields.";
+        }
+
         foreach (var expression in _settings.Expressions ?? [])
         {
             if (_fields.FirstOrDefault(f => f.Name == expression.Target) is not { KeyOnly: false } || _settings.Columns.Contains(expression.Target)
@@ -196,7 +201,7 @@ public sealed class ImportPlanner
 
         _cellNames ??= ImportCellNames.Of(table.Headers);
         var cellValues = _cellNames.ToDictionary(n => n.Key, n => Cell(n.Value < cells.Length ? cells[n.Value] : null), StringComparer.OrdinalIgnoreCase);
-        var computed = Mapping.MappingEvaluator.Evaluate(cellValues, expressions, DateOnly.FromDateTime(DateTime.UtcNow));
+        var computed = Mapping.MappingEvaluator.Evaluate(cellValues, expressions, DateOnly.FromDateTime((_services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow().UtcDateTime));
         foreach (var (field, message) in computed.Errors)
         {
             errors.Add($"{_translate(LabelOf(field))}: {message}");

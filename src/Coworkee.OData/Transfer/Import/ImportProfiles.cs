@@ -76,7 +76,8 @@ public sealed class ImportProfiles(CoworkeeDbContext db, ImportService imports, 
         return Result.Success();
     }
 
-    private const string Computed = "=";
+    // a prefix no header has (a control character), so a column "=Total" of a spreadsheet stays a column
+    private const string Computed = "\u001F=";
 
     private static ImportProfileDto Dto(ImportProfile profile)
     {
