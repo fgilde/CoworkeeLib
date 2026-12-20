@@ -62,7 +62,16 @@ public partial class DocumentImportDialog
     {
         var properties = Current(Schema);
         _extracted = [.. properties.Where(p => p.Ai is { FromDocuments: true } && p.Formula is null)];
-        _files = [.. properties.Where(p => p.Type == DynamicPropertyType.Files)];
+        // only the Files properties whose files the user may change (the server refuses the others)
+        _files = [];
+        foreach (var files in properties.Where(p => p.Type == DynamicPropertyType.Files))
+        {
+            if (files.WritePermission is null || await Permissions.HasAsync(files.WritePermission))
+            {
+                _files.Add(files);
+            }
+        }
+
         _filesProperty = _files.FirstOrDefault()?.Name;
         _keys = [.. _extracted.Where(p => p.Unique).Select(p => p.Name)];
         _manage = await Permissions.HasAsync(DynamicEntitiesPermissions.Schemas.Manage);

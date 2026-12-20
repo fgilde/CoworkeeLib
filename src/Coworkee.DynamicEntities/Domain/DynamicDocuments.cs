@@ -37,7 +37,21 @@ public sealed class DynamicImportDocument : AuditedEntity, IMultiTenant
 
     public required string ContentType { get; set; }
 
+    /// <summary>The bytes of <see cref="Content"/>: lists show it without loading the content.</summary>
+    public long Size { get; set; }
+
     public byte[] Content { get; set; } = [];
+
+    /// <summary>The save that works on the document now; another save waits until it is done or <see cref="ClaimedFor"/> passed.</summary>
+    public Guid? Claim { get; set; }
+
+    public DateTimeOffset? ClaimedAt { get; set; }
+
+    /// <summary>JSON: the indexes of the extracted rows saved already; a save again leaves them out.</summary>
+    public string? SavedRows { get; set; }
+
+    /// <summary>How long a save that never ended holds its documents.</summary>
+    public static readonly TimeSpan ClaimedFor = TimeSpan.FromMinutes(15);
 }
 
 /// <summary>

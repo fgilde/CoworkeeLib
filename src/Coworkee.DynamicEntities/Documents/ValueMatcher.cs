@@ -15,6 +15,9 @@ internal static class ValueMatcher
 {
     public const double Threshold = 0.8;
 
+    /// <summary>The longest text compared for similarity.</summary>
+    public const int MostCompared = 200;
+
     public static Guid? Match(string? text, IReadOnlyList<MatchCandidate> candidates)
     {
         var wanted = Normalize(text);
@@ -30,6 +33,12 @@ internal static class ValueMatcher
             {
                 return exact[0];
             }
+        }
+
+        // a paragraph is no value of a list: the similarity costs its length times each label's
+        if (wanted.Length > MostCompared)
+        {
+            return null;
         }
 
         var scored = candidates

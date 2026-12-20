@@ -219,6 +219,79 @@ public sealed class DocumentImportTests(DynamicApp app) : IAsyncLifetime
         (await OkAsync<List<DynamicReferenceImageDto>>(await _host.Admin.GetAsync($"{Root}/Move/reference-images", Ct))).ShouldBeEmpty();
     }
 
+    private async Task<DynamicRecordDto> RecordOfAsync(Guid id) => await OkAsync<DynamicRecordDto>(await _host.Admin.GetAsync($"{RecordsRoot}/Moves/{id}", Ct));
+
+    private Task<IReadOnlyList<Contracts.Attachments.RecordAttachmentDto>> PapersAsync(Guid id) =>
+        _host.InScopeAsync(_host.TenantId, services => services.GetRequiredService<IRecordAttachments>().ListAsync("Moves", id, "Papers", Ct));
+
+    [Fact]
+    public async Task Keep_manual_keeps_what_a_person_typed_when_creating_the_record()
+    {
+        await SchemaAsync();
+        var typed = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Volume", 1m));
+        await SaveAsync(new DynamicImportSaveRequest([(await ExtractedAsync(Answer(Row("M-1", 5, null)))).Id], DynamicDuplicateStrategy.KeepManual, ["Number"]));
+        (await RecordOfAsync(typed.Id)).Values["Volume"].GetDecimal().ShouldBe(1m);
+    }
+
+    [Fact]
+    public async Task The_document_is_attached_once_and_only_where_the_strategy_writes()
+    {
+        await SchemaAsync();
+        var typed = await _host.RecordAsync("Moves", ("Number", "M-1"));
+        var paper = new ByteArrayContent("%PDF signed"u8.ToArray());
+        paper.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        (await _host.Admin.PostAsync($"/{Contracts.Attachments.AttachmentUrls.Root}/Moves/{typed.Id}/Papers?name=signed.pdf", paper, Ct)).EnsureSuccessStatusCode();
+
+        // fill empty values of a record that has a paper: the document is not added to it
+        await SaveAsync(new DynamicImportSaveRequest([(await ExtractedAsync(Answer(Row("M-1", 5, null)))).Id], DynamicDuplicateStrategy.FillEmpty, ["Number"], FilesProperty: "Papers"));
+        (await PapersAsync(typed.Id)).Select(p => p.FileName).ShouldBe(["signed.pdf"]);
+
+        // overwrite twice with the same document: it is there once
+        await SaveAsync(new DynamicImportSaveRequest([(await ExtractedAsync(Answer(Row("M-1", 6, null)))).Id], DynamicDuplicateStrategy.Overwrite, ["Number"], FilesProperty: "Papers"));
+        await SaveAsync(new DynamicImportSaveRequest([(await ExtractedAsync(Answer(Row("M-1", 7, null)))).Id], DynamicDuplicateStrategy.Overwrite, ["Number"], FilesProperty: "Papers"));
+        (await PapersAsync(typed.Id)).Select(p => p.FileName).Order().ShouldBe(["move.pdf", "signed.pdf"]);
+    }
+
+    [Fact]
+    public async Task A_files_property_with_a_write_permission_takes_documents_only_from_who_holds_it()
+    {
+        await SchemaAsync();
+        var ai = new DynamicPropertyAi { FromDocuments = true };
+        await _host.PublishedAsync("Move", "Moves", Definition(
+            Property(1, "Number", DynamicPropertyType.Text) with { Ai = ai, Unique = true },
+            Property(2, "Volume", DynamicPropertyType.Number) with { Ai = ai },
+            Property(3, "Country", DynamicPropertyType.ValueList) with { ValueList = "Countries", Ai = ai },
+            Property(4, "Note", DynamicPropertyType.Text),
+            Property(5, "Papers", DynamicPropertyType.Files) with { WritePermission = DynamicEntitiesPermissions.Schemas.Manage }));
+        var importer = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.Create("Move"), DynamicEntitiesPermissions.Import("Move"), DynamicEntitiesPermissions.View("Move"),
+            DynamicEntitiesPermissions.Edit("Move"), ExtractionPermissions.Run, ExtractionPermissions.View));
+        var document = await ExtractedAsync(Answer(Row("M-1", 4, null)), importer);
+        (await importer.PostAsJsonAsync($"{Imports()}/save", new DynamicImportSaveRequest([document.Id], FilesProperty: "Papers"), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // the files endpoint refuses him the slot as well
+        var saved = (await SaveAsync(new DynamicImportSaveRequest([document.Id]), importer)).Records.Single();
+        var paper = new ByteArrayContent("%PDF"u8.ToArray());
+        paper.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        (await importer.PostAsync($"/{Contracts.Attachments.AttachmentUrls.Root}/Moves/{saved}/Papers?name=a.pdf", paper, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task A_save_sent_twice_at_once_saves_the_records_once_and_rows_with_the_same_key_are_one_record()
+    {
+        await SchemaAsync();
+        var document = await ExtractedAsync(Answer(Row("M-1", 1, null), Row("M-1", 2, null), Row("M-2", 3, null)));
+        var request = new DynamicImportSaveRequest([document.Id], DynamicDuplicateStrategy.Overwrite, ["Number"]);
+        var answers = await Task.WhenAll(
+            _host.Admin.PostAsJsonAsync($"{Imports()}/save", request, Json, Ct), _host.Admin.PostAsJsonAsync($"{Imports()}/save", request, Json, Ct));
+        answers.Count(a => a.IsSuccessStatusCode).ShouldBe(1);
+        answers.Single(a => !a.IsSuccessStatusCode).StatusCode.ShouldBeOneOf(HttpStatusCode.Conflict, HttpStatusCode.NotFound);
+
+        var result = await OkAsync<DynamicImportResultDto>(answers.Single(a => a.IsSuccessStatusCode));
+        (result.Created, result.Updated).ShouldBe((2, 1));
+        (await _host.CountAsync("Moves")).ShouldBe(2);
+        (await RecordOfAsync(result.Records[0])).Values["Volume"].GetDecimal().ShouldBe(2m);
+    }
+
     [Fact]
     public void Matching_takes_the_label_an_alias_a_match_key_then_the_one_similar_text()
     {

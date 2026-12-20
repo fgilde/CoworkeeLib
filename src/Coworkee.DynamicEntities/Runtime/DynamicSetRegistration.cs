@@ -95,9 +95,11 @@ internal sealed class DynamicSetRegistration
         };
         (History, Search, Icon) = (schema.History, schema.Search, schema.Icon);
         Files = [.. current.Properties.Where(p => p.Type == DynamicPropertyType.Files).Select(p => p.Name)];
+        FilePermissions = current.Properties.Where(p => p.Type == DynamicPropertyType.Files && (p.ReadPermission ?? p.WritePermission) is not null)
+            .ToDictionary(p => p.Name, p => (p.ReadPermission, p.WritePermission), StringComparer.Ordinal);
         Signature = string.Join('|', Registration.Permission, Registration.DisplayName, Registration.Documents, string.Join(',', Registration.HiddenProperties),
             string.Join(',', guarded.OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}:{g.Value}")), string.Join(',', _facets), string.Join(',', _search),
-            Registration.Webhooks, History, Search, Icon, string.Join(',', Files));
+            Registration.Webhooks, History, Search, Icon, string.Join(',', Files), string.Join(',', FilePermissions.Select(f => $"{f.Key}:{f.Value.Read}:{f.Value.Write}")));
     }
 
     public string Key { get; }
@@ -117,6 +119,9 @@ internal sealed class DynamicSetRegistration
 
     /// <summary>The Files properties of the current version: one attachment slot each.</summary>
     public IReadOnlyList<string> Files { get; }
+
+    /// <summary>The read and write permissions of the Files properties that have one: their files follow them.</summary>
+    public IReadOnlyDictionary<string, (string? Read, string? Write)> FilePermissions { get; }
 
     public ODataEntityRegistration Registration { get; }
 
