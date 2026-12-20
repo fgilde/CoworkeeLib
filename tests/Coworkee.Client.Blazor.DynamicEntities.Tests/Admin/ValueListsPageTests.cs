@@ -40,6 +40,16 @@ public sealed class ValueListsPageTests : AdminTestBase
     }
 
     [Fact]
+    public void The_short_column_headers_stay_on_one_line()
+    {
+        var page = Render<ValueListsPage>();
+
+        // "Used by" broke into two lines in the narrow list column at 1440 px
+        page.WaitForAssertion(() => page.FindAll("[data-testid='value-lists-head']").Select(h => h.TextContent.Trim()).ShouldBe(["Values", "Used by"]));
+        page.FindAll("[data-testid='value-lists-head']").ShouldAllBe(h => h.GetAttribute("style") == "white-space:nowrap");
+    }
+
+    [Fact]
     public async Task Without_lists_and_constants_the_page_says_so()
     {
         Lists.Clear();

@@ -34,8 +34,8 @@
                               RowClassFunc="@((list, _) => list.Key == _list?.Key ? "mud-selected-item" : string.Empty)" data-testid="value-lists-table">
                         <HeaderContent>
                             <MudTh>@L["Title"]</MudTh>
-                            <MudTh>@L["Values"]</MudTh>
-                            <MudTh>@L["Used by"]</MudTh>
+                            <MudTh Style="white-space:nowrap" data-testid="value-lists-head">@L["Values"]</MudTh>
+                            <MudTh Style="white-space:nowrap" data-testid="value-lists-head">@L["Used by"]</MudTh>
                             <MudTh></MudTh>
                         </HeaderContent>
                         <RowTemplate>
