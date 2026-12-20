@@ -188,6 +188,64 @@ public sealed class ImportWizardTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Computed_fields_read_the_cells_by_header_or_column_and_go_to_their_field_typed()
+    {
+        // German numbers in the file; the formula's own result goes in as it is, a text the way a cell would
+        var sheet = await UploadAsync("Widgets", "widgets.csv", Encoding.UTF8.GetBytes("Name;Net price;Code\r\nbolt;1.000,50;0049\r\nnut;x;7\r\n"));
+        var settings = new ImportSettings(["Name", null, null], Culture: "de-DE")
+        {
+            Expressions = [new("Price", "round({Netprice} * 1.19, 2)"), new("Color", "upper({Column1}) & '-' & {Code}")],
+        };
+
+        var preview = await PostAsync<ImportPreviewDto>($"/api/v1/data/imports/{sheet.JobId}/preview", settings);
+        (preview.Total, preview.Valid).ShouldBe((2, 1));
+        preview.Rows[0].Values["Price"].ShouldBe("1190.6");
+        preview.Rows[0].Values["Color"].ShouldBe("BOLT-0049");
+        preview.Invalid.Single().Errors.ShouldContain(e => e.StartsWith("Price"));
+
+        // a field is filled by a column or by a formula, and the formula must read
+        (await Admin.PostAsJsonAsync($"/api/v1/data/imports/{sheet.JobId}/preview", settings with { Expressions = [new("Name", "{Code}")] }, Json, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync($"/api/v1/data/imports/{sheet.JobId}/preview", settings with { Expressions = [new("Price", "round(")] }, Json, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var job = await PostAsync<DataTransferJobDto>($"/api/v1/data/imports/{sheet.JobId}/start", settings);
+        (job.Created, job.Failed).ShouldBe((1, 1));
+        var bolt = await app.InDbAsync(_setup.TenantId, db => db.Set<Widget>().SingleAsync(w => w.Name == "bolt", Ct));
+        (bolt.Price, bolt.Color).ShouldBe((1190.6m, "BOLT-0049"));
+
+    }
+
+    [Fact]
+    public async Task A_profile_keeps_its_computed_fields_beside_the_columns()
+    {
+        await PostAsync<ImportProfileDto>("/api/v1/data/Widgets/import/profiles",
+            new SaveImportProfileRequest("Net", new Dictionary<string, string> { ["Name"] = "Name" }, ImportMode.Create, null, null) { Expressions = [new("Price", "{Net} * 2")] });
+
+        var profile = (await Admin.GetFromJsonAsync<List<ImportProfileDto>>("/api/v1/data/Widgets/import/profiles", Json, Ct))!.Single();
+        profile.Columns.ShouldBe(new Dictionary<string, string> { ["Name"] = "Name" });
+        profile.Expressions.ShouldBe([new MappingRule("Price", "{Net} * 2")]);
+        (await Admin.PostAsJsonAsync("/api/v1/data/Widgets/import/profiles",
+                new SaveImportProfileRequest("Bad", new Dictionary<string, string>(), ImportMode.Create, null, null) { Expressions = [new("Price", "1 +")] }, Json, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public void Mapping_rules_read_values_nested_objects_and_json_and_name_what_fails()
+    {
+        using var body = JsonDocument.Parse("""{"data": {"id": 7, "tags": ["a"]}, "ok": true}""");
+        var values = new Dictionary<string, object?> { ["Amount"] = 2, ["Body"] = body.RootElement.Clone(), ["When"] = new DateOnly(2026, 12, 20) };
+        var mapped = Mapping.MappingEvaluator.Evaluate(values, [new("Total", "{amount} * {Body.data.id}"), new("Ok", "{Body.ok}"), new("Next", "addDays({When}, 1)"),
+            new("Bad", "{Body.data}"), new("Missing", "{Nope}"), new("Broken", "1 +")], new DateOnly(2026, 12, 20));
+
+        mapped.Values["Total"].ShouldBe(14m);
+        mapped.Values["Ok"].ShouldBe(true);
+        mapped.Values["Next"].ShouldBe(new DateOnly(2026, 12, 21));
+        mapped.Errors.Keys.ShouldBe(["Bad", "Missing", "Broken"], ignoreOrder: true);
+        mapped.IsValid.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Users_without_the_permission_cannot_import_and_see_only_their_own_jobs()
     {
         var sheet = await UploadAsync("Widgets", "widgets.csv", Encoding.UTF8.GetBytes("Name\r\nBolt\r\n"));

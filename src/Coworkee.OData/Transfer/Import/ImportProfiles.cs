@@ -7,7 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.OData.Transfer.Import;
 
-/// <summary>Saved column mappings per set, shared in the organisation; saving a name again replaces the profile.</summary>
+/// <summary>
+/// Saved column mappings per set, shared in the organisation; saving a name again replaces the profile. The computed fields are kept in the same
+/// JSON as the columns, under <c>=Field</c> (no header starts with "="; readers before them see a column no file has).
+/// </summary>
 public sealed class ImportProfiles(CoworkeeDbContext db, ImportService imports, ICurrentUser user)
 {
     public async Task<Result<IReadOnlyList<ImportProfileDto>>> ListAsync(string entitySet, CancellationToken cancellationToken)
@@ -35,6 +38,12 @@ public sealed class ImportProfiles(CoworkeeDbContext db, ImportService imports, 
             return Error.Validation(nameof(request.Name), "Give the profile a name of at most 200 characters.");
         }
 
+        if (request.Expressions?.Count > Mapping.MappingEvaluator.MostRules
+            || request.Expressions?.FirstOrDefault(e => string.IsNullOrWhiteSpace(e.Target) || e.Target.Length > 200 || Mapping.MappingEvaluator.Problem(e, null) is not null) is not null)
+        {
+            return Error.Validation(nameof(request.Expressions), "Each computed field names a field and has a formula that reads.");
+        }
+
         var name = request.Name.Trim();
         var profile = await db.Set<ImportProfile>().SingleOrDefaultAsync(p => p.EntitySet == import.Value.EntitySet && p.Name == name, cancellationToken);
         if (profile is null)
@@ -43,7 +52,8 @@ public sealed class ImportProfiles(CoworkeeDbContext db, ImportService imports, 
             db.Add(profile);
         }
 
-        profile.Columns = JsonSerializer.Serialize(request.Columns);
+        profile.Columns = JsonSerializer.Serialize(request.Columns.Where(c => !c.Key.StartsWith(Computed, StringComparison.Ordinal))
+            .Concat((request.Expressions ?? []).Select(e => KeyValuePair.Create(Computed + e.Target, e.Formula))).ToDictionary());
         (profile.Mode, profile.KeyField, profile.Culture) = (request.Mode, request.KeyField, request.Culture);
         await db.SaveChangesAsync(cancellationToken);
         return Dto(profile);
@@ -66,6 +76,14 @@ public sealed class ImportProfiles(CoworkeeDbContext db, ImportService imports, 
         return Result.Success();
     }
 
-    private static ImportProfileDto Dto(ImportProfile profile) =>
-        new(profile.Id, profile.EntitySet, profile.Name, JsonSerializer.Deserialize<Dictionary<string, string>>(profile.Columns) ?? [], profile.Mode, profile.KeyField, profile.Culture);
+    private const string Computed = "=";
+
+    private static ImportProfileDto Dto(ImportProfile profile)
+    {
+        var columns = JsonSerializer.Deserialize<Dictionary<string, string>>(profile.Columns) ?? [];
+        return new(profile.Id, profile.EntitySet, profile.Name, columns.Where(c => !c.Key.StartsWith(Computed, StringComparison.Ordinal)).ToDictionary(), profile.Mode, profile.KeyField, profile.Culture)
+        {
+            Expressions = [.. columns.Where(c => c.Key.StartsWith(Computed, StringComparison.Ordinal)).Select(c => new MappingRule(c.Key[Computed.Length..], c.Value))],
+        };
+    }
 }
