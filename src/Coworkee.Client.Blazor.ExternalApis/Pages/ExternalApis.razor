@@ -37,7 +37,7 @@
                     <MudTd>@context.Title</MudTd>
                     <MudTd><code>@context.Key</code></MudTd>
                     <MudTd>@(context.Service is { } service ? $"{service} {context.BaseUrl}" : context.BaseUrl)</MudTd>
-                    <MudTd>@L[EnumLabels.Humanize(context.Auth.ToString())]</MudTd>
+                    <MudTd>@ExternalApiTexts.Auth(context.Auth, L)</MudTd>
                     <MudTd Style="text-align:right;white-space:nowrap">
                         <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Title]" title="@L["Edit"]" OnClick="() => EditConnectionAsync(context)" />
                         <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Title]" title="@L["Delete"]" OnClick="() => DeleteConnectionAsync(context)" />

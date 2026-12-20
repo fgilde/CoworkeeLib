@@ -84,6 +84,10 @@ public sealed class ExternalApisClientTests : BunitContext
         var managed = Render<ExternalApisPage>();
         managed.WaitForAssertion(() => managed.FindAll(".mud-tab").Count.ShouldBe(4));
         _api.Received().GetConnectionsAsync(Arg.Any<CancellationToken>());
+
+        // the sign-in in the words of the connection dialog ("Bearer token", "API key"), not the enum's name
+        managed.FindAll(".mud-tab")[1].Click();
+        managed.WaitForAssertion(() => managed.Find("[data-testid='connections-table'] tbody").TextContent.ShouldContain("Bearer token"));
     }
 
     [Fact]
