@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Coworkee.Contracts.DynamicEntities;
 using Coworkee.Core.Security;
 using Coworkee.DynamicEntities.Domain;
@@ -26,21 +27,30 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
             return;
         }
 
+        // the records under one owner, in the tenant of the save that queued it; else every record of every tenant
+        var owner = job.Args is { } args ? JsonSerializer.Deserialize<ValueLists.RecomputeArgs>(args)?.OwnerId : null;
         List<Guid> tenants;
-        await using (var scope = scopes.CreateAsyncScope())
+        if (owner is not null)
         {
+            tenants = job.TenantId is { } own ? [own] : [];
+        }
+        else
+        {
+            await using var scope = scopes.CreateAsyncScope();
             // the job's tenant is where it was started and is followed: the lists and constants it follows are the installation's
             tenants = await Generic<List<Guid>>(nameof(TenantsAsync), set.ClrType, scope.ServiceProvider.DbContextFor(set.ClrType), cancellationToken);
         }
 
         foreach (var tenant in tenants)
         {
-            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(job.UserId == Guid.Empty ? null : job.UserId, tenant));
+            // the audit entries of other tenants name no user of this one
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(job.UserId == Guid.Empty || tenant != job.TenantId ? null : job.UserId, tenant));
             Guid? last = null;
             while (true)
             {
                 // a batch someone saved a record of meanwhile is computed once more from what is stored then; a second conflict counts it as failed
-                var (count, failed, end) = await BatchOrNullAsync(set, last, cancellationToken) ?? await BatchOrNullAsync(set, last, cancellationToken) ?? await SkippedAsync(set, last, cancellationToken);
+                var (count, failed, end) = await BatchOrNullAsync(set, owner, last, cancellationToken) ?? await BatchOrNullAsync(set, owner, last, cancellationToken)
+                    ?? await SkippedAsync(set, owner, last, cancellationToken);
                 last = end;
                 (job.Processed, job.Failed) = (job.Processed + count - failed, job.Failed + failed);
                 job.Total = job.Processed + job.Failed;
@@ -55,13 +65,13 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
     }
 
     // one batch in a scope of its own (what it read is forgotten after it): the records, how many failed, the last key; null on a concurrency conflict
-    private async Task<(int Count, int Failed, Guid? Last)?> BatchOrNullAsync(DynamicSetModel set, Guid? after, CancellationToken cancellationToken)
+    private async Task<(int Count, int Failed, Guid? Last)?> BatchOrNullAsync(DynamicSetModel set, Guid? owner, Guid? after, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.DbContextFor(set.ClrType);
         var formulas = scope.ServiceProvider.GetRequiredService<RecordFormulas>();
         var handlers = scope.ServiceProvider.GetRequiredService<RecordHandlers>();
-        var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, context, after, cancellationToken);
+        var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, context, owner, after, cancellationToken);
         var failed = 0;
         foreach (var record in batch)
         {
@@ -69,8 +79,8 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
             try
             {
                 await formulas.RecomputeAsync(set, record, problems, cancellationToken);
-                // the display follows the values, and the labels of the list values it names (a renamed value)
-                if (problems.Count == 0 && set.Schema.DisplayTemplate is { Length: > 0 } template
+                // the display follows the values, and the labels of the list values it names (a renamed value), also when a formula failed
+                if (set.Schema.DisplayTemplate is { Length: > 0 } template
                     && await handlers.DisplayAsync(set, record, RecordHandlers.Version(set, record), template, cancellationToken) is var display && display != record.Display)
                 {
                     record.Display = display;
@@ -101,10 +111,10 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
     }
 
     // a batch that met a conflict twice: counted as failed, the job goes on after it
-    private async Task<(int Count, int Failed, Guid? Last)> SkippedAsync(DynamicSetModel set, Guid? after, CancellationToken cancellationToken)
+    private async Task<(int Count, int Failed, Guid? Last)> SkippedAsync(DynamicSetModel set, Guid? owner, Guid? after, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, scope.ServiceProvider.DbContextFor(set.ClrType), after, cancellationToken);
+        var batch = await Generic<List<DynamicRecord>>(nameof(BatchAsync), set.ClrType, scope.ServiceProvider.DbContextFor(set.ClrType), owner, after, cancellationToken);
         return (batch.Count, batch.Count, batch.Count > 0 ? batch[^1].Id : after);
     }
 
@@ -117,10 +127,10 @@ internal sealed class RecomputeJob(IServiceScopeFactory scopes, DynamicRuntime r
         context.Set<T>().IgnoreQueryFilters().Where(r => !r.IsDeleted).Select(r => r.TenantId).Distinct().ToListAsync(cancellationToken);
 
     // of the tenant the job acts as (the filters of the context), by key
-    private static async Task<List<DynamicRecord>> BatchAsync<T>(DbContext context, Guid? after, CancellationToken cancellationToken)
+    private static async Task<List<DynamicRecord>> BatchAsync<T>(DbContext context, Guid? owner, Guid? after, CancellationToken cancellationToken)
         where T : DynamicRecord
     {
-        var rows = context.Set<T>().AsTracking();
+        var rows = context.Set<T>().AsTracking().Where(r => owner == null || r.OwnerId == owner);
         return [.. await (after is { } last ? rows.Where(r => r.Id.CompareTo(last) > 0) : rows).OrderBy(r => r.Id).Take(RaiseJob.BatchSize).ToListAsync(cancellationToken)];
     }
 }

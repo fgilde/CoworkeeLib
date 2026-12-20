@@ -217,7 +217,8 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
     }
 
     /// <summary>The most records under one owner computed again inside a save; with more, a recompute job of their schema does it.</summary>
-    internal const int MostFollowed = 500;
+    // settable for tests only
+    internal static int MostFollowed { get; set; } = 500;
 
     /// <summary>
     /// After a record changed (or is deleted): its owners up the chain whose formulas take the children of its set are computed again, then the
@@ -259,8 +260,8 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                 var db = Services.DbContextFor(under.ClrType);
                 if (await Generic<int>(nameof(CountChildrenAsync), under.ClrType, db, current.Record.Id, cancellationToken) > MostFollowed)
                 {
-                    // ponytail: the job computes every record of the schema, of every tenant; one that takes the owner's records only when that is too much
-                    await Services.GetRequiredService<RecomputeQueue>().QueueAsync([under.Schema.Key], cancellationToken);
+                    // too many for this save: a job computes the records under this owner, queued once the save is committed
+                    await Services.GetRequiredService<RecomputeQueue>().QueueOwnerAsync(under.Schema.Key, current.Record.Id, cancellationToken);
                     continue;
                 }
 

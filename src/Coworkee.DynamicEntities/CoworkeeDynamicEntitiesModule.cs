@@ -53,6 +53,8 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         // what the other requests on records share with the four of a record: the set with its permission, the record as the user sees it
         services.AddScoped<Records.RecordHandlers>();
         services.AddScoped<ValueLists.RecomputeQueue>();
+        services.AddScoped<ValueLists.QueuedAfterCommit>();
+        services.AddScoped<Infrastructure.Changes.IEntityChangeSink>(provider => provider.GetRequiredService<ValueLists.QueuedAfterCommit>());
         services.AddScoped<Records.RecordFormulas>();
         // the import from documents: offered when the app has the extraction module (IDocumentExtractionService), its sources are known either way
         services.AddDocumentSource<Documents.ImportDocumentSource>(Documents.DocumentImportSources.ImportKind);

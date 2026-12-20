@@ -144,6 +144,50 @@ public sealed class FormulaReviewTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_display_follows_the_rename_of_a_list_value_also_on_a_record_whose_formula_fails()
+    {
+        await ListAsync(_host);
+        var germany = await AddAsync(_host, Value("Germany", code: "DE"));
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PostAsJsonAsync(Root, Request("Move", "Moves") with { DisplayTemplate = "{{Number}} - {{Country}}" }, Json, Ct));
+        await _host.PublishedAsync("Move", "Moves", Definition(P(1, "Number", DynamicPropertyType.Text), Property(2, "Country", DynamicPropertyType.ValueList) with { ValueList = "Countries" },
+            P(3, "Zero"), P(4, "Share", formula: "1 / {Zero}")));
+        var move = await _host.SaveAsync("Move", _setup.TenantId, ("Number", "M-1"), ("Country", germany.Id), ("Zero", 0m));
+
+        await OkAsync<DynamicListValueDto>(await _host.Admin.PutAsJsonAsync($"{Lists}/Countries/values/{germany.Id}", Value("Deutschland", code: "DE"), Json, Ct));
+        await _host.RunJobsAsync();
+        (await GetAsync("Moves", move)).Display.ShouldBe("M-1 - Deutschland");
+    }
+
+    [Fact]
+    public async Task Many_children_of_a_changed_owner_are_computed_by_a_job_for_that_owner_only()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(P(1, "Factor")));
+        await _host.PublishedAsync("Position", "Positions", Definition(Reference(1, "Move", "Move", belongsTo: true), P(2, "Amount"),
+            P(3, "Weighted", formula: "{Amount} * {owner.Factor}")));
+        var other = Guid.NewGuid();
+        var theirs = await _host.SaveAsync("Position", other, ("Move", await _host.SaveAsync("Move", other, ("Factor", 1m))), ("Amount", 1m), ("Weighted", 999m));
+        var move = await _host.RecordAsync("Moves", ("Factor", 2m));
+        var mine = await _host.SaveAsync("Position", _setup.TenantId, ("Move", move.Id), ("Amount", 1m), ("Weighted", 2m));
+        await _host.SaveAsync("Position", _setup.TenantId, ("Move", move.Id), ("Amount", 2m), ("Weighted", 4m));
+
+        var most = RecordFormulas.MostFollowed;
+        RecordFormulas.MostFollowed = 1;
+        try
+        {
+            await OkAsync<DynamicRecordDto>(await _host.PutRecordAsync("Moves", move.Id, Values(("Factor", 3m))));
+        }
+        finally
+        {
+            RecordFormulas.MostFollowed = most;
+        }
+
+        (await _host.RowAsync("Position", mine))!.GetValue("Weighted").ShouldBe(2m);
+        await _host.RunJobsAsync();
+        (await _host.RowAsync("Position", mine))!.GetValue("Weighted").ShouldBe(3m);
+        (await _host.RowAsync("Position", theirs, other))!.GetValue("Weighted").ShouldBe(999m);
+    }
+
+    [Fact]
     public async Task A_filled_attribute_keeps_the_rules_and_the_write_permission_of_its_target()
     {
         await OkAsync<DynamicValueListDto>(await _host.Admin.PostAsJsonAsync(Lists, new ValueListRequest("Kinds", new Dictionary<string, string> { ["en"] = "Kinds" },
