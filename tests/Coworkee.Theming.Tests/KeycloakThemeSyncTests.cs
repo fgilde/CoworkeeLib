@@ -170,8 +170,9 @@ public sealed class KeycloakThemeSyncTests(ThemeApp app) : IAsyncLifetime
         {
             (await Admin.PutAsJsonAsync($"/api/v1/configuration/{SignInDesign.Section}", new SignInDesign { Layout = "Realtime", Font = "Montserrat", LogoUrl = "/media/logo.svg" }, Ct)).EnsureSuccessStatusCode();
 
-            await EventuallyAsync(() => Read("resources/css/coworkee.css").Contains("Montserrat", StringComparison.Ordinal));
-            Read("resources/js/coworkee.js").ShouldContain("\"layout\":\"card\"");
+            // the stylesheet and the script are written one after the other: a check of the script right after the stylesheet could read the design before
+            await EventuallyAsync(() => Read("resources/css/coworkee.css").Contains("Montserrat", StringComparison.Ordinal)
+                && Read("resources/js/coworkee.js").Contains("\"layout\":\"card\"", StringComparison.Ordinal));
             Directory.GetFiles(Path.Combine(Login, "resources", "fonts")).Select(Path.GetFileName).ShouldContain("montserrat-latin-variable.woff2");
             Read("resources/css/coworkee.css").ShouldContain("url(\"../fonts/montserrat-latin-variable.woff2\")");
             Read("resources/css/coworkee.css").ShouldContain("url(\"https://web.test/media/logo.svg\")");

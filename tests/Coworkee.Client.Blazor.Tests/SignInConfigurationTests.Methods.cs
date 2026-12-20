@@ -274,7 +274,8 @@ public sealed partial class SignInConfigurationTests
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='sign-in-provider-gallery']"));
         dialogs.Find("[data-type='Google']").HasAttribute("disabled").ShouldBeTrue();
         dialogs.Find("[data-type='GitHub']").Click();
-        dialogs.Find("[data-testid='sign-in-provider-dialog']").TextContent.ShouldContain("Another sign-in method uses this scheme.");
+        // the form replaces the gallery after the click; on a busy machine it renders a moment later
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='sign-in-provider-dialog']").TextContent.ShouldContain("Another sign-in method uses this scheme."));
         dialogs.Find("[data-field='scheme'] input").Input("github-work");
         dialogs.Find("[data-field='ClientId'] input").Input("client");
         dialogs.Find("[data-field='ClientSecret'] input").Input("secret");
