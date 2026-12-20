@@ -1,0 +1,71 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="external-api-job">
+    <DialogContent>
+        <RealtimeSubscription Topic="@ExternalApiTopics.Changed" OnEvent="_ => LoadAsync()" />
+        @if (_job is not { } detail)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            var job = detail.Job;
+            <MudStack Spacing="3" Class="pt-1">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudChip T="string" Size="Size.Small" Color="@ExternalApiTexts.Color(job.Status)" Class="ma-0" data-testid="job-status">@ExternalApiTexts.Status(job.Status, L)</MudChip>
+                    <MudText Typo="Typo.body2">@L["{0} records, {1} tries", job.RecordIds.Count, job.Attempts]</MudText>
+                    @if (job.ResultId is { } id)
+                    {
+                        <MudText Typo="Typo.body2">@L["Result id"]: <code>@id</code></MudText>
+                    }
+                </MudStack>
+                @if (job.Error is { } error)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" data-testid="job-error">@error</MudAlert>
+                }
+                @if (job.Explanation is { } explanation)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Outlined.AutoAwesome" data-testid="job-explanation">@explanation</MudAlert>
+                }
+                @if (detail.FollowUps.Count > 0)
+                {
+                    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" data-testid="job-follow-ups">
+                        @foreach (var next in detail.FollowUps)
+                        {
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ArrowForward" Disabled="_busy" OnClick="() => FollowUpAsync(next)">@next.Title</MudButton>
+                        }
+                    </MudStack>
+                }
+                @if (detail.Result is { Length: > 0 } result)
+                {
+                    <MudText Typo="Typo.subtitle2">@L["Answer"]</MudText>
+                    <pre class="mud-background-gray pa-2" style="white-space:pre-wrap;max-height:240px;overflow:auto" data-testid="job-result">@result</pre>
+                }
+                <MudText Typo="Typo.subtitle2">@L["Calls"]</MudText>
+                <MudExpansionPanels Dense="true" Elevation="0" Outlined="true" data-testid="job-calls">
+                    @foreach (var call in detail.Calls)
+                    {
+                        <MudExpansionPanel Text="@($"{call.CreatedAt.Local():T} · {L[call.Kind == "status" ? "Status question" : "Send"]} · {(call.Status?.ToString() ?? call.Error)} · {call.DurationMs} ms")">
+                            <pre style="white-space:pre-wrap;max-height:240px;overflow:auto">@call.Request</pre>
+                            @if (call.Response is { } response)
+                            {
+                                <MudDivider Class="my-2" />
+                                <pre style="white-space:pre-wrap;max-height:240px;overflow:auto">@response</pre>
+                            }
+                        </MudExpansionPanel>
+                    }
+                </MudExpansionPanels>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_job is { Job.Status: ExternalApiJobStatus.Failed } failed)
+        {
+            @if (failed.CanExplain && failed.Job.Explanation is null)
+            {
+                <MudButton StartIcon="@Icons.Material.Outlined.AutoAwesome" Disabled="_busy" OnClick="ExplainAsync" data-testid="job-explain">@L["Explain the error"]</MudButton>
+            }
+            <MudButton StartIcon="@Icons.Material.Outlined.Replay" Disabled="_busy" OnClick="RetryAsync" data-testid="job-retry">@L["Send again"]</MudButton>
+        }
+        <MudSpacer />
+        <MudButton OnClick="() => Dialog.Close()">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>

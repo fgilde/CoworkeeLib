@@ -1,0 +1,102 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + ExternalApiPermissions.Send)]
+
+<PageHeader Title="External APIs" Description="Outside systems records are sent to: connections, operations, bindings to sets, and the jobs of the calls." />
+@* admin changes and job progress of the tenant signal this topic; the page asks again *@
+<RealtimeSubscription Topic="@ExternalApiTopics.Changed" OnEvent="_ => LoadAsync()" />
+
+<MudTabs Elevation="0" Outlined="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-3" data-testid="external-apis-tabs">
+    <MudTabPanel Text="@L["Jobs"]" Icon="@Icons.Material.Outlined.History">
+        @if (_jobs is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_jobs.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4" data-testid="external-api-jobs-empty">@L["No jobs yet. Records are sent from the lists and record pages of the bound sets."]</MudText>
+        }
+        else
+        {
+            <JobTable Jobs="_jobs" OnChanged="LoadAsync" />
+        }
+    </MudTabPanel>
+    @if (_manages)
+    {
+        <MudTabPanel Text="@L["Connections"]" Icon="@Icons.Material.Outlined.Link">
+            <MudStack Row="true" Class="mb-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditConnectionAsync(null)" data-testid="connection-add">@L["New connection"]</MudButton>
+            </MudStack>
+            <MudTable T="ExternalApiConnectionDto" Items="_connections" Hover="true" Dense="true" Outlined="true" Elevation="0" data-testid="connections-table">
+                <HeaderContent>
+                    <MudTh>@L["Title"]</MudTh>
+                    <MudTh>@L["Key"]</MudTh>
+                    <MudTh>@L["Address"]</MudTh>
+                    <MudTh>@L["Sign-in"]</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Title</MudTd>
+                    <MudTd><code>@context.Key</code></MudTd>
+                    <MudTd>@(context.Service is { } service ? $"{service} {context.BaseUrl}" : context.BaseUrl)</MudTd>
+                    <MudTd>@L[EnumLabels.Humanize(context.Auth.ToString())]</MudTd>
+                    <MudTd Style="text-align:right;white-space:nowrap">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Title]" title="@L["Edit"]" OnClick="() => EditConnectionAsync(context)" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Title]" title="@L["Delete"]" OnClick="() => DeleteConnectionAsync(context)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudTabPanel>
+        <MudTabPanel Text="@L["Operations"]" Icon="@Icons.Material.Outlined.Api">
+            <MudStack Row="true" Class="mb-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Disabled="@(_connections.Count == 0)" OnClick="() => EditOperationAsync(null)"
+                           data-testid="operation-add">@L["New operation"]</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileUpload" Disabled="@(_connections.Count == 0)" OnClick="ImportAsync" data-testid="operation-import">
+                    @L["Import OpenAPI"]
+                </MudButton>
+            </MudStack>
+            <MudTable T="ExternalApiOperationDto" Items="_operations" Hover="true" Dense="true" Outlined="true" Elevation="0" data-testid="operations-table">
+                <HeaderContent>
+                    <MudTh>@L["Title"]</MudTh>
+                    <MudTh>@L["Key"]</MudTh>
+                    <MudTh>@L["Call"]</MudTh>
+                    <MudTh>@L["Answer"]</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Title</MudTd>
+                    <MudTd><code>@context.FullKey</code></MudTd>
+                    <MudTd><code>@context.Method @context.Path</code></MudTd>
+                    <MudTd>@L[context.ResponseMode == ExternalApiResponseMode.Poll ? "Asks for the status" : "Direct"]</MudTd>
+                    <MudTd Style="text-align:right;white-space:nowrap">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Title]" title="@L["Edit"]" OnClick="() => EditOperationAsync(context)" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Title]" title="@L["Delete"]" OnClick="() => DeleteOperationAsync(context)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudTabPanel>
+        <MudTabPanel Text="@L["Bindings"]" Icon="@Icons.Material.Outlined.Cable">
+            <MudStack Row="true" Class="mb-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Disabled="@(_operations.Count == 0)" OnClick="() => EditBindingAsync(null)"
+                           data-testid="binding-add">@L["New binding"]</MudButton>
+            </MudStack>
+            <MudTable T="ExternalApiBindingDto" Items="_bindings" Hover="true" Dense="true" Outlined="true" Elevation="0" data-testid="bindings-table">
+                <HeaderContent>
+                    <MudTh>@L["Action"]</MudTh>
+                    <MudTh>@L["Set"]</MudTh>
+                    <MudTh>@L["Operation"]</MudTh>
+                    <MudTh>@L["Rules"]</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Title</MudTd>
+                    <MudTd>@context.EntitySet</MudTd>
+                    <MudTd>@context.OperationTitle</MudTd>
+                    <MudTd>@context.Rules.Count</MudTd>
+                    <MudTd Style="text-align:right;white-space:nowrap">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Title]" title="@L["Edit"]" OnClick="() => EditBindingAsync(context)" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Title]" title="@L["Delete"]" OnClick="() => DeleteBindingAsync(context)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudTabPanel>
+    }
+</MudTabs>

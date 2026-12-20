@@ -1,0 +1,34 @@
+@* the jobs of external API calls; a row opens the job with its log *@
+<MudTable T="ExternalApiJobDto" Items="Jobs" Hover="true" Dense="true" Outlined="true" Elevation="0" OnRowClick="args => OpenAsync(args.Item!)" RowStyle="cursor:pointer"
+          data-testid="external-api-jobs">
+    <HeaderContent>
+        <MudTh>@L["Status"]</MudTh>
+        <MudTh>@L["Operation"]</MudTh>
+        <MudTh>@L["Records"]</MudTh>
+        <MudTh>@L["Started"]</MudTh>
+        <MudTh>@L["Error"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><MudChip T="string" Size="Size.Small" Color="@ExternalApiTexts.Color(context.Status)" Class="ma-0" data-status="@context.Status">@ExternalApiTexts.Status(context.Status, L)</MudChip></MudTd>
+        <MudTd>@context.OperationTitle</MudTd>
+        <MudTd>@context.RecordIds.Count</MudTd>
+        <MudTd>@context.CreatedAt.Local().ToString("g")</MudTd>
+        <MudTd Style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@context.Error</MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ExternalApiJobDto> Jobs { get; set; } = [];
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Inject] private IDialogService Dialogs { get; set; } = null!;
+
+    [Inject] private CoworkeeLocalizer L { get; set; } = null!;
+
+    private async Task OpenAsync(ExternalApiJobDto job)
+    {
+        await JobDialog.ShowAsync(Dialogs, L, job);
+        await OnChanged.InvokeAsync();
+    }
+}

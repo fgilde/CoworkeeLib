@@ -1,0 +1,11 @@
+@* in the toolbar of every OData list that lets the user select rows: sends the selected ones *@
+@if (Table.CanSelect)
+{
+    <AuthorizeView Policy="@PermissionPolicy.For(ExternalApiPermissions.Send)">
+        <SendMenu EntitySet="@Table.EntitySet" Ids="@Table.SelectedKeys" />
+    </AuthorizeView>
+}
+
+@code {
+    [Parameter, EditorRequired] public IDataTable Table { get; set; } = null!;
+}
