@@ -39,6 +39,12 @@ The secret (token, key, password, client secret) is stored protected with ASP.NE
 
 The base address may hold `{setting:Name}` placeholders, replaced by the value of a [setting](settings.md) at every call (`https://{setting:Ofd.Host}/v1`); only defined settings that are not encrypted are allowed. Instead of an address a connection can name a service of the *Services* page: its address is used and the base address becomes a path below it. Every address (base, token, resolved service) passes the URL guard of the webhooks when saved and again at every call.
 
+A local endpoint such as `http://127.0.0.1:8799` is refused when saved ("The address needs https.", "The address points into a private network."), as it would be for a webhook. To try a connection without an API of your own, give a base address below the capture listener of [Midway](../hosting/midway.md) (the address the webhook dialog offers as *Send to Midway*, with a last segment of your own such as `/carrier`): the URL guard lets exactly that listener through, it answers every call with `200 {"ok":true}` and Midway shows each request with its headers and body. The listener's port changes with every start of the app host, so such a connection is for trying out only.
+
+![The connections: Carrier with an API key, pointed to the capture listener of Midway](../assets/screenshots/external-apis-connections-light.webp){ .shot loading=lazy }
+
+![A connection to a local http address is refused: The address needs https.](../assets/screenshots/external-apis-connection-blocked-dark.webp){ .shot loading=lazy }
+
 ## Operations
 
 Tab *Operations*. An operation is one call of a connection: **key** (code names it `<connection>.<operation>`, e.g. `ofd.submit`), title, method, path below the base address and **parameters**: name, where it goes (path, query, header), required, a fixed value. `{name}` in the path is a path parameter.
@@ -60,6 +66,8 @@ The **answer** is either **direct** (the call's answer is the result) or **waits
 
 **Send an idempotency key** adds `Idempotency-Key: <job id>` to the call, the same id on every try, so an API that supports it recognises a repeated call. Only then is a POST or PATCH tried again after a timeout or a 5xx answer; without it a POST or PATCH that may have reached the API fails at once (*Send again* repeats it by hand). GET, PUT and DELETE are always repeated, and so is any call that never left (blocked, no connection) or answered 429.
 
+![An operation imported from OpenAPI: POST /bookings with the header X-Depot, one call per record, an idempotency key](../assets/screenshots/external-apis-operation-dark.webp){ .shot loading=lazy }
+
 An operation can **follow** another: once a job of that operation succeeded, its dialog offers the follow-up (fetch the document of a filing, cancel a booking). The follow-up gets the job's result id as `id` and the top-level members of the result as values of its parameters.
 
 ## Bindings
@@ -75,6 +83,8 @@ X-Reference      = 'APP-' & {Number}
 
 A rule reads only what the sending user may read (properties with a read permission, data filters, sets the user cannot view), like the rules of [mappings](dynamic-entities.md#mappings): a rule that reads more is refused when the binding is saved by someone who may not read it, and a send fails with the record and the reason when the record cannot be read. Required and path parameters need a rule or a fixed value.
 
+![A binding on moves: a formula per header and body field](../assets/screenshots/external-apis-binding-light.webp){ .shot loading=lazy }
+
 ## Sending
 
 The **send menu** (cloud icon) appears on the list and the record page of a set only where a binding exists and the user has `ExternalApis.Send`. On a list it sends the selected rows (at most 500), on a record page that record; the confirmation names the count and the target and says that it cannot be undone. Each call becomes a job; a message says that the results show under *External APIs*, which the menu's entry *Jobs* opens.
@@ -85,12 +95,16 @@ The list shows the menu only on tables with multiple selection (all lists of the
 
 The tab *Jobs* lists the jobs: senders see their own, `ExternalApis.Manage` sees all. Status: *Queued*, *Running*, *Waiting for the result*, *Succeeded*, *Failed*. The job dialog shows the result, the result id, the records and every **call** (send, status question, token) with request, answer, status code and duration; bodies are cut at 16,000 characters, secrets masked.
 
+![The jobs: sent moves, succeeded and failed](../assets/screenshots/external-apis-jobs-dark.webp){ .shot loading=lazy }
+
 - **Retries.** A call that fails on the way (network, timeout, 408, 429, 5xx) is tried again after 30 seconds, then 60, at most 3 tries in all; other answers (400, 422, ...) fail the job at once. A POST or PATCH is repeated only with the idempotency key (see [Operations](#operations)). A status question that answers 404 or 425 in its first three tries counts as "not known yet"; it carries the header parameters of the operation.
 - **One run per job.** A job is claimed before it is sent; a second run of the same job (a queue that delivers twice, the sweep, two servers) does nothing. A run that breaks off fails with its message, a status question goes on later.
 - **Left jobs.** Every 5 minutes the server queues again a job that is queued or waiting and has not changed for longer than `MaxDelay` plus 5 minutes (a queue that failed after the save, a scheduled run lost with a restart).
 - **Send again** starts a failed job from the beginning with the request it was made with.
 - **Explain the error** asks the app's [AI model](ai.md) to explain the failed call in the user's language (from the request, answer and status); without an AI model the button is not there.
 - Pages update live: a job's progress reaches its sender and the managers, changes of connections, operations and bindings reach every open page.
+
+![A failed job: three tries to an unknown host, each call with its request, and Send again](../assets/screenshots/external-apis-job-light.webp){ .shot loading=lazy }
 
 ## From code and workflows
 

@@ -175,6 +175,7 @@ curl "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "
 | `ReadOnly` | zeigt die Werte ohne Eingabefelder und ohne *Daten extrahieren* |
 | `AllowCorrections` | Eingabefelder und *Korrekturen speichern* (braucht zusätzlich `Extraction.Correct`); standardmäßig an |
 | `LowConfidence` | Werte unter dieser Sicherheit werden markiert (0,7) |
+| `FieldLabel` | die Beschriftung eines Felds in der Sprache des Benutzers (`field => ...`); `null` behält die Beschriftung des Schemas, die für die KI geschrieben ist |
 | `Changed` | wird nach jeder Änderung mit der Extraktion aufgerufen |
 
 Jedes Feld bekommt ein Eingabefeld seines Typs mit einem Chip für die Sicherheit; sein Tooltip zeigt Zitat und Seite. Positionen sind eine Tabelle, in der du Zeilen ergänzt und entfernst. Solange der Job läuft, zeigt das Panel den Fortschritt, und es lädt sich selbst neu, wenn sich die Extraktion ändert, auf jeder Instanz und durch jeden (Topic `extractions:{kind}:{id}`, nur für Nutzer, die das Dokument lesen dürfen). *Erneut extrahieren* fragt vorher nach, wenn dabei Korrekturen verloren gingen.

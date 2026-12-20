@@ -18,9 +18,13 @@ Das ist die Einrichtung (plus eine Migration). In einer neuen App ist es die Tem
 
 Ein OpenAPI-3- oder Swagger-2-Dokument liefert die **Operationen** einer Verbindung, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern des Inhalts. Eine **Bindung** legt eine Operation auf ein beliebiges Entity Set, kompiliert oder dynamisch, mit einer Formel pro Parameter und Feld (`body.total = round({Total} * 1.19, 2)`), die nur liest, was der sendende Benutzer lesen darf. Listen und Datensatzseiten dieses Sets bekommen ein Sendemenü, die Bestätigung nennt, wie viele Datensätze wohin gehen.
 
+![Eine Bindung an Umzüge: eine Formel je Kopfzeile und Body-Feld](../assets/screenshots/external-apis-binding-dark.webp){ .shot loading=lazy }
+
 ## Jobs auf dem Server
 
 Jeder Aufruf ist ein Job: einer pro Datensatz oder einer für alle Datensätze als Array oder in einem Objekt. Der Server wiederholt, was unterwegs scheitert (Netzwerk, Zeitüberschreitungen, 429, 5xx), mit wachsenden Pausen, fragt bei lang laufender Arbeit nach dem Status, bis sie erledigt ist, und protokolliert jede Anfrage und Antwort mit maskierten Geheimnissen. Ein fehlgeschlagener Job wird aus seinem Dialog erneut gesendet, und das KI-Modell der App erklärt den Fehler in der Sprache des Benutzers. Eine Folgeoperation nimmt das Ergebnis auf: das Dokument einer Meldung holen, eine Buchung stornieren.
+
+![Die Jobs gesendeter Umzüge](../assets/screenshots/external-apis-jobs-light.webp){ .shot loading=lazy }
 
 ## Auch aus Code
 

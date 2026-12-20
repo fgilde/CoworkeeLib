@@ -99,6 +99,10 @@ Eine **Werteliste** ist eine Menge von Werten, aus denen Eigenschaften wählen u
 - Listen, Werte und Konstanten gelten pro Installation, wie Schemas. Wer ein Schema sieht, bekommt mit seiner Beschreibung die Werte (Labels und Titel, keine Attribute) der Listen, die es verwendet; Facetten und Listen zeigen Titel.
 - Eine Liste oder ein Wert, die Schemas verwenden, lässt sich nicht löschen, solange sie verwendet werden; ein Attribut oder eine Konstante, die eine Formel liest, wird ebenso abgelehnt (`dynamic.in_use`). Jede Änderung erreicht offene Seiten sofort.
 
+![Die Wertelisten: Verpackung mit einem Preis je Zeitraum neben den Umzugsarten aus dem Code](../assets/screenshots/dynamic-entities-value-lists-light.webp){ .shot loading=lazy }
+
+![Ein Wert einer Liste: Titel, Aliase und sein Preis je Zeitraum](../assets/screenshots/dynamic-entities-list-value-dark.webp){ .shot loading=lazy }
+
 REST: `GET|POST /api/v1/dynamic-value-lists`, `PUT|DELETE /api/v1/dynamic-value-lists/{key}`, `GET|POST .../{key}/values`, `PUT|DELETE .../{key}/values/{id}` (`PUT` mit `?concurrencyToken=`).
 
 ### Konstanten
@@ -108,6 +112,8 @@ Eine **Konstante** ist ein benannter Wert pro Zeitraum, den Formeln mit `const("
 ## Formeln
 
 Eine Eigenschaft mit einer **Formel** wird vor jedem Speichern aus anderen Werten berechnet; Benutzer können sie nicht ändern (sie ist nie Pflicht; eine Anfrage darf den Wert senden, den sie hat, ein anderer wird mit `dynamic.read_only` abgelehnt). Der Bearbeitungsdialog zeigt das Ergebnis, während getippt wird (`POST /api/v1/dynamic/{set}/compute`, derselbe Code wie beim Speichern), und der Eigenschaften-Dialog prüft eine Formel beim Tippen.
+
+![Der Bearbeiten-Dialog rechnet Schätzung und Schätzung brutto beim Tippen: Volumen, Verpackung und Kartons](../assets/screenshots/dynamic-entities-formula-dark.webp){ .shot loading=lazy }
 
 ```text
 {Volume} * {Type.Rate}                                  eine Eigenschaft, ein Attribut des Werts der Werteliste
@@ -138,6 +144,8 @@ Eine Eigenschaft **TimeSeries** hält eine Zahl pro Monat zwischen zwei Daten: *
 - Eine Zeitreihe kann selbst eine Formel haben: Sie wird pro Monat berechnet, mit dem Monat als Tag der Berechnung, so nimmt `{Hours} * const("Rate")` den Satz jedes Monats, und `{Planned}` darin ist der Wert dieses Monats einer anderen Zeitreihe.
 - Der Wert liegt als JSON in einer Spalte (`{"2026-01": 1200, "2026-02": 950}`), deshalb lässt sich das Aggregat in Listen nicht sortieren oder filtern.
 
+![Ein Kundenvertrag: geplanter Umsatz je Monat von Kunde seit bis Vertrag bis, mit seiner Summe](../assets/screenshots/dynamic-entities-time-series-light.webp){ .shot loading=lazy }
+
 ## Datensätze
 
 Jedes veröffentlichte Schema bekommt eine Liste unter `/data/{Set}` (`CoworkeeDataTable`: Spalten der Eigenschaften, die in der Liste stehen, Suche über die durchsuchbaren Texte, Facetten, Sortierung, Export, Import), einen Dialog zum Anlegen und Bearbeiten und eine Seite pro Datensatz (`/data/{Set}/{id}`) mit den Gruppen als Tabs, Linie oder Dock-Panels und einem Tab pro Set, das zu ihm gehört oder auf ihn verweist; der offene Tab steht in der Adresse (`?tab=`). Listen und Seiten aktualisieren sich, wenn jemand anderes einen Datensatz ändert.
@@ -164,12 +172,16 @@ Mit der [Dokumentextraktion](extraction.md) und einem KI-Modell entstehen Datens
 
 **Referenzbilder.** In den Dokument-Einstellungen einer Eigenschaft laden Administratoren (`DynamicEntities.Schemas.Manage`) bis zu drei Bilder früherer Dokumente hoch und markieren die Stelle des Werts in Prozent des Bildes (x, y, Breite, Höhe; die Vorschau zeigt den Rahmen) mit einem Hinweis. Die KI bekommt jedes Bild vor dem Dokument, rot umrahmt und als Beispiel beschriftet, dessen Werte sie nicht übernehmen darf. Bilder gelten pro Installation wie Schemas: Verwenden Sie solche ohne personenbezogene Daten, jede Import-Anfrage enthält sie.
 
+![Ein Referenzbild des Volumens: der Rahmen in Prozent des Bildes und ein Hinweis für die KI](../assets/screenshots/dynamic-entities-reference-pictures-dark.webp){ .shot loading=lazy }
+
 **Der Ablauf.** Die Liste eines Sets zeigt *Aus Dokumenten importieren* in der Werkzeugleiste für Benutzer mit den Berechtigungen Create und Import des Sets, wenn das Schema solche Eigenschaften hat und die App ein KI-Modell hat, das der Benutzer ausführen darf. Im Dialog:
 
 1. **Hochladen** von bis zu zehn Dokumenten (PDF oder Bilder, je höchstens 20 MB, auf Viren geprüft). Jedes startet einen Extraktionsjob; das Panel jedes Dokuments zeigt den Fortschritt live und erlaubt Korrekturen der Werte (das [Extraktionspanel](extraction.md#das-panel)).
 2. **Prüfen** macht aus den extrahierten Zeilen Datensätze, ohne zu speichern: Werte werden wie im Bearbeiten-Dialog gelesen (ein unpassender Wert wird zum Problem der Zeile); Texte für Wertelisten werden mit der Liste abgeglichen: Label, Alias, Match-Key (ein so markiertes Attribut), dann eine ähnliche Schreibweise (Ähnlichkeit von mindestens 80 % mit einem eindeutig besten Treffer). Jeder Treffer muss eindeutig sein. Texte ohne Treffer stehen unter *Werte, die die Listen nicht haben*: Wählen Sie den Wert, den sie für diesen Import meinen, oder mit `Schemas.Manage` *Als Alias hinzufügen* (die nächsten Importe finden ihn selbst) bzw. *Als neuen Wert hinzufügen*.
 3. **Vorhandene Datensätze.** *Vorhandene Datensätze finden über* nennt die Schlüssel-Eigenschaften (Vorgabe: die eindeutigen unter den gelesenen). Eine Zeile, deren Schlüssel denen eines für den Benutzer sichtbaren Datensatzes gleichen, ändert ihn nach der Strategie: *Unverändert lassen* (überspringen), *Leere Werte füllen*, *Von Hand geänderte Werte behalten* (überschreibt nur Werte, die seit Anlage oder letztem Import kein Benutzer geändert hat: gelesen aus dem [Audit-Trail](auditing.md): Ein Wert, der geändert wurde, bevor der Audit-Trail ihn erfasste, gilt als unverändert), *Überschreiben*.
 4. **Speichern** legt die Datensätze einzeln mit den Rechten des Benutzers und den Regeln des Sets an oder ändert sie (dieselben Prüfungen wie im Bearbeiten-Dialog). Die Dokumente werden an die gewählte Files-Eigenschaft jedes Datensatzes gehängt, den sie ergeben haben. Der Audit-Eintrag jeder Änderung trägt den Grund *Document import: Dateiname*. Die Zusammenfassung nennt angelegte, geänderte, übersprungene und fehlgeschlagene Zeilen; Dokumente mit einer fehlgeschlagenen Zeile bleiben für einen weiteren Versuch, die anderen werden entfernt.
+
+![Import aus Dokumenten: ein Umzugsauftrag, von einem lokalen Modell gelesen, der Datensatz geprüft, das Dokument an Unterlagen gehängt](../assets/screenshots/dynamic-entities-document-import-light.webp){ .shot loading=lazy }
 
 Dokumente, die auf einen Import warten, gehören dem Benutzer, der sie hochgeladen hat (höchstens 20 gleichzeitig, nach sieben Tagen entfernt). Ohne Extraktionsmodul oder ohne KI-Modell ist der Knopf ausgeblendet, und die API antwortet 403 `dynamic.import_unavailable`; alles läuft auch mit einem selbst gehosteten Modell (Ollama).
 
@@ -186,12 +198,16 @@ Customer  = {Customer.Name}
 Contact   = coalesce({Customer.Mail}, 'unknown')
 ```
 
+![Eine Zuordnung von Umzügen zu Angeboten: eine Formel je Feld, der Schlüssel einer wiederholten Übertragung und die Vorschau auf fünf Umzügen](../assets/screenshots/dynamic-entities-mapping-editor-light.webp){ .shot loading=lazy }
+
 Formeln lesen die Quelle wie die Formeln einer Eigenschaft: `{Feld}`, Referenzen mit `{Ref.Feld}`, `owner.`, `children("Set")`, Wertelisten und Konstanten. Eine Regel liest nur, was der Nutzer lesen darf: Eigenschaften mit Leserecht, Referenzen auf Sets ohne View-Recht und sensible oder verborgene Member kompilierter Sets lassen das Speichern (und die Ansicht) mit den Namen scheitern, die nicht lesbar sind. Referenzierte, übergeordnete und untergeordnete Datensätze werden durch die Zeilen- und [Datenfilter](../features/data-filters.md) des Nutzers gelesen: ein Datensatz, den er nicht sieht, gibt keinen Wert; eine Eigenschaft mit Leserecht eines anderen Datensatzes wird nie gelesen (ein Fehler der Regel), und `children()` liest höchstens 5000 Datensätze je Set und Datensatz.
 
 **Wo sie wirken.** Die Liste eines Sets und die Seite eines Datensatzes haben ein Menü *Zuordnungen* mit einem Eintrag je Zuordnung aus diesem Set:
 
 - **Ansehen als: *Ziel*** zeigt die Datensätze (die Liste: die ausgewählten Zeilen, ohne Auswahl alle, die der Nutzer sieht, höchstens 200; die Datensatzseite: diesen) als Ziel berechnet, nur lesend. Nichts wird gespeichert, kein Datensatz entsteht. Braucht Leserecht auf der Quelle.
 - **Übertragen nach: *Ziel*** macht jeden Datensatz zu einem neuen Datensatz des Ziels (die Liste: die ausgewählten Zeilen, höchstens 1000, ohne Auswahl ist der Eintrag aus und die Bestätigung nennt die Anzahl; die Datensatzseite: diesen). Mit einem **Schlüssel bei wiederholter Übertragung** (ein Zielfeld, das die Zuordnung füllt, z. B. `Code`) wird stattdessen der Datensatz des Ziels mit gleichem Wert aktualisiert, eine erneute Übertragung derselben Datensätze legt also keine Dubletten an; ohne ihn legt jede Übertragung Datensätze an. Der Eintrag erscheint nur Nutzern, die das Ziel importieren dürfen. Zuerst werden die Regeln berechnet; scheitert eine an irgendeinem Datensatz, startet nichts. Die neuen Datensätze laufen durch den [Import](../web/import-export.md) des Ziels als Hintergrundjob (Fortschritt unter *Import und Export*, das Realtime-Topic des Nutzers, fehlerhafte Zeilen als CSV, *Import rückgängig machen*), mit den Rechten des Nutzers: Lesen auf der Quelle, Create und Import auf dem Ziel.
+
+![Anzeigen als: vier ausgewählte Umzüge als Angebote berechnet, nichts gespeichert](../assets/screenshots/dynamic-entities-view-as-dark.webp){ .shot loading=lazy }
 
 Zuordnungen gehören der Installation (wie Schemas), die Datensätze, die sie lesen und schreiben, dem Mandanten des Nutzers. Änderungen erreichen offene Listen und Editoren live.
 

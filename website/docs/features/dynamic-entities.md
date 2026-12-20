@@ -38,6 +38,12 @@ The record page also has the *History* of the record (who changed what, restore 
 
 Properties choose from **value lists** (countries, move types) whose values carry attributes, plain or per period: the VAT rate of a country, the price per m³ of a move type from January. A property with a **formula** is computed before every save and live in the edit dialog: `round({Volume} * {Type.Rate}, 2)`, `{Customer.Name}`, `sum(children("Positions").Amount)`, `const("Rate")` for a constant valid on the day. A **time series** holds a number per month between two dates of the record. Changing a list or a constant computes the records that read it again, as a job.
 
+![The edit dialog computes the estimate while the user types](../assets/screenshots/dynamic-entities-formula-light.webp){ .shot loading=lazy }
+
+![A value list with a price per period](../assets/screenshots/dynamic-entities-value-lists-dark.webp){ .shot loading=lazy }
+
+![Planned revenue per month with its sum](../assets/screenshots/dynamic-entities-time-series-dark.webp){ .shot loading=lazy }
+
 ## From code too
 
 Code reads and writes the same records through `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typed views with LINQ to SQL), and an app can declare schemas in code (`AddDynamicEntities(o => o.Schema("Customer", ...))`), which the migrations publish. The template's demo brings two of them, Customer and Move, with three customers and eight moves, a value list of move types and a computed estimate.

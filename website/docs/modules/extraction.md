@@ -175,6 +175,7 @@ curl "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "
 | `ReadOnly` | shows the values without inputs and without *Extract data* |
 | `AllowCorrections` | inputs and *Save corrections* (also needs `Extraction.Correct`); default on |
 | `LowConfidence` | values below this confidence are marked (0.7) |
+| `FieldLabel` | the label of a field in the user's language (`field => ...`); `null` keeps the schema's label, which is written for the AI |
 | `Changed` | called with the extraction after every change |
 
 Each field gets an input of its type with a chip for the confidence; its tooltip shows the quote and the page. Line items are a table with rows to add and remove. While the job runs the panel shows its progress, and it reloads by itself when the extraction changes, on any instance and by anybody (topic `extractions:{kind}:{id}`, only for users who may read the document). *Extract again* asks first when corrections would be lost.

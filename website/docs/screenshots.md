@@ -550,6 +550,76 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
+![Value lists: Packaging with a price per period](assets/screenshots/dynamic-entities-value-lists-light.webp){ loading=lazy }
+<figcaption>Value lists: Packaging with a price per period</figcaption>
+</figure>
+
+<figure markdown>
+![A value with its price per period, Forest dark](assets/screenshots/dynamic-entities-list-value-dark.webp){ loading=lazy }
+<figcaption>A value with its price per period, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![Formulas computed live in the edit dialog, Forest dark](assets/screenshots/dynamic-entities-formula-dark.webp){ loading=lazy }
+<figcaption>Formulas computed live in the edit dialog, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![A time series: planned revenue per month](assets/screenshots/dynamic-entities-time-series-light.webp){ loading=lazy }
+<figcaption>A time series: planned revenue per month</figcaption>
+</figure>
+
+<figure markdown>
+![Import from documents with a local model, Forest dark](assets/screenshots/dynamic-entities-document-import-dark.webp){ loading=lazy }
+<figcaption>Import from documents with a local model, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![A reference picture with the place of the value](assets/screenshots/dynamic-entities-reference-pictures-light.webp){ loading=lazy }
+<figcaption>A reference picture with the place of the value</figcaption>
+</figure>
+
+<figure markdown>
+![A mapping from moves to offers with its preview, Forest dark](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
+<figcaption>A mapping from moves to offers with its preview, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![View as: moves computed as offers](assets/screenshots/dynamic-entities-view-as-light.webp){ loading=lazy }
+<figcaption>View as: moves computed as offers</figcaption>
+</figure>
+
+<figure markdown>
+![External APIs: the connections, Forest dark](assets/screenshots/external-apis-connections-dark.webp){ loading=lazy }
+<figcaption>External APIs: the connections, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![A local http address refused by the URL guard](assets/screenshots/external-apis-connection-blocked-light.webp){ loading=lazy }
+<figcaption>A local http address refused by the URL guard</figcaption>
+</figure>
+
+<figure markdown>
+![An operation imported from OpenAPI](assets/screenshots/external-apis-operation-light.webp){ loading=lazy }
+<figcaption>An operation imported from OpenAPI</figcaption>
+</figure>
+
+<figure markdown>
+![A binding: a formula per field, Forest dark](assets/screenshots/external-apis-binding-dark.webp){ loading=lazy }
+<figcaption>A binding: a formula per field, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
+![The jobs of sent records](assets/screenshots/external-apis-jobs-light.webp){ loading=lazy }
+<figcaption>The jobs of sent records</figcaption>
+</figure>
+
+<figure markdown>
+![A failed job with its calls and Send again, Forest dark](assets/screenshots/external-apis-job-dark.webp){ loading=lazy }
+<figcaption>A failed job with its calls and Send again, Forest dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Web components in the developer portal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
 <figcaption>Web components in the developer portal, Ocean</figcaption>
 </figure>

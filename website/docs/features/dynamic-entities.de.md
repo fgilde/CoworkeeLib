@@ -38,6 +38,12 @@ Die Datensatzseite hat außerdem den *Verlauf* des Datensatzes (wer was geänder
 
 Eigenschaften wählen aus **Wertelisten** (Länder, Umzugsarten), deren Werte Attribute tragen, einfach oder pro Zeitraum: den Mehrwertsteuersatz eines Landes, den Preis pro m³ einer Umzugsart ab Januar. Eine Eigenschaft mit **Formel** wird vor jedem Speichern und live im Bearbeitungsdialog berechnet: `round({Volume} * {Type.Rate}, 2)`, `{Customer.Name}`, `sum(children("Positions").Amount)`, `const("Rate")` für eine am Tag gültige Konstante. Eine **Zeitreihe** hält eine Zahl pro Monat zwischen zwei Daten des Datensatzes. Eine Änderung an Liste oder Konstante berechnet die Datensätze, die sie lesen, als Job neu.
 
+![Der Bearbeiten-Dialog rechnet die Schätzung beim Tippen](../assets/screenshots/dynamic-entities-formula-light.webp){ .shot loading=lazy }
+
+![Eine Werteliste mit einem Preis je Zeitraum](../assets/screenshots/dynamic-entities-value-lists-dark.webp){ .shot loading=lazy }
+
+![Geplanter Umsatz je Monat mit seiner Summe](../assets/screenshots/dynamic-entities-time-series-dark.webp){ .shot loading=lazy }
+
 ## Auch aus dem Code
 
 Code liest und schreibt dieselben Datensätze über `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typisierte Sichten mit LINQ nach SQL), und eine App kann Schemas im Code deklarieren (`AddDynamicEntities(o => o.Schema("Customer", ...))`), die die Migrationen veröffentlichen. Die Demo des Templates bringt zwei davon mit, Customer und Move, mit drei Kunden und acht Umzügen, einer Werteliste der Umzugsarten und einer berechneten Schätzung.

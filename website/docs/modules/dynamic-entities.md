@@ -99,6 +99,10 @@ A **value list** is a set of values that properties choose from and that formula
 - Lists, values and constants are defined once per installation, like schemas. Users who see a schema get the values (labels and titles, no attributes) of the lists it uses with its description; facets and lists show titles.
 - A list or a value that schemas use cannot be deleted while they use it; an attribute or constant a formula reads is refused there too (`dynamic.in_use`). Every change reaches open pages at once.
 
+![The value lists: Packaging with a price per period beside the move types from code](../assets/screenshots/dynamic-entities-value-lists-light.webp){ .shot loading=lazy }
+
+![A value of a list: titles, aliases and its price per period](../assets/screenshots/dynamic-entities-list-value-dark.webp){ .shot loading=lazy }
+
 REST: `GET|POST /api/v1/dynamic-value-lists`, `PUT|DELETE /api/v1/dynamic-value-lists/{key}`, `GET|POST .../{key}/values`, `PUT|DELETE .../{key}/values/{id}` (`PUT` with `?concurrencyToken=`).
 
 ### Constants
@@ -108,6 +112,8 @@ A **constant** is a named value per period that formulas read with `const("Rate"
 ## Formulas
 
 A property with a **formula** is computed from other values before every save; users cannot change it (it is never required; a request may send the value it has, another value is refused with `dynamic.read_only`). The edit dialog shows the result while the user types (`POST /api/v1/dynamic/{set}/compute`, the same code as the save), and the property dialog checks a formula as it is typed.
+
+![The edit dialog computes Estimate and Gross estimate while the user types: volume, packaging and boxes](../assets/screenshots/dynamic-entities-formula-dark.webp){ .shot loading=lazy }
 
 ```text
 {Volume} * {Type.Rate}                                  a property, an attribute of the value list value
@@ -138,6 +144,8 @@ A **TimeSeries** property holds a number per month between two dates: *From* and
 - A time series can have a formula itself: it is computed per month, with the month as the day of computation, so `{Hours} * const("Rate")` takes each month's rate and `{Planned}` inside it is that month's value of another series.
 - The value is stored as JSON in one column (`{"2026-01": 1200, "2026-02": 950}`), so the aggregate cannot be sorted or filtered in lists.
 
+![A customer contract: planned revenue per month from Customer since to Contract until, with its sum](../assets/screenshots/dynamic-entities-time-series-light.webp){ .shot loading=lazy }
+
 ## Records
 
 Every published schema gets a list under `/data/{Set}` (`CoworkeeDataTable`: columns of the properties shown in the list, search over the searchable texts, facets, sorting, export, import), a dialog to create and edit, and a page per record (`/data/{Set}/{id}`) with the groups as tabs, line or dock panels, and a tab per set that belongs to it or refers to it; the open tab is in the address (`?tab=`). Lists and pages update when someone else changes a record.
@@ -164,12 +172,16 @@ With the [document extraction](extraction.md) and an AI model, records come from
 
 **Reference pictures.** Under the document settings of a property, administrators (`DynamicEntities.Schemas.Manage`) upload up to three pictures of earlier documents and mark the place of the value in percent of the picture (x, y, width, height; the preview shows the frame) with a hint. The AI gets each picture before the document, framed in red and labelled as an example whose values must not be taken. Pictures are stored per installation, like schemas: use ones without personal data, every import request carries them.
 
+![A reference picture of the volume: the frame in percent of the picture and a hint for the AI](../assets/screenshots/dynamic-entities-reference-pictures-dark.webp){ .shot loading=lazy }
+
 **The flow.** The list of a set shows *Import from documents* in its toolbar for users with the set's Create and Import permissions, when the schema has such properties and the app has an AI model the user may run. In the dialog:
 
 1. **Upload** up to ten documents (PDF or pictures, at most 20 MB each, scanned for viruses). Each starts an extraction job; the panel of each document shows its progress live and lets the user correct the values (the [extraction panel](extraction.md#the-panel)).
 2. **Check** turns the extracted rows into records without saving: values are read like in the edit dialog (a value that does not fit becomes a problem of the row); value-list texts are matched against the list: label, alias, match key (an attribute marked as such), then a close spelling (similarity of at least 80 % with one clear best). Each match must be unique. Texts that match nothing are listed under *Values the lists do not have*: pick the value they mean for this import, or, with `Schemas.Manage`, *Add as alias* (the next imports match it by themselves) or *Add as new value*.
 3. **Existing records.** *Find existing records by* names the key properties (default: the unique ones among the read properties). A row whose keys equal those of a record the user can see updates it according to the strategy: *Leave unchanged* (skip), *Fill empty values*, *Keep values changed by hand* (overwrites only values no user changed since the record was created or last imported: read from the [audit trail](auditing.md): a value changed before the audit trail recorded it counts as unchanged), *Overwrite*.
 4. **Save** creates and updates the records one by one with the user's permissions and the set's rules (the same checks as the edit dialog). The documents are attached to the chosen Files property of every record they produced. The audit entry of each change carries the reason *Document import: file name*. The summary lists created, updated, skipped and failed rows; documents with a failed row stay for another try, the others are removed.
+
+![Import from documents: a moving order read by a local model, the record checked, the document attached to Papers](../assets/screenshots/dynamic-entities-document-import-light.webp){ .shot loading=lazy }
 
 Documents waiting for an import belong to the user who uploaded them (at most 20 at a time, removed after seven days). Without the extraction module or without an AI model the button is hidden and the API answers 403 `dynamic.import_unavailable`; everything runs on a self-hosted model (Ollama) as well.
 
@@ -186,12 +198,16 @@ Customer  = {Customer.Name}
 Contact   = coalesce({Customer.Mail}, 'unknown')
 ```
 
+![A mapping from moves to offers: a formula per field, the key of a repeated transfer and the preview on five moves](../assets/screenshots/dynamic-entities-mapping-editor-light.webp){ .shot loading=lazy }
+
 Formulas read the source like the formulas of a property: `{Field}`, references with `{Ref.Field}`, `owner.`, `children("Set")`, value lists and constants. A rule reads only what the user may read: properties with a read permission, references to sets the user cannot view and sensitive or hidden members of compiled sets refuse the save (and the view) with the names that cannot be read. Referenced, owner and child records are read through the user's row and [data filters](../features/data-filters.md): a record he cannot see gives no value; a property with a read permission of another record is never read (an error of the rule), and `children()` reads at most 5000 records per set and record.
 
 **Where they are used.** The list of a set and the page of a record have a *Mappings* menu with an entry per mapping from that set:
 
 - **View as: *Target*** shows the records (the list: the selected rows, without a selection all records the user can see, at most 200; the record page: that record) computed as the target, read-only. Nothing is saved, no record is created. Needs read on the source.
 - **Transfer to: *Target*** makes each record a new record of the target (the list: the selected rows, at most 1000, the entry is off without a selection and the confirmation names the count; the record page: that record). With a **key of a repeated transfer** (a target field the mapping fills, e.g. `Code`) a record of the target with the same value is updated instead, so transferring the same records again creates no duplicates; without one every transfer creates records. The entry shows only to users who may import the target. Rules are computed first; if one fails on any record nothing is started. The new records go through the [import](../web/import-export.md) of the target as a background job (progress under *Import and export*, the user's realtime topic, failed rows as CSV, *Undo import*), with the user's permissions: read on the source, Create and Import on the target.
+
+![View as: four selected moves computed as offers, nothing saved](../assets/screenshots/dynamic-entities-view-as-dark.webp){ .shot loading=lazy }
 
 Mappings belong to the installation (like schemas), the records they read and write to the user's tenant. Changes reach open lists and editors live.
 

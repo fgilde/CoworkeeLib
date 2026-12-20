@@ -550,6 +550,76 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
+![Wertelisten: Verpackung mit einem Preis je Zeitraum](assets/screenshots/dynamic-entities-value-lists-light.webp){ loading=lazy }
+<figcaption>Wertelisten: Verpackung mit einem Preis je Zeitraum</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Wert mit seinem Preis je Zeitraum, Forest dunkel](assets/screenshots/dynamic-entities-list-value-dark.webp){ loading=lazy }
+<figcaption>Ein Wert mit seinem Preis je Zeitraum, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Formeln live im Bearbeiten-Dialog berechnet, Forest dunkel](assets/screenshots/dynamic-entities-formula-dark.webp){ loading=lazy }
+<figcaption>Formeln live im Bearbeiten-Dialog berechnet, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Zeitreihe: geplanter Umsatz je Monat](assets/screenshots/dynamic-entities-time-series-light.webp){ loading=lazy }
+<figcaption>Eine Zeitreihe: geplanter Umsatz je Monat</figcaption>
+</figure>
+
+<figure markdown>
+![Import aus Dokumenten mit einem lokalen Modell, Forest dunkel](assets/screenshots/dynamic-entities-document-import-dark.webp){ loading=lazy }
+<figcaption>Import aus Dokumenten mit einem lokalen Modell, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Referenzbild mit der Stelle des Werts](assets/screenshots/dynamic-entities-reference-pictures-light.webp){ loading=lazy }
+<figcaption>Ein Referenzbild mit der Stelle des Werts</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Zuordnung von Umzügen zu Angeboten mit Vorschau, Forest dunkel](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
+<figcaption>Eine Zuordnung von Umzügen zu Angeboten mit Vorschau, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Anzeigen als: Umzüge als Angebote berechnet](assets/screenshots/dynamic-entities-view-as-light.webp){ loading=lazy }
+<figcaption>Anzeigen als: Umzüge als Angebote berechnet</figcaption>
+</figure>
+
+<figure markdown>
+![Externe APIs: die Verbindungen, Forest dunkel](assets/screenshots/external-apis-connections-dark.webp){ loading=lazy }
+<figcaption>Externe APIs: die Verbindungen, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Eine lokale http-Adresse, vom URL-Schutz abgelehnt](assets/screenshots/external-apis-connection-blocked-light.webp){ loading=lazy }
+<figcaption>Eine lokale http-Adresse, vom URL-Schutz abgelehnt</figcaption>
+</figure>
+
+<figure markdown>
+![Eine aus OpenAPI importierte Operation](assets/screenshots/external-apis-operation-light.webp){ loading=lazy }
+<figcaption>Eine aus OpenAPI importierte Operation</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Bindung: eine Formel je Feld, Forest dunkel](assets/screenshots/external-apis-binding-dark.webp){ loading=lazy }
+<figcaption>Eine Bindung: eine Formel je Feld, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Die Jobs gesendeter Datensätze](assets/screenshots/external-apis-jobs-light.webp){ loading=lazy }
+<figcaption>Die Jobs gesendeter Datensätze</figcaption>
+</figure>
+
+<figure markdown>
+![Ein fehlgeschlagener Job mit seinen Aufrufen und Erneut senden, Forest dunkel](assets/screenshots/external-apis-job-dark.webp){ loading=lazy }
+<figcaption>Ein fehlgeschlagener Job mit seinen Aufrufen und Erneut senden, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Web-Komponenten im Entwicklerportal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
 <figcaption>Web-Komponenten im Entwicklerportal, Ocean</figcaption>
 </figure>
