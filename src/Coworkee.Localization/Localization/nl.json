@@ -3975,5 +3975,8 @@
   "One call per record": "Eén aanroep per record",
   "One call, the records as array": "Eén aanroep, de records als array",
   "One call, the records in an object": "Eén aanroep, de records in een object",
-  "No body": "Geen body"
+  "No body": "Geen body",
+  "The address or sign-in changed: enter the secret again.": "Adres of aanmelding gewijzigd: voer het geheim opnieuw in.",
+  "Send an idempotency key": "Idempotentiesleutel meesturen",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key met de id van de job: de API herkent een herhaalde aanroep, dus een POST of PATCH wordt ook na een time-out of serverfout opnieuw geprobeerd."
 }

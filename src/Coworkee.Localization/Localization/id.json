@@ -3975,5 +3975,8 @@
   "One call per record": "Satu panggilan per rekaman",
   "One call, the records as array": "Satu panggilan, rekaman sebagai array",
   "One call, the records in an object": "Satu panggilan, rekaman dalam objek",
-  "No body": "Tanpa isi"
+  "No body": "Tanpa isi",
+  "The address or sign-in changed: enter the secret again.": "Alamat atau masuk berubah: masukkan rahasia lagi.",
+  "Send an idempotency key": "Kirim kunci idempotensi",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key dengan id tugas: API mengenali panggilan berulang, sehingga POST atau PATCH dicoba lagi juga setelah batas waktu atau kesalahan server."
 }

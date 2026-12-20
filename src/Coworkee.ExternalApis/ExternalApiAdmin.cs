@@ -48,6 +48,7 @@ internal sealed partial class ExternalApiAdmin(
             return problem;
         }
 
+        var moved = Moved(request, connection);
         if (connection is null)
         {
             connection = new ExternalApiConnection { Key = request.Key, Title = request.Title };
@@ -66,6 +67,11 @@ internal sealed partial class ExternalApiAdmin(
         if (request.Secret is not null)
         {
             connection.ProtectedSecret = request.Secret.Length == 0 ? null : secrets.Protect(request.Secret);
+        }
+        else if (moved)
+        {
+            // the secret goes only where it was entered for: a new address or sign-in needs it again (CheckAsync refuses that without one)
+            connection.ProtectedSecret = null;
         }
 
         return Dto(connection);
@@ -145,8 +151,19 @@ internal sealed partial class ExternalApiAdmin(
         }
 
         var hasSecret = request.Secret is null ? connection?.ProtectedSecret is not null : request.Secret.Length > 0;
+        if (request.Auth != ExternalApiAuth.None && request.Secret is null && hasSecret && Moved(request, connection))
+        {
+            return Error.Validation(nameof(request.Secret), "The address or sign-in changed: enter the secret again.");
+        }
+
         return request.Auth != ExternalApiAuth.None && !hasSecret ? Error.Validation(nameof(request.Secret), "The secret is needed.") : null;
     }
+
+    /// <summary>Whether a saved connection gets another destination or sign-in, so that its stored secret would go somewhere else.</summary>
+    private static bool Moved(ExternalApiConnectionRequest request, ExternalApiConnection? connection) =>
+        connection is not null && (Blank(request.BaseUrl) != connection.BaseUrl || Blank(request.Service) != connection.Service
+            || Blank(request.TokenUrl) != connection.TokenUrl || request.Auth != connection.Auth || Blank(request.AuthName) != connection.AuthName
+            || request.KeyLocation != connection.KeyLocation);
 
     /// <summary>Why the setting may not be part of an address, or null: it must exist and must not be a secret (addresses end in logs).</summary>
     internal string? Setting(string name) =>

@@ -3975,5 +3975,8 @@
   "One call per record": "每条记录调用一次",
   "One call, the records as array": "调用一次，记录作为数组",
   "One call, the records in an object": "调用一次，记录放在对象中",
-  "No body": "无正文"
+  "No body": "无正文",
+  "The address or sign-in changed: enter the secret again.": "地址或登录方式已更改：请重新输入密钥。",
+  "Send an idempotency key": "发送幂等键",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "以任务 ID 作为 Idempotency-Key：API 能识别重复调用，因此 POST 或 PATCH 在超时或服务器错误后也会重试。"
 }

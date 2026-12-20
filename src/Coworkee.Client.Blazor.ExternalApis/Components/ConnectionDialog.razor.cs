@@ -59,6 +59,12 @@ public partial class ConnectionDialog
         _ => L["Token"],
     };
 
+    // as the server decides it: another destination or sign-in needs the secret again
+    private bool Moved => Connection is { } c && (Blank(_baseUrl) != c.BaseUrl || Blank(_service) != c.Service || Blank(_tokenUrl) != c.TokenUrl || _auth != c.Auth
+        || Blank(_authName) != c.AuthName || _keyLocation != c.KeyLocation);
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     protected override async Task OnInitializedAsync()
     {
         if (Connection is { } c)

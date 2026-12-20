@@ -3975,5 +3975,8 @@
   "One call per record": "Una chiamata per record",
   "One call, the records as array": "Una chiamata, i record come array",
   "One call, the records in an object": "Una chiamata, i record in un oggetto",
-  "No body": "Nessun corpo"
+  "No body": "Nessun corpo",
+  "The address or sign-in changed: enter the secret again.": "L'indirizzo o l'accesso è cambiato: inserisci di nuovo il segreto.",
+  "Send an idempotency key": "Invia una chiave di idempotenza",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key con l'id del job: l'API riconosce una chiamata ripetuta, quindi un POST o PATCH viene ritentato anche dopo un timeout o un errore del server."
 }

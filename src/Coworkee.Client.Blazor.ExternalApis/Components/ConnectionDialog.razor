@@ -38,7 +38,7 @@
             @if (_auth != ExternalApiAuth.None)
             {
                 <MudTextField T="string" @bind-Value="_secret" Label="@SecretLabel" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000"
-                              HelperText="@(Connection?.HasSecret == true ? L["Stored and never shown again; empty keeps it."] : L["Stored protected and never shown again."])"
+                              HelperText="@(Connection?.HasSecret == true ? (Moved ? L["The address or sign-in changed: enter the secret again."] : L["Stored and never shown again; empty keeps it."]) : L["Stored protected and never shown again."])"
                               data-testid="connection-secret" />
             }
             @if (_problem is not null)

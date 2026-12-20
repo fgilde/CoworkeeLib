@@ -3975,5 +3975,8 @@
   "One call per record": "Et kald pr. post",
   "One call, the records as array": "Et kald, posterne som array",
   "One call, the records in an object": "Et kald, posterne i et objekt",
-  "No body": "Intet indhold"
+  "No body": "Intet indhold",
+  "The address or sign-in changed: enter the secret again.": "Adressen eller login er ændret: indtast hemmeligheden igen.",
+  "Send an idempotency key": "Send en idempotensnøgle",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API'et genkender et gentaget kald, så en POST eller PATCH forsøges igen også efter timeout eller serverfejl."
 }

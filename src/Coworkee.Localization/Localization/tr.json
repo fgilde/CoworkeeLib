@@ -3975,5 +3975,8 @@
   "One call per record": "Kayıt başına bir çağrı",
   "One call, the records as array": "Tek çağrı, kayıtlar dizi olarak",
   "One call, the records in an object": "Tek çağrı, kayıtlar bir nesnede",
-  "No body": "Gövde yok"
+  "No body": "Gövde yok",
+  "The address or sign-in changed: enter the secret again.": "Adres veya oturum açma değişti: gizli bilgiyi yeniden girin.",
+  "Send an idempotency key": "Eşgüçlülük anahtarı gönder",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "İşin kimliğiyle Idempotency-Key: API tekrarlanan çağrıyı tanır, bu yüzden POST veya PATCH zaman aşımı ya da sunucu hatasından sonra da yeniden denenir."
 }

@@ -52,6 +52,32 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_stored_secret_never_follows_a_new_address_or_sign_in_without_being_entered_again()
+    {
+        var connection = await ConnectionAsync(new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.Bearer, Secret: "s3cret"));
+        Task<HttpResponseMessage> PutAsync(ExternalApiConnectionRequest request) => Admin.PutAsJsonAsync($"{Base}/connections/{connection.Id}", request, Ct);
+
+        foreach (var moved in new[]
+        {
+            new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl + "/other", null, ExternalApiAuth.Bearer),
+            new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.ApiKey, AuthName: "X-Key"),
+            new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.Basic, AuthName: "ada"),
+        })
+        {
+            var refused = await PutAsync(moved);
+            refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("enter the secret again");
+        }
+
+        // without a sign-in the secret is dropped with the move; entered again it follows the new address
+        (await ReadAsync<ExternalApiConnectionDto>(await PutAsync(new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl + "/v2", null, ExternalApiAuth.None)))).HasSecret.ShouldBeFalse();
+        (await ReadAsync<ExternalApiConnectionDto>(await PutAsync(new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.Bearer, Secret: "n3w"))))
+            .HasSecret.ShouldBeTrue();
+        // the title alone keeps it
+        (await ReadAsync<ExternalApiConnectionDto>(await PutAsync(new ExternalApiConnectionRequest("shop", "Shop 2", app.ApiUrl, null, ExternalApiAuth.Bearer)))).HasSecret.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task A_base_address_passes_the_url_guard_and_names_only_settings_that_are_no_secrets()
     {
         async Task<HttpStatusCode> SaveAsync(string? baseUrl, string? service = null) =>

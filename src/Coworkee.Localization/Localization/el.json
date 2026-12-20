@@ -3975,5 +3975,8 @@
   "One call per record": "Μία κλήση ανά εγγραφή",
   "One call, the records as array": "Μία κλήση, οι εγγραφές ως πίνακας",
   "One call, the records in an object": "Μία κλήση, οι εγγραφές σε αντικείμενο",
-  "No body": "Χωρίς σώμα"
+  "No body": "Χωρίς σώμα",
+  "The address or sign-in changed: enter the secret again.": "Η διεύθυνση ή η σύνδεση άλλαξε: εισαγάγετε ξανά το μυστικό.",
+  "Send an idempotency key": "Αποστολή κλειδιού idempotency",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key με το αναγνωριστικό της εργασίας: το API αναγνωρίζει μια επαναλαμβανόμενη κλήση, έτσι ένα POST ή PATCH επαναλαμβάνεται και μετά από λήξη χρόνου ή σφάλμα διακομιστή."
 }

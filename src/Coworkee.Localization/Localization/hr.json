@@ -3975,5 +3975,8 @@
   "One call per record": "Jedan poziv po zapisu",
   "One call, the records as array": "Jedan poziv, zapisi kao polje",
   "One call, the records in an object": "Jedan poziv, zapisi u objektu",
-  "No body": "Bez tijela"
+  "No body": "Bez tijela",
+  "The address or sign-in changed: enter the secret again.": "Adresa ili prijava su promijenjeni: ponovno unesite tajnu.",
+  "Send an idempotency key": "Slanje ključa idempotentnosti",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key s ID-om posla: API prepoznaje ponovljeni poziv, pa se POST ili PATCH ponovno pokušava i nakon isteka vremena ili pogreške poslužitelja."
 }

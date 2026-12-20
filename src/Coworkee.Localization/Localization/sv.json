@@ -3975,5 +3975,8 @@
   "One call per record": "Ett anrop per post",
   "One call, the records as array": "Ett anrop, posterna som array",
   "One call, the records in an object": "Ett anrop, posterna i ett objekt",
-  "No body": "Inget innehåll"
+  "No body": "Inget innehåll",
+  "The address or sign-in changed: enter the secret again.": "Adressen eller inloggningen har ändrats: ange hemligheten igen.",
+  "Send an idempotency key": "Skicka en idempotensnyckel",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API:et känner igen ett upprepat anrop, så en POST eller PATCH försöks igen även efter timeout eller serverfel."
 }

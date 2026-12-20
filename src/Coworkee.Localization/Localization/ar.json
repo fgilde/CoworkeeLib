@@ -3975,5 +3975,8 @@
   "One call per record": "استدعاء واحد لكل سجل",
   "One call, the records as array": "استدعاء واحد، السجلات كمصفوفة",
   "One call, the records in an object": "استدعاء واحد، السجلات داخل كائن",
-  "No body": "بلا متن"
+  "No body": "بلا متن",
+  "The address or sign-in changed: enter the secret again.": "تغيّر العنوان أو تسجيل الدخول: أدخل السر مرة أخرى.",
+  "Send an idempotency key": "إرسال مفتاح عدم التكرار",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key مع معرّف المهمة: تتعرّف الواجهة على الاستدعاء المكرّر، لذا يُعاد أيضًا POST أو PATCH بعد انتهاء المهلة أو خطأ في الخادم."
 }

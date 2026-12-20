@@ -3975,5 +3975,8 @@
   "One call per record": "Один вызов на запись",
   "One call, the records as array": "Один вызов, записи массивом",
   "One call, the records in an object": "Один вызов, записи в объекте",
-  "No body": "Без тела"
+  "No body": "Без тела",
+  "The address or sign-in changed: enter the secret again.": "Адрес или вход изменены: введите секрет ещё раз.",
+  "Send an idempotency key": "Отправлять ключ идемпотентности",
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key с ID задания: API распознаёт повторный вызов, поэтому POST или PATCH повторяется и после тайм-аута или ошибки сервера."
 }
