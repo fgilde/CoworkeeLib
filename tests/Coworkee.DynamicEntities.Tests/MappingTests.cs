@@ -1,0 +1,175 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Coworkee.Application.Ai;
+using Coworkee.Application.Setup;
+using Coworkee.Identity.Setup;
+using Coworkee.BackgroundJobs;
+using Coworkee.Contracts.Data;
+using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Realtime;
+using Microsoft.Extensions.DependencyInjection;
+using static Coworkee.DynamicEntities.Tests.RecordApi;
+using static Coworkee.DynamicEntities.Tests.SchemaApi;
+using static Coworkee.DynamicEntities.Tests.TestSchemas;
+
+namespace Coworkee.DynamicEntities.Tests;
+
+/// <summary>Mappings between sets: the editor's fields, preview, "view as", transfer through the import, AI suggestions, permissions and tenants.</summary>
+public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
+{
+    private const string Root = "/api/v1/dynamic-mappings";
+    private SetupResultDto _setup = null!;
+    private DynamicHost _host = null!;
+    private readonly FakeAi _ai = new();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _setup = await app.SetupAsync();
+        _host = await DynamicHost.StartAsync(app, _setup, configure: builder =>
+        {
+            builder.Services.AddSingleton<IAiStructuredGenerator>(_ai);
+            builder.Services.AddSingleton<UserJobs>();
+            builder.Services.AddScoped<IBackgroundJobs, UserJobsClient>();
+        });
+    }
+
+    public async ValueTask DisposeAsync() => await _host.DisposeAsync();
+
+    private static readonly MappingRule[] Rules = [new("Code", "'L-' & {Number}"), new("Size", "{Volume} * 2"), new("Note", "{Customer.Name}")];
+
+    private async Task<(DynamicRecordDto First, DynamicRecordDto Second)> SetsAsync()
+    {
+        await _host.PublishedAsync("Customer", "Customers", Definition(Property(1, "Name", DynamicPropertyType.Text)));
+        await _host.PublishedAsync("Move", "Moves", Definition(
+            Property(1, "Number", DynamicPropertyType.Text),
+            Property(2, "Volume", DynamicPropertyType.Number),
+            Reference(3, "Customer", "Customer"),
+            Property(4, "Secret", DynamicPropertyType.Text) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage }));
+        await _host.PublishedAsync("Lead", "Leads", Definition(
+            Property(1, "Code", DynamicPropertyType.Text),
+            Property(2, "Size", DynamicPropertyType.Number),
+            Property(3, "Note", DynamicPropertyType.Text)));
+        var customer = await _host.RecordAsync("Customers", ("Name", "Acme"));
+        return (await _host.RecordAsync("Moves", ("Number", "M-1"), ("Volume", 2), ("Customer", customer.Id), ("Secret", "s3")),
+            await _host.RecordAsync("Moves", ("Number", "M-2"), ("Volume", 3)));
+    }
+
+    private async Task<DynamicMappingDto> SavedAsync(params MappingRule[] rules) =>
+        await OkAsync<DynamicMappingDto>(await _host.Admin.PostAsJsonAsync(Root, new DynamicMappingRequest("Moves as leads", "Moves", "Leads", rules.Length > 0 ? rules : Rules), Json, Ct));
+
+    private static string Text(DynamicMappedRecordDto record, string target) => ((JsonElement)record.Values[target]!).ToString();
+
+    [Fact]
+    public async Task An_administrator_maps_moves_to_leads_previews_views_and_transfers_them()
+    {
+        var (first, second) = await SetsAsync();
+
+        var fields = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct));
+        fields.Source.ShouldBe(["Customer", "Number", "Secret", "Volume"]);
+        fields.Target.Select(f => f.Name).ShouldBe(["Code", "Size", "Note"], ignoreOrder: true);
+
+        var preview = await OkAsync<List<DynamicMappedRecordDto>>(await _host.Admin.PostAsJsonAsync($"{Root}/preview", new DynamicMappingPreviewRequest("Moves", Rules), Json, Ct));
+        preview.Count.ShouldBe(2);
+        var one = preview.Single(r => r.Id == first.Id);
+        (Text(one, "Code"), ((JsonElement)one.Values["Size"]!).GetDecimal(), Text(one, "Note")).ShouldBe(("L-M-1", 4m, "Acme"));
+        preview.Single(r => r.Id == second.Id).Values["Note"].ShouldBeNull();
+
+        // a broken rule is refused on save, a target the set does not have as well
+        (await _host.Admin.PostAsJsonAsync(Root, new DynamicMappingRequest("x", "Moves", "Leads", [new("Code", "{Number")]), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await _host.Admin.PostAsJsonAsync(Root, new DynamicMappingRequest("x", "Moves", "Leads", [new("Nope", "1")]), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var mapping = await SavedAsync();
+        _host.Realtime.Published.ShouldContain(m => m.Topic == DynamicEntitiesTopics.Schemas && m.Type == RealtimeEventTypes.Signal);
+        (await OkAsync<List<DynamicMappingDto>>(await _host.Admin.GetAsync($"{Root}?source=Moves", Ct))).ShouldHaveSingleItem().Rules.Count.ShouldBe(3);
+
+        var view = await OkAsync<DynamicMappingViewDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest([second.Id]), Json, Ct));
+        view.Columns.Select(c => c.Name).ShouldBe(["Code", "Size", "Note"]);
+        Text(view.Records.ShouldHaveSingleItem(), "Code").ShouldBe("L-M-2");
+        (await _host.CountAsync("Leads")).ShouldBe(0);
+
+        var job = await OkAsync<DataTransferJobDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest([first.Id]), Json, Ct));
+        job.EntitySet.ShouldBe("Leads");
+        await _host.Services.GetRequiredService<UserJobs>().RunAsync(_host.Services);
+        var lead = (await _host.JsonAsync("/odata/Leads")).GetProperty("value").EnumerateArray().ShouldHaveSingleItem();
+        (lead.GetProperty("Code").GetString(), lead.GetProperty("Size").GetDecimal(), lead.GetProperty("Note").GetString()).ShouldBe(("L-M-1", 4m, "Acme"));
+
+        // the stored rules change with the token read; an old token is refused
+        var changed = await OkAsync<DynamicMappingDto>(await _host.Admin.PutAsJsonAsync($"{Root}/{mapping.Id}?concurrencyToken={mapping.ConcurrencyToken}",
+            new DynamicMappingRequest("Moves as leads", "Moves", "Leads", [new("Code", "{Number}")]), Json, Ct));
+        changed.Rules.ShouldHaveSingleItem();
+        (await _host.Admin.PutAsJsonAsync($"{Root}/{mapping.Id}?concurrencyToken={mapping.ConcurrencyToken}", new DynamicMappingRequest("x", "Moves", "Leads", Rules), Json, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await _host.Admin.DeleteAsync($"{Root}/{mapping.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await OkAsync<List<DynamicMappingDto>>(await _host.Admin.GetAsync(Root, Ct))).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Viewing_and_transferring_need_their_permissions_and_read_only_what_the_user_may_read_in_his_tenant()
+    {
+        var (first, _) = await SetsAsync();
+        var mapping = await SavedAsync(new("Code", "{Number}"), new("Note", "{Customer.Name}"), new("Size", "len({Secret})"));
+
+        // a reader of moves only: the mapping without its rules, the view without the customer (no read on customers) and without the secret
+        var reader = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
+        (await OkAsync<List<DynamicMappingDto>>(await reader.GetAsync($"{Root}?source=Moves", Ct))).ShouldHaveSingleItem().Rules.ShouldBeEmpty();
+        var seen = (await OkAsync<DynamicMappingViewDto>(await reader.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest([first.Id]), Json, Ct)))
+            .Records.ShouldHaveSingleItem();
+        Text(seen, "Code").ShouldBe("M-1");
+        seen.Errors.Keys.ShouldBe(["Note", "Size"], ignoreOrder: true);
+        // ... and he may not import leads
+        (await reader.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest([first.Id]), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // managing needs its permission
+        foreach (var refused in new[]
+                 {
+                     await reader.PostAsJsonAsync(Root, new DynamicMappingRequest("x", "Moves", "Leads", Rules), Json, Ct),
+                     await reader.PutAsJsonAsync($"{Root}/{mapping.Id}", new DynamicMappingRequest("x", "Moves", "Leads", Rules), Json, Ct),
+                     await reader.DeleteAsync($"{Root}/{mapping.Id}", Ct),
+                     await reader.GetAsync($"{Root}/{mapping.Id}", Ct),
+                     await reader.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct),
+                     await reader.PostAsJsonAsync($"{Root}/preview", new DynamicMappingPreviewRequest("Moves", Rules), Json, Ct),
+                     await reader.PostAsJsonAsync($"{Root}/suggest", new DynamicMappingSuggestRequest("Moves", "Leads"), Json, Ct),
+                 })
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        }
+
+        // without read on the source: no mapping, no view
+        var stranger = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Lead")));
+        (await OkAsync<List<DynamicMappingDto>>(await stranger.GetAsync(Root, Ct))).ShouldBeEmpty();
+        (await stranger.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest(), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // another tenant sees and transfers only its own moves
+        var beta = await _host.OtherTenantAsync(app);
+        var theirs = await OkAsync<DynamicRecordDto>(await _host.PostRecordAsync("Moves", Values(("Number", "B-1")), beta));
+        var betaView = await OkAsync<DynamicMappingViewDto>(await beta.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest([first.Id, theirs.Id]), Json, Ct));
+        betaView.Records.Select(r => r.Id).ShouldBe([theirs.Id]);
+        (await OkAsync<DynamicMappingViewDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest([theirs.Id]), Json, Ct)))
+            .Records.ShouldBeEmpty();
+        var job = await OkAsync<DataTransferJobDto>(await beta.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest(), Json, Ct));
+        job.Total.ShouldBe(1);
+        await _host.Services.GetRequiredService<UserJobs>().RunAsync(_host.Services);
+        (await _host.CountAsync("Leads", beta)).ShouldBe(1);
+        (await _host.CountAsync("Leads")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_ai_suggests_rules_for_the_open_targets_from_names_only_and_wrong_ones_are_dropped()
+    {
+        await SetsAsync();
+        _ai.Answer(new { rules = new[] { new { target = "Code", formula = "{Number}" }, new { target = "Size", formula = "{Nope}" }, new { target = "Other", formula = "1" } } });
+
+        var rules = await OkAsync<List<MappingRule>>(await _host.Admin.PostAsJsonAsync($"{Root}/suggest",
+            new DynamicMappingSuggestRequest("Moves", "Leads", [new("Note", "'x'")]), Json, Ct));
+
+        rules.ShouldBe([new MappingRule("Code", "{Number}")]);
+        var request = _ai.Requests.ShouldHaveSingleItem();
+        request.Input.ShouldContain("Volume");
+        request.Input.ShouldNotContain("M-1");
+        request.Input.ShouldNotContain("\"Note\"");
+    }
+}

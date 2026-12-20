@@ -62,6 +62,14 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             constant.Property(c => c.Description).HasMaxLength(DynamicConstant.DescriptionLength);
             constant.HasIndex(c => c.Name).IsUnique();
         });
+        modelBuilder.Entity<DynamicMapping>(mapping =>
+        {
+            mapping.ToTable("DynamicMappings", Schema);
+            mapping.Property(m => m.Title).HasMaxLength(DynamicMapping.TitleLength);
+            mapping.Property(m => m.SourceSet).HasMaxLength(DynamicMapping.SetLength);
+            mapping.Property(m => m.TargetSet).HasMaxLength(DynamicMapping.SetLength);
+            mapping.HasIndex(m => m.SourceSet);
+        });
         modelBuilder.Entity<DynamicEntityState>(state =>
         {
             state.ToTable("DynamicEntityStates", Schema);

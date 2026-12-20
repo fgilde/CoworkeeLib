@@ -321,6 +321,14 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
     }
 
     /// <summary>Whether a version has formulas or periods that read the owner.</summary>
+    /// <summary>A context of <paramref name="record"/> as it is stored, with what <paramref name="formulas"/> read loaded (a mapping's source).</summary>
+    internal async Task<IFormulaContext> ContextAsync(DynamicSetModel set, DynamicRecord record, IReadOnlyList<Formula> formulas, CancellationToken cancellationToken)
+    {
+        var run = new Run(this, set, set.Definition(RecordHandlers.Version(set, record)), record, new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
+        await run.PreloadAsync(formulas, [], cancellationToken);
+        return run;
+    }
+
     internal static bool ReadsOwner(DynamicSchemaDefinition definition) =>
         Parsed(definition).Any(f => f.ReadsOwner) || definition.Properties.Any(p => p.TimeSeries is { } s && Periods(s).Any(path => path.IsOwner));
 

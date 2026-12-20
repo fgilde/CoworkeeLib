@@ -7,5 +7,6 @@ internal sealed class DynamicEntitiesPermissionDefinitions : IPermissionDefiniti
 {
     public void Define(PermissionDefinitionContext context) =>
         context.Group(DynamicEntitiesPermissions.GroupName, "Dynamic data")
-            .Add(DynamicEntitiesPermissions.Schemas.Manage, "Manage schemas");
+            .Add(DynamicEntitiesPermissions.Schemas.Manage, "Manage schemas")
+            .Add(DynamicEntitiesPermissions.Mappings.Manage, "Manage mappings");
 }

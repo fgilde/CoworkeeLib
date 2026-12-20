@@ -10,6 +10,12 @@ public static class DynamicEntitiesPermissions
         public const string Manage = "DynamicEntities.Schemas.Manage";
     }
 
+    public static class Mappings
+    {
+        /// <summary>Define, change and delete mappings between sets; one set of mappings per installation.</summary>
+        public const string Manage = "DynamicEntities.Mappings.Manage";
+    }
+
     /// <summary>The group of a schema's own permissions (<see cref="DynamicPermissionMode.Own"/>).</summary>
     public static string Group(string key) => $"Dynamic.{key}";
 
