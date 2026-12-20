@@ -118,6 +118,18 @@ public sealed class ValueListsPageTests : AdminTestBase
     }
 
     [Fact]
+    public async Task A_period_shows_its_whole_dates()
+    {
+        await OpenAsync(() => ListValueDialog.ShowAsync(DialogService, L, Lists[0], null, 3), "list-value-dialog");
+        await Dialogs.Find("[data-testid='period-add']").ClickAsync(new());
+
+        // a capped width cut "12/31/2026" to "12/31/202" beside the clear and calendar buttons
+        var pickers = Dialogs.FindComponent<PeriodValuesEditor>().FindComponents<MudDatePicker>();
+        pickers.Count.ShouldBe(2);
+        pickers.ShouldAllBe(p => p.Instance.Style!.Contains("width:210px") && p.Instance.Style.Contains("flex:none") && !p.Instance.Style.Contains("max-width"));
+    }
+
+    [Fact]
     public async Task A_constant_reads_a_number_a_flag_or_a_text()
     {
         AttributeInput.Read("0.19", null).GetDecimal().ShouldBe(0.19m);

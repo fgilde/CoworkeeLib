@@ -9,6 +9,9 @@ public partial class PeriodValuesEditor
 {
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    // wide enough for a whole date beside its clear and calendar buttons; the value takes the rest of the row
+    private const string DateStyle = "width:210px;flex:none";
+
     [Parameter] public IReadOnlyList<DynamicPeriodValue> Value { get; set; } = [];
 
     [Parameter] public EventCallback<IReadOnlyList<DynamicPeriodValue>> ValueChanged { get; set; }
