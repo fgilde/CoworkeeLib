@@ -37,6 +37,8 @@ public sealed class DynamicApp : DatabaseFixture
             await scope.ServiceProvider.GetRequiredService<DynamicTestDbContext>().Database.EnsureCreatedAsync();
         }
 
+        // Hangfire's storage may try the database before it exists; SqlClient's pool then answers every connection with that failure for a while
+        Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
         App.UseCoworkee();
         await App.StartAsync();
     }
