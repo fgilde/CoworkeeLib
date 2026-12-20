@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## 0.1.59 (2026-12-18)
+## Unreleased
 
 - Dynamic entities (new optional packages `Coworkee.DynamicEntities` and `Coworkee.Client.Blazor.DynamicEntities`, template option `--dynamic-entities`, needs the files, on in *Everything*): administrators define schemas with groups and typed properties under *Administration > System > Schemas*; a published schema is an entity set without a restart (its table in the database schema `dyn`, OData, permissions `Dynamic.<Key>.*`, tenants, audit trail, realtime, import and export), with a list under `/data/<Set>`, an edit dialog and a record page. Versions with draft, publish preview and raise, references and "belongs to" with tabs on the owner's page, export and import of schemas, the developer API `IDynamicEntities` and schemas declared in code (`AddDynamicEntities(o => o.Schema(...))`, published by the seed). With samples the template brings the demo schemas Customer and Move with three customers and eight moves. Nothing changes in an app until it adds the packages: `coworkee add files dynamicEntities` adds them with the migration `AddDynamicEntities`. See [Dynamic entities](../modules/dynamic-entities.md).
 - Dynamic sets in the consumers: history with restore, global search, attachments (a slot per Files property), webhooks and alerts (`AddAllEntities()`), reports and facets (values, range, references and "belongs to" by the target's display) follow published schemas; the record page has tabs per Files property and *History*, and *Download as…*. New `ODataEntityRegistration.Webhooks` (default true) leaves a set out of the webhook events.
@@ -23,6 +23,9 @@ Changes that need action in apps built on Coworkee. Newest first.
 - Fix: an app without the Pdf module no longer asks `/api/v1/pdf/status` and `/api/v1/documents/<set>` again on every list (404s in the browser console); `PdfExports` remembers the missing module per window.
 - `ShowEditAsync` (`EditDialogExtensions`) takes an optional `GroupingStyle`: recompile code that calls it.
 - Seeds: `ISeedContributor.InTransaction` (default true) lets a contributor run without the seed's transaction; `IServiceProvider.RunSeedContributorsAsync(development, isNew)` runs every registered contributor the way the migrations do, for tests of an api host (the template's `DemoSchemaTests` uses it).
+
+## 0.1.59 (2026-12-18)
+
 - Fix (Azure deploy): an app with a sign-in provider (`UseGoogleSignIn`, `UseSignInProvider`, ...) whose parameters were empty failed to deploy to Azure Container Apps (`ContainerAppSecretInvalid`: a secret needs a value). A provider is now part of an Azure deployment only when all its parameters have values; Docker Compose and Kubernetes keep the optional parameters.
 - Navigation: the admin page *Sign-in* sits under *Administration > Identity* (after *Custom permissions*) instead of *Administration > System*. A navigation arranged on *Administration > Navigation* keeps the place it saved; move the entry there or reset the navigation.
 - Role page: a button *Roles* above the name leads back to the list, and *Save* of the permissions sits right-aligned in a bar that stays at the bottom of the screen while the list scrolls (`PermissionMatrix` uses `StickyActions`; test id `save-permissions` unchanged).

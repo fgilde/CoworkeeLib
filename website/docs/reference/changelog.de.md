@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## 0.1.59 (2026-12-18)
+## Unveröffentlicht
 
 - Dynamische Entitäten (neue optionale Pakete `Coworkee.DynamicEntities` und `Coworkee.Client.Blazor.DynamicEntities`, Template-Option `--dynamic-entities`, braucht die Dateien, in *Everything* an): Administratoren legen unter *Administration > System > Schemas* Schemas mit Gruppen und typisierten Eigenschaften an; ein veröffentlichtes Schema ist ohne Neustart ein Entity Set (seine Tabelle im Datenbankschema `dyn`, OData, Berechtigungen `Dynamic.<Key>.*`, Mandanten, Änderungsprotokoll, Echtzeit, Import und Export), mit einer Liste unter `/data/<Set>`, einem Bearbeiten-Dialog und einer Datensatzseite. Versionen mit Entwurf, Vorschau beim Veröffentlichen und Anheben, Verweise und „gehört zu" mit Tabs auf der Seite des Besitzers, Export und Import von Schemas, die Entwickler-API `IDynamicEntities` und im Code deklarierte Schemas (`AddDynamicEntities(o => o.Schema(...))`, vom Seed veröffentlicht). Mit Beispielen bringt das Template die Demo-Schemas Customer und Move mit drei Kunden und acht Umzügen. In einer App ändert sich nichts, bis sie die Pakete hinzufügt: `coworkee add files dynamicEntities` fügt sie mit der Migration `AddDynamicEntities` hinzu. Siehe [Dynamische Entitäten](../modules/dynamic-entities.md).
 - Dynamische Sets in den Verbrauchern: Verlauf mit Wiederherstellen, globale Suche, Anhänge (ein Platz pro Files-Eigenschaft), Webhooks und Alarme (`AddAllEntities()`), Berichte und Facetten (Werte, Bereich, Verweise und „gehört zu" nach der Anzeige des Ziels) folgen veröffentlichten Schemas; die Datensatzseite hat Tabs pro Files-Eigenschaft und *Verlauf* sowie *Herunterladen als…*. Neu `ODataEntityRegistration.Webhooks` (Standard true) nimmt ein Set aus den Webhook-Ereignissen.
@@ -23,6 +23,9 @@
 - Fix: Eine App ohne Pdf-Modul fragt `/api/v1/pdf/status` und `/api/v1/documents/<set>` nicht mehr bei jeder Liste neu (404 in der Browser-Konsole); `PdfExports` merkt sich das fehlende Modul pro Fenster.
 - `ShowEditAsync` (`EditDialogExtensions`) nimmt einen optionalen `GroupingStyle`: Code, der es aufruft, neu kompilieren.
 - Seeds: `ISeedContributor.InTransaction` (Standard true) lässt einen Contributor ohne die Transaktion des Seeds laufen; `IServiceProvider.RunSeedContributorsAsync(development, isNew)` führt alle registrierten Contributors aus wie die Migrationen, für Tests eines API-Hosts (das `DemoSchemaTests` des Templates nutzt es).
+
+## 0.1.59 (2026-12-18)
+
 - Fix (Azure-Deploy): Eine App mit einem Anmeldeanbieter (`UseGoogleSignIn`, `UseSignInProvider`, ...), dessen Parameter leer waren, ließ sich nicht in Azure Container Apps bereitstellen (`ContainerAppSecretInvalid`: ein Secret braucht einen Wert). Ein Anbieter gehört jetzt nur zu einer Azure-Bereitstellung, wenn alle seine Parameter Werte haben; Docker Compose und Kubernetes behalten die optionalen Parameter.
 - Navigation: Die Admin-Seite *Anmeldung* steht unter *Administration > Identität* (nach *Eigene Berechtigungen*) statt unter *Administration > System*. Eine unter *Administration > Navigation* angeordnete Navigation behält den gespeicherten Platz; den Eintrag dort verschieben oder die Navigation zurücksetzen.
 - Rollenseite: Die Schaltfläche *Rollen* über dem Namen führt zurück zur Liste, und *Speichern* der Berechtigungen sitzt rechtsbündig in einer Leiste, die beim Scrollen der Liste am unteren Bildschirmrand bleibt (`PermissionMatrix` nutzt `StickyActions`; Test-ID `save-permissions` unverändert).
