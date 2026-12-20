@@ -4,6 +4,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Fields;
 using Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Contracts.Extraction;
 using MudBlazor;
 using NSubstitute;
 
@@ -301,5 +302,26 @@ public sealed class PropertyDialogTests : AdminTestBase
 
         Dialogs.FindComponent<ReferencePictures>().Instance.Disabled.ShouldBeTrue();
         Dialogs.FindAll("[data-testid='reference-picture-file']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_region_of_a_reference_picture_is_typed_from_left_to_right_and_saved_whole()
+    {
+        var picture = new DynamicReferenceImageDto(Guid.NewGuid(), "Move", Guid.NewGuid(), "old.png", "image/png", null, null);
+        Api.GetReferenceImagesAsync("Move", Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<DynamicReferenceImageDto>>([picture]));
+        Api.UpdateReferenceImageAsync(default, default!, default).ReturnsForAnyArgs(call => picture with { Region = call.Arg<DynamicReferenceImageRequest>().Region });
+        var pictures = Render<ReferencePictures>(p => p.Add(x => x.SchemaKey, "Move").Add(x => x.PropertyId, picture.PropertyId));
+        pictures.WaitForAssertion(() => pictures.Find("[data-picture]"));
+
+        // x and y come first: a region without size yet must not drop them
+        var fields = pictures.FindComponents<MudNumericField<double?>>();
+        foreach (var (field, value) in fields.Zip(new double?[] { 47, 44, 20, 5 }))
+        {
+            await pictures.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value));
+        }
+
+        await pictures.Find("[data-testid='reference-picture-save']").ClickAsync(new());
+
+        await Api.Received(1).UpdateReferenceImageAsync(picture.Id, Arg.Is<DynamicReferenceImageRequest>(r => r.Region == new ExtractionRegion(0.47, 0.44, 0.2, 0.05)), Arg.Any<CancellationToken>());
     }
 }

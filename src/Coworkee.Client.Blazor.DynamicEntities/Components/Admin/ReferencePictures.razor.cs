@@ -42,7 +42,8 @@ public partial class ReferencePictures
         var r = Region(picture) ?? new ExtractionRegion(0, 0, 0, 0);
         var value = (percent ?? 0) / 100;
         r = index switch { 0 => r with { X = value }, 1 => r with { Y = value }, 2 => r with { Width = value }, _ => r with { Height = value } };
-        _edits[picture.Id] = Edit(picture) with { Region = r is { Width: 0, Height: 0 } ? null : r };
+        // typed from left to right: x and y stand before the size, all four empty is no region
+        _edits[picture.Id] = Edit(picture) with { Region = r == new ExtractionRegion(0, 0, 0, 0) ? null : r };
     }
 
     private static string Frame(ExtractionRegion r)
