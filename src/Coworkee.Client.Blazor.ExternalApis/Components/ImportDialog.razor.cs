@@ -36,12 +36,17 @@ public partial class ImportDialog
 
     protected override void OnInitialized() => _connectionId = Connections.FirstOrDefault()?.Id ?? Guid.Empty;
 
-    private async Task ReadAsync(InputFileChangeEventArgs args)
+    private async Task ReadAsync(IBrowserFile? file)
     {
         _problem = null;
+        if (file is null)
+        {
+            return;
+        }
+
         try
         {
-            using var reader = new StreamReader(args.File.OpenReadStream(MostBytes));
+            using var reader = new StreamReader(file.OpenReadStream(MostBytes));
             _document = await reader.ReadToEndAsync();
         }
         catch (IOException)

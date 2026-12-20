@@ -162,6 +162,23 @@ public sealed class ExternalApisClientTests : BunitContext
         await _api.Received(1).SaveConnectionAsync(stored.Id, Arg.Is<ExternalApiConnectionRequest>(r => r.Secret == null && r.Auth == ExternalApiAuth.Bearer), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public void An_openapi_file_is_chosen_with_a_button_and_fills_the_document()
+    {
+        var connection = new ExternalApiConnectionDto(Guid.NewGuid(), "shop", "Shop", "https://shop.test", null, ExternalApiAuth.None, null, ExternalApiKeyLocation.Header, null, null, false);
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        var l = Services.GetRequiredService<Localization.CoworkeeLocalizer>();
+
+        _ = _dialogs.InvokeAsync(() => ImportDialog.ShowAsync(dialogs, l, [connection]));
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='import-run']"));
+        // a button of the dialog, not the browser's own file input
+        _dialogs.FindComponent<MudFileUpload<Microsoft.AspNetCore.Components.Forms.IBrowserFile>>().Find("button").TextContent.Trim().ShouldBe("Choose a file");
+
+        _dialogs.FindComponent<Microsoft.AspNetCore.Components.Forms.InputFile>().UploadFiles(InputFileContent.CreateFromText("{\"openapi\":\"3.0.1\"}", "api.json"));
+
+        _dialogs.WaitForAssertion(() => _dialogs.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Document").Instance.Value.ShouldBe("{\"openapi\":\"3.0.1\"}"));
+    }
+
     private static async Task EventuallyAsync(Func<bool> done)
     {
         for (var waited = 0; !done(); waited += 20)

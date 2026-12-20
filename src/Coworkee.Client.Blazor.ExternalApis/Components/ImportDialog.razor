@@ -11,7 +11,12 @@
                     <MudSelectItem T="Guid" Value="connection.Id">@connection.Title</MudSelectItem>
                 }
             </MudSelect>
-            <InputFile OnChange="ReadAsync" accept=".json,application/json" data-testid="import-file" />
+            <MudFileUpload T="IBrowserFile" Accept=".json,application/json" FilesChanged="ReadAsync" Disabled="_busy" data-testid="import-file">
+                <CustomContent Context="upload">
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileOpen" Disabled="_busy" OnClick="upload.OpenFilePickerAsync">@L["Choose a file"]</MudButton>
+                </CustomContent>
+                <SelectedTemplate />
+            </MudFileUpload>
             <MudTextField T="string" @bind-Value="_document" Label="@L["Document"]" Variant="Variant.Outlined" Lines="12" Immediate="true" data-testid="import-document" />
             @if (_problem is not null)
             {
