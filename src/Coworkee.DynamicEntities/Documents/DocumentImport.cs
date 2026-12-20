@@ -546,9 +546,12 @@ internal sealed class DocumentImportHandlers(
             // (auditing off, entries removed) every value counts as written by hand
             var entityId = id.ToString();
             var trail = db.Set<AuditEntry>().AsNoTracking().Where(e => e.EntityType == set.ClrType.Name && e.EntityId == entityId);
-            manual = !await trail.AnyAsync(cancellationToken) ? null : [.. await trail
+            // the changes are picked in memory: the filter on the entry's action inside its changes needs APPLY, which SQLite does not have
+            var written = !await trail.AnyAsync(cancellationToken) ? null : await trail
                 .Where(e => (e.Action == AuditAction.Updated || e.Action == AuditAction.Created) && (e.Reason == null || !e.Reason.StartsWith(Reason)))
-                .SelectMany(e => e.Changes.Where(c => e.Action == AuditAction.Updated || c.NewValue != null).Select(c => c.Property)).Distinct().ToListAsync(cancellationToken)];
+                .Select(e => new { e.Action, e.Changes }).ToListAsync(cancellationToken);
+            manual = written is null ? null
+                : [.. written.SelectMany(e => e.Changes.Where(c => e.Action == AuditAction.Updated || c.NewValue != null).Select(c => c.Property))];
         }
 
         var changes = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
