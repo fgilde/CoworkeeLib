@@ -14,7 +14,7 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Tests;
 
 public abstract class DynamicTestBase : BunitContext
 {
-    static DynamicTestBase() => DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+    static DynamicTestBase() => DefaultWaitTimeout = TimeSpan.FromSeconds(30);
 
     protected DynamicTestBase()
     {

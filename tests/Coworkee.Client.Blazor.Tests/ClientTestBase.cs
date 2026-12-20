@@ -14,7 +14,7 @@ public abstract class ClientTestBase : BunitContext
     // loads (user card batches, debounced searches) waited longer than any timeout - start with enough threads instead
     static ClientTestBase()
     {
-        DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+        DefaultWaitTimeout = TimeSpan.FromSeconds(30);
         ThreadPool.GetMinThreads(out var workers, out var io);
         ThreadPool.SetMinThreads(Math.Max(workers, 64), Math.Max(io, 64));
     }

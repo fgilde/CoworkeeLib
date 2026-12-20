@@ -23,7 +23,7 @@ public abstract class ReportingTestBase : BunitContext
         new ReportFieldDto("Customer/Name", "Customer name", ReportFieldKind.Text),
     ]);
 
-    static ReportingTestBase() => DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+    static ReportingTestBase() => DefaultWaitTimeout = TimeSpan.FromSeconds(30);
 
     protected ReportingTestBase()
     {

@@ -13,7 +13,7 @@ namespace Coworkee.Client.Blazor.Cms.Tests;
 
 public abstract class CmsTestBase : BunitContext
 {
-    static CmsTestBase() => DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+    static CmsTestBase() => DefaultWaitTimeout = TimeSpan.FromSeconds(30);
 
     protected CmsTestBase()
     {

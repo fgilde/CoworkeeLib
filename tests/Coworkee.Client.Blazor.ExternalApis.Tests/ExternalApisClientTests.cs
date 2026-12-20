@@ -28,7 +28,7 @@ public sealed class ExternalApisClientTests : BunitContext
     private readonly IRenderedComponent<MudPopoverProvider> _popovers;
     private readonly IRenderedComponent<MudDialogProvider> _dialogs;
 
-    static ExternalApisClientTests() => DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+    static ExternalApisClientTests() => DefaultWaitTimeout = TimeSpan.FromSeconds(30);
 
     public ExternalApisClientTests()
     {

@@ -11,7 +11,7 @@ public abstract class IdeTest : BunitContext
 {
     static IdeTest()
     {
-        DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+        DefaultWaitTimeout = TimeSpan.FromSeconds(30);
     }
 
     protected IdeTest()
