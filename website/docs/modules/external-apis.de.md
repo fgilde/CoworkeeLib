@@ -35,7 +35,7 @@ builder.Services.AddCoworkeeExternalApis(baseAddress);
 | Benutzer und Passwort | `Authorization: Basic ...` |
 | OAuth-Client-Credentials | ein Token von der Token-Adresse (Client-ID und -Geheimnis, optional Scope), einmal geholt und bis kurz vor Ablauf behalten |
 
-Das Geheimnis (Token, Schlüssel, Passwort, Client-Geheimnis) wird wie die Geheimnisse der Webhooks mit ASP.NET Core Data Protection geschützt gespeichert und nie wieder angezeigt; ein leeres Feld beim Speichern lässt es unverändert. In Protokollen steht `***`, auch für einen Schlüssel in der Abfrage.
+Das Geheimnis (Token, Schlüssel, Passwort, Client-Geheimnis) wird wie die Geheimnisse der Webhooks mit ASP.NET Core Data Protection geschützt gespeichert und nie wieder angezeigt; ein leeres Feld beim Speichern lässt es unverändert, außer Basisadresse, Service, Token-Adresse oder Anmeldung (Art, Name, Ort des Schlüssels) ändern sich: dann muss das Geheimnis neu eingegeben werden, damit ein gespeichertes Geheimnis nie an ein neues Ziel geht. In Protokollen steht `***`, auch für einen Schlüssel in der Abfrage und für jede Kopfzeile von Anfrage und Antwort, deren Name nach Zugangsdaten aussieht (`Authorization`, `Cookie`, `Set-Cookie`, `...-Token`, `...-Key`). Zugangsdaten gehören an die Verbindung, nicht als feste Kopfzeilenwerte an eine Operation.
 
 Die Basisadresse darf Platzhalter `{setting:Name}` enthalten, bei jedem Aufruf durch den Wert einer [Einstellung](settings.md) ersetzt (`https://{setting:Ofd.Host}/v1`); erlaubt sind nur definierte Einstellungen, die nicht verschlüsselt sind. Statt einer Adresse kann eine Verbindung einen Service der Seite *Services* nennen: Dessen Adresse gilt, und die Basisadresse wird ein Pfad darunter. Jede Adresse (Basis, Token, aufgelöster Service) durchläuft beim Speichern und bei jedem Aufruf die URL-Prüfung der Webhooks.
 
@@ -43,7 +43,7 @@ Die Basisadresse darf Platzhalter `{setting:Name}` enthalten, bei jedem Aufruf d
 
 Tab *Operationen*. Eine Operation ist ein Aufruf einer Verbindung: **Schlüssel** (Code nennt sie `<verbindung>.<operation>`, etwa `ofd.submit`), Titel, Methode, Pfad unter der Basisadresse und **Parameter**: Name, wohin er gehört (Pfad, Abfrage, Kopfzeile), Pflicht, ein fester Wert. `{name}` im Pfad ist ein Pfadparameter.
 
-**OpenAPI importieren** liest ein OpenAPI-3- oder Swagger-2-Dokument als JSON (höchstens 5 MB, kein YAML, keine Adresse zum Abrufen, externe Verweise werden nicht geladen) und legt eine Operation pro Pfad und Methode an, den Schlüssel aus der `operationId` oder aus Methode und Pfad, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern eines JSON-Inhalts. Ein erneuter Import aktualisiert Operationen mit gleichem Schlüssel und behält ihre Statuseinstellungen.
+**OpenAPI importieren** liest ein OpenAPI-3- oder Swagger-2-Dokument als JSON (höchstens 5 MB, kein YAML, keine Adresse zum Abrufen, externe Verweise werden nicht geladen) und legt eine Operation pro Pfad und Methode an, den Schlüssel aus der `operationId` oder aus Methode und Pfad, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern eines JSON-Inhalts. Ein erneuter Import aktualisiert Operationen mit gleichem Schlüssel und behält ihre Statuseinstellungen, den Idempotenzschlüssel und die festen Werte noch vorhandener Parameter.
 
 Der **Inhalt** ist einer von:
 
@@ -57,6 +57,8 @@ Der **Inhalt** ist einer von:
 Pfad-, Abfrage- und Kopfzeilenparameter eines Aufrufs für alle Datensätze nehmen die Werte des ersten Datensatzes.
 
 Die **Antwort** ist entweder **direkt** (die Antwort des Aufrufs ist das Ergebnis) oder **wartet auf das Ergebnis**: Ein Pfad in der Antwort liefert die ID der Arbeit (`id`, `ticket.id`), die Statusadresse (`/jobs/{id}`, `{id}` ist diese ID) fragt der Server ab, bis das Statusfeld einen der Werte für erledigt oder fehlgeschlagen enthält. Die erste Frage kommt nach 10 Sekunden, danach verdoppelt sich die Wartezeit bis 10 Minuten; nach 24 Stunden ohne endgültigen Status scheitert der Job.
+
+**Idempotenzschlüssel senden** fügt dem Aufruf `Idempotency-Key: <Job-ID>` hinzu, bei jedem Versuch dieselbe ID, damit eine API, die das unterstützt, einen wiederholten Aufruf erkennt. Nur dann wird ein POST oder PATCH nach einer Zeitüberschreitung oder einer 5xx-Antwort erneut versucht; ohne ihn scheitert ein POST oder PATCH, der die API erreicht haben kann, sofort (*Erneut senden* wiederholt ihn von Hand). GET, PUT und DELETE werden immer wiederholt, ebenso jeder Aufruf, der nie hinausging (blockiert, keine Verbindung) oder 429 antwortete.
 
 Eine Operation kann einer anderen **folgen**: Sobald ein Job jener Operation erfolgreich war, bietet sein Dialog die Folgeoperation an (das Dokument einer Meldung holen, eine Buchung stornieren). Die Folgeoperation bekommt die Ergebnis-ID des Jobs als `id` und die Mitglieder der obersten Ebene des Ergebnisses als Werte ihrer Parameter.
 
@@ -83,7 +85,8 @@ Die Liste zeigt das Menü nur bei Tabellen mit Mehrfachauswahl (alle Listen der 
 
 Der Tab *Jobs* listet die Jobs: Sender sehen ihre eigenen, `ExternalApis.Manage` alle. Status: *In Warteschlange*, *Läuft*, *Wartet auf das Ergebnis*, *Erfolgreich*, *Fehlgeschlagen*. Der Job-Dialog zeigt das Ergebnis, die Ergebnis-ID, die Datensätze und jeden **Aufruf** (Senden, Statusfrage, Token) mit Anfrage, Antwort, Statuscode und Dauer; Inhalte werden nach 16.000 Zeichen abgeschnitten, Geheimnisse maskiert.
 
-- **Wiederholungen.** Ein Aufruf, der unterwegs scheitert (Netzwerk, Zeitüberschreitung, 408, 429, 5xx), wird nach 30 Sekunden erneut versucht, dann nach 60, insgesamt höchstens 3 Versuche; andere Antworten (400, 422, ...) lassen den Job sofort scheitern.
+- **Wiederholungen.** Ein Aufruf, der unterwegs scheitert (Netzwerk, Zeitüberschreitung, 408, 429, 5xx), wird nach 30 Sekunden erneut versucht, dann nach 60, insgesamt höchstens 3 Versuche; andere Antworten (400, 422, ...) lassen den Job sofort scheitern. Ein POST oder PATCH wird nur mit Idempotenzschlüssel wiederholt (siehe [Operationen](#operationen)). Eine Statusfrage, die bei ihren ersten drei Versuchen 404 oder 425 antwortet, gilt als „noch nicht bekannt“; sie trägt die Kopfzeilenparameter der Operation.
+- **Ein Lauf pro Job.** Ein Job wird vor dem Senden beansprucht; ein zweiter Lauf desselben Jobs (eine Warteschlange, die doppelt liefert, der Durchlauf, zwei Server) tut nichts. Ein abgebrochener Lauf scheitert mit seiner Meldung, eine Statusfrage geht später weiter.
 - **Liegengebliebene Jobs.** Alle 5 Minuten stellt der Server einen Job erneut in die Warteschlange, der *In Warteschlange* steht oder *Wartet auf das Ergebnis* und sich länger als `MaxDelay` plus 5 Minuten nicht geändert hat (das Einreihen scheiterte nach dem Speichern, ein geplanter Lauf ging mit einem Neustart verloren).
 - **Erneut senden** startet einen fehlgeschlagenen Job von vorn mit der Anfrage, mit der er angelegt wurde.
 - **Fehler erklären** lässt das [KI-Modell](ai.md) der App den fehlgeschlagenen Aufruf in der Sprache des Benutzers erklären (aus Anfrage, Antwort und Status); ohne KI-Modell gibt es den Knopf nicht.
@@ -111,7 +114,7 @@ REST unter `/api/v1/external-apis`: `connections`, `operations` (`?connectionId=
 
 | Berechtigung | Erlaubt |
 |---|---|
-| `ExternalApis.Send` | das Sendemenü, Senden über Bindungen und aus Code, die eigenen Jobs, deren Wiederholung und Erklärung |
+| `ExternalApis.Send` | das Sendemenü, Senden über Bindungen und aus Code, die eigenen Jobs, deren Wiederholung und Erklärung. Code und Workflows können damit beliebiges JSON an jede Operation des Mandanten senden (`SendExternalApiRecordsCommand`): nur Rollen geben, denen man alle Verbindungen anvertraut |
 | `ExternalApis.Manage` | Verbindungen, Operationen, Bindungen und alle Jobs; schließt Send ein |
 
 Verbindungen, Operationen, Bindungen und Jobs gehören einem Mandanten: Jeder Mandant verbindet seine eigenen Systeme mit eigenen Zugangsdaten und sieht nur seine eigenen Jobs.
@@ -130,11 +133,11 @@ Verbindungen, Operationen, Bindungen und Jobs gehören einem Mandanten: Jeder Ma
 | `LogBodyLimit` | `16000` | Zeichen eines Inhalts, die das Protokoll behält |
 | `MostRecords` | `500` | Datensätze eines Sendens |
 
-Der Netzwerkschutz ist der der Webhooks (`Coworkee:Webhooks`: `RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`, die Zeitüberschreitung), und ihre [Einstellungsseite](webhooks.md#einstellungen) gilt für beide. Tests gegen einen lokalen Server setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und dessen Port in `AllowedPorts`.
+Der Netzwerkschutz ist der der Webhooks (`Coworkee:Webhooks`: `RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`, die Zeitüberschreitung), und ihre [Einstellungsseite](webhooks.md#einstellungen) gilt für beide. Wer private Netze für einen Webhook-Test einschaltet, lässt also auch Verbindungen ins innere Netz. Tests gegen einen lokalen Server setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und dessen Port in `AllowedPorts`.
 
 ## Grenzen
 
-- Nur JSON-APIs: Inhalte gehen als `application/json` hinaus. Antworten werden bis `LogBodyLimit` Zeichen gelesen; dieser Text ist das Ergebnis des Jobs, und eine Ergebnis-ID oder ein Status dahinter wird nicht gefunden.
+- Nur JSON-APIs: Inhalte gehen als `application/json` hinaus. Antworten werden bis 1.000.000 Zeichen gelesen und nach Ergebnis-ID und Status durchsucht; das Protokoll behält die ersten `LogBodyLimit`. Eine Adresse mit den Werten des Datensatzes darf 6000 Zeichen haben, ein Inhalt 10.000.000.
 - Der OpenAPI-Import nimmt JSON-Dokumente bis 5 MB, kein YAML, keine Adresse, keine externen Verweise.
 - Kein eigener Zeitplan: Senden zu einer Zeit oder bei einem Ereignis geht über einen [Workflow](workflows-elsa.md) oder Code.
 - Jobs und Aufrufe bleiben, bis sie mit ihrem Mandanten gelöscht werden; eine Aufbewahrungsregel für sie gibt es noch nicht.

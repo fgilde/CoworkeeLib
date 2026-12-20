@@ -43,6 +43,7 @@ public partial class OperationDialog
     private string? _doneValues;
     private string? _failedValues;
     private Guid? _followUpOf;
+    private bool _idempotencyKey;
     private string? _problem;
     private bool _busy;
 
@@ -72,8 +73,8 @@ public partial class OperationDialog
         _connectionId = Connections.FirstOrDefault()?.Id ?? Guid.Empty;
         if (Operation is { } o)
         {
-            (_connectionId, _title, _key, _method, _path, _bodyMode, _itemsPath, _responseMode, _resultIdPath, _statusPath, _statusField, _followUpOf) =
-                (o.ConnectionId, o.Title, o.Key, o.Method, o.Path, o.BodyMode, o.ItemsPath, o.ResponseMode, o.ResultIdPath, o.StatusPath, o.StatusField, o.FollowUpOf);
+            (_connectionId, _title, _key, _method, _path, _bodyMode, _itemsPath, _responseMode, _resultIdPath, _statusPath, _statusField, _followUpOf, _idempotencyKey) =
+                (o.ConnectionId, o.Title, o.Key, o.Method, o.Path, o.BodyMode, o.ItemsPath, o.ResponseMode, o.ResultIdPath, o.StatusPath, o.StatusField, o.FollowUpOf, o.IdempotencyKey);
             _parameters = [.. o.Parameters.Select(p => new Row { Name = p.Name, In = p.In, Required = p.Required, Value = p.Value, Description = p.Description })];
             (_bodyFields, _doneValues, _failedValues) = (string.Join(", ", o.BodyFields), string.Join(", ", o.DoneValues), string.Join(", ", o.FailedValues));
         }
@@ -90,7 +91,7 @@ public partial class OperationDialog
             var request = new ExternalApiOperationRequest(
                 _connectionId, _key.Trim(), _title.Trim(), _method, _path.Trim(),
                 [.. _parameters.Where(p => !string.IsNullOrWhiteSpace(p.Name)).Select(p => new ExternalApiParameter(p.Name.Trim(), p.In, p.Required, string.IsNullOrEmpty(p.Value) ? null : p.Value, p.Description))],
-                _bodyMode, Split(_bodyFields), _itemsPath, _responseMode, _resultIdPath, _statusPath, _statusField, Split(_doneValues), Split(_failedValues), _followUpOf);
+                _bodyMode, Split(_bodyFields), _itemsPath, _responseMode, _resultIdPath, _statusPath, _statusField, Split(_doneValues), Split(_failedValues), _followUpOf, _idempotencyKey);
             Dialog.Close(DialogResult.Ok(await Api.SaveOperationAsync(Operation?.Id, request)));
         }
         catch (ApiException exception)

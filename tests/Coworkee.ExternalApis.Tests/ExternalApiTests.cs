@@ -110,12 +110,17 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
         create.BodyFields.ShouldBe(["number", "total"]);
         operations.Single(o => o.Key == "importOrders").BodyMode.ShouldBe(ExternalApiBodyMode.Array);
 
-        // the admin's status questions stay through a second import
-        var poll = create with { ResponseMode = ExternalApiResponseMode.Poll, ResultIdPath = "id", StatusPath = "/status/{id}", StatusField = "state", DoneValues = ["done"] };
+        // the admin's status questions, idempotency key and fixed parameter values stay through a second import
+        var poll = create with
+        {
+            ResponseMode = ExternalApiResponseMode.Poll, ResultIdPath = "id", StatusPath = "/status/{id}", StatusField = "state", DoneValues = ["done"], IdempotencyKey = true,
+            Parameters = [.. create.Parameters.Select(p => p.Name == "X-Tenant" ? p with { Value = "acme" } : p)],
+        };
         (await Admin.PutAsJsonAsync($"{Base}/operations/{create.Id}", Request(poll), Ct)).EnsureSuccessStatusCode();
         var again = await ReadAsync<ExternalApiImportResultDto>(await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, OpenApi3), Ct));
         (again.Added, again.Updated).ShouldBe((0, 2));
-        (await ReadAsync<List<ExternalApiOperationDto>>(await Admin.GetAsync($"{Base}/operations", Ct))).Single(o => o.Key == "createOrder").StatusPath.ShouldBe("/status/{id}");
+        var reimported = (await ReadAsync<List<ExternalApiOperationDto>>(await Admin.GetAsync($"{Base}/operations", Ct))).Single(o => o.Key == "createOrder");
+        (reimported.StatusPath, reimported.IdempotencyKey, reimported.Parameters.Single(p => p.Name == "X-Tenant").Value).ShouldBe(("/status/{id}", true, "acme"));
 
         var swagger = await ReadAsync<ExternalApiImportResultDto>(await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, Swagger2), Ct));
         swagger.Keys.ShouldBe(["getPet"]);
@@ -189,7 +194,8 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
     [Fact]
     public async Task A_failure_on_the_way_is_tried_again_with_back_off_a_refusal_fails_at_once_and_a_failed_job_can_be_sent_again()
     {
-        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        // a POST is repeated only with the idempotency key
+        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord, op => op with { IdempotencyKey = true });
         var lamp = await AddGadgetAsync("Lamp", 1m);
         app.Answer = _ => (503, """{"error":"busy"}""");
 
@@ -206,6 +212,7 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
         failed.Job.Status.ShouldBe(ExternalApiJobStatus.Failed);
         failed.Job.Attempts.ShouldBe(3);
         failed.Job.Error.ShouldBe("The endpoint answered 503.");
+        app.Calls.Select(c => c.Headers["idempotency-key"]).Distinct().ShouldBe([job.Id.ToString()]);
         app.Jobs.Delays.ShouldBe([TimeSpan.Zero, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60)]);
         failed.CanExplain.ShouldBeFalse();
         (await Admin.PostAsync($"{Base}/jobs/{job.Id}/explain", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -323,6 +330,208 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
         await app.SettleAsync();
         app.Calls.Last().Url.ShouldBe("/submissions/S-9/pdf");
         (await JobAsync(next.Single().Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Succeeded);
+
+        // a token revoked early: the 401 drops it, Send again fetches a new one
+        var revoked = true;
+        app.Answer = call => call.Url switch
+        {
+            "/token" => (200, """{"access_token":"tok-2","expires_in":3600.0}"""),
+            "/submissions" when revoked => (401, "{}"),
+            _ => (200, """{"id":"S-10"}"""),
+        };
+        var refused = await app.InScopeAsync(sender, _setup.TenantId, s => s.GetRequiredService<IExternalApis>().SendAsync("tax.submit", [new { year = 2024 }], Ct));
+        await app.SettleAsync();
+        (await JobAsync(refused.Value.Single().Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Failed);
+        revoked = false;
+        (await client.PostAsync($"{Base}/jobs/{refused.Value.Single().Id}/retry", null, Ct)).EnsureSuccessStatusCode();
+        await app.SettleAsync();
+        app.Calls.Count(c => c.Url == "/token").ShouldBe(2);
+        app.Calls.Last().Headers["authorization"].ShouldBe("Bearer tok-2");
+    }
+
+    [Fact]
+    public async Task A_post_without_an_idempotency_key_is_not_repeated_after_a_timeout_or_5xx_but_a_put_and_a_rate_limit_are()
+    {
+        var (binding, operation) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var lamp = await AddGadgetAsync("Lamp", 1m);
+        app.Answer = _ => (502, """{"error":"gateway"}""");
+
+        var post = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        await app.SettleAsync();
+        var failed = await JobAsync(post.Id);
+        (failed.Job.Status, failed.Job.Attempts).ShouldBe((ExternalApiJobStatus.Failed, 1));
+        app.Calls.Single().Headers.ShouldNotContainKey("idempotency-key");
+        // a rate limit says it was not taken
+        app.Answer = _ => (429, "{}");
+        (await Admin.PostAsync($"{Base}/jobs/{post.Id}/retry", null, Ct)).EnsureSuccessStatusCode();
+        await app.SettleAsync();
+        (await JobAsync(post.Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Queued);
+
+        await ReadAsync<ExternalApiOperationDto>(await Admin.PutAsJsonAsync($"{Base}/operations/{operation.Id}", Request(operation) with { Method = "PUT" }, Ct));
+        app.Answer = _ => (503, "{}");
+        var put = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        await app.SettleAsync();
+        (await JobAsync(put.Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Queued);
+    }
+
+    [Fact]
+    public async Task A_job_never_stays_running_when_the_answer_breaks_off_or_the_process_ends_during_the_call()
+    {
+        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var lamp = await AddGadgetAsync("Lamp", 1m);
+        app.Answer = _ => (200, ExternalApisApp.BreakOff);
+
+        var broken = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        await app.SettleAsync();
+        var detail = await JobAsync(broken.Id);
+        // a POST that may have arrived is not repeated by itself
+        (detail.Job.Status, detail.Calls.Count).ShouldBe((ExternalApiJobStatus.Failed, 1));
+
+        // the process ended while the job ran: the sweep fails it after the lease
+        app.Answer = _ => (200, "{}");
+        var left = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        app.Jobs.Clear();
+        await app.WithDbAsync(null, _setup.TenantId, db => db.Set<ExternalApiJob>().Where(j => j.Id == left.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(j => j.Status, ExternalApiJobStatus.Running), Ct));
+        var sweep = app.App.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<ExternalApiJobSweep>().Single();
+        (await sweep.SweepAsync(Ct)).ShouldBe(0);
+        app.Clock.Advance(TimeSpan.FromMinutes(16));
+        await sweep.SweepAsync(Ct);
+        var swept = await JobAsync(left.Id);
+        swept.Job.Status.ShouldBe(ExternalApiJobStatus.Failed);
+        swept.Job.Error.ShouldNotBeNull().ShouldContain("broke off");
+    }
+
+    [Fact]
+    public async Task Two_runs_of_the_same_job_send_it_once()
+    {
+        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var ids = new List<Guid>();
+        for (var i = 0; i < 5; i++)
+        {
+            ids.Add(await AddGadgetAsync($"Lamp {i}", i));
+        }
+
+        app.Answer = _ =>
+        {
+            Thread.Sleep(100);
+            return (200, "{}");
+        };
+        var sent = await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", ids, Ct));
+        app.Jobs.Clear();
+        // a queue that delivers each job twice at the same moment
+        await Task.WhenAll(sent.SelectMany(job => new[] { RunAsync(job.Id), RunAsync(job.Id) }));
+
+        app.Calls.Count.ShouldBe(5);
+        foreach (var job in sent)
+        {
+            (await JobAsync(job.Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Succeeded);
+        }
+
+        async Task RunAsync(Guid id)
+        {
+            await Task.Yield();
+            using var actor = Core.Security.CurrentUserScope.Begin(new Core.Security.ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));
+            await using var scope = app.App.Services.CreateAsyncScope();
+            await ActivatorUtilities.CreateInstance<ExternalApiJobRunner>(scope.ServiceProvider).ExecuteAsync(id, CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task Calls_follow_the_url_guard_at_call_time_never_a_redirect_and_find_the_id_in_a_long_answer()
+    {
+        var (binding, operation) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var lamp = await AddGadgetAsync("Lamp", 1m);
+        var oauth = await ConnectionAsync(new ExternalApiConnectionRequest("tax", "Tax", app.ApiUrl, null, ExternalApiAuth.OAuthClientCredentials, "c",
+            TokenUrl: app.ApiUrl + "/token", Secret: "s"));
+        await OperationAsync(new ExternalApiOperationRequest(oauth.Id, "submit", "Submit", "POST", "/s", [], ExternalApiBodyMode.PerRecord));
+
+        // private networks switched off after the connections were saved: nothing leaves, neither the call nor the token request
+        app.Policy.AllowPrivateNetworks = false;
+        try
+        {
+            var blocked = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+            for (var i = 0; i < 3; i++)
+            {
+                await app.SettleAsync();
+                app.Clock.Advance(TimeSpan.FromMinutes(5));
+            }
+
+            (await JobAsync(blocked.Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Failed);
+
+            var token = await app.InScopeAsync(_setup.AdminUserId, _setup.TenantId, s => s.GetRequiredService<IExternalApis>().SendAsync("tax.submit", [new { year = 2026 }], Ct));
+            await app.SettleAsync();
+            var refused = await JobAsync(token.Value.Single().Id);
+            refused.Job.Status.ShouldBe(ExternalApiJobStatus.Failed);
+            refused.Job.Error.ShouldNotBeNull().ShouldStartWith("No token from the token address");
+        }
+        finally
+        {
+            app.Policy.AllowPrivateNetworks = true;
+        }
+
+        app.Calls.ShouldBeEmpty();
+
+        // a redirect is an answer, not a way somewhere else
+        app.Answer = _ => (302, "{}");
+        var moved = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        await app.SettleAsync();
+        (await JobAsync(moved.Id)).Job.Error.ShouldBe("The endpoint answered 302.");
+        app.Calls.Single().Url.ShouldStartWith("/orders/");
+
+        // the id after 40,000 characters is found; the log keeps the beginning
+        await ReadAsync<ExternalApiOperationDto>(await Admin.PutAsJsonAsync($"{Base}/operations/{operation.Id}", Request(operation) with
+        {
+            ResponseMode = ExternalApiResponseMode.Poll, ResultIdPath = "id", StatusPath = "/status/{id}", StatusField = "state", DoneValues = ["done"],
+        }, Ct));
+        app.Answer = _ => (200, $$"""{"filler":"{{new string('x', 40_000)}}","id":"L-1"}""");
+        var longer = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        await app.SettleAsync();
+        var waiting = await JobAsync(longer.Id);
+        (waiting.Job.Status, waiting.Job.ResultId).ShouldBe((ExternalApiJobStatus.Waiting, "L-1"));
+        waiting.Calls.Single().Response!.Length.ShouldBeLessThan(20_000);
+    }
+
+    [Fact]
+    public async Task A_status_question_carries_the_operation_headers_and_waits_through_a_404_right_after_the_submit()
+    {
+        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord, op => op with
+        {
+            ResponseMode = ExternalApiResponseMode.Poll, ResultIdPath = "id", StatusPath = "/status/{id}", StatusField = "state", DoneValues = ["done"],
+        });
+        var lamp = await AddGadgetAsync("Lamp", 1m);
+        var answers = new Queue<(int, string)>([(404, "{}"), (200, """{"state":"done"}""")]);
+        app.Answer = call => call.Url.StartsWith("/status/", StringComparison.Ordinal) ? answers.Dequeue() : (202, """{"id":"T-1"}""");
+
+        var job = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        for (var i = 0; i < 3; i++)
+        {
+            await app.SettleAsync();
+            app.Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        (await JobAsync(job.Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Succeeded);
+        app.Calls.Where(c => c.Url.StartsWith("/status/", StringComparison.Ordinal)).ShouldAllBe(c => c.Headers["x-channel"] == "web");
+    }
+
+    [Fact]
+    public async Task A_dot_segment_never_reaches_another_endpoint_and_credential_headers_are_masked_in_the_log()
+    {
+        var (binding, operation) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var dots = await AddGadgetAsync("..", 1m);
+        (await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { dots }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        await ReadAsync<ExternalApiOperationDto>(await Admin.PutAsJsonAsync($"{Base}/operations/{operation.Id}", Request(operation) with
+        {
+            Parameters = [.. operation.Parameters, new ExternalApiParameter("X-Api-Token", ExternalApiParameterLocation.Header, Value: "fixed-t0ken")],
+        }, Ct));
+        var lamp = await AddGadgetAsync("Lamp", 1m);
+        var job = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        await app.SettleAsync();
+        app.Calls.Single().Headers["x-api-token"].ShouldBe("fixed-t0ken");
+        var log = (await JobAsync(job.Id)).Calls.Single().Request;
+        log.ShouldContain("X-Api-Token: ***");
+        log.ShouldContain("X-Channel: web");
     }
 
     [Fact]
@@ -387,7 +596,7 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
 
     private static ExternalApiOperationRequest Request(ExternalApiOperationDto o) =>
         new(o.ConnectionId, o.Key, o.Title, o.Method, o.Path, o.Parameters, o.BodyMode, o.BodyFields, o.ItemsPath, o.ResponseMode, o.ResultIdPath, o.StatusPath, o.StatusField,
-            o.DoneValues, o.FailedValues, o.FollowUpOf);
+            o.DoneValues, o.FailedValues, o.FollowUpOf, o.IdempotencyKey);
 
     private Task<Guid> AddGadgetAsync(string name, decimal price) =>
         app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, async db =>

@@ -256,6 +256,7 @@ internal sealed partial class ExternalApiAdmin(
         operation.DoneValues = [.. request.DoneValues ?? []];
         operation.FailedValues = [.. request.FailedValues ?? []];
         operation.FollowUpOf = request.FollowUpOf;
+        operation.IdempotencyKey = request.IdempotencyKey;
     }
 
     internal static Error? Check(ExternalApiOperationRequest request)
@@ -360,11 +361,14 @@ internal sealed partial class ExternalApiAdmin(
 
             if (existing.TryGetValue(operation.Key, out var known))
             {
-                // what the admin set for the answer (status questions, follow-up) stays
+                // what the admin set for the answer (status questions, follow-up), the idempotency key and fixed parameter values stay
                 Apply(known, wanted with
                 {
                     ResponseMode = known.ResponseMode, ResultIdPath = known.ResultIdPath, StatusPath = known.StatusPath, StatusField = known.StatusField,
                     DoneValues = known.DoneValues, FailedValues = known.FailedValues, FollowUpOf = known.FollowUpOf, ItemsPath = known.ItemsPath ?? wanted.ItemsPath,
+                    IdempotencyKey = known.IdempotencyKey,
+                    Parameters = [.. wanted.Parameters.Select(p => known.Parameters.FirstOrDefault(k => k.In == p.In && string.Equals(k.Name, p.Name, StringComparison.OrdinalIgnoreCase)) is { } was
+                        ? p with { Value = was.Value, Description = p.Description ?? was.Description } : p)],
                 });
                 updated++;
             }
@@ -490,7 +494,7 @@ internal sealed partial class ExternalApiAdmin(
 
     internal static ExternalApiOperationDto Dto(ExternalApiOperation o, string connectionKey) =>
         new(o.Id, o.ConnectionId, o.Key, $"{connectionKey}.{o.Key}", o.Title, o.Method, o.Path, o.Parameters, o.BodyMode, o.BodyFields, o.ItemsPath, o.ResponseMode,
-            o.ResultIdPath, o.StatusPath, o.StatusField, o.DoneValues, o.FailedValues, o.FollowUpOf);
+            o.ResultIdPath, o.StatusPath, o.StatusField, o.DoneValues, o.FailedValues, o.FollowUpOf, o.IdempotencyKey);
 
     internal static ExternalApiBindingDto Dto(ExternalApiBinding b, string operationTitle) => new(b.Id, b.OperationId, operationTitle, b.EntitySet, b.Title, Rules(b));
 

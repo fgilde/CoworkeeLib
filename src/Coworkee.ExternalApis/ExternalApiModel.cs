@@ -68,6 +68,8 @@ internal sealed class ExternalApiModel : IModelContributor
             job.Property(j => j.Explanation).HasMaxLength(4000);
             // what was sent and answered stays in the job's log, not in the audit trail
             job.Property(j => j.Body).IsNotAudited();
+            job.Property(j => j.Headers).IsNotAudited();
+            job.Property(j => j.Url).IsNotAudited();
             job.Property(j => j.Result).IsNotAudited();
             job.HasIndex(j => new { j.TenantId, j.CreatedAt });
             job.HasIndex(j => new { j.TenantId, j.CreatedBy, j.CreatedAt });

@@ -104,6 +104,10 @@ public sealed record ExternalApiConnectionDto(
 /// <param name="Value">A fixed value, used when no rule of the binding gives one.</param>
 public sealed record ExternalApiParameter(string Name, ExternalApiParameterLocation In, bool Required = false, string? Value = null, string? Description = null);
 
+/// <param name="IdempotencyKey">
+/// Sends the header <c>Idempotency-Key</c> with the job's id, so the API recognises a repeated call: then a POST or PATCH is tried again after a
+/// timeout or 5xx too. Without it only GET, PUT, DELETE (and calls that never left, or 429) are repeated.
+/// </param>
 public sealed record ExternalApiOperationRequest(
     Guid ConnectionId,
     string Key,
@@ -120,7 +124,8 @@ public sealed record ExternalApiOperationRequest(
     string? StatusField = null,
     IReadOnlyList<string>? DoneValues = null,
     IReadOnlyList<string>? FailedValues = null,
-    Guid? FollowUpOf = null);
+    Guid? FollowUpOf = null,
+    bool IdempotencyKey = false);
 
 /// <param name="FullKey">How code and workflows name it: <c>&lt;connection&gt;.&lt;operation&gt;</c>.</param>
 public sealed record ExternalApiOperationDto(
@@ -141,7 +146,8 @@ public sealed record ExternalApiOperationDto(
     string? StatusField,
     IReadOnlyList<string> DoneValues,
     IReadOnlyList<string> FailedValues,
-    Guid? FollowUpOf);
+    Guid? FollowUpOf,
+    bool IdempotencyKey = false);
 
 /// <param name="Document">An OpenAPI 3 or Swagger 2 document as JSON.</param>
 public sealed record ExternalApiImportRequest(Guid ConnectionId, string Document);

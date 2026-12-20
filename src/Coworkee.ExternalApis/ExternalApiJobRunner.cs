@@ -18,7 +18,7 @@ namespace Coworkee.ExternalApis;
 /// answers with an id, asks the status endpoint on the server with back-off until a done or failed value or <see cref="ExternalApiOptions.PollFor"/>.
 /// Every exchange is logged with the secrets masked.
 /// </summary>
-internal sealed class ExternalApiJobRunner(
+internal sealed partial class ExternalApiJobRunner(
     CoworkeeDbContext db, OutgoingRequests outgoing, ExternalApiSecrets secrets, IBackgroundJobs jobs, IMemoryCache tokens, TimeProvider clock,
     IOptions<ExternalApiOptions> options, IServiceProvider services)
     : IBackgroundJob<Guid>
@@ -27,31 +27,69 @@ internal sealed class ExternalApiJobRunner(
 
     private ExternalApiOptions Options => options.Value;
 
+    /// <summary>When the job runs next (a retry or status question), queued only after its row is saved.</summary>
+    private TimeSpan? _next;
+
     public async Task ExecuteAsync(Guid args, CancellationToken cancellationToken)
     {
-        var job = await db.Set<ExternalApiJob>().FirstOrDefaultAsync(j => j.Id == args, cancellationToken);
+        var from = await db.Set<ExternalApiJob>().AsNoTracking().Where(j => j.Id == args).Select(j => (ExternalApiJobStatus?)j.Status).FirstOrDefaultAsync(cancellationToken);
         // a job that is done, or running elsewhere, is left alone
-        if (job is null || job.Status is not (ExternalApiJobStatus.Queued or ExternalApiJobStatus.Waiting))
+        if (from is not (ExternalApiJobStatus.Queued or ExternalApiJobStatus.Waiting))
         {
             return;
         }
 
-        var operation = await db.Set<ExternalApiOperation>().AsNoTracking().FirstOrDefaultAsync(o => o.Id == job.OperationId, cancellationToken);
-        var connection = operation is null ? null : await db.Set<ExternalApiConnection>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == operation.ConnectionId, cancellationToken);
-        if (operation is null || connection is null)
+        // the claim: of two runs of the same job (a queue that delivers twice, the sweep, Send again) only one goes on
+        var claimed = await db.Set<ExternalApiJob>().Where(j => j.Id == args && j.Status == from)
+            .ExecuteUpdateAsync(set => set.SetProperty(j => j.Status, ExternalApiJobStatus.Running).SetProperty(j => j.ModifiedAt, clock.GetUtcNow()), cancellationToken);
+        if (claimed == 0)
         {
-            Finish(job, ExternalApiJobStatus.Failed, "The operation or its connection was deleted.");
-        }
-        else if (job.Status == ExternalApiJobStatus.Queued)
-        {
-            await SendAsync(job, operation, connection, cancellationToken);
-        }
-        else
-        {
-            await PollAsync(job, operation, connection, cancellationToken);
+            return;
         }
 
-        await db.SaveChangesAsync(CancellationToken.None);
+        try
+        {
+            var job = await db.Set<ExternalApiJob>().FirstAsync(j => j.Id == args, cancellationToken);
+            var operation = await db.Set<ExternalApiOperation>().AsNoTracking().FirstOrDefaultAsync(o => o.Id == job.OperationId, cancellationToken);
+            var connection = operation is null ? null : await db.Set<ExternalApiConnection>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == operation.ConnectionId, cancellationToken);
+            if (operation is null || connection is null)
+            {
+                Finish(job, ExternalApiJobStatus.Failed, "The operation or its connection was deleted.");
+            }
+            else if (from == ExternalApiJobStatus.Queued)
+            {
+                await SendAsync(job, operation, connection, cancellationToken);
+            }
+            else
+            {
+                await PollAsync(job, operation, connection, cancellationToken);
+            }
+
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            // a job never stays Running: a status question goes on later, a send fails (it may have reached the API; Send again repeats it)
+            db.ChangeTracker.Clear();
+            _next = null;
+            var job = await db.Set<ExternalApiJob>().FirstAsync(j => j.Id == args, CancellationToken.None);
+            if (from == ExternalApiJobStatus.Waiting)
+            {
+                job.Status = ExternalApiJobStatus.Waiting;
+                _next = Options.MaxDelay;
+            }
+            else
+            {
+                Finish(job, ExternalApiJobStatus.Failed, $"The run broke off: {exception.Message}");
+            }
+
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+
+        if (_next is { } delay)
+        {
+            jobs.Schedule<ExternalApiJobRunner, Guid>(args, delay);
+        }
     }
 
     private async Task SendAsync(ExternalApiJob job, ExternalApiOperation operation, ExternalApiConnection connection, CancellationToken cancellationToken)
@@ -60,7 +98,8 @@ internal sealed class ExternalApiJobRunner(
         job.Status = ExternalApiJobStatus.Running;
         await db.SaveChangesAsync(cancellationToken);
 
-        var response = await CallAsync(job, "send", new HttpMethod(operation.Method), job.Url, job.Headers, job.Body, connection, cancellationToken);
+        var headers = operation.IdempotencyKey ? new Dictionary<string, string>(job.Headers) { ["Idempotency-Key"] = job.Id.ToString() } : job.Headers;
+        var response = await CallAsync(job, "send", new HttpMethod(operation.Method), job.Url, headers, job.Body, connection, cancellationToken);
         if (response is null)
         {
             return;
@@ -68,11 +107,14 @@ internal sealed class ExternalApiJobRunner(
 
         if (!response.IsSuccess)
         {
-            if (response.IsTransient && job.Attempts < Options.MaxAttempts)
+            // a call that may have created something is repeated only when the API can tell (idempotency key), or it never got it
+            var repeatable = operation.IdempotencyKey || response.NotSent || response.Status == 429
+                || operation.Method.ToUpperInvariant() is "GET" or "HEAD" or "OPTIONS" or "PUT" or "DELETE";
+            if (response.IsTransient && repeatable && job.Attempts < Options.MaxAttempts)
             {
                 job.Status = ExternalApiJobStatus.Queued;
                 job.Error = response.Error;
-                jobs.Schedule<ExternalApiJobRunner, Guid>(job.Id, Options.Delay(Options.FirstRetryDelay, job.Attempts));
+                _next = Options.Delay(Options.FirstRetryDelay, job.Attempts);
                 return;
             }
 
@@ -98,14 +140,16 @@ internal sealed class ExternalApiJobRunner(
         job.Status = ExternalApiJobStatus.Waiting;
         job.WaitingSince = clock.GetUtcNow();
         job.Error = null;
-        jobs.Schedule<ExternalApiJobRunner, Guid>(job.Id, Options.FirstPollDelay);
+        _next = Options.FirstPollDelay;
     }
 
     private async Task PollAsync(ExternalApiJob job, ExternalApiOperation operation, ExternalApiConnection connection, CancellationToken cancellationToken)
     {
         job.Polls++;
+        job.Status = ExternalApiJobStatus.Waiting;
         var url = operation.StatusPath!.Replace("{id}", Uri.EscapeDataString(job.ResultId ?? ""), StringComparison.Ordinal);
-        var response = await CallAsync(job, "status", HttpMethod.Get, url, new Dictionary<string, string>(), null, connection, cancellationToken);
+        // the operation's headers (an API version, a tenant) belong to the status question too
+        var response = await CallAsync(job, "status", HttpMethod.Get, url, job.Headers, null, connection, cancellationToken);
         if (response is null)
         {
             return;
@@ -127,7 +171,8 @@ internal sealed class ExternalApiJobRunner(
                 return;
             }
         }
-        else if (!response.IsTransient)
+        // right after the submit the status may not be known yet (404, 425) for the first questions
+        else if (!response.IsTransient && !(response.Status is 404 or 425 && job.Polls <= NotYetPolls))
         {
             Finish(job, ExternalApiJobStatus.Failed, response.Error);
             return;
@@ -140,8 +185,11 @@ internal sealed class ExternalApiJobRunner(
         }
 
         job.Error = response.Error;
-        jobs.Schedule<ExternalApiJobRunner, Guid>(job.Id, Options.Delay(Options.FirstPollDelay, job.Polls + 1));
+        _next = Options.Delay(Options.FirstPollDelay, job.Polls + 1);
     }
+
+    /// <summary>How many first status questions may answer 404 or 425 (not known yet).</summary>
+    internal const int NotYetPolls = 3;
 
     private void Finish(ExternalApiJob job, ExternalApiJobStatus status, string? error)
     {
@@ -207,18 +255,26 @@ internal sealed class ExternalApiJobRunner(
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         }
 
-        bool Secret(string header) => header.Equals("Authorization", StringComparison.OrdinalIgnoreCase)
+        // the connection's key, and every header whose name looks like a credential (a key put on the operation, cookies of the answer)
+        bool Secret(string header) => SecretHeader().IsMatch(header)
             || (connection.Auth == ExternalApiAuth.ApiKey && header.Equals(connection.AuthName, StringComparison.OrdinalIgnoreCase));
         var log = OutgoingRequests.Log($"{method} {logUrl}", OutgoingRequests.Headers(request.Headers), body, Options.LogBodyLimit, Secret);
-        var response = await outgoing.SendAsync(request, policy, Options.LogBodyLimit, cancellationToken);
+        // read whole up to AnswerLimit so an id or status in a long answer is found; the log keeps the first LogBodyLimit characters
+        var response = await outgoing.SendAsync(request, policy, Math.Max(Options.LogBodyLimit, AnswerLimit), cancellationToken);
         job.ResponseStatus = response.Status;
+        if (response.Status == 401 && connection.Auth == ExternalApiAuth.OAuthClientCredentials)
+        {
+            // revoked early: the next try (or Send again) fetches a new token
+            tokens.Remove(TokenKey(connection));
+        }
+
         db.Add(new ExternalApiCall
         {
             TenantId = job.TenantId,
             JobId = job.Id,
             Kind = kind,
             Request = log,
-            Response = response.Status is { } status ? OutgoingRequests.Log($"HTTP {status}", response.Headers, response.Body, Options.LogBodyLimit) : null,
+            Response = response.Status is { } status ? OutgoingRequests.Log($"HTTP {status}", response.Headers, response.Body, Options.LogBodyLimit, Secret) : null,
             Status = response.Status,
             Error = response.Error,
             DurationMs = response.DurationMs,
@@ -260,10 +316,17 @@ internal sealed class ExternalApiJobRunner(
         return (baseUrl, null);
     }
 
+    /// <summary>The longest answer read (and parsed); beyond it the answer is cut.</summary>
+    internal const int AnswerLimit = 1_000_000;
+
+    // per connection and its last change: a changed connection never uses the token of before
+    private static string TokenKey(ExternalApiConnection connection) =>
+        $"coworkee-external-api-token:{connection.Id}:{connection.ModifiedAt?.UtcTicks ?? connection.CreatedAt.UtcTicks}";
+
     /// <summary>A token of the OAuth client credentials flow, kept until shortly before it expires (per connection and its last change).</summary>
     private async Task<(string? Token, string? Error)> TokenAsync(ExternalApiConnection connection, string? secret, WebhookOptions policy, CancellationToken cancellationToken)
     {
-        var key = $"coworkee-external-api-token:{connection.Id}:{connection.ModifiedAt?.UtcTicks ?? connection.CreatedAt.UtcTicks}";
+        var key = TokenKey(connection);
         if (tokens.TryGetValue(key, out string? cached))
         {
             return (cached, null);
@@ -282,10 +345,15 @@ internal sealed class ExternalApiJobRunner(
             return (null, $"No token from the token address: {response.Error ?? "the answer has no access_token"}");
         }
 
-        var seconds = int.TryParse(Read(response.Body, "expires_in"), out var expires) ? expires : 300;
+        var seconds = double.TryParse(Read(response.Body, "expires_in"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var expires)
+            ? expires : 300;
         tokens.Set(key, token, TimeSpan.FromSeconds(Math.Max(30, seconds - 60)));
         return (token, null);
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex("auth|cookie|password|secret|token|credential|session|(?<!idempotency-)keys?(?![a-z])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex SecretHeader();
 
     /// <summary>The value at a dot path of a JSON answer as text, or null.</summary>
     internal static string? Read(string? json, string path)

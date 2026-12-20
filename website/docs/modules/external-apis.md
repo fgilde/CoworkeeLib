@@ -35,7 +35,7 @@ Add `typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).As
 | User and password | `Authorization: Basic ...` |
 | OAuth client credentials | a token from the token address (client id and secret, optional scope), fetched once and kept until shortly before it expires |
 
-The secret (token, key, password, client secret) is stored protected with ASP.NET Core Data Protection like the secrets of webhooks and is never shown again; an empty field on save keeps it. In logs it shows as `***`, also a key in the query.
+The secret (token, key, password, client secret) is stored protected with ASP.NET Core Data Protection like the secrets of webhooks and is never shown again; an empty field on save keeps it, unless the base address, the service, the token address or the sign-in (kind, name, place of the key) changes: then the secret has to be entered again, so a stored secret never goes to a new destination. In logs it shows as `***`, also a key in the query, and so does every request or answer header whose name looks like a credential (`Authorization`, `Cookie`, `Set-Cookie`, `...-Token`, `...-Key`). Put credentials on the connection, not as fixed header values of an operation.
 
 The base address may hold `{setting:Name}` placeholders, replaced by the value of a [setting](settings.md) at every call (`https://{setting:Ofd.Host}/v1`); only defined settings that are not encrypted are allowed. Instead of an address a connection can name a service of the *Services* page: its address is used and the base address becomes a path below it. Every address (base, token, resolved service) passes the URL guard of the webhooks when saved and again at every call.
 
@@ -43,7 +43,7 @@ The base address may hold `{setting:Name}` placeholders, replaced by the value o
 
 Tab *Operations*. An operation is one call of a connection: **key** (code names it `<connection>.<operation>`, e.g. `ofd.submit`), title, method, path below the base address and **parameters**: name, where it goes (path, query, header), required, a fixed value. `{name}` in the path is a path parameter.
 
-**Import OpenAPI** reads an OpenAPI 3 or Swagger 2 document as JSON (at most 5 MB, no YAML, no address to fetch from, external references are not loaded) and makes an operation per path and method, the key from the `operationId` or method and path, with its path, query and header parameters and the fields of a JSON body. Importing again updates operations of the same key and keeps their status settings.
+**Import OpenAPI** reads an OpenAPI 3 or Swagger 2 document as JSON (at most 5 MB, no YAML, no address to fetch from, external references are not loaded) and makes an operation per path and method, the key from the `operationId` or method and path, with its path, query and header parameters and the fields of a JSON body. Importing again updates operations of the same key and keeps their status settings, the idempotency key and the fixed values of parameters that are still there.
 
 The **body** is one of:
 
@@ -57,6 +57,8 @@ The **body** is one of:
 Path, query and header parameters of a call for all records take the values of the first record.
 
 The **answer** is either **direct** (the call's answer is the result) or **waits for a result**: a path in the answer gives the id of the work (`id`, `ticket.id`), the status address (`/jobs/{id}`, `{id}` is that id) is asked by the server until the status field holds one of the values for done or for failed. The first question comes after 10 seconds, then the wait doubles up to 10 minutes; after 24 hours without a final status the job fails.
+
+**Send an idempotency key** adds `Idempotency-Key: <job id>` to the call, the same id on every try, so an API that supports it recognises a repeated call. Only then is a POST or PATCH tried again after a timeout or a 5xx answer; without it a POST or PATCH that may have reached the API fails at once (*Send again* repeats it by hand). GET, PUT and DELETE are always repeated, and so is any call that never left (blocked, no connection) or answered 429.
 
 An operation can **follow** another: once a job of that operation succeeded, its dialog offers the follow-up (fetch the document of a filing, cancel a booking). The follow-up gets the job's result id as `id` and the top-level members of the result as values of its parameters.
 
@@ -83,7 +85,8 @@ The list shows the menu only on tables with multiple selection (all lists of the
 
 The tab *Jobs* lists the jobs: senders see their own, `ExternalApis.Manage` sees all. Status: *Queued*, *Running*, *Waiting for the result*, *Succeeded*, *Failed*. The job dialog shows the result, the result id, the records and every **call** (send, status question, token) with request, answer, status code and duration; bodies are cut at 16,000 characters, secrets masked.
 
-- **Retries.** A call that fails on the way (network, timeout, 408, 429, 5xx) is tried again after 30 seconds, then 60, at most 3 tries in all; other answers (400, 422, ...) fail the job at once.
+- **Retries.** A call that fails on the way (network, timeout, 408, 429, 5xx) is tried again after 30 seconds, then 60, at most 3 tries in all; other answers (400, 422, ...) fail the job at once. A POST or PATCH is repeated only with the idempotency key (see [Operations](#operations)). A status question that answers 404 or 425 in its first three tries counts as "not known yet"; it carries the header parameters of the operation.
+- **One run per job.** A job is claimed before it is sent; a second run of the same job (a queue that delivers twice, the sweep, two servers) does nothing. A run that breaks off fails with its message, a status question goes on later.
 - **Left jobs.** Every 5 minutes the server queues again a job that is queued or waiting and has not changed for longer than `MaxDelay` plus 5 minutes (a queue that failed after the save, a scheduled run lost with a restart).
 - **Send again** starts a failed job from the beginning with the request it was made with.
 - **Explain the error** asks the app's [AI model](ai.md) to explain the failed call in the user's language (from the request, answer and status); without an AI model the button is not there.
@@ -111,7 +114,7 @@ REST under `/api/v1/external-apis`: `connections`, `operations` (`?connectionId=
 
 | Permission | Allows |
 |---|---|
-| `ExternalApis.Send` | the send menu, sending through bindings and from code, the own jobs, retry and explanation of them |
+| `ExternalApis.Send` | the send menu, sending through bindings and from code, the own jobs, retry and explanation of them. Code and workflows may send any JSON to any operation of the tenant with it (`SendExternalApiRecordsCommand`): give it to roles you trust with every connection |
 | `ExternalApis.Manage` | connections, operations, bindings and every job; implies Send |
 
 Connections, operations, bindings and jobs belong to a tenant: each tenant connects its own systems with its own credentials and sees only its own jobs.
@@ -130,11 +133,11 @@ Connections, operations, bindings and jobs belong to a tenant: each tenant conne
 | `LogBodyLimit` | `16000` | characters of a body kept in the log |
 | `MostRecords` | `500` | records of one send |
 
-The network protection is that of the webhooks (`Coworkee:Webhooks`: `RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`, the timeout) and its [settings page](webhooks.md#settings) applies to both. Tests against a local server set `RequireHttps=false`, `AllowPrivateNetworks=true` and its port in `AllowedPorts`.
+The network protection is that of the webhooks (`Coworkee:Webhooks`: `RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`, the timeout) and its [settings page](webhooks.md#settings) applies to both. So switching on private networks for a webhook test also lets connections reach the inner network. Tests against a local server set `RequireHttps=false`, `AllowPrivateNetworks=true` and its port in `AllowedPorts`.
 
 ## Limits
 
-- JSON APIs only: bodies go out as `application/json`. Answers are read up to `LogBodyLimit` characters; that text is the job's result, and a result id or status beyond it is not found.
+- JSON APIs only: bodies go out as `application/json`. Answers are read and searched for the result id and status up to 1,000,000 characters; the log keeps the first `LogBodyLimit`. An address with the record's values may have 6000 characters, a body 10,000,000.
 - OpenAPI import takes JSON documents of at most 5 MB, no YAML, no address, no external references.
 - No schedule of its own: sending on a time or an event goes through a [workflow](workflows-elsa.md) or code.
 - Jobs and calls stay until deleted with their tenant; there is no retention rule for them yet.

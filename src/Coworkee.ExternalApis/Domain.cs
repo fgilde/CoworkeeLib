@@ -72,6 +72,9 @@ public sealed class ExternalApiOperation : AuditedEntity, IMultiTenant, IHasReal
 
     public Guid? FollowUpOf { get; set; }
 
+    /// <summary>Sends <c>Idempotency-Key: &lt;job id&gt;</c>; a POST or PATCH is then tried again after a timeout or 5xx too.</summary>
+    public bool IdempotencyKey { get; set; }
+
     public IEnumerable<string> RealtimeSignals => [ExternalApiTopics.Changed];
 }
 

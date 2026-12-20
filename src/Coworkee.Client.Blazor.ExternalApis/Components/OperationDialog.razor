@@ -75,6 +75,10 @@
                     <MudTextField T="string" @bind-Value="_failedValues" Label="@L["Values for failed"]" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@L["Separated by commas"]" />
                 </MudStack>
             }
+            <MudSwitch T="bool" @bind-Value="_idempotencyKey" Color="Color.Primary" Label="@L["Send an idempotency key"]" data-testid="operation-idempotency" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="margin-top:-12px">
+                @L["Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too."]
+            </MudText>
             <MudSelect T="Guid?" @bind-Value="_followUpOf" Label="@L["Follows"]" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
                        HelperText="@L["Offered on a job of that operation once it succeeded; {id} is its result id."]">
                 @foreach (var operation in Operations.Where(o => o.Id != Operation?.Id))

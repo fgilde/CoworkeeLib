@@ -17,6 +17,9 @@ public sealed record OutgoingResponse(int? Status, string? Body, string? Error, 
 
     /// <summary>No answer, or one worth trying again: network errors, timeouts, 408, 429 and 5xx.</summary>
     public bool IsTransient => Status is null or 408 or 429 or >= 500;
+
+    /// <summary>The request never left: the address was blocked or no connection came about (name, connect, TLS), so repeating it is always safe.</summary>
+    public bool NotSent { get; init; }
 }
 
 /// <summary>
@@ -46,7 +49,7 @@ public sealed class OutgoingRequests(IHttpClientFactory http, WebhookUrlGuard gu
         // the address was allowed when it was saved; settings made stricter since apply to it too
         if (guard.Check(url, options) is { } blocked)
         {
-            return new OutgoingResponse(null, null, blocked, 0, []);
+            return new OutgoingResponse(null, null, blocked, 0, []) { NotSent = true };
         }
 
         var watch = Stopwatch.StartNew();
@@ -60,10 +63,14 @@ public sealed class OutgoingRequests(IHttpClientFactory http, WebhookUrlGuard gu
             var status = (int)response.StatusCode;
             return new OutgoingResponse(status, body, response.IsSuccessStatusCode ? null : $"The endpoint answered {status}.", watch.ElapsedMilliseconds, Headers(response.Headers));
         }
-        catch (Exception exception) when (exception is HttpRequestException or WebhookBlockedException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        // IOException: the connection broke while the answer was read
+        catch (Exception exception) when (exception is HttpRequestException or WebhookBlockedException or IOException
+            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             var error = exception is OperationCanceledException ? "No answer within the timeout." : Truncate((exception.InnerException as WebhookBlockedException ?? exception).Message, 2000);
-            return new OutgoingResponse(null, null, error, watch.ElapsedMilliseconds, []);
+            var notSent = exception is WebhookBlockedException || exception.InnerException is WebhookBlockedException
+                || exception is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError };
+            return new OutgoingResponse(null, null, error, watch.ElapsedMilliseconds, []) { NotSent = notSent };
         }
     }
 

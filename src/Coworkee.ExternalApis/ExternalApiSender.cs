@@ -224,6 +224,12 @@ internal sealed class ExternalApiSender(
             var headers = operation.Parameters.Where(p => p.In == ExternalApiParameterLocation.Header)
                 .Select(p => (p.Name, Value: Text(first.Values.GetValueOrDefault(p.Name)) ?? p.Value)).Where(h => h.Value is not null)
                 .ToDictionary(h => h.Name, h => h.Value!);
+            var body = Body(operation, call)?.ToJsonString();
+            if (url.Value.Length > MostUrlLength || body?.Length > MostBodyLength)
+            {
+                return Error.Validation("Rules", url.Value.Length > MostUrlLength ? "The address with the record's values is too long." : "The body is too large.");
+            }
+
             var job = new ExternalApiJob
             {
                 OperationId = operation.Id,
@@ -232,7 +238,7 @@ internal sealed class ExternalApiSender(
                 RecordIds = [.. call.Select(i => i.RecordId).OfType<Guid>()],
                 Url = url.Value,
                 Headers = headers,
-                Body = Body(operation, call)?.ToJsonString(),
+                Body = body,
                 Status = ExternalApiJobStatus.Queued,
             };
             db.Add(job);
@@ -249,6 +255,12 @@ internal sealed class ExternalApiSender(
         var title = operation.Title;
         return made.Select(j => ExternalApiJobs.Dto(j, title)).ToList();
     }
+
+    /// <summary>The longest address of a call (the column is 8000; the base address comes before it).</summary>
+    internal const int MostUrlLength = 6000;
+
+    // ponytail: a fixed cap for one call's body, an option when an API takes larger documents
+    internal const int MostBodyLength = 10_000_000;
 
     private static Result<string> Url(ExternalApiOperation operation, IReadOnlyDictionary<string, object?> values)
     {
@@ -269,6 +281,12 @@ internal sealed class ExternalApiSender(
 
             if (parameter.In == ExternalApiParameterLocation.Path)
             {
+                // a dot segment would lead to another endpoint of the API (escaping leaves dots alone)
+                if (value.Trim() is "." or "..")
+                {
+                    return Error.Validation("Rules", $"The parameter '{parameter.Name}' may not be '{value.Trim()}'.");
+                }
+
                 path = path.Replace("{" + parameter.Name + "}", Uri.EscapeDataString(value), StringComparison.Ordinal);
             }
             else

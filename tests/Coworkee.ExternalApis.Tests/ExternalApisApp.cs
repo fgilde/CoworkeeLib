@@ -50,6 +50,12 @@ public sealed class ExternalApisApp : DatabaseFixture
 
     public JobLog Jobs { get; } = new();
 
+    /// <summary>An answer body that makes the fake API break the connection halfway through the answer.</summary>
+    public const string BreakOff = "<break off>";
+
+    /// <summary>The webhook policy of the code (no admin settings here): a test may make it stricter for a while.</summary>
+    public Webhooks.WebhookOptions Policy => App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Webhooks.WebhookOptions>>().Value;
+
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
@@ -92,6 +98,22 @@ public sealed class ExternalApisApp : DatabaseFixture
                 await reader.ReadToEndAsync());
             Calls.Enqueue(call);
             var (status, body) = Answer(call);
+            if (body == BreakOff)
+            {
+                // the headers and half of the answer, then the connection is gone
+                request.HttpContext.Response.StatusCode = status;
+                request.HttpContext.Response.ContentLength = 1000;
+                await request.HttpContext.Response.WriteAsync("{\"half\":");
+                await request.HttpContext.Response.Body.FlushAsync();
+                request.HttpContext.Abort();
+                return Results.Empty;
+            }
+
+            if (status is >= 300 and < 400)
+            {
+                request.HttpContext.Response.Headers.Location = "/elsewhere";
+            }
+
             return Results.Text(body, "application/json", statusCode: status);
         });
         await Api.StartAsync();
