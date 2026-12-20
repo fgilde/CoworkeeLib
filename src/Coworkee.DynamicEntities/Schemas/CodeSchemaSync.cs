@@ -86,10 +86,13 @@ internal sealed class CodeSchemaSync(
 
         var ids = code.Values.Select(v => DynamicValueListBuilder.ValueId(code.Key, v.Label)).ToList();
         var stored = await db.Set<DynamicListValue>().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, cancellationToken);
+        // a value an administrator added before code declared it has its own id: it is adopted (records keep pointing at it)
+        var byLabel = (await db.Set<DynamicListValue>().Where(v => v.ListId == list.Id).ToListAsync(cancellationToken))
+            .GroupBy(v => v.Label, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         foreach (var value in code.Values)
         {
             var id = DynamicValueListBuilder.ValueId(code.Key, value.Label);
-            if (!stored.TryGetValue(id, out var row))
+            if (!stored.TryGetValue(id, out var row) && !byLabel.TryGetValue(value.Label, out row))
             {
                 row = new DynamicListValue(id) { ListId = list.Id, Label = value.Label };
                 db.Add(row);

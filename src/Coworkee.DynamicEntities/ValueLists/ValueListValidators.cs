@@ -100,7 +100,8 @@ internal sealed class ConstantRequestValidator : AbstractValidator<ConstantReque
         RuleFor(r => r.Name).NotEmpty().MaximumLength(DynamicConstant.NameLength);
         RuleFor(r => r.Description).MaximumLength(DynamicConstant.DescriptionLength);
         RuleFor(r => r.Values).NotNull().Must(v => v is null || v.Count <= DynamicConstant.MostPeriods).WithMessage($"A constant has at most {DynamicConstant.MostPeriods} periods.");
-        RuleForEach(r => r.Values).Must(v => v is null || v.Value.GetRawText().Length <= TitleRules.TitleLength * 5).WithMessage("A value of a constant is too large.");
+        RuleForEach(r => r.Values).Must(v => v is null || (v.Value.ValueKind != System.Text.Json.JsonValueKind.Undefined && v.Value.GetRawText().Length <= TitleRules.TitleLength * 5))
+            .WithMessage("A period of a constant has a value, and it is not too large.");
     }
 }
 

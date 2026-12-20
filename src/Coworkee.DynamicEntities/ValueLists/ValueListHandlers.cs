@@ -7,6 +7,8 @@ using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Runtime;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.DynamicEntities.ValueLists;
 
@@ -45,6 +47,8 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
     private static readonly Error ValueNotFound = Error.NotFound("dynamic.value_not_found", "There is no such value.");
 
     private static readonly Error ConstantNotFound = Error.NotFound("dynamic.constant_not_found", "There is no such constant.");
+
+    private static readonly Error Declared = Error.Conflict(Schemas.CodeSchemaSync.DeclaredInCode, "It is declared in code: it cannot be deleted here.");
 
     private static readonly Error Changed = Error.Conflict("concurrency.conflict", "It was changed by someone else meanwhile. Load it again.");
 
@@ -102,6 +106,12 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         var values = await db.Set<DynamicListValue>().Where(v => v.ListId == list.Id).ToListAsync(cancellationToken);
         foreach (var value in values)
         {
+            // an attribute with data in a value is not removed by the way: its values (rates per period) are history
+            if (ReadAttributes(value.Attributes).FirstOrDefault(a => a.Value.ValueKind != JsonValueKind.Null && attributes.All(d => d.Name != a.Key)) is { Key: { } dropped })
+            {
+                return Invalid(InUseCode, dropped, $"The value '{value.Label}' has data for the attribute '{dropped}': clear it there before the attribute is removed.");
+            }
+
             var kept = ReadAttributes(value.Attributes).Where(a => attributes.Any(d => d.Name == a.Key)).ToDictionary();
             if (CheckAttributes(kept, attributes) is { } wrong)
             {
@@ -125,6 +135,11 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         if (await db.Set<DynamicValueList>().SingleOrDefaultAsync(l => l.Key == command.Key, cancellationToken) is not { } list)
         {
             return ListNotFound;
+        }
+
+        if (list.Source == DynamicSchemaSource.Code)
+        {
+            return Declared;
         }
 
         if (FormulaUses.Names(await FormulaUses.LoadAsync(db, cancellationToken), list.Key))
@@ -196,6 +211,13 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         if (await db.Set<DynamicListValue>().SingleOrDefaultAsync(v => v.Id == command.Id && v.ListId == list.Id, cancellationToken) is not { } value)
         {
             return ValueNotFound;
+        }
+
+        // the seed would add it again
+        if (services.GetRequiredService<IOptions<DynamicEntitiesOptions>>().Value.ValueLists.FirstOrDefault(l => l.Key == list.Key) is { } code
+            && code.Values.Any(v => string.Equals(v.Label, value.Label, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Declared;
         }
 
         if (await UsedAsync(list.Key, value.Id, cancellationToken))

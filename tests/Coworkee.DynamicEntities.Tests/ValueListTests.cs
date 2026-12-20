@@ -181,8 +181,13 @@ public sealed class ValueListTests(DynamicApp app) : IAsyncLifetime
             HttpStatusCode.BadRequest, ValueLists.ValueListHandlers.InUseCode);
         await SchemaApi.RefusedAsync(await _host.Admin.PutAsJsonAsync($"{Lists}/Countries", Countries with { Attributes = [Countries.Attributes[1]] }, Json, Ct),
             HttpStatusCode.BadRequest, ValueLists.ValueListHandlers.InUseCode);
-        // what no formula reads goes, and the values lose it
-        await AddAsync(_host, Value("Germany"));
+        // what no formula reads goes, but not while a value has data for it (rates per period are history): cleared first, then removed
+        var germany = await AddAsync(_host, Value("Germany"));
+        await SchemaApi.RefusedAsync(await _host.Admin.PutAsJsonAsync($"{Lists}/Countries", Countries with { Attributes = [Countries.Attributes[0]] }, Json, Ct),
+            HttpStatusCode.BadRequest, ValueLists.ValueListHandlers.InUseCode);
+        var cleared = Value("Germany");
+        await OkAsync<DynamicListValueDto>(await _host.Admin.PutAsJsonAsync($"{Lists}/Countries/values/{germany.Id}",
+            cleared with { Attributes = cleared.Attributes!.Where(a => a.Key != "Code").ToDictionary() }, Json, Ct));
         await OkAsync<DynamicValueListDto>(await _host.Admin.PutAsJsonAsync($"{Lists}/Countries", Countries with { Attributes = [Countries.Attributes[0]] }, Json, Ct));
         (await OkAsync<List<DynamicListValueDto>>(await _host.Admin.GetAsync($"{Lists}/Countries/values", Ct))).Single().Attributes.Keys.ShouldBe(["VatRate"]);
     }
