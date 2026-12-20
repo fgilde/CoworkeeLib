@@ -47,6 +47,15 @@ internal sealed class ReferenceImageHandlers(IServiceProvider services, Coworkee
 
     private static readonly string[] Pictures = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
+    private static string? Sniff(byte[]? content) => content switch
+    {
+        [0x89, 0x50, 0x4E, 0x47, ..] => "image/png",
+        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
+        [0x47, 0x49, 0x46, 0x38, ..] => "image/gif",
+        [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ..] => "image/webp",
+        _ => null,
+    };
+
     public async Task<Result<IReadOnlyList<DynamicReferenceImageDto>>> HandleAsync(GetDynamicReferenceImagesQuery query, CancellationToken cancellationToken) =>
         (await db.Set<DynamicReferenceImage>().AsNoTracking().Where(i => i.SchemaKey == query.Key).OrderBy(i => i.CreatedAt).ToListAsync(cancellationToken)).Select(Dto).ToList();
 
@@ -57,12 +66,20 @@ internal sealed class ReferenceImageHandlers(IServiceProvider services, Coworkee
 
     public async Task<Result<DynamicReferenceImageDto>> HandleAsync(AddDynamicReferenceImageCommand command, CancellationToken cancellationToken)
     {
-        if (!await db.Set<DynamicSchema>().AnyAsync(s => s.Key == command.Key, cancellationToken))
+        if (await db.Set<DynamicSchema>().AsNoTracking().SingleOrDefaultAsync(s => s.Key == command.Key, cancellationToken) is not { } schema)
         {
             return Schemas.SchemaStore.NotFound;
         }
 
-        var type = command.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? string.Empty;
+        // a property of the draft or of a published version (pictures are saved at once, also for a property not published yet)
+        var definitions = await db.Set<DynamicSchemaVersion>().AsNoTracking().Where(v => v.SchemaId == schema.Id).Select(v => v.Definition).ToListAsync(cancellationToken);
+        if (!definitions.Append(schema.Draft).OfType<string>().Any(d => DynamicDefinitionJson.Parse(d).Properties.Any(p => p.Id == command.PropertyId)))
+        {
+            return Error.Validation(nameof(command.PropertyId), "The schema has no such property.");
+        }
+
+        // the type is what the bytes are, not what the browser said
+        var type = Sniff(command.Content) ?? string.Empty;
         var name = Path.GetFileName(command.FileName ?? string.Empty).Trim();
         if (!Pictures.Contains(type) || name.Length is 0 or > DynamicImportDocument.FileNameLength || command.Content is not { Length: > 0 and <= DynamicReferenceImage.MaxBytes })
         {
