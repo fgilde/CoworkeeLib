@@ -70,6 +70,29 @@ public sealed class DocumentImportDialogTests : DynamicTestBase
     }
 
     [Fact]
+    public void The_read_values_are_named_like_the_edit_dialog_not_with_the_labels_written_for_the_ai()
+    {
+        // the server labels a property without an English title with any language it has ("Dienst"); an English user reads "Service"
+        var schema = new ExtractionSchema
+        {
+            Key = "dynamic-move-2", Title = "Move",
+            Fields = [new ExtractionField { Name = "records", Label = "Records", Type = ExtractionFieldType.Items, Fields = [new ExtractionField { Name = "Service", Label = "Dienst" }] }],
+        };
+        _extraction.GetAsync(default!, default!, default!, default).ReturnsForAnyArgs(new DocumentExtraction
+        {
+            Id = Guid.CreateVersion7(), SourceKind = "dynamic-import", SourceId = Document.ToString(), SchemaKey = "dynamic-move-2", Schema = schema, Status = ExtractionStatus.Done,
+            Values = JsonSerializer.SerializeToElement(new { records = new[] { new { Service = "Expres" } } }), FinishedAt = DateTimeOffset.UtcNow,
+        });
+        Render<MudPopoverProvider>();
+        var dialogs = Render<MudDialogProvider>();
+        _ = dialogs.InvokeAsync(() => DocumentImportDialog.ShowAsync(Services.GetRequiredService<IDialogService>(), Services.GetRequiredService<Localization.CoworkeeLocalizer>(), Described[0], null));
+
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='extracted-items'] th"));
+        dialogs.FindAll("[data-testid='extracted-items'] th").Select(th => th.TextContent.Trim()).ShouldContain("Service");
+        dialogs.Find("[data-testid='extracted-items']").TextContent.ShouldNotContain("Dienst");
+    }
+
+    [Fact]
     public async Task The_dialog_checks_lets_the_user_pick_a_value_for_an_unmatched_text_and_saves()
     {
         Render<MudPopoverProvider>();

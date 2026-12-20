@@ -58,6 +58,11 @@ public partial class ExtractedDataPanel : IAsyncDisposable
 
     [Parameter] public double LowConfidence { get; set; } = DefaultLowConfidence;
 
+    /// <summary>The label of a field in the user's language (a host that knows the fields better than the schema); null keeps the schema's label.</summary>
+    [Parameter] public Func<ExtractionField, string?>? FieldLabel { get; set; }
+
+    private string LabelOf(ExtractionField field) => FieldLabel?.Invoke(field) ?? field.Label;
+
     /// <summary>Raised when an extraction finished, was started again or corrected.</summary>
     [Parameter] public EventCallback<DocumentExtraction> Changed { get; set; }
 

@@ -28,6 +28,9 @@ public partial class ExtractedValue
     /// <summary>In a table: no label, smaller.</summary>
     [Parameter] public bool Dense { get; set; }
 
+    /// <summary>The label shown; the field's own label when not set.</summary>
+    [Parameter] public string? Label { get; set; }
+
     [Parameter] public double LowConfidence { get; set; } = ExtractedDataPanel.DefaultLowConfidence;
 
     [Parameter] public EventCallback Changed { get; set; }
@@ -36,7 +39,7 @@ public partial class ExtractedValue
 
     private string Css => $"extracted-value d-flex align-center gap-1{(Low ? " extracted-low" : string.Empty)}";
 
-    private string? LabelText => Dense ? null : Field.Label;
+    private string? LabelText => Dense ? null : Label ?? Field.Label;
 
     private string? Help => Dense ? null : Field.Description;
 

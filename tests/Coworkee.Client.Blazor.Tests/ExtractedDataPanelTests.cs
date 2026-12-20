@@ -23,7 +23,7 @@ public sealed class ExtractedDataPanelTests : ClientTestBase
             new ExtractionField
             {
                 Name = "lines", Label = "Lines", Type = ExtractionFieldType.Items,
-                Fields = [new ExtractionField { Name = "text", Label = "Text" }, new ExtractionField { Name = "amount", Label = "Amount", Type = ExtractionFieldType.Number }],
+                Fields = [new ExtractionField { Name = "text", Label = "Text" }, new ExtractionField { Name = "amount", Label = "Amount", Type = ExtractionFieldType.Number }, new ExtractionField { Name = "day", Label = "Day", Type = ExtractionFieldType.Date }],
             },
         ],
     };
@@ -79,8 +79,26 @@ public sealed class ExtractedDataPanelTests : ClientTestBase
         panel.Find("[data-field='total'] input").GetAttribute("value").ShouldBe("119.00");
         panel.Find("[data-field='lines[0].amount']").GetAttribute("data-low").ShouldBe("true");
         panel.FindAll("[data-testid='extracted-row']").Count.ShouldBe(1);
+        // a date with its clear and calendar buttons needs a wider cell than a number, or the year is cut
+        panel.FindAll("[data-testid='extracted-row'] td.extracted-date").Count.ShouldBe(1);
         panel.Find("[data-testid='extracted-low-count']").TextContent.ShouldContain("2 values are uncertain");
         panel.Find("[data-testid='extracted-origin']").TextContent.ShouldContain("claude-test");
+    }
+
+    [Fact]
+    public void A_host_names_the_fields_in_the_users_language_and_the_schemas_label_stays_where_it_has_none()
+    {
+        _api.GetAsync("memo", "m1", "invoice", Arg.Any<CancellationToken>()).Returns(Extraction(ExtractionStatus.Done, Values));
+        var labels = new Dictionary<string, string> { ["number"] = "Rechnungsnummer", ["lines"] = "Positionen", ["text"] = "Beschreibung" };
+        var panel = Render<ExtractedDataPanel>(p => p.Add(x => x.SourceKind, "memo").Add(x => x.SourceId, "m1").Add(x => x.SchemaKey, "invoice")
+            .Add(x => x.FieldLabel, f => labels.GetValueOrDefault(f.Name)));
+
+        panel.WaitForAssertion(() => panel.Find("[data-testid='extracted-data-panel']").GetAttribute("data-status").ShouldBe("done"));
+        panel.Find("[data-field='number']").TextContent.ShouldContain("Rechnungsnummer");
+        panel.Find("[data-field='total']").TextContent.ShouldContain("Total");
+        panel.Find("[data-testid='extracted-items']").TextContent.ShouldContain("Positionen");
+        panel.FindAll("[data-testid='extracted-items'] th").Select(th => th.TextContent.Trim()).ShouldContain("Beschreibung");
+        panel.FindAll("[data-testid='extracted-items'] th").Select(th => th.TextContent.Trim()).ShouldContain("Amount");
     }
 
     [Fact]

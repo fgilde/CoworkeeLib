@@ -31,7 +31,7 @@
                             <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Discard"]" Disabled="_busy" OnClick="() => DiscardAsync(document)" data-testid="document-import-discard" />
                         </MudTooltip>
                     </div>
-                    <ExtractedDataPanel SourceKind="@document.SourceKind" SourceId="@document.SourceId" SchemaKey="@document.SchemaKey" Title="@document.FileName" Changed="_ => ChangedAsync()" />
+                    <ExtractedDataPanel SourceKind="@document.SourceKind" SourceId="@document.SourceId" SchemaKey="@document.SchemaKey" Title="@document.FileName" FieldLabel="FieldLabel" Changed="_ => ChangedAsync()" />
                 </div>
             }
             @if (_documents.Count > 0)

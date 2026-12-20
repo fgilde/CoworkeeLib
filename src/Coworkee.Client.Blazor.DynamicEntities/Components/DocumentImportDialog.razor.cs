@@ -5,6 +5,7 @@ using Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Contracts.Extraction;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using MudBlazor;
@@ -157,6 +158,13 @@ public partial class DocumentImportDialog
         Schema.ValueLists.FirstOrDefault(l => string.Equals(l.Key, list, StringComparison.OrdinalIgnoreCase))?.Values ?? [];
 
     private string PropertyTitle(string name) => _extracted.FirstOrDefault(p => p.Name == name) is { } property ? DynamicTexts.Title(property, L) : name;
+
+    // the panel names the fields like the edit dialog (the user's language, else English, else the name); the server's labels are written for the AI
+    private string? FieldLabel(ExtractionField field) =>
+        field.Name == "records" ? L["Records"]
+        : _extracted.FirstOrDefault(p => p.Name == field.Name) is { } property ? DynamicTexts.Title(property, L)
+        : _extracted.FirstOrDefault(p => p.Type == DynamicPropertyType.Money && p.Name + "Currency" == field.Name) is { } money ? $"{DynamicTexts.Title(money, L)} ({L["Currency"]})"
+        : null;
 
     private string FileName(Guid document) => _documents.FirstOrDefault(d => d.Id == document)?.FileName ?? string.Empty;
 
