@@ -234,7 +234,7 @@ internal sealed class DocumentImportHandlers(
 
         try
         {
-            return await SaveAsync(set, request, cancellationToken);
+            return await SaveAsync(set, request, claim.Value, cancellationToken);
         }
         finally
         {
@@ -242,7 +242,7 @@ internal sealed class DocumentImportHandlers(
         }
     }
 
-    private async Task<Result<DynamicImportResultDto>> SaveAsync(DynamicSetModel set, DynamicImportSaveRequest request, CancellationToken cancellationToken)
+    private async Task<Result<DynamicImportResultDto>> SaveAsync(DynamicSetModel set, DynamicImportSaveRequest request, Guid claim, CancellationToken cancellationToken)
     {
         var plan = await PlanAsync(set, request.Documents, request.KeyProperties, request.Choices, cancellationToken);
         if (!plan.IsSuccess)
@@ -323,6 +323,9 @@ internal sealed class DocumentImportHandlers(
             row.Document.Saved.Add(row.Index);
             var rows = JsonSerializer.Serialize(row.Document.Saved.Order());
             await BookAsync(documents => documents.Where(d => d.Id == row.Document.Id).ExecuteUpdateAsync(s => s.SetProperty(d => d.SavedRows, rows), CancellationToken.None));
+            // the claim lasts while rows are saved: a long save is no free document for a second request
+            var now = clock.GetUtcNow();
+            await BookAsync(documents => documents.Where(d => d.Claim == claim).ExecuteUpdateAsync(s => s.SetProperty(d => d.ClaimedAt, now), CancellationToken.None));
         }
 
         // a document whose rows were all saved (or skipped) is done; one with a failed row stays for another try
