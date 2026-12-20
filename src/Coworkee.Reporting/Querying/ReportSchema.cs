@@ -11,22 +11,63 @@ using Nextended.Core.Facets;
 namespace Coworkee.Reporting.Querying;
 
 /// <summary>Reads fields from the EDM, so properties hidden from OData stay hidden from reports.</summary>
-internal sealed partial class ReportSchema(ODataEntityRegistry registry, IEdmModel model, IEnumerable<Sources.ReportSourceRegistration> computed)
+internal sealed partial class ReportSchema(ODataEntityRegistry registry, Func<IEdmModel> current, IEnumerable<Sources.ReportSourceRegistration> computed)
 {
-    private readonly ConcurrentDictionary<string, ReportSource> _sources = new(StringComparer.OrdinalIgnoreCase);
+    // the sources built from the sets of one registry version and one model: a set replaced while the app runs (ODataRuntime.ApplyAsync) has other fields
+    private volatile Built? _built;
     private readonly IReadOnlyList<Sources.ReportSourceRegistration> _computed = Unique(registry, computed);
+    private readonly ConcurrentDictionary<string, ReportSource> _computedSources = new(StringComparer.OrdinalIgnoreCase);
 
-    public IEnumerable<ReportSource> All => registry.Entities.Select(Source).Concat(_computed.Select(Source));
+    // a set published at runtime under the name of a computed source stays out: the name means the computed source, as reports stored with it do
+    public IEnumerable<ReportSource> All => registry.Entities.Where(e => !IsComputed(e.EntitySet)).Select(Source).Concat(_computed.Select(Source));
 
     public ReportSource? Find(string entitySet) =>
-        registry.Entities.FirstOrDefault(e => string.Equals(e.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase)) is { } entity ? Source(entity)
-        : _computed.FirstOrDefault(c => string.Equals(c.Name, entitySet, StringComparison.OrdinalIgnoreCase)) is { } source ? Source(source)
+        _computed.FirstOrDefault(c => string.Equals(c.Name, entitySet, StringComparison.OrdinalIgnoreCase)) is { } source ? Source(source)
+        : registry.Entities.FirstOrDefault(e => string.Equals(e.EntitySet, entitySet, StringComparison.OrdinalIgnoreCase)) is { } entity ? Source(entity)
         : null;
 
-    private ReportSource Source(ODataEntityRegistration entity) => _sources.GetOrAdd(entity.EntitySet, _ => Build(entity));
+    /// <summary>Whether an own source of the app (AddReportSource) has the name: an entity set of that name would never show in reports.</summary>
+    public bool IsComputed(string name) => _computed.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private Built Current
+    {
+        get
+        {
+            // the version first, then the model, then the sets. The registry has its new sets a moment before the model is published: a source built
+            // in between has the fields of the model before, and goes with that model
+            var version = registry.Version;
+            var model = current();
+            var built = _built;
+            if (built is null || built.Version != version || !ReferenceEquals(built.Model, model))
+            {
+                _built = built = new Built(version, model);
+            }
+
+            return built;
+        }
+    }
+
+    // by type too: a set that got another type between the read of the version and of the set is built again, and kept when it is the set's type now
+    private ReportSource Source(ODataEntityRegistration entity)
+    {
+        var built = Current;
+        var source = built.Sources.GetOrAdd(entity.EntitySet, _ => Build(entity, built.Model));
+        if (source.RowType == entity.EntityType)
+        {
+            return source;
+        }
+
+        source = Build(entity, built.Model);
+        if (registry.FindSet(entity.EntityType) is not null)
+        {
+            built.Sources[entity.EntitySet] = source;
+        }
+
+        return source;
+    }
 
     private ReportSource Source(Sources.ReportSourceRegistration source) =>
-        _sources.GetOrAdd(source.Name, _ => new ReportSource(source.Name, source.RowType, source.Permission, source.Label,
+        _computedSources.GetOrAdd(source.Name, _ => new ReportSource(source.Name, source.RowType, source.Permission, source.Label,
             [.. Scalars(source.EdmType, source.RowType, [], null, null, new Dictionary<string, string>())], source));
 
     private static List<Sources.ReportSourceRegistration> Unique(ODataEntityRegistry registry, IEnumerable<Sources.ReportSourceRegistration> computed)
@@ -37,7 +78,7 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, IEdmMod
         return clash is null ? list : throw new InvalidOperationException($"The report source '{clash}' is registered twice or clashes with an OData set.");
     }
 
-    private ReportSource Build(ODataEntityRegistration entity)
+    private ReportSource Build(ODataEntityRegistration entity, IEdmModel model)
     {
         var fields = new List<ReportField>();
         if (model.FindDeclaredType(entity.EntityType.FullName) is IEdmEntityType type)
@@ -46,7 +87,7 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, IEdmMod
             foreach (var navigation in type.NavigationProperties().Where(n => n.TargetMultiplicity() != EdmMultiplicity.Many && !entity.HiddenProperties.Contains(n.Name)))
             {
                 var property = entity.EntityType.GetProperty(navigation.Name);
-                if (property is not null && registry.Find(property.PropertyType) is { } target && model.FindDeclaredType(property.PropertyType.FullName) is IEdmEntityType targetType)
+                if (property is not null && registry.FindSet(property.PropertyType) is { } target && model.FindDeclaredType(property.PropertyType.FullName) is IEdmEntityType targetType)
                 {
                     fields.AddRange(Scalars(targetType, property.PropertyType, [property], Label(property), target.Permission, target.ProtectedProperties, target.HiddenProperties));
                 }
@@ -110,4 +151,13 @@ internal sealed partial class ReportSchema(ODataEntityRegistry registry, IEdmMod
 
     [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])|_")]
     private static partial Regex Words();
+
+    private sealed class Built(long version, IEdmModel model)
+    {
+        public long Version { get; } = version;
+
+        public IEdmModel Model { get; } = model;
+
+        public ConcurrentDictionary<string, ReportSource> Sources { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
 }

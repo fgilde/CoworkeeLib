@@ -23,7 +23,8 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
     public void Saving(DbContext context, IReadOnlyList<EntityChangeEntry> changes)
     {
         _endpointsChanged |= changes.Any(c => c.Entry.Entity is WebhookSubscription);
-        var types = entities.Types;
+        var sets = entities.Current;
+        var types = sets.Types;
         if (types.Count == 0)
         {
             return;
@@ -33,7 +34,7 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
         foreach (var entry in changes.Select(c => c.Entry))
         {
             var type = entry.Metadata.GetRootType().ClrType;
-            if (entities.Links.TryGetValue(type, out var link))
+            if (sets.Links.TryGetValue(type, out var link))
             {
                 if (Linked(context, entry, link) is { } linked)
                 {
@@ -43,14 +44,29 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
                 continue;
             }
 
-            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted) || !types.Contains(type) || entities.Watched.Contains(type))
+            // a row of the type a set had before it was replaced counts as a row of that set, as long as the set is there
+            var registration = entities.SetOf(type);
+            var source = registration?.EntityType ?? type;
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted) || !types.Contains(source) || sets.Watched.Contains(source))
             {
                 continue;
             }
 
-            var set = WebhookNames.EntitySet(registry, type);
+            if (registration is null)
+            {
+                // a type named with Entity<T> whose set was removed while the app runs has no events any more; one that never was a set: the app
+                // is told at its first save
+                if (registry.Find(type) is not null)
+                {
+                    continue;
+                }
+
+                throw new InvalidOperationException(WebhookNames.NoSet(type));
+            }
+
+            var set = registration.EntitySet;
             // an update of nothing the event shows (a sign-in renewing the security stamp of a user) is no event
-            if (entry.State == EntityState.Modified && !entry.Properties.Any(p => p.IsModified && !Unshown(registry.Find(type)!, p.Metadata.Name)))
+            if (entry.State == EntityState.Modified && !entry.Properties.Any(p => p.IsModified && !Unshown(registration, p.Metadata.Name)))
             {
                 continue;
             }

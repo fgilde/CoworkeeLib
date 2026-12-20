@@ -239,8 +239,9 @@ public sealed class RouteProfileTests(ODataApp app) : IAsyncLifetime
     {
         var profile = new ODataRoutes().Add("twice/odata").Alias<Bin>(b => b.Size, "volume");
 
-        Should.Throw<InvalidOperationException>(() => ODataModel.Build(profile, app.App.Services.GetRequiredService<ODataEntityRegistry>(),
-            app.App.Services.GetRequiredService<Computed.ODataComputedProperties>(), null, findShared: false, null)).Message.ShouldContain("volume");
+        var computed = app.App.Services.GetRequiredService<Computed.ODataComputedProperties>();
+        Should.Throw<InvalidOperationException>(() => ODataModel.Build(profile, app.App.Services.GetRequiredService<ODataEntityRegistry>().Detach(),
+            computed, computed.All, null, findShared: false, null)).Message.ShouldContain("volume");
     }
 
     private async Task<List<FacetGroupDto>> FacetsAsync(HttpClient client, string url, FacetContextDto? context = null)

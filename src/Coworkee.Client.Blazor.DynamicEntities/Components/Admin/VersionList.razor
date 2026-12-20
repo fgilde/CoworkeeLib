@@ -1,0 +1,31 @@
+@if (Versions.Count == 0)
+{
+    <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="schema-versions-empty">
+        <MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.body1">@L["Nothing is published yet. Publish the schema to create records."]</MudText>
+    </MudPaper>
+}
+else
+{
+    <MudExpansionPanels MultiExpansion="true" data-testid="schema-versions">
+        @foreach (var version in Versions.OrderByDescending(v => v.Number))
+        {
+            var previous = Versions.FirstOrDefault(v => v.Number == version.Number - 1)?.Definition;
+            <MudExpansionPanel data-version="@version.Number">
+                <TitleContent>
+                    <div class="d-flex align-center flex-wrap gap-2">
+                        <MudText Typo="Typo.subtitle2">@L["Version {0}", version.Number]</MudText>
+                        @if (version.Number == Current)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="ma-0">@L["Current version"]</MudChip>
+                        }
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@version.PublishedAt.ToLocalTime().ToString("g")@(version.Note is { Length: > 0 } note ? $" · {note}" : string.Empty)</MudText>
+                    </div>
+                </TitleContent>
+                <ChildContent>
+                    <VersionDiffView From="previous" To="version.Definition" />
+                </ChildContent>
+            </MudExpansionPanel>
+        }
+    </MudExpansionPanels>
+}

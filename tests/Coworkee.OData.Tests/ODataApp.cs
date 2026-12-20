@@ -48,6 +48,9 @@ public sealed class ODataApp : DatabaseFixture
     /// <summary>The SQL statements the app ran.</summary>
     public CommandRecorder Commands { get; } = new();
 
+    // the tables of sets added at runtime (RuntimeSets) come and go while the tests run; each of those tests resets its own
+    protected override string[] SchemasToExclude => [RuntimeSets.SpikeDbContext.Schema];
+
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
@@ -277,6 +280,26 @@ public sealed class GadgetModule : CoworkeeModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddSingleton<IModelContributor, GadgetModelContributor>();
+        // sets added while the app runs (RuntimeSets): only the hosts those tests start
+        if (context.Configuration[RuntimeSets.SpikeSets.Setting] == "true")
+        {
+            RuntimeSets.SpikeSets.Register(context);
+        }
+
+        if (context.Configuration[RuntimeSets.RuntimeModelTests.GateSetting] == "true")
+        {
+            context.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.Add(new RuntimeSets.RoutedGate()));
+            context.Services.AddSingleton<IEntityDbContextSource, RuntimeSets.ModelBuildGate>();
+        }
+
+        if (context.Configuration[RuntimeSets.RuntimeModelTests.ComputedSetting] == "true")
+        {
+            context.Services.AddSingleton<Coworkee.OData.Computed.IODataComputedPropertySource, RuntimeSets.ExtraLabel>();
+        }
+
+        // the global search of sets added while the app runs (RuntimeConsumersTests): no provider until a test names one
+        context.Services.AddSingleton<RuntimeSets.RuntimeSearch>();
+        context.Services.AddSingleton<Coworkee.Application.GlobalSearch.IGlobalSearchProviderSource>(sp => sp.GetRequiredService<RuntimeSets.RuntimeSearch>());
         context.Services.AddSingleton<Coworkee.Application.Authorization.IPermissionDefinitionContributor, GadgetPermissions>();
         // the tests start many apps in one process (StartAnotherAsync), each with its own EF service provider
         context.Services.AddCoworkeeDbContext<GadgetDbContext>((provider, options) =>

@@ -18,8 +18,11 @@ internal static class ODataModel
 
     /// <param name="findShared">The default route only: its build finds the hidden properties every route denies (<see cref="ODataEntityRegistration.SharedHidden"/>).</param>
     /// <param name="entityFramework">The EF entity type of a CLR type (<see cref="CoworkeeODataOptions.ModelFromEntityFramework"/>): keys and properties come from it.</param>
+    /// <param name="registry">A detached copy of the registry (<see cref="ODataEntityRegistry.Detach"/>): every step reads the same sets, whatever changes meanwhile.</param>
+    /// <param name="properties">The computed properties collected for <paramref name="registry"/>.</param>
     public static IEdmModel Build(
-        ODataRouteProfile profile, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, Func<Type, IEntityType?>? entityFramework, bool findShared, ILogger? logger)
+        ODataRouteProfile profile, ODataEntityRegistry registry, Computed.ODataComputedProperties computed, IReadOnlyList<Computed.ODataComputedProperty> properties,
+        Func<Type, IEntityType?>? entityFramework, bool findShared, ILogger? logger)
     {
         var builder = new ODataConventionModelBuilder();
         foreach (var entity in registry.Entities)
@@ -42,6 +45,7 @@ internal static class ODataModel
 
         builder.OnModelCreating += b =>
         {
+            RemoveRetiredHidden(b, registry);
             if (entityFramework is not null)
             {
                 PropertiesFromEntityFramework(b, registry, entityFramework, findShared ? logger : null);
@@ -62,18 +66,37 @@ internal static class ODataModel
         };
 
         var model = (EdmModel)builder.GetEdmModel();
+        // a type mapper of its own: OData's default mapper is one static instance that keeps every model it ever mapped a type for, and a set
+        // added or replaced at runtime builds the models again
+        Microsoft.AspNetCore.OData.Edm.EdmModelAnnotationExtensions.SetTypeMapper(model, new Microsoft.AspNetCore.OData.Edm.DefaultODataTypeMapper());
         if (findShared)
         {
             FindSharedHidden(registry, model, logger);
         }
 
-        computed.AddTo(model, profile.LowerCamelCase ? new LowerCamelCaser().ToLowerCamelCase : name => name);
+        computed.AddTo(model, properties, profile.LowerCamelCase ? new LowerCamelCaser().ToLowerCamelCase : name => name);
         if (profile.RenamesProperties)
         {
             RefuseDuplicates(profile, model);
         }
 
         return model;
+    }
+
+    // a type whose set was replaced or removed at runtime and that a navigation of another set still reaches stays in the model as a type
+    // without a set: what its last set hid stays out of it (the values are denied anyway, this keeps the names out of $metadata)
+    private static void RemoveRetiredHidden(ODataConventionModelBuilder builder, ODataEntityRegistry registry)
+    {
+        foreach (var type in builder.StructuralTypes.Where(t => registry.FindSet(t.ClrType) is null).ToList())
+        {
+            foreach (var hidden in registry.Find(type.ClrType)?.HiddenProperties ?? [])
+            {
+                if (type.Properties.FirstOrDefault(p => p.PropertyInfo?.Name == hidden)?.PropertyInfo is { } property)
+                {
+                    type.RemoveProperty(property);
+                }
+            }
+        }
     }
 
     // names match regardless of case in URIs: two members of one name would leave it to the parser which one a query reads
@@ -96,7 +119,12 @@ internal static class ODataModel
             var type = (IEdmStructuredType)model.FindDeclaredType(entity.EntityType.FullName);
             foreach (var hidden in entity.HiddenProperties.Where(h => type.FindProperty(h) is not null))
             {
-                entity.SharedHidden.Add(hidden);
+                entity.ShareHidden(hidden);
+                if (!registry.FirstSharedHidden(entity.EntitySet, hidden))
+                {
+                    continue; // said at the first build; the model is built again when the sets change at runtime
+                }
+
                 logger?.LogWarning(
                     "{Set}: {Property} is declared on {Base}, a type the OData model shares with other sets, so Hide cannot remove it; it stays in the model and is refused on {Set} for everyone.",
                     entity.EntitySet, hidden, type.FindProperty(hidden).DeclaringType.FullTypeName(), entity.EntitySet);
@@ -119,7 +147,7 @@ internal static class ODataModel
                 continue;
             }
 
-            var hidden = registry.Find(type.ClrType)?.HiddenProperties ?? [];
+            var hidden = registry.FindSet(type.ClrType)?.HiddenProperties ?? [];
             foreach (var navigation in type.GetNavigations().Cast<INavigationBase>().Concat(type.GetSkipNavigations())
                 .Where(n => n.PropertyInfo is not null && !hidden.Contains(n.Name)))
             {
@@ -130,7 +158,7 @@ internal static class ODataModel
             }
         }
 
-        foreach (var type in seen.Where(t => t.BaseType is null && !t.HasSharedClrType && registry.Find(t.ClrType) is null))
+        foreach (var type in seen.Where(t => t.BaseType is null && !t.HasSharedClrType && registry.FindSet(t.ClrType) is null))
         {
             if (type.FindPrimaryKey() is { } key && key.Properties.All(p => p.PropertyInfo is not null))
             {
@@ -149,7 +177,7 @@ internal static class ODataModel
     /// </summary>
     private static void PropertiesFromEntityFramework(ODataConventionModelBuilder builder, ODataEntityRegistry registry, Func<Type, IEntityType?> entityFramework, ILogger? logger)
     {
-        foreach (var configuration in builder.StructuralTypes.Where(t => registry.Find(t.ClrType) is not null).ToList())
+        foreach (var configuration in builder.StructuralTypes.Where(t => registry.FindSet(t.ClrType) is not null).ToList())
         {
             if (entityFramework(configuration.ClrType) is not { } type)
             {

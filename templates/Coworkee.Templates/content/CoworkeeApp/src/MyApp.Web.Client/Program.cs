@@ -10,6 +10,12 @@ using Coworkee.Client.Blazor.Reporting;
 #if (cms)
 using Coworkee.Client.Blazor.Cms;
 #endif
+#if (withDynamicEntities)
+using Coworkee.Client.Blazor.DynamicEntities;
+#endif
+#if (externalApis)
+using Coworkee.Client.Blazor.ExternalApis;
+#endif
 #if (withCmsWidgets)
 using Coworkee.Client.Blazor.Cms.Widgets;
 using MyApp.Widgets.Components;
@@ -66,6 +72,12 @@ builder.Services.AddCoworkeeReporting(baseAddress);
 #endif
 #if (cms)
 builder.Services.AddCoworkeeCms(baseAddress);
+#endif
+#if (withDynamicEntities)
+builder.Services.AddCoworkeeDynamicEntities(baseAddress);
+#endif
+#if (externalApis)
+builder.Services.AddCoworkeeExternalApis(baseAddress);
 #endif
 #if (withCmsWidgets)
 // the web components of WidgetCatalog on the HTML pages of the CMS, rendered in the app with its sign-in

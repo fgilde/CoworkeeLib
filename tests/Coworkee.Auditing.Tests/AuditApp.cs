@@ -192,6 +192,7 @@ internal sealed class NotesModel : IModelContributor, IVersionedTypeContributor,
     {
         modelBuilder.Entity<Note>();
         modelBuilder.Entity<Memo>();
+        modelBuilder.Entity<Slip>();
     }
 
     public void Define(VersionedTypeContext context) => context.Add<Note>("Note", Manage);
@@ -213,6 +214,14 @@ public sealed class TestAuditModule : CoworkeeModule, IWebModule
         context.Services.AddMessagingFromAssembly(typeof(TestAuditModule).Assembly);
         context.Services.AddODataEntity<Memo>("Memos", NotesModel.Manage, o => o.HideUnless(m => m.Priority, NotesModel.Priorities));
         context.Services.AddEntityHistory("Memos", NotesModel.Manage, (Memo m) => new SaveMemo(m.Id, m.Text, m.Priority));
+        // history of sets added while the app runs (RuntimeHistoryTests): empty until a test fills it
+        context.Services.AddSingleton<RuntimeHistory>();
+        context.Services.AddSingleton<History.IEntityHistorySource>(sp => sp.GetRequiredService<RuntimeHistory>());
+        // a context of a package on the app's connection (PackageHistoryTests): opened when something asks for a chit
+        context.Services.AddScoped<Chits>();
+        context.Services.AddSingleton<IEntityDbContextSource, ChitsSource>();
+        context.Services.AddScoped<Strays>();
+        context.Services.AddSingleton<IEntityDbContextSource, StraysSource>();
         context.Services.AddCoworkeeDbContext<AuditTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }

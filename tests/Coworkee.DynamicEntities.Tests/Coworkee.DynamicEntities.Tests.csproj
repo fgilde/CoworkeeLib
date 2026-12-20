@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- the tests build SQL from table names of their own -->
+    <NoWarn>$(NoWarn);EF1002</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Coworkee.DynamicEntities\Coworkee.DynamicEntities.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Testing\Coworkee.Testing.csproj" />
+    <!-- the consumers that follow the entity sets by themselves (ConsumerTests) -->
+    <ProjectReference Include="..\..\src\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Alerts\Coworkee.Alerts.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Reporting\Coworkee.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Pdf\Coworkee.Pdf.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+</Project>

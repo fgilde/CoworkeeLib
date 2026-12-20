@@ -1,0 +1,16 @@
+@if (_set is { } set)
+{
+    <OptionalODataPicker EntitySet="@set" TextProperty="@nameof(DynamicRow.Display)" Value="Value" ValueChanged="ValueChanged" Label="@(Required ? Label + " *" : Label)"
+                         Disabled="ReadOnly" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    @if ((Error ?? HelperText) is { } note)
+    {
+        <MudText Typo="Typo.caption" Color="@(Error is null ? Color.Default : Color.Error)" Class="d-block ms-3" data-testid="reference-note">@note</MudText>
+    }
+}
+else
+{
+    @* no schema the user sees: an entity set of the app's code (or nothing they may read), chosen through the title lookup *@
+    <MudAutocomplete T="ReferenceTitleDto" Value="_chosen" ValueChanged="ChooseAsync" SearchFunc="SearchAsync" ToStringFunc="@(item => item?.Title ?? string.Empty)"
+                     Label="@(Required ? Label + " *" : Label)" Disabled="ReadOnly" Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="250" HelperText="@HelperText"
+                     Error="Error is not null" ErrorText="@Error" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="reference-lookup" />
+}

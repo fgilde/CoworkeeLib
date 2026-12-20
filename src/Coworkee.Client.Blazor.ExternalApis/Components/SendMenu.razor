@@ -1,0 +1,15 @@
+@* the bindings of the set the user may start; nothing when there is none *@
+@if (_offers is { Count: > 0 } offers)
+{
+    <RealtimeSubscription Topic="@ExternalApiTopics.Changed" OnEvent="_ => LoadAsync()" />
+    <MudMenu Icon="@Icons.Material.Outlined.CloudUpload" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+             aria-label="@L["Send to an external API"]" title="@L["Send to an external API"]" data-testid="external-api-send">
+        @foreach (var offer in offers)
+        {
+            <MudMenuItem Icon="@Icons.Material.Outlined.Send" Disabled="@(Ids.Count == 0)" title="@(Ids.Count == 0 ? L["Select the records first."] : null)"
+                         OnClick="() => SendAsync(offer)" data-offer="@offer.Title">@offer.Title</MudMenuItem>
+        }
+        <MudDivider />
+        <MudMenuItem Icon="@Icons.Material.Outlined.History" Href="/admin/external-apis" data-testid="external-api-jobs-link">@L["Jobs"]</MudMenuItem>
+    </MudMenu>
+}

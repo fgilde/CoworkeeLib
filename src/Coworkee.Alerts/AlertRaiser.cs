@@ -35,7 +35,13 @@ internal sealed class AlertRaiser(
             return;
         }
 
-        var set = entities.Find(rule.EntitySet)!;
+        // asked again: the set may have gone since the check above (ODataRuntime.ApplyAsync)
+        if (entities.Find(rule.EntitySet) is not { } set)
+        {
+            state.Failed(NoSet(rule.EntitySet), rule.IntervalMinutes, now);
+            return;
+        }
+
         var open = await db.Set<AlertOccurrence>().Where(o => o.RuleId == rule.Id && o.ClearedAt == null).ToListAsync(cancellationToken);
         var limits = options.Value;
         var check = await AsOwnerAsync(rule, services => AlertRows.CheckAsync(services, set, rule, [.. open.Select(o => o.EntityId)], now, limits.MaxMatchesPerRule, null, cancellationToken));
@@ -100,12 +106,14 @@ internal sealed class AlertRaiser(
     {
         if (entities.Find(rule.EntitySet) is null)
         {
-            return $"Rules cannot watch '{rule.EntitySet}'.";
+            return NoSet(rule.EntitySet);
         }
 
         var active = await db.Set<User>().IgnoreQueryFilters().AnyAsync(u => u.Id == rule.OwnerId && u.TenantId == rule.TenantId && u.IsActive, cancellationToken);
         return active ? null : "The owner of the rule is no longer an active user; saving the rule makes you its owner.";
     }
+
+    internal static string NoSet(string entitySet) => $"Rules cannot watch '{entitySet}'.";
 
     private async Task RaiseAsync(AlertRule rule, ODataEntityRegistration set, IReadOnlyList<AlertMatch> matches, DateTimeOffset now, CancellationToken cancellationToken)
     {

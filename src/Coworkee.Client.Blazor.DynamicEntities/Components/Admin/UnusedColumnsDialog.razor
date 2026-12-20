@@ -1,0 +1,39 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="schema-columns-dialog">
+    <DialogContent>
+        @if (_columns is null)
+        {
+            @if (_problem is null)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+        }
+        else if (_columns.Count == 0)
+        {
+            <MudText Typo="Typo.body2" data-testid="schema-columns-empty">@L["Every column of the table is used by a version."]</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">@L["No version uses these columns. Removing a column deletes its values for good."]</MudText>
+            @foreach (var column in _columns)
+            {
+                <div data-column="@column.Name">
+                    <MudCheckBox T="bool" Value="@_chosen.Contains(column.Id)" ValueChanged="@(on => _ = on ? _chosen.Add(column.Id) : _chosen.Remove(column.Id))" Color="Color.Primary" Dense="true">
+                        <span class="cw-schema-name">@column.Name</span> · @L[SchemaTexts.Type(column.Type)] · @L["{0} records with a value", column.Records]
+                    </MudCheckBox>
+                </div>
+            }
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-testid="schema-columns-problem">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L[_columns is { Count: 0 } ? "Close" : "Cancel"]</MudButton>
+        @if (_columns is { Count: > 0 })
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="RemoveAsync" Disabled="@(_removing || _chosen.Count == 0)"
+                       data-testid="schema-columns-remove">@L["Remove columns"]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>

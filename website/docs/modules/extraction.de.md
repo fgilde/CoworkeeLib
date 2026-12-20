@@ -61,6 +61,19 @@ Feldtypen sind `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` 
 
 Panel und API nennen ein Schema über seinen Schlüssel. Im Code kannst du jedes Schema übergeben; ohne Schlüssel wird es unter `schema-` und einem Hash seiner Felder gespeichert.
 
+### Referenzbilder und bekannte Werte
+
+Ein Feld kann bis zu drei **Referenzbilder** tragen (`ExtractionField.References`, `ExtractionField.MaxReferences`): ein Bild eines früheren Dokuments, auf dem die Stelle des Werts markiert ist. Jedes ist eine `ExtractionReference(SourceKind, SourceId, Region, Hint)`: Das Bild wird über die [Quelle](#quellen) seiner Art gelesen, `Region` ist der Bereich in Anteilen des Bildes (`new ExtractionRegion(0.6, 0.05, 0.3, 0.08)`: x, y, Breite, Höhe von oben links), `Hint` ein Satz für die KI. Vor dem Dokument sendet der Extraktor jedes Bild mit rot umrahmtem Bereich und einer Beschriftung: *Example for the field "Invoice number" (Number). The relevant area is marked red … Do NOT take the values from the example.* Das Dokument folgt mit der Beschriftung *The document to extract from:*. Höchstens acht Bilder bis 2 MB gehen in eine Anfrage; nur Modelle, die Dateien lesen, bekommen sie. `Problem()` lehnt mehr als drei pro Feld oder einen Bereich außerhalb des Bildes ab.
+
+```csharp
+new ExtractionField("Number", ExtractionFieldType.Text, "Invoice number")
+{
+    References = [new ExtractionReference("my-pictures", pictureId.ToString(), new ExtractionRegion(0.62, 0.04, 0.3, 0.07), "Below the logo")],
+}
+```
+
+`OpenValues = true` macht aus `AllowedValues` **bekannte Werte** statt einer Auswahl: Der Prompt nennt sie „Known values“, und die Antwort darf einen anderen Text enthalten (kein `enum` im JSON-Schema). Der Import der [dynamischen Entitäten](dynamic-entities.md#import-aus-dokumenten) nutzt das für Wertelisten, damit ein Wert, den die Liste nicht hat, in der Prüfung landet, statt auf den nächstbesten gebogen zu werden. An die KI gesendete Dateien können eine eigene Beschriftung tragen: `AiChatFile(Name, ContentType, Content, Label)`; die Beschriftung geht als Text direkt vor der Datei.
+
 ## Quellen
 
 Extraktionen gehören zu einem Dokument, benannt über eine Quellart und eine Id. Die Art `file` ist eingebaut: die gespeicherten Dateien von [Coworkee.Files](files.md), gelesen mit den Ordnerrechten des aktuellen Nutzers. Eigene Arten ergänzt eine App mit einem Resolver:
@@ -162,6 +175,7 @@ curl "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "
 | `ReadOnly` | zeigt die Werte ohne Eingabefelder und ohne *Daten extrahieren* |
 | `AllowCorrections` | Eingabefelder und *Korrekturen speichern* (braucht zusätzlich `Extraction.Correct`); standardmäßig an |
 | `LowConfidence` | Werte unter dieser Sicherheit werden markiert (0,7) |
+| `FieldLabel` | die Beschriftung eines Felds in der Sprache des Benutzers (`field => ...`); `null` behält die Beschriftung des Schemas, die für die KI geschrieben ist |
 | `Changed` | wird nach jeder Änderung mit der Extraktion aufgerufen |
 
 Jedes Feld bekommt ein Eingabefeld seines Typs mit einem Chip für die Sicherheit; sein Tooltip zeigt Zitat und Seite. Positionen sind eine Tabelle, in der du Zeilen ergänzt und entfernst. Solange der Job läuft, zeigt das Panel den Fortschritt, und es lädt sich selbst neu, wenn sich die Extraktion ändert, auf jeder Instanz und durch jeden (Topic `extractions:{kind}:{id}`, nur für Nutzer, die das Dokument lesen dürfen). *Erneut extrahieren* fragt vorher nach, wenn dabei Korrekturen verloren gingen.

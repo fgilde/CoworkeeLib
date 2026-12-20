@@ -53,16 +53,18 @@ public sealed class ImportService(
         var importable = (await TargetsAsync(cancellationToken)).Select(t => t.EntitySet).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return
         [
-            .. sets.Value.Select(s => new DataTransferSetDto(s.Name, IsLibrary(registry.Find(s.Name)!.EntityType), importable.Contains(s.Name), [.. s.Fields.Keys])
-            {
-                Title = registry.Find(s.Name)!.Title,
-            })
+            // a set that went since the list was read (ODataRuntime.ApplyAsync) is left out
+            .. sets.Value.Select(s => (Set: s, Entity: registry.Find(s.Name))).Where(s => s.Entity is not null)
+                .Select(s => new DataTransferSetDto(s.Set.Name, IsLibrary(s.Entity!.EntityType), importable.Contains(s.Set.Name), [.. s.Set.Fields.Keys])
+                {
+                    Title = s.Entity.Title,
+                })
                 .OrderBy(s => !s.System).ThenBy(s => s.EntitySet, StringComparer.OrdinalIgnoreCase),
         ];
     }
 
     // ponytail: by assembly name; an app whose assemblies start with "Coworkee." lists its sets as library sets
-    private static bool IsLibrary(Type entity) => entity.Assembly.GetName().Name?.StartsWith("Coworkee.", StringComparison.Ordinal) == true;
+    internal static bool IsLibrary(Type entity) => entity.Assembly.GetName().Name?.StartsWith("Coworkee.", StringComparison.Ordinal) == true;
 
     public async Task<Result<ImportSheetDto>> UploadAsync(string entitySet, string fileName, byte[] content, CancellationToken cancellationToken)
     {

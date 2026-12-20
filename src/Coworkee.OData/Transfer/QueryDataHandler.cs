@@ -58,9 +58,9 @@ internal sealed class QueryDataHandler(IServiceProvider services, ODataEntityReg
         var sets = new List<DataSetInfo>();
         foreach (var entity in registry.Entities)
         {
-            if (await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, cancellationToken))
+            // a set the model lacks: the sets changed between the read of the model and of the sets (ODataRuntime.ApplyAsync); the next call lists it
+            if (model.FindDeclaredType(entity.EntityType.FullName) is IEdmStructuredType type && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, cancellationToken))
             {
-                var type = (IEdmStructuredType)model.FindDeclaredType(entity.EntityType.FullName);
                 var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, entity.EntityType, cancellationToken);
                 var fields = type.StructuralProperties()
                     .Where(p => (p.Type.IsPrimitive() || p.Type.IsEnum()) && !denied.Contains(p.Name))

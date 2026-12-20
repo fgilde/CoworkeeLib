@@ -1,0 +1,100 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="operation-dialog">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-1">
+            <MudSelect T="Guid" @bind-Value="_connectionId" Label="@L["Connection"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="operation-connection">
+                @foreach (var connection in Connections)
+                {
+                    <MudSelectItem T="Guid" Value="connection.Id">@connection.Title</MudSelectItem>
+                }
+            </MudSelect>
+            <MudStack Row="true" Spacing="3">
+                <MudTextField T="string" @bind-Value="_title" Label="@L["Title"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Required="true" Immediate="true" data-testid="operation-title" />
+                <MudTextField T="string" @bind-Value="_key" Label="@L["Key"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="100" Required="true" Immediate="true" data-testid="operation-key" />
+            </MudStack>
+            <MudStack Row="true" Spacing="3">
+                <MudSelect T="string" @bind-Value="_method" Label="@L["Method"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:140px">
+                    @foreach (var method in Methods)
+                    {
+                        <MudSelectItem T="string" Value="method">@method</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" @bind-Value="_path" Label="@L["Path"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000"
+                              HelperText="@L["Below the base address; {name} is a path parameter."]" data-testid="operation-path" />
+            </MudStack>
+            <MudText Typo="Typo.subtitle2">@L["Parameters"]</MudText>
+            <MudSimpleTable Dense="true" Outlined="true" Elevation="0" data-testid="operation-parameters">
+                <thead><tr><th>@L["Name"]</th><th>@L["In"]</th><th>@L["Required"]</th><th>@L["Fixed value"]</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var parameter in _parameters)
+                    {
+                        <tr>
+                            <td><MudTextField T="string" @bind-Value="parameter.Name" Variant="Variant.Text" Margin="Margin.Dense" MaxLength="100" /></td>
+                            <td>
+                                <MudSelect T="ExternalApiParameterLocation" @bind-Value="parameter.In" Variant="Variant.Text" Margin="Margin.Dense">
+                                    <MudSelectItem T="ExternalApiParameterLocation" Value="ExternalApiParameterLocation.Path">@L["Path"]</MudSelectItem>
+                                    <MudSelectItem T="ExternalApiParameterLocation" Value="ExternalApiParameterLocation.Query">@L["Query"]</MudSelectItem>
+                                    <MudSelectItem T="ExternalApiParameterLocation" Value="ExternalApiParameterLocation.Header">@L["Header"]</MudSelectItem>
+                                </MudSelect>
+                            </td>
+                            <td><MudCheckBox T="bool" @bind-Value="parameter.Required" Size="Size.Small" /></td>
+                            <td><MudTextField T="string" @bind-Value="parameter.Value" Variant="Variant.Text" Margin="Margin.Dense" MaxLength="2000" /></td>
+                            <td><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete"]" OnClick="() => _parameters.Remove(parameter)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => _parameters.Add(new())" Style="align-self:start" data-testid="operation-parameter-add">
+                @L["Add parameter"]
+            </MudButton>
+            <MudSelect T="ExternalApiBodyMode" @bind-Value="_bodyMode" Label="@L["Body"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="operation-body-mode">
+                @foreach (var mode in Enum.GetValues<ExternalApiBodyMode>())
+                {
+                    <MudSelectItem T="ExternalApiBodyMode" Value="mode">@ExternalApiTexts.Body(mode, L)</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_bodyMode == ExternalApiBodyMode.Object)
+            {
+                <MudTextField T="string" @bind-Value="_itemsPath" Label="@L["Where the records go"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" HelperText="@L["A path in the object, for example data.items."]" />
+            }
+            @if (_bodyMode != ExternalApiBodyMode.None)
+            {
+                <MudTextField T="string" @bind-Value="_bodyFields" Label="@L["Fields of the body"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              HelperText="@L["Separated by commas; the bindings offer them as body.field."]" />
+            }
+            <MudSelect T="ExternalApiResponseMode" @bind-Value="_responseMode" Label="@L["Answer"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="operation-response-mode">
+                <MudSelectItem T="ExternalApiResponseMode" Value="ExternalApiResponseMode.Direct">@L["Direct"]</MudSelectItem>
+                <MudSelectItem T="ExternalApiResponseMode" Value="ExternalApiResponseMode.Poll">@L["Asks for the status"]</MudSelectItem>
+            </MudSelect>
+            @if (_responseMode == ExternalApiResponseMode.Poll)
+            {
+                <MudTextField T="string" @bind-Value="_resultIdPath" Label="@L["Id in the answer"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" HelperText="@L["A path in the answer, for example id or ticket.id."]" />
+                <MudTextField T="string" @bind-Value="_statusPath" Label="@L["Status path"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000" HelperText="@L["For example /jobs/{id}; the server asks it until the status is final."]" />
+                <MudTextField T="string" @bind-Value="_statusField" Label="@L["Status field"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" />
+                <MudStack Row="true" Spacing="3">
+                    <MudTextField T="string" @bind-Value="_doneValues" Label="@L["Values for done"]" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@L["Separated by commas"]" />
+                    <MudTextField T="string" @bind-Value="_failedValues" Label="@L["Values for failed"]" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@L["Separated by commas"]" />
+                </MudStack>
+            }
+            <MudSwitch T="bool" @bind-Value="_idempotencyKey" Color="Color.Primary" Label="@L["Send an idempotency key"]" data-testid="operation-idempotency" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="margin-top:-12px">
+                @L["Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too."]
+            </MudText>
+            <MudSelect T="Guid?" @bind-Value="_followUpOf" Label="@L["Follows"]" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       HelperText="@L["Offered on a job of that operation once it succeeded; {id} is its result id."]">
+                @foreach (var operation in Operations.Where(o => o.Id != Operation?.Id))
+                {
+                    <MudSelectItem T="Guid?" Value="operation.Id">@operation.Title</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="operation-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_title) || string.IsNullOrWhiteSpace(_key) || _connectionId == Guid.Empty)" data-testid="operation-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -1,13 +1,5 @@
 @inject CoworkeeLocalizer L
-@*#if (reports && cms)
-<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly, typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly }">
-#elseif (reports)
-<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly, typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly }">
-#elseif (cms)
-<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly }">
-#else
-<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly }">
-#endif*@
+<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="Assemblies">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(CoworkeeLayout)">
             <NotAuthorized>
@@ -20,3 +12,23 @@
         <LayoutView Layout="typeof(CoworkeeLayout)"><MudText>@L["Not found."]</MudText></LayoutView>
     </NotFound>
 </Router>
+
+@code {
+    /// <summary>The assemblies with pages besides the app's own: the library and its optional client packages. The web host maps the same list.</summary>
+    public static readonly System.Reflection.Assembly[] Assemblies =
+    [
+        typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly,
+@*#if (reports)
+        typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly,
+#endif*@
+@*#if (cms)
+        typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly,
+#endif*@
+@*#if (withDynamicEntities)
+        typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensions).Assembly,
+#endif*@
+@*#if (externalApis)
+        typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).Assembly,
+#endif*@
+    ];
+}

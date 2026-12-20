@@ -1,0 +1,31 @@
+<div class="d-flex flex-column gap-1" data-testid="time-series">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudText Typo="Typo.subtitle2">@Label</MudText>
+        @if (Total is { } total)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-testid="time-series-total">@AggregateText: @total</MudChip>
+        }
+    </MudStack>
+    @if (HelperText is { Length: > 0 })
+    {
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">@HelperText</MudText>
+    }
+    @if (Shown.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="time-series-empty">@L["The period of the series has no months yet."]</MudText>
+    }
+    else
+    {
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">
+            @foreach (var month in Shown)
+            {
+                <MudNumericField T="decimal?" Label="@MonthText(month)" Value="@ValueOf(month)" ValueChanged="v => SetAsync(month, v)" Disabled="ReadOnly"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" data-month="@month" />
+            }
+        </div>
+    }
+    @if (Error is { Length: > 0 })
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error" data-testid="time-series-error">@Error</MudText>
+    }
+</div>

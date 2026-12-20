@@ -1,0 +1,39 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="list-value-dialog">
+    <DialogContent>
+        <MudStack Spacing="4" Class="pt-1">
+            <MudTextField T="string" @bind-Value="_label" Label="@L["Label"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="200" Required="true"
+                          AutoFocus="true" HelperText="@L["The value as imports and the API name it; the titles are what people read."]" data-testid="list-value-label" />
+            <LanguageTexts @bind-Value="_titles" Label="@L["Title"]" />
+            <MudTextField T="string" @bind-Value="_aliases" Label="@L["Aliases"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="1000"
+                          HelperText="@L["Other names of the value, separated by commas; an import finds the value by them."]" data-testid="list-value-aliases" />
+            <div class="d-flex gap-3">
+                <MudDatePicker Label="@L["Valid from"]" @bind-Date="_from" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" />
+                <MudDatePicker Label="@L["Valid to"]" @bind-Date="_to" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" />
+                <MudNumericField T="int" @bind-Value="_order" Label="@L["Order"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:120px" />
+            </div>
+            @foreach (var item in Attributes)
+            {
+                var title = DynamicTexts.Of(item.Titles ?? new Dictionary<string, string>(), L, item.Name);
+                <div data-attribute="@item.Name">
+                    @if (item.PerPeriod)
+                    {
+                        <PeriodValuesEditor Value="Periods(item.Name)" ValueChanged="p => SetPeriods(item.Name, p)" Type="item.Type" Label="@title" />
+                    }
+                    else
+                    {
+                        <AttributeInput Value="@_values.GetValueOrDefault(item.Name, AttributeInput.None)" ValueChanged="v => _values[item.Name] = v" Type="item.Type" Label="@title" />
+                    }
+                </div>
+            }
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="list-value-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="@(_saving || string.IsNullOrWhiteSpace(_label))"
+                   data-testid="list-value-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

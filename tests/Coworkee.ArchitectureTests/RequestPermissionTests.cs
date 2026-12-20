@@ -17,6 +17,8 @@ public sealed class RequestPermissionTests
         (typeof(Coworkee.Identity.Users.Fields.UserField).Assembly, "Coworkee.Identity.Users.Fields"),
         (typeof(CoworkeeWidgetsServerModule).Assembly, null),
         (typeof(Coworkee.Features.Monitoring.GetEnvironment).Assembly, "Coworkee.Features.Monitoring"),
+        (typeof(Coworkee.DynamicEntities.CoworkeeDynamicEntitiesModule).Assembly, null),
+        (typeof(Coworkee.ExternalApis.CoworkeeExternalApisModule).Assembly, null),
     ];
 
     /// <summary>A permission, or the marker with a reason (an empty one says nothing).</summary>

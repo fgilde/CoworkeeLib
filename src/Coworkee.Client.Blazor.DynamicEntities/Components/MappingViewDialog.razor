@@ -1,0 +1,53 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="mapping-view">
+    <DialogContent>
+        @if (_view is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_view.Records.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="mapping-view-empty">@L["There are no records to show."]</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mb-2">@L["Computed with the mapping, nothing is saved."]</MudText>
+            <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Hover="true" Style="overflow-x:auto" data-testid="mapping-view-table">
+                <thead>
+                    <tr>
+                        @foreach (var column in _view.Columns)
+                        {
+                            <th>@L[column.Label]</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var record in _view.Records)
+                    {
+                        <tr @key="record.Id">
+                            @foreach (var column in _view.Columns)
+                            {
+                                <td>
+                                    @if (record.Errors.TryGetValue(column.Name, out var error))
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Error" title="@L[error]">@L["cannot be computed"]</MudText>
+                                    }
+                                    else
+                                    {
+                                        @MappingValues.Text(record.Values.GetValueOrDefault(column.Name), L)
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Close()">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>

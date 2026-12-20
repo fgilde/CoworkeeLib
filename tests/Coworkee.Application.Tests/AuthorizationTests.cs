@@ -104,6 +104,19 @@ public sealed class AuthorizationTests
         manager.Groups.ShouldBe([("Demo", "Demo")]);
     }
 
+    [Fact]
+    public void A_store_names_its_groups_and_a_group_without_a_name_shows_its_key()
+    {
+        var store = new ListStore([new PermissionDefinition("Dynamic.Move.View", "Dynamic.Move", "View", []), new PermissionDefinition("Custom.Export", "Custom", "Export", [])])
+        {
+            Groups = [("Dynamic.Move", "Moves"), ("Demo", "Taken")],
+        };
+        var manager = Manager(ctx => ctx.Group("Demo", "Demo").Add("Demo.Read", "Read"), store);
+
+        // a group of the code keeps the name the code gave it
+        manager.Groups.ShouldBe([("Demo", "Demo"), ("Dynamic.Move", "Moves"), ("Custom", "Custom")]);
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private IDispatcher Dispatcher()
@@ -137,6 +150,8 @@ public sealed class AuthorizationTests
     private sealed class ListStore(IReadOnlyList<PermissionDefinition> current) : IStoredPermissionDefinitions
     {
         public IReadOnlyList<PermissionDefinition> Current { get; set; } = current;
+
+        public IReadOnlyList<(string Name, string DisplayName)> Groups { get; set; } = [];
     }
 
     private sealed class FakeUser : ICurrentUser

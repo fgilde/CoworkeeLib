@@ -106,7 +106,7 @@ internal static class FacetResponse
 
         // the facets are built in CLR names; a route that renames properties gets its own names, which its filters understand
         return services.GetRequiredService<ODataRoutes>().Find(http.ODataFeature().RoutePrefix) is { RenamesProperties: true } route
-            ? ODataNames.ToRoute(result, services.GetRequiredService<ODataModels>().Of(route), typeof(T))
+            ? ODataNames.ToRoute(result, ODataPipeline.Model(http.Request), typeof(T))
             : result;
     }
 
@@ -189,18 +189,21 @@ internal static class FacetResponse
     private static async Task<bool> RefusedAsync<T>(IQueryable<T> rows, FacetGroup facet, HttpContext http, CancellationToken cancellationToken)
         where T : class
     {
-        var denied = http.Items[ODataEntityAccess.DeniedItem] as Dictionary<string, IReadOnlySet<string>> ?? await ODataEntityAccess.DeniedByTypeAsync(http.RequestServices, cancellationToken);
+        var denied = http.Items[ODataEntityAccess.DeniedItem] as Dictionary<string, IReadOnlySet<string>> ?? await ODataEntityAccess.DeniedByTypeAsync(http.RequestServices, cancellationToken, typeof(T));
+        // facet paths are CLR names: read with the default model of the sets the request was routed by, not with the model of a change since
+        var model = ODataModels.DefaultOf(ODataPipeline.Model(http.Request));
         foreach (var read in new[] { facet.ValuePath ?? facet.Field, facet.LabelPath }.OfType<string>())
         {
             try
             {
-                if (ODataQueryGuard.Denies(http.RequestServices, typeof(T), $"{Normalize(read).Replace('.', '/')} ne null", denied))
+                if (ODataQueryGuard.Denies(http.RequestServices, typeof(T), $"{Normalize(read).Replace('.', '/')} ne null", denied, null, model))
                 {
                     return true;
                 }
             }
-            catch (Microsoft.OData.ODataException)
+            catch (Exception exception) when (exception is Microsoft.OData.ODataException or ArgumentException)
             {
+                // ArgumentException: a model without the type; what cannot be checked is left out
                 return true;
             }
         }
@@ -250,7 +253,10 @@ internal static class FacetResponse
 
         var services = request.RequestServices;
         var prefix = clrNames ? null : request.ODataFeature().RoutePrefix;
-        var parsed = ODataQueryGuard.Request(services, QueryString.Create("$filter", filter), prefix).ODataQueryOptions<T>(services.GetRequiredService<ODataModels>().Of(prefix));
+        // the models of the sets the request was routed by (its own, or their default model for CLR names): the route's current model is another one
+        // once the sets changed at runtime
+        var model = clrNames ? ODataModels.DefaultOf(ODataPipeline.Model(request.Request)) : ODataPipeline.Model(request.Request);
+        var parsed = ODataQueryGuard.Request(services, QueryString.Create("$filter", filter), prefix).ODataQueryOptions<T>(model);
         ODataLimits.Check(parsed, services);
         return await ScopeOf<T>(request).ApplyAsync(rows.ApplyODataFilter(parsed), cancellationToken);
     }

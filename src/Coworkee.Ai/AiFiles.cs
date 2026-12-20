@@ -34,6 +34,11 @@ internal static class AiFiles
         foreach (var file in (files ?? []).Take(MaxFiles))
         {
             var type = file.ContentType.Split(';')[0].Trim().ToLowerInvariant();
+            if (file.Label is { Length: > 0 } label)
+            {
+                yield return new TextContent(label);
+            }
+
             if (file.Content.Length is 0 or > MaxBytes)
             {
                 yield return new TextContent($"[File \"{file.Name}\" was attached, but it is empty or too large to pass to the AI.]");

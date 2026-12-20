@@ -38,6 +38,9 @@ public sealed partial class PersonalDataCoverageTests
         ["Comment.AuthorId"] = "SocialPersonalData",
         ["DashboardReport.UserId"] = "ReportPersonalData",
         ["DataTransferJob.UserId"] = "DataTransferPersonalData",
+        ["DynamicSchemaJob.UserId"] = "DynamicEntitiesPersonalData",
+        ["DynamicImportDocument.UserId"] = "DynamicEntitiesPersonalData",
+        ["DynamicSchemaVersion.PublishedBy"] = "DynamicEntitiesPersonalData (tombstone)",
         ["ExportSchedule.Recipients"] = "DataTransferPersonalData (address removed)",
         ["ExportSchedule.UserId"] = "DataTransferPersonalData",
         ["StoredExtraction.ReviewedBy"] = "ExtractionPersonalData (tombstone)",
@@ -85,8 +88,8 @@ public sealed partial class PersonalDataCoverageTests
         ["WorkflowStep.UserId"] = "WorkflowPersonalData",
     };
 
-    // names that look like a user and are none: a mail subject, a workflow state
-    private static readonly string[] Unrelated = ["MailTemplateOverride.Subject", "OutgoingMail.Subject", "WorkflowStep.To"];
+    // names that look like a user and are none: a mail subject, a workflow state, the record imported ones belong to
+    private static readonly string[] Unrelated = ["MailTemplateOverride.Subject", "OutgoingMail.Subject", "WorkflowStep.To", "DynamicImportDocument.OwnerId"];
 
     private static readonly string[] Bookkeeping = ["CreatedBy", "ModifiedBy", "DeletedBy"];
 

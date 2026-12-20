@@ -1,0 +1,233 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="schema-property-dialog">
+    <DialogContent>
+        <MudStack Spacing="5" Class="pt-1">
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.subtitle1">@L["Basics"]</MudText>
+                <div data-field="name">
+                    <MudTextField T="string" Value="_p.Name" ValueChanged="SetName" Label="@L["Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true"
+                                  Disabled="@(Published || Disabled)" AutoFocus="@(!Published)" Adornment="@(Published ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
+                                  Error="@(NameError is not null)" ErrorText="@NameError"
+                                  HelperText="@L[Published ? "The name of a published property is fixed." : "Name of the value in the APIs, exports and imports; it cannot change after saving."]" />
+                </div>
+                <div data-field="type">
+                    <MudSelect T="DynamicPropertyType" Value="_p.Type" ValueChanged="SetType" Label="@L["Type"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled"
+                               HelperText="@(Retyped ? L["A new type adds a new column. Publishing offers to convert the values."] : null)">
+                        @foreach (var type in Enum.GetValues<DynamicPropertyType>())
+                        {
+                            <MudSelectItem T="DynamicPropertyType" Value="type" data-type="@type">@L[SchemaTexts.Type(type)]</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+                <LanguageTexts Value="_p.Titles" ValueChanged="@(texts => _p = _p with { Titles = texts })" Label="@L["Title"]" Disabled="Disabled" />
+                <LanguageTexts Value="_p.Descriptions" ValueChanged="@(texts => _p = _p with { Descriptions = texts })" Label="@L["Description"]" MaxLength="500" Disabled="Disabled" />
+                <MudSelect T="string" Value="@(_p.Group ?? string.Empty)" ValueChanged="@(group => _p = _p with { Group = group.Length == 0 ? null : group })" Label="@L["Group"]"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
+                    <MudSelectItem T="string" Value="@string.Empty">@L["Without group"]</MudSelectItem>
+                    @foreach (var group in Definition.Groups.OrderBy(g => g.Order))
+                    {
+                        <MudSelectItem T="string" Value="@group.Name">@DynamicTexts.Of(group.Titles, L, group.Name)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudStack>
+
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.subtitle1">@L["Rules"]</MudText>
+                <MudSelect T="RequiredMode" Value="_p.Required" ValueChanged="@(mode => _p = _p with { Required = mode })" Label="@L["Required"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Disabled="@(Disabled || _p.Formula is not null)">
+                    @foreach (var mode in Enum.GetValues<RequiredMode>())
+                    {
+                        <MudSelectItem T="RequiredMode" Value="mode">@L[SchemaTexts.Required(mode)]</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_p.Type == DynamicPropertyType.Reference)
+                {
+                    <div data-field="reference">
+                        <MudAutocomplete T="string" Value="@_p.Reference?.Target" ValueChanged="SetTarget" SearchFunc="TargetsAsync" CoerceValue="true" Label="@L["Target"]" Variant="Variant.Outlined"
+                                         Margin="Margin.Dense" Disabled="Disabled" Required="true" Error="@(Error(Reference) is not null)" ErrorText="@Error(Reference)"
+                                         HelperText="@L["The key of a schema or the entity set of the app the property refers to."]" />
+                        <MudSwitch T="bool" Value="@(_p.Reference?.BelongsTo ?? false)" ValueChanged="@(belongs => _p = _p with { Reference = new(_p.Reference?.Target ?? string.Empty, belongs) })"
+                                   Label="@L["Belongs to"]" Color="Color.Primary" Disabled="@(Disabled || BelongsToReason is not null)" data-testid="schema-property-belongs-to" />
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" data-testid="schema-property-belongs-to-hint">
+                            @(BelongsToReason ?? L["A record belongs to the record it refers to: it shows under it and is deleted with it."])
+                        </MudText>
+                    </div>
+                }
+                @if (_p.Type == DynamicPropertyType.ValueList)
+                {
+                    <div data-field="valueList">
+                        <MudSelect T="string" Value="_p.ValueList" ValueChanged="@(key => _p = _p with { ValueList = key })" Label="@L["Value list"]" Variant="Variant.Outlined"
+                                   Margin="Margin.Dense" Disabled="Disabled" Required="true" Error="@(Error(nameof(_p.ValueList)) is not null)" ErrorText="@Error(nameof(_p.ValueList))"
+                                   HelperText="@(_lists is { Count: 0 } ? L["There are no value lists yet: add one under Value lists."] : null)" data-testid="schema-property-value-list">
+                            @foreach (var list in _lists ?? [])
+                            {
+                                <MudSelectItem T="string" Value="@list.Key">@DynamicTexts.Of(list.Titles, L, list.Key)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                }
+                @if (_p.Type == DynamicPropertyType.TimeSeries)
+                {
+                    <div class="d-flex flex-column gap-2" data-field="timeSeries">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["A value per month from the first to the last date: dates of the record, or of the record it belongs to (owner.Start)."]</MudText>
+                        <div class="d-flex gap-3">
+                            <MudAutocomplete T="string" Value="@_p.TimeSeries?.From" ValueChanged="@(from => SetSeries(from, null))" SearchFunc="DatesAsync" CoerceValue="true"
+                                             Label="@L["From"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled" Required="true" data-testid="schema-property-series-from" />
+                            <MudAutocomplete T="string" Value="@_p.TimeSeries?.To" ValueChanged="@(to => SetSeries(null, to))" SearchFunc="DatesAsync" CoerceValue="true"
+                                             Label="@L["To"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled" Required="true" data-testid="schema-property-series-to" />
+                        </div>
+                        <MudSelect T="DynamicSeriesAggregate" Value="@(_p.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum)" Label="@L["What formulas and the list read"]"
+                                   ValueChanged="@(aggregate => _p = _p with { TimeSeries = new(_p.TimeSeries?.From ?? string.Empty, _p.TimeSeries?.To ?? string.Empty, aggregate) })"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
+                            <MudSelectItem T="DynamicSeriesAggregate" Value="DynamicSeriesAggregate.Sum">@L["Sum"]</MudSelectItem>
+                            <MudSelectItem T="DynamicSeriesAggregate" Value="DynamicSeriesAggregate.Average">@L["Average"]</MudSelectItem>
+                            <MudSelectItem T="DynamicSeriesAggregate" Value="DynamicSeriesAggregate.Last">@L["Value of the last month"]</MudSelectItem>
+                        </MudSelect>
+                        @if (Error(nameof(_p.TimeSeries)) is { } seriesError)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block">@seriesError</MudText>
+                        }
+                    </div>
+                }
+                @if (Computable)
+                {
+                    <div data-field="formula">
+                        <MudTextField T="string" Value="_p.Formula" ValueChanged="SetFormula" Label="@L["Formula"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
+                                      Immediate="true" MaxLength="2000" Disabled="Disabled" Error="@(FormulaError is not null)" ErrorText="@FormulaError" Class="cw-formula"
+                                      HelperText="@FormulaHelp"
+                                      data-testid="schema-property-formula" />
+                    </div>
+                }
+                @if (_p.Type == DynamicPropertyType.Choice)
+                {
+                    <div data-field="choices">
+                        <MudText Typo="Typo.body2" Class="mb-2">@L["Choices"]</MudText>
+                        @for (var i = 0; i < Choices.Count; i++)
+                        {
+                            var (index, choice) = (i, Choices[i]);
+                            <div class="d-flex align-start gap-2 mb-2" data-choice>
+                                <MudTextField T="string" Value="choice.Value" ValueChanged="@(value => SetChoice(index, choice with { Value = value ?? string.Empty }))" Label="@L["Value"]"
+                                              Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="100" Immediate="true" Disabled="Disabled" Style="max-width: 160px" />
+                                <div class="flex-grow-1 d-flex flex-column gap-2">
+                                    <LanguageTexts Value="choice.Titles" ValueChanged="@(texts => SetChoice(index, choice with { Titles = texts }))" Label="@L["Title"]" Disabled="Disabled" />
+                                </div>
+                                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove {0}", choice.Value]" Disabled="Disabled" OnClick="() => SetChoice(index, null)" />
+                            </div>
+                        }
+                        @if (!Disabled)
+                        {
+                            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Add" OnClick="@(() => _p = _p with { Choices = [.. Choices, new(string.Empty, new Dictionary<string, string>())] })"
+                                       data-testid="schema-property-add-choice">@L["Add choice"]</MudButton>
+                        }
+                        @if (Error(nameof(_p.Choices)) is { } choicesError)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block">@choicesError</MudText>
+                        }
+                    </div>
+                }
+                @if (DefaultKind is { } kind)
+                {
+                    <div data-field="default">
+                        <FieldInput Kind="kind" Value="_default" ValueChanged="@(value => _default = value)" Label="@L["Default value"]" ReadOnly="Disabled" Error="@Error(nameof(_p.Default))"
+                                    Choices="@(_p.Type == DynamicPropertyType.Choice ? [.. Choices.Select(c => (c.Value, DynamicTexts.Of(c.Titles, L, c.Value)))] : null)" />
+                    </div>
+                }
+                @if (IsNumber)
+                {
+                    <div class="d-flex gap-3" data-field="range">
+                        <MudNumericField T="decimal?" Value="_p.Min" ValueChanged="@(min => _p = _p with { Min = min })" Label="@L["Minimum"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                         Disabled="Disabled" Error="@(Error(nameof(_p.Min)) is not null)" ErrorText="@Error(nameof(_p.Min))" />
+                        <MudNumericField T="decimal?" Value="_p.Max" ValueChanged="@(max => _p = _p with { Max = max })" Label="@L["Maximum"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                         Disabled="Disabled" />
+                    </div>
+                }
+                @if (IsText)
+                {
+                    <div data-field="maxLength">
+                        <MudNumericField T="int?" Value="_p.MaxLength" ValueChanged="@(length => _p = _p with { MaxLength = length })" Label="@L["Maximum length"]" Variant="Variant.Outlined"
+                                         Margin="Margin.Dense" Min="1" Disabled="Disabled" Error="@(Error(nameof(_p.MaxLength)) is not null)" ErrorText="@Error(nameof(_p.MaxLength))" />
+                    </div>
+                    @if (_p.Type != DynamicPropertyType.LongText)
+                    {
+                        <div data-field="pattern">
+                            <MudTextField T="string" Value="_p.Pattern" ValueChanged="@(pattern => _p = _p with { Pattern = Blank(pattern) })" Label="@L["Pattern"]" Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" Disabled="Disabled" Error="@(Error(nameof(_p.Pattern)) is not null)" ErrorText="@Error(nameof(_p.Pattern))" />
+                        </div>
+                    }
+                }
+                @if (_p.Type != DynamicPropertyType.Files)
+                {
+                    <div data-field="unique">
+                        <MudSwitch T="bool" Value="_p.Unique" ValueChanged="@(unique => _p = _p with { Unique = unique })" Label="@L["Unique"]" Color="Color.Primary" Disabled="Disabled" />
+                        @if (Error(nameof(_p.Unique)) is { } uniqueError)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block">@uniqueError</MudText>
+                        }
+                    </div>
+                }
+            </MudStack>
+
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.subtitle1">@L["Display"]</MudText>
+                <MudSwitch T="bool" Value="_p.ShowInList" ValueChanged="@(on => _p = _p with { ShowInList = on })" Label="@L["Column of the list"]" Color="Color.Primary" Disabled="Disabled" />
+                <MudSwitch T="bool" Value="_p.ShowInDialog" ValueChanged="@(on => _p = _p with { ShowInDialog = on })" Label="@L["Input of the edit dialog"]" Color="Color.Primary" Disabled="Disabled" />
+                <MudSwitch T="bool" Value="_p.Searchable" ValueChanged="@(on => _p = _p with { Searchable = on })" Label="@L["Found by the search"]" Color="Color.Primary" Disabled="Disabled" />
+                <MudSwitch T="bool" Value="_p.Indexed" ValueChanged="@(on => _p = _p with { Indexed = on })" Label="@L["Index for faster filters"]" Color="Color.Primary" Disabled="Disabled" />
+                <MudSelect T="FacetMode" Value="_p.Facet" ValueChanged="@(facet => _p = _p with { Facet = facet })" Label="@L["Filter beside the list"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Disabled="Disabled" Class="mt-2">
+                    <MudSelectItem T="FacetMode" Value="FacetMode.Off">@L["Off"]</MudSelectItem>
+                    <MudSelectItem T="FacetMode" Value="FacetMode.Values">@L["Values"]</MudSelectItem>
+                    <MudSelectItem T="FacetMode" Value="FacetMode.Range">@L["Range"]</MudSelectItem>
+                </MudSelect>
+            </MudStack>
+
+            @if (Extractable)
+            {
+                <MudStack Spacing="1" data-field="ai">
+                    <MudText Typo="Typo.subtitle1">@L["Documents"]</MudText>
+                    <MudSwitch T="bool" Value="Ai.FromDocuments" ValueChanged="@(on => SetAi(a => a with { FromDocuments = on }))" Label="@L["Read from documents by the import"]" Color="Color.Primary"
+                               Disabled="Disabled" data-testid="schema-property-from-documents" />
+                    @if (Ai.FromDocuments)
+                    {
+                        <MudTextField T="string" Value="Ai.Description" ValueChanged="@(text => SetAi(a => a with { Description = Blank(text) }))" Label="@L["Where the value stands"]" Lines="2"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Disabled="Disabled" HelperText="@L["E.g. top right, below the logo; told to the AI."]"
+                                      data-testid="schema-property-ai-description" />
+                        <MudTextField T="string" Value="Ai.FormatHint" ValueChanged="@(text => SetAi(a => a with { FormatHint = Blank(text) }))" Label="@L["Format"]"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Disabled="Disabled" data-testid="schema-property-ai-format" />
+                        <MudTextField T="string" Value="@(Ai.Aliases is { } aliases ? string.Join(", ", aliases) : null)" ValueChanged="@(text => SetAi(a => a with { Aliases = List(text) }))"
+                                      Label="@L["Other names in documents"]" HelperText="@L["Separated by commas."]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Disabled="Disabled"
+                                      data-testid="schema-property-ai-aliases" />
+                        <MudTextField T="string" Value="@(Ai.Examples is { } examples ? string.Join(", ", examples) : null)" ValueChanged="@(text => SetAi(a => a with { Examples = List(text) }))"
+                                      Label="@L["Examples"]" HelperText="@L["Separated by commas."]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Disabled="Disabled"
+                                      data-testid="schema-property-ai-examples" />
+                        @if (SchemaKey is { } key)
+                        {
+                            <ReferencePictures SchemaKey="@key" PropertyId="_p.Id" Disabled="@(PicturesDisabled ?? Disabled)" />
+                        }
+                    }
+                </MudStack>
+            }
+
+            <MudStack Spacing="3" data-field="permissions">
+                <MudText Typo="Typo.subtitle1">@L["Access"]</MudText>
+                <MudSwitch T="bool" Value="_p.Sensitive" ValueChanged="@(on => _p = _p with { Sensitive = on })" Label="@L["Sensitive: masked in the history"]" Color="Color.Primary" Disabled="Disabled" />
+                <MudAutocomplete T="string" Value="_p.ReadPermission" ValueChanged="@(name => _p = _p with { ReadPermission = Blank(name) })" SearchFunc="PermissionsAsync" CoerceValue="true"
+                                 Clearable="true" ResetValueOnEmptyText="true" Label="@L["Read permission"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled"
+                                 Error="@(Error(Permission) is not null)" ErrorText="@Error(Permission)" />
+                <MudAutocomplete T="string" Value="_p.WritePermission" ValueChanged="@(name => _p = _p with { WritePermission = Blank(name) })" SearchFunc="PermissionsAsync" CoerceValue="true"
+                                 Clearable="true" ResetValueOnEmptyText="true" Label="@L["Write permission"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled" />
+            </MudStack>
+
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="schema-property-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="schema-property-cancel">@L[Disabled ? "Close" : "Cancel"]</MudButton>
+        @if (!Disabled)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="!CanSave" data-testid="schema-property-save">@L["Save"]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>

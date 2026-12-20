@@ -316,6 +316,28 @@
       "defaultValue": "false",
       "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."
     },
+    "dynamicEntities": {
+      "type": "parameter",
+      "displayName": "Dynamic entities",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Administrators define their own data types: schemas with properties, versions and records that behave like entity sets. Needs --files."
+    },
+    "withDynamicEntities": {
+      "type": "computed",
+      "value": "(dynamicEntities && files)"
+    },
+    "externalApis": {
+      "type": "parameter",
+      "displayName": "External APIs",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Records go to the APIs of other systems: connections with protected credentials, operations imported from OpenAPI, bindings to entity sets with a send action on their lists and record pages, and jobs on the server with retries, status polling and a log of every call."
+    },
+    "withDynamicDemo": {
+      "type": "computed",
+      "value": "(dynamicEntities && files && samples)"
+    },
     "pdf": {
       "type": "parameter",
       "displayName": "Document templates",
@@ -1527,7 +1549,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !withDynamicEntities && !externalApis && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [
@@ -1666,6 +1688,14 @@
           "condition": "(!langZh)",
           "exclude": [
             "src/MyApp.Contracts/Localization/zh.json"
+          ]
+        },
+        {
+          "condition": "(!withDynamicDemo)",
+          "exclude": [
+            "src/MyApp.Infrastructure/DemoSchemas.cs",
+            "src/MyApp.Migrations/DemoRecords.cs",
+            "tests/MyApp.Api.Tests/DemoSchemaTests.cs"
           ]
         },
         {

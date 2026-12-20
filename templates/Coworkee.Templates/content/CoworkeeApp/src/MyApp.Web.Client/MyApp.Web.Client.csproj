@@ -15,6 +15,12 @@
     <!--#if (cms) -->
     <CoworkeePackage Include="Coworkee.Client.Blazor.Cms" />
     <!--#endif -->
+    <!--#if (withDynamicEntities) -->
+    <CoworkeePackage Include="Coworkee.Client.Blazor.DynamicEntities" />
+    <!--#endif -->
+    <!--#if (externalApis) -->
+    <CoworkeePackage Include="Coworkee.Client.Blazor.ExternalApis" />
+    <!--#endif -->
     <InternalsVisibleTo Include="MyApp.Web.Client.Tests" />
     <ProjectReference Include="..\MyApp.Contracts\MyApp.Contracts.csproj" />
     <!--#if (withCmsWidgets) -->

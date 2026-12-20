@@ -59,12 +59,50 @@ internal sealed class EntityHistoryTexts(CoworkeeDbContext db, IServiceProvider 
                 return Contracts.Data.EnumLabels.Of((Enum)JsonSerializer.Deserialize(json, clr)!);
             }
 
-            var element = JsonSerializer.Deserialize<JsonElement>(json);
-            return element.ValueKind == JsonValueKind.String ? element.GetString() : element.GetRawText();
+            return Plain(json);
         }
         catch (JsonException)
         {
             return json;
+        }
+    }
+
+    /// <summary>A recorded value as text: a string as it is, a number without the zeros of its scale, and a text column holding numbers per key
+    /// (a time series <c>{"2026-01":12400}</c>) as "2026-01: 12400, ...".</summary>
+    internal static string? Plain(string json)
+    {
+        var element = JsonSerializer.Deserialize<JsonElement>(json);
+        return element.ValueKind switch
+        {
+            JsonValueKind.String => element.GetString() is { } text && NumbersByKey(text) is { } series ? series : element.GetString(),
+            JsonValueKind.Number => Number(element),
+            _ => NumbersByKey(json) ?? element.GetRawText(),
+        };
+    }
+
+    // without the zeros of a column's scale: 32.00000000 is 32, 12.50 is 12.5
+    private static string Number(JsonElement element) => element.TryGetDecimal(out var number)
+        ? (number / 1.0000000000000000000000000000m).ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : element.GetRawText();
+
+    private static string? NumbersByKey(string text)
+    {
+        if (!text.TrimStart().StartsWith('{'))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            var members = document.RootElement.EnumerateObject().ToList();
+            return members.Count > 0 && members.All(m => m.Value.ValueKind is JsonValueKind.Number or JsonValueKind.Null)
+                ? string.Join(", ", members.Select(m => $"{m.Name}: {(m.Value.ValueKind == JsonValueKind.Null ? "-" : Number(m.Value))}"))
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

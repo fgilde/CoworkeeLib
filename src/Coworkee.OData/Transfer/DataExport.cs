@@ -83,6 +83,12 @@ public static class DataExport
         var route = Route(services, http.Request.Query["route"]);
         http.ODataFeature().RoutePrefix = route.Prefix;
         var model = services.GetRequiredService<ODataModels>().Of(route);
+        // the sets changed between the caller's read of the set and this model (ODataRuntime.ApplyAsync): a refused query, not a broken request
+        if (model.FindDeclaredType(typeof(TEntity).FullName) is not IEdmStructuredType edm)
+        {
+            throw new Microsoft.OData.ODataException($"The entity set {entitySet} changed while the export began; start it again.");
+        }
+
         if (ODataEntityAccess.HasAliases(http.Request.Query))
         {
             throw new Microsoft.OData.ODataException("Parameter aliases (@name) are not supported.");
@@ -125,7 +131,6 @@ public static class DataExport
 
         progress?.Report(new DataExportProgress(DataExportProgress.Writing, 80) { Rows = list.Count, Total = list.Count });
         var wanted = ExportColumns.Parse(http.Request.Query["columns"]);
-        var edm = (IEdmStructuredType)model.FindDeclaredType(typeof(TEntity).FullName);
         // documents for people (PDF, Word, HTML) name the columns like the import does, in the reader's language
         var translate = writer is null ? null : ReadableValues.Translator(services);
         var replaced = ODataDynamicColumns.Replaced(services, typeof(TEntity));
@@ -187,10 +192,17 @@ public static class DataExport
     /// <summary>The exportable properties of the EDM type under their names in the model, without <paramref name="denied"/> ones (CLR names).</summary>
     internal static List<(string Name, PropertyInfo Property)> Columns<TEntity>(IEdmModel model, IReadOnlySet<string> denied) => Columns(typeof(TEntity), model, denied);
 
-    /// <summary>The fields an export and query_data return for <paramref name="entityType"/>: its primitive and enum properties the user may read.</summary>
+    /// <summary>
+    /// The fields an export and query_data return for <paramref name="entityType"/>: its primitive and enum properties the user may read. None for a
+    /// type <paramref name="model"/> lacks (the sets changed while the app runs and the model is the one before or after).
+    /// </summary>
     internal static List<(string Name, PropertyInfo Property)> Columns(Type entityType, IEdmModel model, IReadOnlySet<string> denied)
     {
-        var type = (IEdmStructuredType)model.FindDeclaredType(entityType.FullName);
+        if (model.FindDeclaredType(entityType.FullName) is not IEdmStructuredType type)
+        {
+            return [];
+        }
+
         return
         [
             .. type.StructuralProperties()

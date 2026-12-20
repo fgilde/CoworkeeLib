@@ -147,6 +147,12 @@ public sealed class Ticket : AuditedEntity, IMultiTenant, ISoftDelete
     public Guid? DeletedBy { get; set; }
 }
 
+/// <summary>A record without a set in the app's code: RuntimeAttachmentTests give it the set <c>Parcels</c> and take it away again.</summary>
+public sealed class Parcel : AuditedEntity, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+}
+
 internal sealed class PrivateTickets(ICurrentUser currentUser) : IODataEntityFilter<Ticket>
 {
     public Task<IQueryable<Ticket>> ApplyAsync(IQueryable<Ticket> query, CancellationToken cancellationToken)
@@ -182,7 +188,11 @@ internal sealed class ContentVirusScanner : Coworkee.Storage.IVirusScanner
 
 internal sealed class TicketModelContributor : IModelContributor
 {
-    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<Ticket>(ticket => ticket.ToTable("Tickets"));
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Ticket>(ticket => ticket.ToTable("Tickets"));
+        modelBuilder.Entity<Parcel>(parcel => parcel.ToTable("Parcels"));
+    }
 }
 
 [DependsOn(typeof(CoworkeeFilesModule), typeof(CoworkeeAttachmentsModule), typeof(CoworkeeODataModule), typeof(CoworkeeIdentityModule), typeof(CoworkeeRealtimeModule))]
@@ -200,6 +210,9 @@ public sealed class TestFilesModule : CoworkeeModule
             .Slot("proof", 1024, "application/pdf", "image/*")
             .MultiSlot("docs")
             .WriteRequires(Contracts.Files.FilePermissions.Upload));
+        // record types that take attachments from a source (RuntimeAttachmentTests): none until a test names one
+        context.Services.AddSingleton<RuntimeAttachments>();
+        context.Services.AddSingleton<IRecordAttachmentTypeSource>(sp => sp.GetRequiredService<RuntimeAttachments>());
         context.Services.AddCoworkeeDbContext<FilesTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }

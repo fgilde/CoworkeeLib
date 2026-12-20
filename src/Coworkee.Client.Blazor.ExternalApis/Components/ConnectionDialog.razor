@@ -1,0 +1,55 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="connection-dialog">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-1">
+            <MudTextField T="string" @bind-Value="_title" Label="@L["Title"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Required="true" Immediate="true" data-testid="connection-title" />
+            <MudTextField T="string" @bind-Value="_key" Label="@L["Key"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="100" Required="true" Immediate="true"
+                          HelperText="@L["Code and workflows name an operation as key.operation."]" data-testid="connection-key" />
+            <MudSelect T="string" @bind-Value="_service" Label="@L["Service"]" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       HelperText="@L["A service of the Services page gives the address; the base address is then a path below it."]" data-testid="connection-service">
+                @foreach (var service in _services)
+                {
+                    <MudSelectItem T="string" Value="@service.Name">@(service.Title ?? service.Name)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" @bind-Value="_baseUrl" Label="@L["Base address"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000"
+                          HelperText="@L["For example https://api.example.com/v1; {setting:Name} puts in the value of a setting."]" data-testid="connection-base-url" />
+            <MudSelect T="ExternalApiAuth" @bind-Value="_auth" Label="@L["Sign-in"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="connection-auth">
+                @foreach (var auth in Enum.GetValues<ExternalApiAuth>())
+                {
+                    <MudSelectItem T="ExternalApiAuth" Value="auth">@ExternalApiTexts.Auth(auth, L)</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_auth is ExternalApiAuth.ApiKey or ExternalApiAuth.Basic or ExternalApiAuth.OAuthClientCredentials)
+            {
+                <MudTextField T="string" @bind-Value="_authName" Label="@AuthNameLabel" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Required="true" data-testid="connection-auth-name" />
+            }
+            @if (_auth == ExternalApiAuth.ApiKey)
+            {
+                <MudSelect T="ExternalApiKeyLocation" @bind-Value="_keyLocation" Label="@L["The key goes into"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="ExternalApiKeyLocation" Value="ExternalApiKeyLocation.Header">@L["A header"]</MudSelectItem>
+                    <MudSelectItem T="ExternalApiKeyLocation" Value="ExternalApiKeyLocation.Query">@L["A query parameter"]</MudSelectItem>
+                </MudSelect>
+            }
+            @if (_auth == ExternalApiAuth.OAuthClientCredentials)
+            {
+                <MudTextField T="string" @bind-Value="_tokenUrl" Label="@L["Token address"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000" Required="true" />
+                <MudTextField T="string" @bind-Value="_scope" Label="@L["Scope"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="500" />
+            }
+            @if (_auth != ExternalApiAuth.None)
+            {
+                <MudTextField T="string" @bind-Value="_secret" Label="@SecretLabel" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000"
+                              HelperText="@(Connection?.HasSecret == true ? (Moved ? L["The address or sign-in changed: enter the secret again."] : L["Stored and never shown again; empty keeps it."]) : L["Stored protected and never shown again."])"
+                              data-testid="connection-secret" />
+            }
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="connection-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_title) || string.IsNullOrWhiteSpace(_key))" data-testid="connection-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

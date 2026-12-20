@@ -35,6 +35,27 @@ public partial class ImportMappingStep
         return Changed.InvokeAsync();
     }
 
+    private string CellNames => string.Join(", ", ImportCellNames.Of([.. State.Sheet!.Columns.Select(c => c.Header)]).Where(n => !n.Key.StartsWith("Column", StringComparison.Ordinal))
+        .Select(n => $"{{{n.Key}}}"));
+
+    private Task AddExpression()
+    {
+        State.SetExpression(-1, new MappingRule(string.Empty, string.Empty));
+        return Changed.InvokeAsync();
+    }
+
+    private Task SetExpression(int index, MappingRule expression)
+    {
+        State.SetExpression(index, expression);
+        return Changed.InvokeAsync();
+    }
+
+    private Task RemoveExpression(int index)
+    {
+        State.RemoveExpression(index);
+        return Changed.InvokeAsync();
+    }
+
     private Task SetMode(ImportMode mode)
     {
         State.Mode = mode;

@@ -1,0 +1,80 @@
+<MudStack Spacing="5" data-testid="schema-settings">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.subtitle1">@L["Basics"]</MudText>
+        <div class="d-flex flex-wrap gap-3">
+            <div class="flex-grow-1" data-field="key">
+                <MudTextField T="string" Value="_r.Key" ValueChanged="@(key => _r = _r with { Key = key?.Trim() ?? string.Empty })" Label="@L["Key"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Immediate="true" MaxLength="60" Disabled="@(Disabled || Fixed)" Error="@(KeyError is not null)" ErrorText="@KeyError" />
+            </div>
+            <div class="flex-grow-1" data-field="entitySet">
+                <MudTextField T="string" Value="_r.EntitySet" ValueChanged="@(set => _r = _r with { EntitySet = set?.Trim() ?? string.Empty })" Label="@L["Entity set"]" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Immediate="true" MaxLength="60" Disabled="@(Disabled || Fixed)" Error="@(SetError is not null)" ErrorText="@SetError" />
+            </div>
+        </div>
+        <LanguageTexts Value="_r.Titles" ValueChanged="@(texts => _r = _r with { Titles = texts })" Label="@L["Title"]" Required="true" Disabled="Disabled" />
+        <MudExIconPicker Value="@_r.Icon" ValueChanged="@(icon => _r = _r with { Icon = string.IsNullOrWhiteSpace(icon) ? null : icon })" Label="@L["Icon"]" Disabled="Disabled" data-testid="schema-icon" />
+        <div data-field="displayTemplate">
+            <MudTextField T="string" Value="_r.DisplayTemplate" ValueChanged="@(template => _r = _r with { DisplayTemplate = string.IsNullOrWhiteSpace(template) ? null : template })"
+                          Label="@L["Display template"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Disabled="Disabled" Placeholder="{{Number}}"
+                          Error="@(Error(nameof(SchemaRequest.DisplayTemplate)) is not null)" ErrorText="@Error(nameof(SchemaRequest.DisplayTemplate))"
+                          HelperText="@L["How a record is named in lists, references and the history. Click a property to add it."]" />
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                @foreach (var property in Properties)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0" Disabled="Disabled" OnClick="@(() => _r = _r with { DisplayTemplate = $"{_r.DisplayTemplate}{{{{{property}}}}}" })"
+                             data-template-property="@property">@property</MudChip>
+                }
+            </div>
+        </div>
+    </MudStack>
+
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.subtitle1">@L["Display"]</MudText>
+        <MudSelect T="DynamicGroupingStyle" Value="_r.GroupingStyle" ValueChanged="@(style => _r = _r with { GroupingStyle = style })" Label="@L["Groups in the edit dialog"]" Variant="Variant.Outlined"
+                   Margin="Margin.Dense" Disabled="Disabled">
+            <MudSelectItem T="DynamicGroupingStyle" Value="DynamicGroupingStyle.Line">@L["One below the other"]</MudSelectItem>
+            <MudSelectItem T="DynamicGroupingStyle" Value="DynamicGroupingStyle.Tabs">@L["Tabs"]</MudSelectItem>
+            <MudSelectItem T="DynamicGroupingStyle" Value="DynamicGroupingStyle.Dock">@L["Panels to arrange"]</MudSelectItem>
+        </MudSelect>
+    </MudStack>
+
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.subtitle1">@L["Access"]</MudText>
+        <MudSelect T="DynamicPermissionMode" Value="_r.PermissionMode" ValueChanged="@(mode => _r = _r with { PermissionMode = mode })" Label="@L["Permissions"]" Variant="Variant.Outlined"
+                   Margin="Margin.Dense" Disabled="Disabled">
+            <MudSelectItem T="DynamicPermissionMode" Value="DynamicPermissionMode.Own">@L["Permissions of its own"]</MudSelectItem>
+            <MudSelectItem T="DynamicPermissionMode" Value="DynamicPermissionMode.Owner">@L["Those of the schema its records belong to"]</MudSelectItem>
+        </MudSelect>
+        @if (_tenants is { Count: > 0 })
+        {
+            <MudSelect T="Guid" MultiSelection="true" SelectedValues="@(_r.TenantIds ?? [])" SelectedValuesChanged="@(ids => _r = _r with { TenantIds = ids.Any() ? [.. ids] : null })"
+                       MultiSelectionTextFunc="TenantsText" Label="@L["Tenants"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled"
+                       HelperText="@L["None chosen: every tenant has the schema."]" data-testid="schema-tenants">
+                @foreach (var tenant in _tenants)
+                {
+                    <MudSelectItem T="Guid" Value="tenant.Id">@tenant.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
+    </MudStack>
+
+    <MudStack Spacing="1">
+        <MudText Typo="Typo.subtitle1">@L["Functions"]</MudText>
+        <MudSwitch T="bool" Value="_r.History" ValueChanged="@(on => _r = _r with { History = on })" Label="@L["History"]" Color="Color.Primary" Disabled="Disabled" />
+        <MudSwitch T="bool" Value="_r.Documents" ValueChanged="@(on => _r = _r with { Documents = on })" Label="@L["Documents"]" Color="Color.Primary" Disabled="Disabled" />
+        <MudSwitch T="bool" Value="_r.Search" ValueChanged="@(on => _r = _r with { Search = on })" Label="@L["Search"]" Color="Color.Primary" Disabled="Disabled" />
+        <MudSwitch T="bool" Value="_r.Webhooks" ValueChanged="@(on => _r = _r with { Webhooks = on })" Label="@L["Webhooks"]" Color="Color.Primary" Disabled="Disabled" />
+        <MudSwitch T="bool" Value="_r.LocalCopies" ValueChanged="@(on => _r = _r with { LocalCopies = on })" Label="@L["Local copies"]" Color="Color.Primary" Disabled="Disabled" />
+    </MudStack>
+
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" data-testid="schema-settings-problem">@_problem</MudAlert>
+    }
+    @if (!Disabled)
+    {
+        <div>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="!CanSave" data-testid="schema-settings-save">@L["Save"]</MudButton>
+        </div>
+    }
+</MudStack>

@@ -1,0 +1,10 @@
+@* in the toolbar of record pages (RecordToolbarItems): sends the record *@
+<AuthorizeView Policy="@PermissionPolicy.For(ExternalApiPermissions.Send)">
+    <SendMenu EntitySet="@EntitySet" Ids="@([Id])" />
+</AuthorizeView>
+
+@code {
+    [Parameter, EditorRequired] public string EntitySet { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid Id { get; set; }
+}

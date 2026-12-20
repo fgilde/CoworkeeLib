@@ -27,6 +27,10 @@ public sealed class ImportPlanner
     private readonly ImportSettings _settings;
     private readonly IReadOnlyList<ImportField> _fields;
     private readonly ImportValueConverter _converter;
+    private readonly ImportValueConverter _invariant;
+    private readonly CultureInfo _culture;
+    private readonly bool _typed;
+    private Dictionary<string, int>? _cellNames;
     private readonly Func<string, string> _translate;
     private readonly Type _entity;
     private readonly Dictionary<(string Set, string Text), (Guid? Id, string? Error)> _lookups = [];
@@ -45,6 +49,9 @@ public sealed class ImportPlanner
         _fields = fields ?? ImportField.Of(import, registry);
         _entity = registry.Find(import.EntitySet)?.EntityType ?? throw new InvalidOperationException($"{import.EntitySet} is no registered OData set.");
         _converter = new ImportValueConverter(culture, typed, translate);
+        // what a formula computed: numbers and dates in invariant form
+        _invariant = new ImportValueConverter(culture, typed: true, translate);
+        (_culture, _typed) = (culture, typed);
     }
 
     /// <summary>The first problem of the settings themselves, e.g. a mode without key; null when the rows can be planned.</summary>
@@ -60,7 +67,21 @@ public sealed class ImportPlanner
             return "Choose the key column that finds the rows to update.";
         }
 
-        return _settings.Columns.Any(c => c is not null) ? null : "Map at least one column.";
+        if (_settings.Expressions?.Count > Mapping.MappingEvaluator.MostRules)
+        {
+            return $"At most {Mapping.MappingEvaluator.MostRules} computed fields.";
+        }
+
+        foreach (var expression in _settings.Expressions ?? [])
+        {
+            if (_fields.FirstOrDefault(f => f.Name == expression.Target) is not { KeyOnly: false } || _settings.Columns.Contains(expression.Target)
+                || Mapping.MappingEvaluator.Problem(expression, null) is not null)
+            {
+                return "Each computed field is a field no column fills, with a formula that reads.";
+            }
+        }
+
+        return _settings.Columns.Any(c => c is not null) || _settings.Expressions is { Count: > 0 } ? null : "Map at least one column.";
     }
 
     public async Task<ImportRowPlan> PlanAsync(ImportTable table, int index, CancellationToken cancellationToken)
@@ -76,13 +97,14 @@ public sealed class ImportPlanner
         }
 
         var errors = new List<string>();
+        var invariant = Compute(table, cells, values, errors);
         var (action, existing) = await ExistingAsync(cells, errors, cancellationToken);
         if (action == ImportRowPlan.Skip)
         {
             return new ImportRowPlan(table.RowNumber(index), action, null, values, errors);
         }
 
-        var row = await RowAsync(values, existing, errors, cancellationToken);
+        var row = await RowAsync(values, existing, errors, invariant, cancellationToken);
         object? command = null;
         if (errors.Count == 0)
         {
@@ -165,7 +187,54 @@ public sealed class ImportPlanner
         }
     }
 
-    private async Task<JsonObject> RowAsync(Dictionary<string, string?> values, object? existing, List<string> errors, CancellationToken cancellationToken)
+    /// <summary>
+    /// The computed fields of a row: a text goes on like a cell (language, lookups), another value in invariant form; the names of those are
+    /// answered. A cell reads as a number when it is one in the import's language (not with a leading zero: a code), else as text.
+    /// </summary>
+    private HashSet<string> Compute(ImportTable table, string?[] cells, Dictionary<string, string?> values, List<string> errors)
+    {
+        var invariant = new HashSet<string>(StringComparer.Ordinal);
+        if (_settings.Expressions is not { Count: > 0 } expressions)
+        {
+            return invariant;
+        }
+
+        _cellNames ??= ImportCellNames.Of(table.Headers);
+        var cellValues = _cellNames.ToDictionary(n => n.Key, n => Cell(n.Value < cells.Length ? cells[n.Value] : null), StringComparer.OrdinalIgnoreCase);
+        var computed = Mapping.MappingEvaluator.Evaluate(cellValues, expressions, DateOnly.FromDateTime((_services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow().UtcDateTime));
+        foreach (var (field, message) in computed.Errors)
+        {
+            errors.Add($"{_translate(LabelOf(field))}: {message}");
+        }
+
+        foreach (var (field, value) in computed.Values)
+        {
+            values[field] = value is string or null ? (string?)value : Formulas.Values.Text(value);
+            if (value is not (string or null))
+            {
+                invariant.Add(field);
+            }
+        }
+
+        return invariant;
+    }
+
+    private object? Cell(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var trimmed = text.Trim();
+        var code = trimmed.Length > 1 && trimmed[0] == '0' && char.IsAsciiDigit(trimmed[1]);
+        return !code && (decimal.TryParse(trimmed, NumberStyles.Number, _typed ? CultureInfo.InvariantCulture : _culture, out var number)
+                         || (_typed && decimal.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out number)))
+            ? number
+            : text;
+    }
+
+    private async Task<JsonObject> RowAsync(Dictionary<string, string?> values, object? existing, List<string> errors, HashSet<string> invariant, CancellationToken cancellationToken)
     {
         var row = new JsonObject();
         foreach (var field in _fields.Where(f => !f.KeyOnly))
@@ -190,7 +259,7 @@ public sealed class ImportPlanner
                 continue;
             }
 
-            var (value, error) = await ConvertAsync(field, text, cancellationToken);
+            var (value, error) = invariant.Contains(field.Name) ? Invariant(field, text) : await ConvertAsync(field, text, cancellationToken);
             if (error is not null)
             {
                 errors.Add($"{_translate(field.Label)}: {error}");
@@ -238,6 +307,12 @@ public sealed class ImportPlanner
         }
 
         var (value, error) = _converter.Convert(text, field.Type);
+        return error is null ? (value, null) : (null, Format(error, text));
+    }
+
+    private (object? Value, string? Error) Invariant(ImportField field, string? text)
+    {
+        var (value, error) = _invariant.Convert(text, field.Type);
         return error is null ? (value, null) : (null, Format(error, text));
     }
 

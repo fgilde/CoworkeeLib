@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Coworkee.Contracts.Reporting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Reporting.Tests;
 
@@ -23,6 +24,19 @@ public sealed class SourceTests(ReportingApp app) : ReportingTestBase(app)
         numbers.Fields.Single(f => f.Path == "Headcount").Label.ShouldBe("Head count");
         numbers.Fields.Single(f => f.Path == "Month").DateOnly.ShouldBeTrue();
         numbers.Fields.Single(f => f.Path == "Mood").MemberLabels.ShouldBe(["Calm", "Very busy"]);
+    }
+
+    [Fact]
+    public void Whoever_publishes_sets_at_runtime_learns_the_names_of_own_sources_without_knowing_reports()
+    {
+        var reservations = App.App.Services.GetServices<Coworkee.OData.IEntitySetNameReservation>().ToList();
+
+        reservations.ShouldNotBeEmpty();
+        reservations.ShouldContain(r => r.IsTaken("monthlynumbers"));
+        reservations.ShouldContain(r => r.IsTaken("Returns"));
+        // an entity set is not reserved by reports: its owner knows it
+        reservations.ShouldNotContain(r => r.IsTaken("Sales"));
+        reservations.ShouldNotContain(r => r.IsTaken("Vouchers"));
     }
 
     [Fact]

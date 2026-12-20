@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Coworkee.Webhooks;
 
-/// <summary>Keeps webhooks away from the server's own network: https, standard ports and, after DNS resolution, public addresses only.</summary>
+/// <summary>Keeps webhooks and external API calls away from the server's own network: https, standard ports and, after DNS resolution, public addresses only.</summary>
 public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options, MidwayRouting? midway = null)
 {
     private WebhookOptions Options => options.Value;
@@ -29,7 +29,7 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options, MidwayRout
 
         if (uri.Scheme == "http" && current.RequireHttps)
         {
-            return "Webhooks need https.";
+            return "The address needs https.";
         }
 
         if (uri.UserInfo.Length > 0)

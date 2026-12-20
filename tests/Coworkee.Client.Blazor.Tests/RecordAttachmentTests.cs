@@ -42,6 +42,8 @@ public sealed class RecordAttachmentTests : ClientTestBase
         attachment.WaitForAssertion(() => _api.Received(1).UploadAsync("LeaveRequests", _id, "certificate", "note.pdf", "application/pdf", Arg.Any<Stream>(), Arg.Any<CancellationToken>()));
         attachment.WaitForAssertion(() => attachment.Find($"[data-attachment='{uploaded.Id}']").TextContent.ShouldContain("note.pdf"));
         attachment.Find($"[data-attachment='{uploaded.Id}'] a[href]").GetAttribute("href").ShouldBe(AttachmentUrls.Content(uploaded, download: true));
+        // the picker keeps what it read but shows none of it: no "remove all" beside it, only the delete of each file
+        attachment.FindComponents<MudBlazor.Extensions.Components.MudExIconButton>().ShouldNotContain(b => b.Instance.Icon == Icons.Material.Filled.DeleteForever);
     }
 
     [Fact]

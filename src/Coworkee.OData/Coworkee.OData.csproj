@@ -5,6 +5,7 @@
     <ProjectReference Include="..\Coworkee.Infrastructure\Coworkee.Infrastructure.csproj" />
     <ProjectReference Include="..\Coworkee.AspNetCore\Coworkee.AspNetCore.csproj" />
     <ProjectReference Include="..\Coworkee.BackgroundJobs\Coworkee.BackgroundJobs.csproj" />
+    <ProjectReference Include="..\Coworkee.Formulas\Coworkee.Formulas.csproj" />
     <PackageReference Include="Nextended.Web" />
     <PackageReference Include="ClosedXML" />
   </ItemGroup>

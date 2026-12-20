@@ -1,0 +1,163 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + DynamicEntitiesPermissions.Schemas.Manage)]
+
+<PageHeader Title="Value lists" Description="The values properties choose from, with attributes per period, and the constants formulas read.">
+    @if (_tab == 0)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddListAsync" data-testid="value-lists-add">@L["New value list"]</MudButton>
+    }
+    else
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddConstantAsync" data-testid="constants-add">@L["New constant"]</MudButton>
+    }
+</PageHeader>
+@* lists, values and constants belong to the installation: every change signals the schemas' topic *@
+<RealtimeSubscription Topic="@DynamicEntitiesTopics.Schemas" OnEvent="_ => LoadAsync()" />
+
+<MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" TabPanelsClass="pt-4" data-testid="value-lists-tabs">
+    <MudTabPanel Text="@L["Value lists"]" Icon="@Icons.Material.Outlined.FormatListBulleted" data-testid="value-lists-tab">
+        @if (_lists is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_lists.Count == 0)
+        {
+            <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="value-lists-empty">
+                <MudIcon Icon="@Icons.Material.Outlined.FormatListBulleted" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">@L["No value lists yet."]</MudText>
+            </MudPaper>
+        }
+        else
+        {
+            <MudGrid Spacing="3">
+                <MudItem xs="12" md="5">
+                    <MudTable T="DynamicValueListDto" Items="_lists" Hover="true" Dense="true" Outlined="true" Elevation="0" OnRowClick="e => SelectAsync(e.Item!)"
+                              RowClassFunc="@((list, _) => list.Key == _list?.Key ? "mud-selected-item" : string.Empty)" data-testid="value-lists-table">
+                        <HeaderContent>
+                            <MudTh>@L["Title"]</MudTh>
+                            <MudTh Style="white-space:nowrap" data-testid="value-lists-head">@L["Values"]</MudTh>
+                            <MudTh Style="white-space:nowrap" data-testid="value-lists-head">@L["Used by"]</MudTh>
+                            <MudTh></MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd data-list="@context.Key" Style="cursor:pointer">
+                                <div class="d-flex align-center flex-wrap gap-2">
+                                    <span>@DynamicTexts.Of(context.Titles, L, context.Key)</span>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Key</MudText>
+                                    @if (context.Source == DynamicSchemaSource.Code)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Lock" Class="ma-0">@L["From code"]</MudChip>
+                                    }
+                                </div>
+                            </MudTd>
+                            <MudTd>@context.ValueCount</MudTd>
+                            <MudTd>@string.Join(", ", context.UsedBy)</MudTd>
+                            <MudTd Style="text-align:right">
+                                <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Actions"]"
+                                         data-testid="@($"value-list-menu-{context.Key}")">
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditListAsync(context)" data-testid="value-list-edit">@L["Edit"]</MudMenuItem>
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="() => DeleteListAsync(context)" Disabled="@(context.UsedBy.Count > 0)"
+                                                 data-testid="value-list-delete">@L["Delete"]</MudMenuItem>
+                                </MudMenu>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudItem>
+                <MudItem xs="12" md="7">
+                    @if (_list is { } list)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3" data-testid="list-values">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                                <MudText Typo="Typo.subtitle1">@L["Values of {0}", DynamicTexts.Of(list.Titles, L, list.Key)]</MudText>
+                                <MudSpacer />
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddValueAsync" data-testid="list-value-add">@L["New value"]</MudButton>
+                            </MudStack>
+                            @if (_values is null)
+                            {
+                                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+                            }
+                            else if (_values.Count == 0)
+                            {
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="list-values-empty">@L["The list has no values yet."]</MudText>
+                            }
+                            else
+                            {
+                                <MudTable T="DynamicListValueDto" Items="_values" Hover="true" Dense="true" Elevation="0" data-testid="list-values-table">
+                                    <HeaderContent>
+                                        <MudTh>@L["Value"]</MudTh>
+                                        <MudTh>@L["Valid"]</MudTh>
+                                        @foreach (var attribute in list.Attributes)
+                                        {
+                                            <MudTh>@DynamicTexts.Of(attribute.Titles ?? new Dictionary<string, string>(), L, attribute.Name)</MudTh>
+                                        }
+                                        <MudTh></MudTh>
+                                    </HeaderContent>
+                                    <RowTemplate>
+                                        <MudTd data-value="@context.Label">
+                                            <span>@DynamicTexts.Of(context.Titles, L, context.Label)</span>
+                                            @if (DynamicTexts.Of(context.Titles, L, context.Label) != context.Label)
+                                            {
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary ms-1">@context.Label</MudText>
+                                            }
+                                        </MudTd>
+                                        <MudTd>@Validity(context)</MudTd>
+                                        @foreach (var attribute in list.Attributes)
+                                        {
+                                            <MudTd>@AttributeText(attribute, context)</MudTd>
+                                        }
+                                        <MudTd Style="text-align:right;white-space:nowrap">
+                                            <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Label]" title="@L["Edit"]"
+                                                           OnClick="() => EditValueAsync(context)" data-testid="list-value-edit" />
+                                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Label]" title="@L["Delete"]"
+                                                           OnClick="() => DeleteValueAsync(context)" data-testid="list-value-delete" />
+                                        </MudTd>
+                                    </RowTemplate>
+                                </MudTable>
+                            }
+                        </MudPaper>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-3">@L["Choose a list to see its values."]</MudText>
+                    }
+                </MudItem>
+            </MudGrid>
+        }
+    </MudTabPanel>
+    <MudTabPanel Text="@L["Constants"]" Icon="@Icons.Material.Outlined.Functions" data-testid="constants-tab">
+        @if (_constants is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_constants.Count == 0)
+        {
+            <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="constants-empty">
+                <MudIcon Icon="@Icons.Material.Outlined.Functions" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">@L["No constants yet."]</MudText>
+            </MudPaper>
+        }
+        else
+        {
+            <MudTable T="DynamicConstantDto" Items="_constants" Hover="true" Dense="true" Outlined="true" Elevation="0" data-testid="constants-table">
+                <HeaderContent>
+                    <MudTh>@L["Name"]</MudTh>
+                    <MudTh>@L["Description"]</MudTh>
+                    <MudTh>@L["Value today"]</MudTh>
+                    <MudTh>@L["Periods"]</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd data-constant="@context.Name"><code>const("@context.Name")</code></MudTd>
+                    <MudTd>@context.Description</MudTd>
+                    <MudTd>@Today(context.Values)</MudTd>
+                    <MudTd>@context.Values.Count</MudTd>
+                    <MudTd Style="text-align:right;white-space:nowrap">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit {0}", context.Name]" title="@L["Edit"]"
+                                       OnClick="() => EditConstantAsync(context)" data-testid="constant-edit" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Delete {0}", context.Name]" title="@L["Delete"]"
+                                       OnClick="() => DeleteConstantAsync(context)" data-testid="constant-delete" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudTabPanel>
+</MudTabs>

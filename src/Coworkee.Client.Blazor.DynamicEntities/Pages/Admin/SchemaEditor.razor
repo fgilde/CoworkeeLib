@@ -1,0 +1,101 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + DynamicEntitiesPermissions.Schemas.Manage)]
+
+<RealtimeSubscription Topic="@DynamicEntitiesTopics.Schemas" OnEvent="_ => FollowAsync()" />
+
+@if (_detail is null)
+{
+    @if (_missing)
+    {
+        <PageHeader Title="Schemas" />
+        <MudAlert Severity="Severity.Info" data-testid="schema-missing">
+            @L["There is no such schema."] <MudLink Href="@Schemas.Href(Links)">@L["Schemas"]</MudLink>
+        </MudAlert>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+}
+else
+{
+    var schema = _detail.Schema;
+    var token = schema.ConcurrencyToken;
+    <PageHeader Title="@Title" Description="@($"{schema.Key} · {schema.EntitySet}")">
+        @if (schema.CurrentVersion > 0 && schema.ArchivedAt is null)
+        {
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.TableRows" Href="@Navigation.DynamicNavigationTargets.Path(schema.EntitySet)" data-testid="schema-records">@L["Records"]</MudButton>
+        }
+        <MudMenu Icon="@Icons.Material.Outlined.MoreVert" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Actions"]" data-testid="schema-menu">
+            <MudMenuItem Icon="@Icons.Material.Outlined.Download" OnClick="ExportAsync" data-testid="schema-export">@L["Export"]</MudMenuItem>
+            @if (schema.CurrentVersion > 0)
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.ViewColumn" OnClick="RemoveColumnsAsync" Disabled="ReadOnly" data-testid="schema-columns">@L["Remove unused columns"]</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Outlined.Calculate" OnClick="RecomputeAsync" Disabled="ReadOnly" data-testid="schema-recompute">@L["Compute formulas again"]</MudMenuItem>
+            }
+            @if (schema.ArchivedAt is null)
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.Archive" OnClick="ArchiveAsync" data-testid="schema-archive">@L["Archive"]</MudMenuItem>
+            }
+        </MudMenu>
+    </PageHeader>
+
+    @if (_conflict)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3" data-testid="schema-conflict">
+            <div class="d-flex align-center flex-wrap gap-3">
+                <span>@L["Another administrator changed this schema in the meantime. Reload it and repeat your change."]</span>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync" data-testid="schema-reload">@L["Reload"]</MudButton>
+            </div>
+        </MudAlert>
+    }
+    @if (schema.ArchivedAt is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="schema-archived">
+            <div class="d-flex align-center flex-wrap gap-3">
+                <span>@L["This schema is archived: nobody sees or changes its records."]</span>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Unarchive" OnClick="RestoreAsync" data-testid="schema-restore">@L["Restore"]</MudButton>
+            </div>
+        </MudAlert>
+    }
+    else if (Definition.IsNewer)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="schema-newer">@L["A newer version of the app wrote this schema. It can be viewed here, not changed."]</MudAlert>
+    }
+    else
+    {
+        @if (schema.Source == DynamicSchemaSource.Code)
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-3" Icon="@Icons.Material.Outlined.Lock" data-testid="schema-from-code">@L["This schema is set in the code of the app. Properties and groups can be added here; the properties of the code are shown, not changed."]</MudAlert>
+        }
+        <MudPaper Outlined="true" Class="pa-3 mb-4 d-flex align-center flex-wrap gap-3" data-testid="schema-state" data-state="@State">
+            <MudIcon Icon="@(schema.Draft is null ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.EditNote)" Color="@(schema.Draft is null ? Color.Success : Color.Warning)" />
+            <MudText Typo="Typo.body2" Class="flex-grow-1">@L[StateText]</MudText>
+            @if (schema.Draft is not null)
+            {
+                @if (schema.CurrentVersion > 0)
+                {
+                    <MudButton OnClick="DiscardAsync" Disabled="_conflict" data-testid="schema-discard">@L["Discard"]</MudButton>
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Publish" OnClick="PublishAsync" Disabled="_conflict" data-testid="schema-publish">@L["Publish"]</MudButton>
+            }
+        </MudPaper>
+    }
+
+    <MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" TabPanelsClass="pt-4" data-testid="schema-tabs">
+        <MudTabPanel Text="@L["Properties"]" data-testid="schema-tab-properties">
+            @* the token of this render belongs to the definition of this render: the board tells a change with the pair it was made from *@
+            <GroupBoard Definition="Definition" Disabled="@(ReadOnly || _conflict)" Locked="Declared" OnChanged="definition => SaveAsync(definition, token)" OnAdd="group => EditPropertyAsync(null, group)"
+                        OnEdit="property => EditPropertyAsync(property, null)" />
+        </MudTabPanel>
+        <MudTabPanel Text="@L["Settings"]" data-testid="schema-tab-settings">
+            <SchemaSettingsPanel Schema="schema" Properties="TemplateNames" Disabled="@(ReadOnly || _conflict)" OnSaved="SavedAsync" OnConflict="() => _conflict = true"
+                                 OnBusy="busy => busy ? Task.FromResult(_saving = true) : DoneAsync()" />
+        </MudTabPanel>
+        <MudTabPanel Text="@L["Versions"]" BadgeData="@(_detail.Versions.Count == 0 ? null : _detail.Versions.Count)" data-testid="schema-tab-versions">
+            <VersionList Versions="_detail.Versions" Current="schema.CurrentVersion" />
+        </MudTabPanel>
+        <MudTabPanel Text="@L["Jobs"]" data-testid="schema-tab-jobs">
+            <SchemaJobs @ref="_jobs" Key="@schema.Key" />
+        </MudTabPanel>
+    </MudTabs>
+}

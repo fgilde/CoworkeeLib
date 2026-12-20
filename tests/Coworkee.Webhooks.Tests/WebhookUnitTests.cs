@@ -33,7 +33,7 @@ public sealed class WebhookUnitTests
 
     [Theory]
     [InlineData("https://hooks.example.com/in", null)]
-    [InlineData("http://hooks.example.com/in", "Webhooks need https.")]
+    [InlineData("http://hooks.example.com/in", "The address needs https.")]
     [InlineData("ftp://hooks.example.com/in", "Enter an absolute https address.")]
     [InlineData("/relative", "Enter an absolute https address.")]
     [InlineData("https://user:pw@hooks.example.com/in", "The address may not contain a user name or password.")]
@@ -124,5 +124,30 @@ public sealed class WebhookUnitTests
         (new WebhookUrlGuard(Options.Create(options)).Check(url) is null).ShouldBe(allowed);
         // without the list the same address is refused
         Guard.Check(url).ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData(HttpRequestError.NameResolutionError, "The host shop.example.com was not found.")]
+    [InlineData(HttpRequestError.ConnectionError, "No connection to shop.example.com.")]
+    [InlineData(HttpRequestError.SecureConnectionError, "No secure connection to shop.example.com.")]
+    public async Task A_call_that_never_left_says_why_in_the_words_of_the_app_not_of_the_servers_system(HttpRequestError error, string text)
+    {
+        // the system's message is in the language of the server's operating system ("Der angegebene Host ist unbekannt.")
+        var services = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(new Microsoft.Extensions.DependencyInjection.ServiceCollection());
+        var outgoing = new OutgoingRequests(new Throwing(new HttpRequestException(error, "Der angegebene Host ist unbekannt. (shop.example.com:443)")), Guard, services);
+
+        var response = await outgoing.SendAsync(new HttpRequestMessage(HttpMethod.Post, "https://shop.example.com/orders"), new WebhookOptions(), 100, TestContext.Current.CancellationToken);
+
+        (response.Error, response.NotSent).ShouldBe((text, true));
+    }
+
+    private sealed class Throwing(Exception exception) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(new Handler(exception));
+
+        private sealed class Handler(Exception exception) : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromException<HttpResponseMessage>(exception);
+        }
     }
 }

@@ -1,0 +1,42 @@
+@switch (Kind)
+{
+    case FieldInputKind.Number:
+        <MudNumericField T="decimal?" Label="@Label" Value="Number" ValueChanged="v => SetAsync(v)" Min="@(Min ?? decimal.MinValue)" Max="@(Max ?? decimal.MaxValue)"
+                         Disabled="ReadOnly" Required="Required" HelperText="@HelperText" Error="Error is not null" ErrorText="@Error" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        break;
+    case FieldInputKind.Integer:
+        <MudNumericField T="long?" Label="@Label" Value="Whole" ValueChanged="v => SetAsync(v)" Min="@((long?)Min ?? long.MinValue)" Max="@((long?)Max ?? long.MaxValue)"
+                         Disabled="ReadOnly" Required="Required" HelperText="@HelperText" Error="Error is not null" ErrorText="@Error" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        break;
+    case FieldInputKind.Date:
+        <MudDatePicker Label="@Label" Date="Day" DateChanged="v => SetAsync(v is { } d ? DateOnly.FromDateTime(d) : null)" Disabled="ReadOnly" Required="Required"
+                       HelperText="@HelperText" Error="Error is not null" ErrorText="@Error" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" />
+        break;
+    case FieldInputKind.DateTime:
+        <MudTextField T="DateTime?" Label="@Label" Value="Day" ValueChanged="v => SetAsync(v is { } d ? new DateTimeOffset(DateTime.SpecifyKind(d, DateTimeKind.Local)) : null)"
+                      InputType="InputType.DateTimeLocal" Format="yyyy-MM-ddTHH:mm" Disabled="ReadOnly" Required="Required" HelperText="@HelperText"
+                      Error="Error is not null" ErrorText="@Error" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        break;
+    case FieldInputKind.Boolean:
+        <MudSwitch T="bool" Label="@Label" Value="Flag" ValueChanged="v => SetAsync(v)" Disabled="ReadOnly" Color="Color.Primary" />
+        @if (Note is { } note)
+        {
+            <MudText Typo="Typo.caption" Color="@(Error is null ? Color.Default : Color.Error)" Class="d-block ms-10">@note</MudText>
+        }
+        break;
+    case FieldInputKind.Choice:
+        <MudSelect T="string" Label="@Label" Value="Text" ValueChanged="v => SetAsync(v)" Disabled="ReadOnly" Required="Required" Clearable="true"
+                   HelperText="@HelperText" Error="Error is not null" ErrorText="@Error" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var choice in Choices ?? [])
+            {
+                <MudSelectItem T="string" Value="choice.Value">@choice.Label</MudSelectItem>
+            }
+        </MudSelect>
+        break;
+    default:
+        <MudTextField T="string" Label="@Label" Value="Text" ValueChanged="v => SetAsync(v)" InputType="InputType" MaxLength="@(MaxLength ?? 524288)" Counter="MaxLength"
+                      Lines="@(Kind == FieldInputKind.MultilineText ? 3 : 1)" Sizing="@(Kind == FieldInputKind.MultilineText ? InputSizing.Auto : InputSizing.Fixed)"
+                      Disabled="ReadOnly" Required="Required" Immediate="true" HelperText="@HelperText" Error="Error is not null" ErrorText="@Error"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+        break;
+}

@@ -1,0 +1,109 @@
+<style>
+    .cw-schema-group { margin-bottom: 16px; }
+    .cw-schema-group-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+    .cw-schema-group .mud-drop-zone { min-height: 48px; }
+    .cw-schema-property { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 4px; min-height: 52px; border-top: 1px solid var(--mud-palette-lines-default); background: var(--mud-palette-surface); }
+    .cw-schema-group .mud-drop-zone > .cw-schema-property:first-child { border-top: 0; }
+    .cw-schema-property-drag { width: 20px; flex: none; color: var(--mud-palette-text-disabled); cursor: grab; }
+    .cw-schema-property-text { flex: 1 1 auto; min-width: 0; }
+    .cw-schema-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+
+@if (Definition.Properties.Count == 0 && Definition.Groups.Count == 0)
+{
+    <MudPaper Outlined="true" Class="pa-6 mb-4 d-flex flex-column align-center gap-2" data-testid="schema-empty">
+        <MudIcon Icon="@Icons.Material.Outlined.DynamicForm" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.body1">@L["This schema has no properties yet."]</MudText>
+    </MudPaper>
+}
+
+@* a new definition builds a new container: its drop zones keep the order they showed otherwise *@
+<MudDropContainer @key="Definition" T="DynamicPropertyDefinition" Items="Ordered" ItemsSelector="@((property, zone) => (property.Group ?? string.Empty) == zone)"
+                  ItemDropped="DroppedAsync" ItemDisabled="_ => Disabled || _busy">
+    <ChildContent>
+        @foreach (var (name, group) in Zones)
+        {
+            var (zone, index) = (name, group is null ? -1 : Groups.IndexOf(group));
+            <MudPaper Outlined="true" Class="cw-schema-group" data-group="@zone">
+                <div class="cw-schema-group-head">
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">@(group is null ? L["Without group"] : DynamicTexts.Of(group.Titles, L, group.Name))</MudText>
+                    @if (!Disabled)
+                    {
+                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => OnAdd.InvokeAsync(group?.Name)" data-testid="schema-add-property">@L["Add property"]</MudButton>
+                        @if (group is not null)
+                        {
+                            <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Actions"]"
+                                     data-testid="@($"schema-group-menu-{zone}")">
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditGroupAsync(group, false)" data-testid="schema-group-edit">@L["Edit"]</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(index <= 0)" OnClick="() => ChangeAsync(MoveGroup(Definition, zone, -1))"
+                                             data-testid="schema-group-up">@L["Move up"]</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(index == Groups.Count - 1)" OnClick="() => ChangeAsync(MoveGroup(Definition, zone, 1))"
+                                             data-testid="schema-group-down">@L["Move down"]</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Delete" IconColor="Color.Error" OnClick="() => RemoveGroupAsync(group)" data-testid="schema-group-remove">@L["Remove"]</MudMenuItem>
+                            </MudMenu>
+                        }
+                    }
+                </div>
+                <MudDropZone T="DynamicPropertyDefinition" Identifier="@zone" AllowReorder="true" />
+            </MudPaper>
+        }
+    </ChildContent>
+    <ItemRenderer>
+        <div class="cw-schema-property" data-property="@context.Name">
+            <MudTooltip Text="@L["Drag to reorder"]">
+                <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="cw-schema-property-drag" />
+            </MudTooltip>
+            <MudIcon Icon="@SchemaTexts.Icon(context.Type)" Color="Color.Primary" Size="Size.Small" />
+            <div class="cw-schema-property-text">
+                <div class="d-flex align-center flex-wrap gap-2">
+                    <MudText Typo="Typo.body1">@DynamicTexts.Title(context, L)</MudText>
+                    @if (context.Required != RequiredMode.No)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="ma-0">@L[SchemaTexts.Required(context.Required)]</MudChip>
+                    }
+                    @if (context.Unique)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0">@L["Unique"]</MudChip>
+                    }
+                    @if (context.Reference is { BelongsTo: true })
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0">@L["Belongs to"]</MudChip>
+                    }
+                </div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    <span class="cw-schema-name">@context.Name</span> · @L[SchemaTexts.Type(context.Type)]@(context.Reference is { } reference ? $" · {reference.Target}" : string.Empty)
+                </MudText>
+            </div>
+            <MudIconButton Icon="@(Disabled || Locked(context) ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit)" Size="Size.Small" aria-label="@L["Edit"]" OnClick="() => OnEdit.InvokeAsync(context)"
+                           data-testid="schema-property-edit" />
+            @if (!Disabled)
+            {
+                var (property, place) = (context, Place(context));
+                @* what dragging does, for the keyboard and for who cannot drag *@
+                <MudMenu Icon="@Icons.Material.Outlined.SwapVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Move"]"
+                         data-testid="@($"schema-property-menu-{property.Name}")">
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(place <= 0)" OnClick="() => ChangeAsync(Move(Definition, property.Id, property.Group, place - 1))"
+                                 data-testid="schema-property-up">@L["Move up"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(place >= Count(property.Group) - 1)"
+                                 OnClick="() => ChangeAsync(Move(Definition, property.Id, property.Group, place + 1))" data-testid="schema-property-down">@L["Move down"]</MudMenuItem>
+                    @foreach (var (name, group) in Zones.Where(z => z.Name != (property.Group ?? string.Empty)))
+                    {
+                        var target = group?.Name;
+                        <MudMenuItem Icon="@Icons.Material.Outlined.DriveFileMove" OnClick="() => ChangeAsync(Move(Definition, property.Id, target, Count(target)))"
+                                     data-testid="@($"schema-property-to-{name}")">@L["Move to {0}", group is null ? L["Without group"] : DynamicTexts.Of(group.Titles, L, group.Name)]</MudMenuItem>
+                    }
+                </MudMenu>
+                @if (!Locked(context))
+                {
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Remove"]" OnClick="() => RemovePropertyAsync(context)"
+                                   data-testid="schema-property-remove" />
+                }
+            }
+        </div>
+    </ItemRenderer>
+</MudDropContainer>
+
+@if (!Disabled)
+{
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.CreateNewFolder" OnClick="() => EditGroupAsync(null, false)" data-testid="schema-add-group">@L["Add group"]</MudButton>
+}

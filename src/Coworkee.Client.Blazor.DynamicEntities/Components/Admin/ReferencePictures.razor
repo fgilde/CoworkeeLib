@@ -1,0 +1,45 @@
+@using Coworkee.Contracts.Extraction
+<MudStack Spacing="1" Class="mt-2" data-testid="reference-pictures">
+    <MudText Typo="Typo.body2">@L["Reference pictures"]</MudText>
+    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["A picture of an earlier document with the place of the value marked; the AI gets it as an example. Use pictures without personal data: every importer's AI request carries them."]</MudText>
+    @foreach (var picture in _pictures)
+    {
+        <div class="d-flex flex-wrap gap-3 align-start mt-2" @key="picture.Id" data-picture="@picture.Id">
+            <div style="position: relative; width: 160px; line-height: 0">
+                <img src="@Api.ReferenceImageUrl(picture.Id)" alt="@picture.FileName" style="width: 160px; border: 1px solid var(--mud-palette-lines-default)" />
+                @if (Region(picture) is { IsValid: true } region)
+                {
+                    <div style="@Frame(region)"></div>
+                }
+            </div>
+            <MudStack Spacing="1" Style="flex: 1; min-width: 14rem">
+                <div class="d-flex gap-2">
+                    @foreach (var (label, index) in new[] { ("x %", 0), ("y %", 1), (L["Width %"], 2), (L["Height %"], 3) })
+                    {
+                        <MudNumericField T="double?" Value="Part(picture, index)" ValueChanged="value => SetPart(picture, index, value)" Label="@label" Min="0" Max="100" Variant="Variant.Outlined"
+                                         Margin="Margin.Dense" HideSpinButtons="true" Disabled="Disabled" />
+                    }
+                </div>
+                <MudTextField T="string" Value="picture.Hint" ValueChanged="text => _edits[picture.Id] = Edit(picture) with { Hint = text }" Label="@L["Hint"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              MaxLength="500" Disabled="Disabled" />
+                <div class="d-flex gap-2">
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@(Disabled || _busy || !_edits.ContainsKey(picture.Id))" OnClick="() => SaveAsync(picture)" data-testid="reference-picture-save">@L["Save"]</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" Disabled="@(Disabled || _busy)" OnClick="() => DeleteAsync(picture)" data-testid="reference-picture-delete">@L["Delete"]</MudButton>
+                </div>
+            </MudStack>
+        </div>
+    }
+    @if (!Disabled && _pictures.Count < ExtractionField.MaxReferences)
+    {
+        <MudFileUpload T="IBrowserFile" Accept="image/png,image/jpeg,image/webp,image/gif" FilesChanged="AddAsync" Disabled="_busy" data-testid="reference-picture-file">
+            <CustomContent Context="upload">
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.AddPhotoAlternate" Disabled="_busy" OnClick="upload.OpenFilePickerAsync">@L["Add picture"]</MudButton>
+            </CustomContent>
+            <SelectedTemplate />
+        </MudFileUpload>
+    }
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">@_problem</MudAlert>
+    }
+</MudStack>

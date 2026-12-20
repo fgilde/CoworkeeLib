@@ -1,0 +1,108 @@
+@implements IDisposable
+@using Coworkee.Client.Blazor.DynamicEntities.Navigation
+@using MudBlazor.Extensions.Components.ObjectEdit
+
+@if (_set is not null && _record is not null && _row is not null)
+{
+    var schema = _set.Schema;
+    var title = _record.Display is { Length: > 0 } display ? display : DynamicTexts.Title(schema, L);
+    <PageTitle>@title</PageTitle>
+    <RealtimeSubscription Topic="@RealtimeTopics.Entity(schema.Key, Id)" OnEvent="ChangedAsync" />
+    @foreach (var key in _tabs.Select(t => t.Set.Schema.Key).Distinct())
+    {
+        @* the numbers on the tabs follow the records behind them; the tables follow by themselves *@
+        <RealtimeSubscription @key="key" Topic="@RealtimeTopics.Type(key)" OnEvent="_ => CountAsync()" />
+    }
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Href(DynamicNavigationTargets.Path(schema.EntitySet))" Class="mb-2" data-testid="back">
+        @DynamicTexts.Title(schema, L)
+    </MudButton>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-4" data-testid="record-header">
+        <MudText Typo="Typo.h5" Color="Color.Primary" data-testid="record-title">@title</MudText>
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-testid="record-version">@L["Version {0}", _record.SchemaVersion]</MudChip>
+        <MudSpacer />
+        <MappingMenu Set="@schema.EntitySet" Ids="@([Id])" />
+        <RecordToolbarItems EntitySet="@schema.EntitySet" Id="@Id" />
+        @if (_documents)
+        {
+            <Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton EntitySet="@schema.EntitySet" Key="@Id.ToString()" />
+        }
+        @if (_canEdit && Behind && _record.OwnerId is null)
+        {
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Upgrade" OnClick="RaiseAsync" data-testid="record-raise">@L["Raise version"]</MudButton>
+        }
+        @if (_canEdit)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" OnClick="EditAsync" data-testid="record-edit">@L["Edit"]</MudButton>
+        }
+        @if (_canDelete)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" aria-label="@L["Delete"]" title="@L["Delete"]" OnClick="DeleteAsync" data-testid="record-delete" />
+        }
+    </MudStack>
+    @if (_record.OwnerId is { } ownerId && _owner is { } owner)
+    {
+        <MudAlert Severity="Severity.Normal" Dense="true" Icon="@Icons.Material.Outlined.AccountTree" Class="mb-3" data-testid="record-owner">
+            @L["Belongs to"]:
+            @if (owner.Set is { } ownerSet)
+            {
+                <MudLink Href="@Href(Path(ownerSet, ownerId))" data-testid="record-owner-link"><ReferenceTitle Target="@owner.Target" Id="ownerId" /></MudLink>
+            }
+            else
+            {
+                <ReferenceTitle Target="@owner.Target" Id="ownerId" />
+            }
+            @if (_canEdit && Behind)
+            {
+                <span class="ms-2" data-testid="record-raise-with-owner">@L["Its version is raised together with the record it belongs to."]</span>
+            }
+        </MudAlert>
+    }
+
+    <MudTabs ActivePanelIndex="_tab" ActivePanelIndexChanged="ShowTab" Elevation="0" TabPanelsClass="pt-4" data-testid="record-tabs">
+        <MudTabPanel Text="@L["Details"]" data-testid="record-tab-details">
+            <MudPaper Outlined="true" Class="pa-4" data-testid="record-details">
+                <MudExObjectEdit T="object" @key="_row" Value="_row" MetaInformation="_meta" GroupingStyle="@DynamicEditMeta.Grouping(schema.GroupingStyle)" ShowToolbar="false"
+                                 AutoSaveRestoreState="false" />
+            </MudPaper>
+        </MudTabPanel>
+        @foreach (var tab in _tabs)
+        {
+            <MudTabPanel @key="tab.Key" Text="@tab.Title" BadgeData="@(tab.Count == 0 ? null : tab.Count)" BadgeColor="Color.Primary" data-testid="@($"record-tab-{tab.Key}")">
+                @if (tab.BelongsTo)
+                {
+                    <DynamicTable Set="@tab.Set.Schema.EntitySet" OwnerId="Id" OwnerProperty="@tab.Property" NewVersion="tab.Version" />
+                }
+                else
+                {
+                    <DynamicTable Set="@tab.Set.Schema.EntitySet" Filter="@tab.Filter" OwnerProperty="@tab.Property" />
+                }
+            </MudTabPanel>
+        }
+        @foreach (var files in _files)
+        {
+            <MudTabPanel @key="@($"files.{files.Name}")" Text="@DynamicTexts.Title(files, L)" Icon="@Icons.Material.Outlined.AttachFile" data-testid="@($"record-tab-files-{files.Name}")">
+                <Coworkee.Client.Blazor.Components.Attachments.RecordAttachment EntityType="@schema.EntitySet" EntityId="Id" Slot="@files.Name" ReadOnly="!_canEdit" />
+            </MudTabPanel>
+        }
+        @if (_history)
+        {
+            <MudTabPanel Text="@L["History"]" Icon="@Icons.Material.Outlined.History" data-testid="record-tab-history">
+                <CoworkeeEntityHistory EntitySet="@schema.EntitySet" Id="Id" OnRestored="LoadAsync" />
+            </MudTabPanel>
+        }
+    </MudTabs>
+}
+else if (_missing)
+{
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Href(DynamicNavigationTargets.Path(Set))" Class="mb-2" data-testid="back">@L["Back"]</MudButton>
+    <MudAlert Severity="Severity.Info" data-testid="record-missing">@L["There is no such record."]</MudAlert>
+}
+else if (_loaded)
+{
+    @* no such set, or none for this user: the server tells no difference *@
+    <NotAllowed />
+}
+else
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}

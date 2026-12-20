@@ -75,7 +75,8 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # the dynamic entities tests alone run about 40 minutes on PostgreSQL
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -154,6 +155,6 @@ jobs:
 
       - name: Test
         run: |
-          for suite in Infrastructure EventBus AuthServer Settings Localization Notifications OData Realtime Social Theming Workflows Workflows.Elsa Retention; do
+          for suite in Infrastructure EventBus AuthServer Settings Localization Notifications OData Realtime Social Theming Workflows Workflows.Elsa Retention DynamicEntities; do
             dotnet test --project tests/Coworkee.$suite.Tests -c Release --no-build || exit 1
           done

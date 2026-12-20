@@ -94,7 +94,12 @@ public static class EntityQueryRules
     {
         var model = services.GetRequiredService<IEdmModel>();
         var registry = services.GetRequiredService<ODataEntityRegistry>();
-        var type = model.EntityContainer.FindEntitySet(entity.EntitySet)!.EntityType;
+        // a set the model lacks (the sets changed between the caller's read and this one, ODataRuntime.ApplyAsync) has no field a rule may name
+        if (model.EntityContainer.FindEntitySet(entity.EntitySet)?.EntityType is not { } type)
+        {
+            return [];
+        }
+
         var db = services.GetRequiredService<CoworkeeDbContext>();
         // an app without the data filter tables has no links
         var links = db.Model.FindEntityType(typeof(DataFilterLink)) is null
@@ -151,7 +156,8 @@ public static class EntityQueryRules
             owner = (owner?.FindProperty(navigation) as IEdmNavigationProperty)?.ToEntityType();
         }
 
-        var other = registry.Entities.FirstOrDefault(e => e.EntityType.Name == owner?.Name);
+        // also the type of a set that was removed, which the navigation of another set still reaches
+        var other = registry.Entities.Concat(registry.Retired.Reverse()).FirstOrDefault(e => e.EntityType.Name == owner?.Name);
         var property = name[(dot + 1)..];
         return other is not null && (other.ProtectedProperties.ContainsKey(property) || other.SharedHidden.Contains(property));
     }

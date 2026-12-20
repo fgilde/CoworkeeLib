@@ -1,0 +1,39 @@
+@implements IDisposable
+
+@if (_jobs is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_jobs.Count == 0)
+{
+    <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="schema-jobs-empty">
+        <MudIcon Icon="@Icons.Material.Outlined.Sync" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.body1">@L["Nothing found."]</MudText>
+    </MudPaper>
+}
+else
+{
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" data-testid="schema-jobs">
+        <thead>
+            <tr><th>@L["Kind"]</th><th>@L["Status"]</th><th>@L["Progress"]</th><th>@L["Message"]</th><th>@L["Created"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var job in _jobs.OrderByDescending(j => j.CreatedAt))
+            {
+                <tr data-job="@job.Id" data-status="@job.Status">
+                    <td>@L[SchemaTexts.Job(job.Kind)]</td>
+                    <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" Color="@StatusColor(job.Status)">@L[SchemaTexts.Status(job.Status)]</MudChip></td>
+                    <td>
+                        @job.Processed / @job.Total@(job.Failed > 0 ? $" · {L["{0} not converted", job.Failed]}" : string.Empty)
+                        @if (job.Status == DynamicSchemaJobStatus.Running && job.Total > 0)
+                        {
+                            <MudProgressLinear Value="@(100d * job.Processed / job.Total)" Color="Color.Primary" Size="Size.Small" />
+                        }
+                    </td>
+                    <td>@(job.Message is { Length: > 0 } message ? L[message] : string.Empty)</td>
+                    <td>@job.CreatedAt.ToLocalTime().ToString("g")</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}

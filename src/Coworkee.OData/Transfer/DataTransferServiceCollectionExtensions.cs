@@ -15,6 +15,7 @@ internal static class DataTransferServiceCollectionExtensions
         services.AddSingleton<IPermissionDefinitionContributor, DataTransferPermissionDefinitions>();
         services.AddScoped<ImportService>();
         services.AddScoped<ImportProfiles>();
+        services.AddScoped<Mapping.MappingEvaluator>();
         services.AddScoped<DataTransferJobs>();
         services.AddScoped<DataExports>();
         services.AddScoped<DataRecords>();

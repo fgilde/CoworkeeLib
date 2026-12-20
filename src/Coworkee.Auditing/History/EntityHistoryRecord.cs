@@ -15,6 +15,9 @@ internal sealed class EntityHistoryRecord(
 {
     public EntityHistoryRegistration Registration => registration;
 
+    /// <summary>The context that maps the record's type: the app's, or the one of a package for a type made at runtime.</summary>
+    public required Coworkee.Infrastructure.Persistence.CoworkeeDbContext Owner { get; init; }
+
     public object Entity => entity;
 
     public EntityHistoryFields Fields => fields;

@@ -28,7 +28,7 @@
         @if (CanWrite)
         {
             @* MudEx localizes the button text itself: a translated text would be looked up as key again and machine translated *@
-            <MudExUploadEdit T="UploadableFile" UploadRequestDataLoaded="UploadAsync" ItemIsVisibleFunc="@(_ => false)" AllowMultiple="@slot.Multiple" AllowFolderUpload="false"
+            <MudExUploadEdit T="UploadableFile" UploadRequestDataLoaded="UploadAsync" ItemIsVisibleFunc="@(_ => false)" ShowClearButton="false" AllowMultiple="@slot.Multiple" AllowFolderUpload="false"
                              AllowExternalUrl="false" MimeTypes="@MimeTypes" MaxFileSize="@slot.MaxBytes" TextUploadFile="Choose file" TextUploadFiles="Choose files"
                              ButtonVariant="Variant.Outlined" ButtonColor="Color.Default" ExternalProviderRendering="ExternalProviderRendering.Images" ExternalPickerImageSize="@("30px")"
                              data-testid="attachment-upload" />

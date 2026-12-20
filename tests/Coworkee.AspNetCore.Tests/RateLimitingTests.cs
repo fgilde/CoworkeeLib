@@ -204,6 +204,60 @@ public sealed class RateLimitingTests
     }
 
     [Fact]
+    public async Task The_match_of_an_endpoint_is_remembered_and_goes_with_the_endpoint()
+    {
+        static RouteEndpoint Endpoint(string pattern) =>
+            new(_ => Task.CompletedTask, Microsoft.AspNetCore.Routing.Patterns.RoutePatternFactory.Parse(pattern), 0, EndpointMetadataCollection.Empty, pattern);
+
+        // not inlined: the endpoint must not live in a local of the test
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static WeakReference MatchAndForget(RateLimitRuleSet rules)
+        {
+            var endpoint = Endpoint("/free");
+            rules.Match(endpoint, "GET").ShouldNotBeEmpty();
+            rules.Match(endpoint, "POST").ShouldNotBeEmpty();
+            return new WeakReference(endpoint);
+        }
+
+        var all = Rule(RateLimitTarget.AllRoutes, limit: 1000);
+        var posts = Rule(RateLimitTarget.Route, route: "/free", method: "POST", limit: 5);
+        var rules = new RateLimitRuleSet([all, posts]);
+        var endpoint = Endpoint("/free");
+
+        // per endpoint and method, the same list again
+        var get = rules.Match(endpoint, "GET");
+        get.ShouldBe([[all]]);
+        rules.Match(endpoint, "GET").ShouldBeSameAs(get);
+        rules.Match(endpoint, "POST").ShouldBe([[all], [posts]]);
+        rules.Match(endpoint, "POST").ShouldBeSameAs(rules.Match(endpoint, "POST"));
+        rules.Match(endpoint, null).ShouldBe([[all], [posts]]);
+        rules.Match(endpoint, "GET").ShouldBeSameAs(get);
+        // another endpoint of the same route has its own entry, a request without endpoint too
+        rules.Match(Endpoint("/free"), "GET").ShouldSatisfyAllConditions(other => other.ShouldBe([[all]]), other => other.ShouldNotBeSameAs(get));
+        rules.Match(null, "GET").ShouldBe([[all]]);
+        rules.Match(null, "GET").ShouldBeSameAs(rules.Match(null, "GET"));
+        // a method a client made up is not remembered
+        rules.Match(endpoint, "BREW").ShouldNotBeSameAs(rules.Match(endpoint, "BREW"));
+
+        // many requests at once: one entry
+        var fresh = Endpoint("/free");
+        var matches = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => rules.Match(fresh, "POST"), Ct)));
+        matches.ShouldAllBe(m => ReferenceEquals(m, matches[0]));
+        matches[0].ShouldBe([[all], [posts]]);
+
+        // endpoints are built again when the routes change at runtime: the set does not keep the ones before
+        var gone = MatchAndForget(rules);
+        for (var i = 0; i < 3 && gone.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        gone.IsAlive.ShouldBeFalse();
+        GC.KeepAlive(rules);
+    }
+
+    [Fact]
     public async Task Audience_rules_only_raise_a_baseline_and_hubs_and_health_checks_are_left_out()
     {
         var partner = Guid.NewGuid();

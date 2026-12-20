@@ -13,6 +13,11 @@ public partial class CoworkeeDataTable<T> : IDataTable
         FacetContext = Facets ? _selection.Context(BaseFilter, _facets) : null,
     };
 
+    public IReadOnlyCollection<Guid> SelectedKeys =>
+        [.. _selected.Select(item => ItemId?.Invoke(item) ?? typeof(T).GetProperty("Id")?.GetValue(item) as Guid?).OfType<Guid>()];
+
+    public bool CanSelect => MultiSelection;
+
     private IEnumerable<DataTableToolbarItem> ToolbarItems => DataSource is null ? Services.GetServices<DataTableToolbarItem>() : [];
 
     private Dictionary<string, object> ToolbarParameters => _toolbarParameters ??= new() { ["Table"] = this };

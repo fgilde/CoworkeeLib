@@ -1,0 +1,32 @@
+@using Microsoft.AspNetCore.Components.Forms
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="import-dialog">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-1">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @L["An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay."]
+            </MudText>
+            <MudSelect T="Guid" @bind-Value="_connectionId" Label="@L["Connection"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="import-connection">
+                @foreach (var connection in Connections)
+                {
+                    <MudSelectItem T="Guid" Value="connection.Id">@connection.Title</MudSelectItem>
+                }
+            </MudSelect>
+            <MudFileUpload T="IBrowserFile" Accept=".json,application/json" FilesChanged="ReadAsync" Disabled="_busy" data-testid="import-file">
+                <CustomContent Context="upload">
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileOpen" Disabled="_busy" OnClick="upload.OpenFilePickerAsync">@L["Choose a file"]</MudButton>
+                </CustomContent>
+                <SelectedTemplate />
+            </MudFileUpload>
+            <MudTextField T="string" @bind-Value="_document" Label="@L["Document"]" Variant="Variant.Outlined" Lines="12" Immediate="true" data-testid="import-document" />
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="import-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.FileUpload" OnClick="ImportAsync"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_document) || _connectionId == Guid.Empty)" data-testid="import-run">@L["Import"]</MudButton>
+    </DialogActions>
+</MudDialog>

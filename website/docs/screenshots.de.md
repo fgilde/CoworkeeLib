@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), Web-Komponenten auf einer eigenen Website, die Werkzeuge ihres AppHosts, Coworkee Studio und die IDE-Erweiterungen in Visual Studio und Rider. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), Web-Komponenten auf einer eigenen Website, die Werkzeuge ihres AppHosts, Coworkee Studio und die IDE-Erweiterungen in Visual Studio und Rider. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -492,6 +492,131 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![Eine Seite auf dem Smartphone, Vampire](assets/screenshots/cms-phone-dark.webp){ loading=lazy }
 <figcaption>Eine Seite auf dem Smartphone, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Dynamische Entitäten: die Schemas, Forest dunkel](assets/screenshots/dynamic-entities-schemas-dark.webp){ loading=lazy }
+<figcaption>Dynamische Entitäten: die Schemas, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Schema aus dem Code im Editor, Forest dunkel](assets/screenshots/dynamic-entities-editor-dark.webp){ loading=lazy }
+<figcaption>Ein Schema aus dem Code im Editor, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Eine neue Eigenschaft: Floor, eine Ganzzahl von 0 bis 60](assets/screenshots/dynamic-entities-property-light.webp){ loading=lazy }
+<figcaption>Eine neue Eigenschaft: Floor, eine Ganzzahl von 0 bis 60</figcaption>
+</figure>
+
+<figure markdown>
+![Vorschau beim Veröffentlichen einer neuen Eigenschaft, Forest dunkel](assets/screenshots/dynamic-entities-publish-dark.webp){ loading=lazy }
+<figcaption>Vorschau beim Veröffentlichen einer neuen Eigenschaft, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Versionen eines Schemas im Vergleich](assets/screenshots/dynamic-entities-versions-light.webp){ loading=lazy }
+<figcaption>Versionen eines Schemas im Vergleich</figcaption>
+</figure>
+
+<figure markdown>
+![Die Demo-Kunden, Forest dunkel](assets/screenshots/dynamic-entities-list-dark.webp){ loading=lazy }
+<figcaption>Die Demo-Kunden, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Einen Kunden bearbeiten, Gruppen als Tabs, Forest dunkel](assets/screenshots/dynamic-entities-dialog-dark.webp){ loading=lazy }
+<figcaption>Einen Kunden bearbeiten, Gruppen als Tabs, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Kunde mit seinen Umzügen, Forest dunkel](assets/screenshots/dynamic-entities-detail-dark.webp){ loading=lazy }
+<figcaption>Ein Kunde mit seinen Umzügen, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
+<figcaption>Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Der Verlauf eines Umzugs](assets/screenshots/dynamic-entities-history-light.webp){ loading=lazy }
+<figcaption>Der Verlauf eines Umzugs</figcaption>
+</figure>
+
+<figure markdown>
+![Herunterladen als… auf einer Datensatzseite, Forest dunkel](assets/screenshots/dynamic-entities-documents-dark.webp){ loading=lazy }
+<figcaption>Herunterladen als… auf einer Datensatzseite, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Wertelisten: Verpackung mit einem Preis je Zeitraum](assets/screenshots/dynamic-entities-value-lists-light.webp){ loading=lazy }
+<figcaption>Wertelisten: Verpackung mit einem Preis je Zeitraum</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Wert mit seinem Preis je Zeitraum, Forest dunkel](assets/screenshots/dynamic-entities-list-value-dark.webp){ loading=lazy }
+<figcaption>Ein Wert mit seinem Preis je Zeitraum, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Formeln live im Bearbeiten-Dialog berechnet, Forest dunkel](assets/screenshots/dynamic-entities-formula-dark.webp){ loading=lazy }
+<figcaption>Formeln live im Bearbeiten-Dialog berechnet, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Zeitreihe: geplanter Umsatz je Monat](assets/screenshots/dynamic-entities-time-series-light.webp){ loading=lazy }
+<figcaption>Eine Zeitreihe: geplanter Umsatz je Monat</figcaption>
+</figure>
+
+<figure markdown>
+![Import aus Dokumenten mit einem lokalen Modell, Forest dunkel](assets/screenshots/dynamic-entities-document-import-dark.webp){ loading=lazy }
+<figcaption>Import aus Dokumenten mit einem lokalen Modell, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Referenzbild mit der Stelle des Werts](assets/screenshots/dynamic-entities-reference-pictures-light.webp){ loading=lazy }
+<figcaption>Ein Referenzbild mit der Stelle des Werts</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Zuordnung von Umzügen zu Angeboten mit Vorschau, Forest dunkel](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
+<figcaption>Eine Zuordnung von Umzügen zu Angeboten mit Vorschau, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Anzeigen als: Umzüge als Angebote berechnet](assets/screenshots/dynamic-entities-view-as-light.webp){ loading=lazy }
+<figcaption>Anzeigen als: Umzüge als Angebote berechnet</figcaption>
+</figure>
+
+<figure markdown>
+![Externe APIs: die Verbindungen, Forest dunkel](assets/screenshots/external-apis-connections-dark.webp){ loading=lazy }
+<figcaption>Externe APIs: die Verbindungen, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Eine lokale http-Adresse, vom URL-Schutz abgelehnt](assets/screenshots/external-apis-connection-blocked-light.webp){ loading=lazy }
+<figcaption>Eine lokale http-Adresse, vom URL-Schutz abgelehnt</figcaption>
+</figure>
+
+<figure markdown>
+![Eine aus OpenAPI importierte Operation](assets/screenshots/external-apis-operation-light.webp){ loading=lazy }
+<figcaption>Eine aus OpenAPI importierte Operation</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Bindung: eine Formel je Feld, Forest dunkel](assets/screenshots/external-apis-binding-dark.webp){ loading=lazy }
+<figcaption>Eine Bindung: eine Formel je Feld, Forest dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Die Jobs gesendeter Datensätze](assets/screenshots/external-apis-jobs-light.webp){ loading=lazy }
+<figcaption>Die Jobs gesendeter Datensätze</figcaption>
+</figure>
+
+<figure markdown>
+![Ein fehlgeschlagener Job mit seinen Aufrufen und Erneut senden, Forest dunkel](assets/screenshots/external-apis-job-dark.webp){ loading=lazy }
+<figcaption>Ein fehlgeschlagener Job mit seinen Aufrufen und Erneut senden, Forest dunkel</figcaption>
 </figure>
 
 <figure markdown>

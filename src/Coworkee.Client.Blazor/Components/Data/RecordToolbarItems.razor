@@ -1,0 +1,16 @@
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+@* the actions packages add to record pages (RecordToolbarItem); place it in the toolbar of a detail page *@
+@foreach (var item in Services.GetServices<RecordToolbarItem>())
+{
+    <DynamicComponent Type="item.Component" Parameters="Parameters" />
+}
+
+@code {
+    /// <summary>The set of the record.</summary>
+    [Parameter, EditorRequired] public string EntitySet { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid Id { get; set; }
+
+    private Dictionary<string, object> Parameters => new() { [nameof(EntitySet)] = EntitySet, [nameof(Id)] = Id };
+}

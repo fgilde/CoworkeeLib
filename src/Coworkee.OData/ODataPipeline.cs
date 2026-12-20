@@ -62,13 +62,13 @@ internal static class ODataPipeline
         }
 
         var raw = options.RawValues;
-        var denied = await ODataEntityAccess.DeniedByTypeAsync(services, cancellationToken);
+        var denied = await ODataEntityAccess.DeniedByTypeAsync(services, cancellationToken, typeof(TEntity));
         bool refused;
         try
         {
             // facet filters come from the client too: in the route's names
             var prefix = http.ODataFeature().RoutePrefix;
-            refused = ODataQueryGuard.Denies(options, denied) || FacetFilters(http.Request).Any(filter => ODataQueryGuard.Denies(services, typeof(TEntity), filter, denied, prefix));
+            refused = ODataQueryGuard.Denies(options, denied) || FacetFilters(http.Request).Any(filter => ODataQueryGuard.Denies(services, typeof(TEntity), filter, denied, prefix, options.Context.Model));
         }
         catch (ODataException exception)
         {

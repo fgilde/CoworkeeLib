@@ -1,6 +1,7 @@
 @using System.Globalization
 @using System.Text.Json.Nodes
 @using Coworkee.Contracts.Identity
+@using Coworkee.Client.Blazor.Components.Fields
 @implements IDisposable
 
 @if (DefinitionsChanged.HasDelegate)
@@ -18,32 +19,6 @@
         <div data-field="@key" @key="key">
             @switch (field.Type)
             {
-                case UserFieldType.Number:
-                    <MudNumericField T="decimal?" Label="@label" Value="Number(key)" ValueChanged="v => SetAsync(field, v is { } n ? JsonValue.Create(n) : null)"
-                                     Min="@(field.Min ?? decimal.MinValue)" Max="@(field.Max ?? decimal.MaxValue)" Disabled="disabled" Required="Asked(field)"
-                                     HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    break;
-                case UserFieldType.Date:
-                    <MudDatePicker Label="@label" Date="Date(key)" DateChanged="v => SetAsync(field, v is { } d ? JsonValue.Create(d.ToString(DateFormat, CultureInfo.InvariantCulture)) : null)"
-                                   Disabled="disabled" Required="Asked(field)" HelperText="@Description(field)" Error="error is not null" ErrorText="@error"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" />
-                    break;
-                case UserFieldType.Boolean:
-                    <MudSwitch T="bool" Label="@label" Value="Flag(key)" ValueChanged="v => SetAsync(field, JsonValue.Create(v))" Disabled="disabled" Color="Color.Primary" />
-                    @if (Hint(field, error) is { } flagNote)
-                    {
-                        <MudText Typo="Typo.caption" Color="@(error is null ? Color.Default : Color.Error)" Class="d-block ms-10">@flagNote</MudText>
-                    }
-                    break;
-                case UserFieldType.Choice:
-                    <MudSelect T="string" Label="@label" Value="Text(key)" ValueChanged="v => SetAsync(field, Node(v))" Disabled="disabled" Required="Asked(field)"
-                               Clearable="true" HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense">
-                        @foreach (var choice in field.Choices)
-                        {
-                            <MudSelectItem T="string" Value="choice.Value">@L[choice.Label]</MudSelectItem>
-                        }
-                    </MudSelect>
-                    break;
                 case UserFieldType.Country:
                     <CountryField Label="@label" Value="@Text(key)" ValueChanged="v => SetAsync(field, Node(v))" Disabled="disabled" Required="Asked(field)"
                                   HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -64,10 +39,8 @@
                     <MudField Label="@UserFieldValues.PlainLabel(label)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="true" data-testid="consent-status">@ConsentStatus(key)</MudField>
                     break;
                 default:
-                    <MudTextField T="string" Label="@label" Value="Text(key)" ValueChanged="v => SetAsync(field, Node(v))" InputType="InputTypeOf(field.Type)"
-                                  MaxLength="@(field.MaxLength ?? 524288)" Counter="field.MaxLength" Lines="@(field.Type == UserFieldType.MultilineText ? 3 : 1)"
-                                  Sizing="@(field.Type == UserFieldType.MultilineText ? InputSizing.Auto : InputSizing.Fixed)" Disabled="disabled" Required="Asked(field)" Immediate="true"
-                                  HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <FieldInput Kind="KindOf(field.Type)" Label="@label" Value="Shown(field)" ValueChanged="v => SetAsync(field, Node(field, v))" Min="field.Min" Max="field.Max"
+                                MaxLength="field.MaxLength" Choices="Choices(field)" ReadOnly="disabled" Required="Asked(field)" HelperText="@Description(field)" Error="@error" />
                     break;
             }
         </div>

@@ -80,6 +80,21 @@ public sealed class DocumentDownloadTests : ClientTestBase
     }
 
     [Fact]
+    public void An_app_without_the_pdf_module_is_asked_once_and_never_for_documents()
+    {
+        _pdf.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<PdfStatusDto>(new Api.ApiException(404, "NotFound", null)));
+        foreach (var set in new[] { "Gadgets", "Crates", "Gadgets" })
+        {
+            var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, set).Add(t => t.Columns, Columns()));
+            table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
+            table.FindAll("[data-testid='document-download-button']").ShouldBeEmpty();
+        }
+
+        _pdf.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IPdfApi.GetStatusAsync)).ShouldBe(1);
+        _pdf.ReceivedCalls().ShouldNotContain(c => c.GetMethodInfo().Name == nameof(IPdfApi.GetDocumentOptionsAsync));
+    }
+
+    [Fact]
     public async Task The_button_appears_when_a_template_is_added_and_downloads_the_record()
     {
         _pdf.GetDocumentOptionsAsync(default!, default).ReturnsForAnyArgs(new DocumentOptionsDto([], [ExportFileFormat.Pdf], 200));

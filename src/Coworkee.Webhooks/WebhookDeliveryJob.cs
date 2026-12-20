@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text;
 using Coworkee.BackgroundJobs;
@@ -10,15 +9,14 @@ namespace Coworkee.Webhooks;
 
 /// <summary>One attempt of a delivery: sends, logs, schedules the next attempt with exponential backoff and switches failing endpoints off.</summary>
 internal sealed class WebhookDeliveryJob(
-    CoworkeeDbContext db, IHttpClientFactory http, WebhookSecrets secrets, IBackgroundJobs jobs, WebhookAdmins admins, TimeProvider clock, WebhookSettings settings,
-    WebhookUrlGuard guard)
+    CoworkeeDbContext db, WebhookSecrets secrets, IBackgroundJobs jobs, WebhookAdmins admins, TimeProvider clock, WebhookSettings settings, OutgoingRequests outgoing)
     : IBackgroundJob<Guid>
 {
     /// <summary>The client of deliveries that may reach public addresses only.</summary>
-    public const string HttpClientName = "Coworkee.Webhooks";
+    public const string HttpClientName = OutgoingRequests.HttpClientName;
 
     /// <summary>The client of deliveries while private networks are allowed (tests, closed networks).</summary>
-    public const string PrivateHttpClientName = "Coworkee.Webhooks.Private";
+    public const string PrivateHttpClientName = OutgoingRequests.PrivateHttpClientName;
 
     // what applies at this attempt: the settings of WithAdminUI over the code values
     private WebhookOptions Options { get; set; } = null!;
@@ -95,58 +93,14 @@ internal sealed class WebhookDeliveryJob(
         request.Headers.Add(WebhookSignature.TimestampHeader, timestamp.ToString(System.Globalization.CultureInfo.InvariantCulture));
         request.Headers.Add(WebhookSignature.SignatureHeader, Signatures(subscription, id, timestamp, delivery.Payload, now));
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Coworkee-Webhooks", "1"));
-        delivery.Request = Log($"POST {subscription.Url}", request.Headers, delivery.Payload);
-        delivery.Response = null;
-        delivery.ResponseStatus = null;
-        delivery.Error = null;
-
-        // the address was allowed when it was saved; settings made stricter since apply to it too
-        if (guard.Check(subscription.Url, Options) is { } blocked)
-        {
-            delivery.Error = blocked;
-            return false;
-        }
-
-        var watch = Stopwatch.StartNew();
-        try
-        {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(Options.Timeout);
-            using var response = await http.CreateClient(Options.AllowPrivateNetworks || WebhookUrlGuard.IsTrusted(subscription.Url, Options) ? PrivateHttpClientName : HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-            delivery.ResponseStatus = (int)response.StatusCode;
-            delivery.Response = Log($"HTTP {(int)response.StatusCode}", response.Headers, await ReadAsync(response, timeout.Token));
-            if (!response.IsSuccessStatusCode)
-            {
-                delivery.Error = $"The endpoint answered {(int)response.StatusCode}.";
-            }
-
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception exception) when (exception is HttpRequestException or WebhookBlockedException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            delivery.Error = exception is OperationCanceledException ? "No answer within the timeout." : Truncate((exception.InnerException as WebhookBlockedException ?? exception).Message, 2000);
-            return false;
-        }
-        finally
-        {
-            delivery.DurationMs = watch.ElapsedMilliseconds;
-        }
+        // the signature is the only secret in the request; it is masked so the log cannot be replayed
+        var headers = OutgoingRequests.Headers(request.Headers).Select(h => h.Key == WebhookSignature.SignatureHeader ? KeyValuePair.Create(h.Key, "v1,***") : h);
+        delivery.Request = OutgoingRequests.Log($"POST {subscription.Url}", headers, delivery.Payload, Options.LogBodyLimit);
+        var response = await outgoing.SendAsync(request, Options, Options.LogBodyLimit, cancellationToken);
+        delivery.ResponseStatus = response.Status;
+        delivery.Response = response.Status is { } status ? OutgoingRequests.Log($"HTTP {status}", response.Headers, response.Body, Options.LogBodyLimit) : null;
+        delivery.Error = response.Error;
+        delivery.DurationMs = response.DurationMs;
+        return response.IsSuccess;
     }
-
-    private async Task<string> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
-    {
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cancellationToken));
-        var buffer = new char[Options.LogBodyLimit + 1];
-        var read = await reader.ReadBlockAsync(buffer, cancellationToken);
-        return Truncate(new string(buffer, 0, read), Options.LogBodyLimit);
-    }
-
-    // the signature is the only secret in the request; it is masked so the log cannot be replayed
-    private string Log(string firstLine, HttpHeaders headers, string body)
-    {
-        var lines = headers.Select(h => $"{h.Key}: {(h.Key == WebhookSignature.SignatureHeader ? "v1,***" : string.Join(", ", h.Value))}");
-        return Truncate(string.Join('\n', [firstLine, .. lines, string.Empty, body]), Options.LogBodyLimit + 1000);
-    }
-
-    private static string Truncate(string text, int limit) => text.Length <= limit ? text : text[..limit] + "…";
 }

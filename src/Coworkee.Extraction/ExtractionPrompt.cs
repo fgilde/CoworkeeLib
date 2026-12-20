@@ -15,7 +15,7 @@ internal static class ExtractionPrompt
         text.AppendLine("You extract data from a document into JSON that matches the given schema.");
         text.AppendLine("- Take every value from the document only; never invent or guess one. A value the document does not contain is null.");
         text.AppendLine("- Dates as yyyy-MM-dd, date and time as ISO 8601, numbers with a dot for decimals and without thousands separators, units or currency symbols.");
-        text.AppendLine("- A field with allowed values takes exactly one of them, or null.");
+        text.AppendLine("- A field with allowed values takes exactly one of them, or null. A field with known values takes the one the document means, else the value as the document writes it.");
         text.AppendLine("- Line items: one entry per item in the order of the document; never split one item into two entries and never join two items into one.");
         text.AppendLine($"- For every value you fill, add one evidence entry: field is its path (the field name, or list[index].name for a value of an entry, the index counted from 0), confidence how sure you are from 0 to 1, page the number of the \"--- Page n ---\" marker above it (null without markers), quote the passage of the document it comes from (at most {QuoteLength} characters, as written there).");
         text.AppendLine(parts
@@ -128,7 +128,7 @@ internal static class ExtractionPrompt
             text.AppendLine($"{indent}{field.Name} ({field.Type}): {ExtractionSchema.Describe(field)}");
             if (field.AllowedValues is { Count: > 0 and <= ExtractionSchema.MaxEnumValues } allowed)
             {
-                text.AppendLine($"{indent}  Allowed values: {string.Join(", ", allowed)}");
+                text.AppendLine($"{indent}  {(field.OpenValues ? "Known values" : "Allowed values")}: {string.Join(", ", allowed)}");
             }
 
             if (field.Fields is { Count: > 0 } nested)

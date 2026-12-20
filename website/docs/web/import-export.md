@@ -77,6 +77,8 @@ With [document extraction](../modules/extraction.md#importing-from-pdfs-and-pict
 
 Updates start from the stored row: columns you did not map keep their values.
 
+**Computed fields.** Under *Computed fields* in the columns step a field gets a formula over the cells of the row instead of a column, in the [formula language](../modules/dynamic-entities.md#formulas) (the package `Coworkee.Formulas`, no dynamic entities needed): `round({Price} * 1.19, 2)`, `{First} & ' ' & {Last}`, `if({Qty} > 0, {Qty}, 1)`. A cell is named by the letters and digits of its header (`Unit price (EUR)` is `{UnitpriceEUR}`) or by its place (`{Column1}`, `{Column2}`, ...). A cell that reads as a number (in the file's language for text files) is a number, else a text; a code with a leading zero (`007`) stays a text. The result goes through the same conversion as a column value, so a failing formula fails its row with the field's name. A field is filled either by a column or by a formula. `ImportSettings.Expressions` (a list of `MappingRule(Target, Formula)`) carries them; a saved mapping keeps them beside the columns (stored in its column JSON under `=<Field>`, so profiles saved before stay as they are).
+
 Values are read like this:
 
 | Type | Accepted |

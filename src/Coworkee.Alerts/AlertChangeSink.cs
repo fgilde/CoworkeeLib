@@ -47,7 +47,7 @@ internal sealed partial class AlertChangeSink(AlertEntities entities, AlertWatch
         foreach (var entry in changes.Select(c => c.Entry).Where(e => e.State == EntityState.Modified && e.Entity is not AlertRule and not AlertOccurrence))
         {
             var type = entry.Metadata.GetRootType().ClrType;
-            if (entities.Sets.FirstOrDefault(s => s.EntityType == type) is not { } set || entry.Property("Id").CurrentValue is not Guid id)
+            if (entities.SetOf(type) is not { } set || entry.Metadata.FindProperty("Id") is null || entry.Property("Id").CurrentValue is not Guid id)
             {
                 continue;
             }

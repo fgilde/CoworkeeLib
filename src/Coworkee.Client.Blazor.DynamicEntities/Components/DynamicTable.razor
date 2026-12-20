@@ -1,0 +1,14 @@
+@implements IDisposable
+
+@if (_set is not null)
+{
+    <DynamicComponent @key="_set.RowType" Type="@typeof(CoworkeeDataTable<>).MakeGenericType(_set.RowType)" Parameters="_parameters" />
+}
+else if (_loaded)
+{
+    <MudAlert Severity="Severity.Info" data-testid="dynamic-no-set">@L["There is no such entity set."]</MudAlert>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}

@@ -42,14 +42,23 @@ internal static class ClientEntityEndpoints
     private static async Task<IResult> ManifestAsync(HttpContext http, ICurrentUser user)
     {
         var services = http.RequestServices;
+        var sets = await SetsAsync(services, services.GetRequiredService<ODataEntityRegistry>(), http.RequestAborted);
+        return Results.Ok(new ClientEntityManifest(await PartitionAsync(services, user, http.RequestAborted), sets, Hash(Owner(user))));
+    }
+
+    /// <summary>The sets of <paramref name="registry"/> the current user may copy, with their settings and columns.</summary>
+    internal static async Task<List<ClientEntitySetInfo>> SetsAsync(IServiceProvider services, ODataEntityRegistry registry, CancellationToken cancellationToken)
+    {
         var options = services.GetRequiredService<IOptionsMonitor<ClientEntityOptions>>().CurrentValue;
         var maxTop = services.GetRequiredService<IOptions<CoworkeeODataOptions>>().Value.MaxTop;
         var sets = new List<ClientEntitySetInfo>();
         var model = services.GetRequiredService<Microsoft.OData.Edm.IEdmModel>();
         // the copy tracks rows by their Guid Id: sets keyed otherwise stay on the server
-        foreach (var entity in services.GetRequiredService<ODataEntityRegistry>().Entities.Where(e => e.HasGuidId))
+        foreach (var entity in registry.Entities.Where(e => e.HasGuidId))
         {
-            if (options.Resolve(entity.EntityType, entity.EntitySet) is { } settings && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, http.RequestAborted))
+            // a set the model lacks (the sets changed between the two reads, ODataRuntime.ApplyAsync) is not offered: the next manifest has it
+            if (model.FindDeclaredType(entity.EntityType.FullName) is not null
+                && options.Resolve(entity.EntityType, entity.EntitySet) is { } settings && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, cancellationToken))
             {
                 // a [Realtime] entity or a watched set (RealtimeEntityRegistration): the copy updates when the server reports a change
                 var realtime = entity.EntityType.GetCustomAttribute<RealtimeAttribute>(inherit: false) is not null
@@ -58,12 +67,12 @@ internal static class ClientEntityEndpoints
                     : null;
                 sets.Add(new ClientEntitySetInfo(entity.EntitySet, Math.Min(settings.BatchSize, maxTop), settings.MaxRows, settings.RefreshInterval, realtime,
                     string.IsNullOrWhiteSpace(settings.Expand) ? null : settings.Expand, Math.Max(1, settings.ParallelPages),
-                    [.. Transfer.DataExport.Columns(entity.EntityType, model, await ODataEntityAccess.DeniedPropertiesAsync(services, entity.EntityType, http.RequestAborted)).Select(c => c.Name)],
+                    [.. Transfer.DataExport.Columns(entity.EntityType, model, await ODataEntityAccess.DeniedPropertiesAsync(services, entity.EntityType, cancellationToken)).Select(c => c.Name)],
                     settings.Copy, settings.DefaultMode));
             }
         }
 
-        return Results.Ok(new ClientEntityManifest(await PartitionAsync(services, user, http.RequestAborted), sets, Hash(Owner(user))));
+        return sets;
     }
 
     private static string Owner(ICurrentUser user) => $"{user.UserId}|{user.TenantId}|{user.ClientId}";

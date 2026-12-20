@@ -48,16 +48,21 @@ internal sealed class ODataQueryGuard
         return guard._found;
     }
 
-    /// <summary>Whether an OData $filter on <paramref name="entityType"/> reads a denied member; the filter in the names of the route <paramref name="prefix"/> (default: <c>/odata</c>).</summary>
-    public static bool Denies(IServiceProvider services, Type entityType, string? filter, IReadOnlyDictionary<string, IReadOnlySet<string>> denied, string? prefix = null) =>
-        !string.IsNullOrWhiteSpace(filter) && Denies(Options(services, entityType, QueryString.Create("$filter", filter), prefix), denied);
+    /// <summary>
+    /// Whether an OData $filter on <paramref name="entityType"/> reads a denied member; the filter in the names of the route <paramref name="prefix"/>
+    /// (default: <c>/odata</c>). Inside a request of that route pass its <paramref name="model"/>: the route's current model is another one once the
+    /// sets changed at runtime.
+    /// </summary>
+    public static bool Denies(
+        IServiceProvider services, Type entityType, string? filter, IReadOnlyDictionary<string, IReadOnlySet<string>> denied, string? prefix = null, IEdmModel? model = null) =>
+        !string.IsNullOrWhiteSpace(filter) && Denies(Options(services, entityType, QueryString.Create("$filter", filter), prefix, model), denied);
 
     /// <summary>
     /// Query options of a set read from a query string outside a request of the set's own route (exports, reports, the data tools, facet filters), with
-    /// the model and route services of the route <paramref name="prefix"/> (default: <c>/odata</c>).
+    /// the route services of the route <paramref name="prefix"/> (default: <c>/odata</c>) and <paramref name="model"/> (default: the route's current model).
     /// </summary>
-    public static ODataQueryOptions Options(IServiceProvider services, Type entityType, QueryString query, string? prefix = null) =>
-        new(new ODataQueryContext(services.GetRequiredService<ODataModels>().Of(prefix), entityType, new ODataPath()), Request(services, query, prefix));
+    public static ODataQueryOptions Options(IServiceProvider services, Type entityType, QueryString query, string? prefix = null, IEdmModel? model = null) =>
+        new(new ODataQueryContext(model ?? services.GetRequiredService<ODataModels>().Of(prefix), entityType, new ODataPath()), Request(services, query, prefix));
 
     /// <summary>A request of the route <paramref name="prefix"/> (default: <c>/odata</c>) for parsing options outside an OData request.</summary>
     public static HttpRequest Request(IServiceProvider services, QueryString query, string? prefix = null)

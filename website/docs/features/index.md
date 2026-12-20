@@ -65,6 +65,14 @@ Two things run through every area: security and speed. Permissions are checked o
 
     Imprint, help and landing pages in Markdown or HTML with versions and access rules, with or without layout, in navigation, header and footer.
 
+-   **[Dynamic entities](dynamic-entities.md)**
+
+    Customers, cases or devices defined by administrators while the app runs: typed properties, versions, records that belong to others, each schema an OData set with lists, dialogs, record pages, history and files.
+
+-   **[External APIs](external-apis.md)**
+
+    Records sent to the APIs of other systems: connections from OpenAPI, bindings with formulas, a send action on lists and record pages, server jobs with retries, status polling and a log.
+
 -   **[Localization](localization.md)**
 
     23 shipped languages, texts edited at runtime and machine translation through LibreTranslate, DeepL and others.

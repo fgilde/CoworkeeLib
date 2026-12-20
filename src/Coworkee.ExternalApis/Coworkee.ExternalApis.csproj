@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- the outgoing calls share the webhooks' URL guard, guarded clients and policy (OutgoingRequests), not their module -->
+    <ProjectReference Include="..\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
+    <ProjectReference Include="..\Coworkee.OData\Coworkee.OData.csproj" />
+  </ItemGroup>
+</Project>

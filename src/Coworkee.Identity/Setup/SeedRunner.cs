@@ -20,18 +20,22 @@ internal sealed partial class SeedRunner(IServiceProvider services, ILogger<Seed
     /// <summary>A tenant just set up (wizard, new tenant): the <see cref="SeedTarget.EachTenant"/> contributors registered here, for that tenant.</summary>
     public Task RunForTenantAsync(Guid tenantId, bool development, CancellationToken cancellationToken) => RunAsync(development, true, tenantId, cancellationToken);
 
-    /// <summary>One call of a contributor: own scope and transaction, as the system with every permission, in the tenant of the context.</summary>
+    /// <summary>One call of a contributor: own scope and transaction (unless it runs without one), as the system with every permission, in the tenant of the context.</summary>
     public static async Task RunOneAsync(IServiceProvider services, Func<IServiceProvider, ISeedContributor> create, SeedContext context, CancellationToken cancellationToken)
     {
         string[] permissions = [.. services.GetRequiredService<IPermissionDefinitionManager>().All.Select(d => d.Name)];
         using var actor = CurrentUserScope.BeginSystem(context.TenantId, permissions);
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await create(scope.ServiceProvider).SeedAsync(context, cancellationToken);
+        var seed = create(scope.ServiceProvider);
+        await using var transaction = seed.InTransaction ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        await seed.SeedAsync(context, cancellationToken);
         // what the contributor left pending; external contexts are saved too, outside the transaction
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
     }
 
     private async Task RunAsync(bool development, bool isNew, Guid? onlyTenant, CancellationToken cancellationToken)

@@ -1,0 +1,20 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="constant-dialog">
+    <DialogContent>
+        <MudStack Spacing="4" Class="pt-1">
+            <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true"
+                          Disabled="@(Constant is not null)" AutoFocus="@(Constant is null)" Error="@(NameError is not null)" ErrorText="@NameError"
+                          HelperText="@NameHelp" data-testid="constant-name" />
+            <MudTextField T="string" @bind-Value="_description" Label="@L["Description"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" MaxLength="500" />
+            <PeriodValuesEditor @bind-Value="_values" Label="@L["Values"]" />
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="constant-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync"
+                   Disabled="@(_saving || _name.Length == 0 || NameError is not null)" data-testid="constant-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

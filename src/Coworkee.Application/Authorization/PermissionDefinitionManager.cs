@@ -41,7 +41,7 @@ internal sealed class PermissionDefinitionManager(IEnumerable<IPermissionDefinit
             var model = _model;
             if (model is null || !model.Sources.AsSpan().SequenceEqual(lists, ReferenceEqualityComparer.Instance))
             {
-                _model = model = Build(_code.Value, lists);
+                _model = model = Build(_code.Value, lists, [.. _stored.SelectMany(s => s.Groups)]);
             }
 
             return model;
@@ -71,7 +71,7 @@ internal sealed class PermissionDefinitionManager(IEnumerable<IPermissionDefinit
         return context;
     }
 
-    private static Model Build(PermissionDefinitionContext code, IReadOnlyList<PermissionDefinition>[] sources)
+    private static Model Build(PermissionDefinitionContext code, IReadOnlyList<PermissionDefinition>[] sources, (string Name, string DisplayName)[] names)
     {
         var byName = code.Definitions.ToDictionary(d => d.Name, StringComparer.Ordinal);
         var all = new List<PermissionDefinition>(code.Definitions);
@@ -81,7 +81,7 @@ internal sealed class PermissionDefinitionManager(IEnumerable<IPermissionDefinit
             all.Add(definition);
             if (!groups.Exists(g => g.Name == definition.Group))
             {
-                groups.Add((definition.Group, definition.Group));
+                groups.Add((definition.Group, names.FirstOrDefault(n => n.Name == definition.Group).DisplayName ?? definition.Group));
             }
         }
 

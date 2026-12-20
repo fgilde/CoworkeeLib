@@ -13,11 +13,7 @@ public static class RecordAttachmentServiceCollectionExtensions
         where TEntity : class
     {
         Coworkee.OData.ODataEntityAccess.RequireGuidId<TEntity>("Record attachments");
-        if (services.FirstOrDefault(d => d.ServiceType == typeof(RecordAttachmentOptions))?.ImplementationInstance is not RecordAttachmentOptions options)
-        {
-            options = new RecordAttachmentOptions();
-            services.AddSingleton(options);
-        }
+        var options = RecordAttachmentOptions.Of(services);
 
         services.AddRetentionTarget<OrphanedAttachmentRetention>();
 

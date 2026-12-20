@@ -150,4 +150,85 @@ public sealed class ExtractorTests
         result.Error!.Code.ShouldBe("extraction.ai_unavailable");
         _ai.Requests.ShouldBeEmpty();
     }
+
+    /// <summary>Opens the pictures it was given; any other id is not found.</summary>
+    private sealed class Pictures(Dictionary<string, DocumentContent> pictures) : IDocumentSourceResolver
+    {
+        public Task<Coworkee.Core.Results.Result<DocumentContent>> OpenAsync(string id, CancellationToken cancellationToken) =>
+            Task.FromResult<Coworkee.Core.Results.Result<DocumentContent>>(pictures.TryGetValue(id, out var picture) ? picture : Coworkee.Core.Results.Error.NotFound("x", "not found"));
+    }
+
+    private static byte[] WhitePng(int width, int height)
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(width, height);
+        bitmap.Erase(SkiaSharp.SKColors.White);
+        using var data = SkiaSharp.SKImage.FromBitmap(bitmap).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    [Fact]
+    public async Task Reference_pictures_go_before_the_document_with_their_labels_and_the_region_drawn()
+    {
+        var pictures = new Dictionary<string, DocumentContent>
+        {
+            ["a"] = new("old-invoice.png", "image/png", WhitePng(200, 100)),
+            ["b"] = new("notes.txt", "text/plain", "x"u8.ToArray()),
+        };
+        var services = new ServiceCollection().AddSingleton<IAiStructuredGenerator>(_ai).AddKeyedSingleton<IDocumentSourceResolver>("pictures", new Pictures(pictures)).BuildServiceProvider();
+        var extractor = new DocumentDataExtractor(services, Options.Create(new DocumentExtractionOptions()));
+        var schema = new ExtractionSchema
+        {
+            Key = "invoice",
+            Fields =
+            [
+                new ExtractionField
+                {
+                    Name = "number", Label = "Invoice no.",
+                    References = [new("pictures", "a", new ExtractionRegion(0.5, 0.1, 0.25, 0.2), "right of 'Invoice'"), new("pictures", "b"), new("pictures", "gone"), new("nowhere", "a")],
+                },
+                new ExtractionField { Name = "kind", Label = "Kind", AllowedValues = ["Invoice", "Credit note"], OpenValues = true },
+            ],
+        };
+        _ai.Answer(Part(new { number = "RE-1", kind = "Rechnung" }));
+
+        var result = await extractor.ExtractAsync(Pdf, new DocumentText(["Invoice RE-1"], "tika"), schema, null, Ct);
+
+        result.IsSuccess.ShouldBeTrue(result.Error?.Message);
+        var request = _ai.Requests.ShouldHaveSingleItem();
+        request.Files!.Select(f => f.Name).ShouldBe(["old-invoice.png", "invoice.pdf"]); // the text file, the missing one and the unknown kind are left out
+        var reference = request.Files![0];
+        reference.Label.ShouldStartWith(ExtractionReferences.Preamble);
+        reference.Label.ShouldContain("Example for the field \"Invoice no.\" (number). Hint: right of 'Invoice'.");
+        reference.Label.ShouldContain("x=50%, y=10%, width=25%, height=20%");
+        reference.Label.ShouldContain("Do NOT take the values from the example.");
+        request.Files![1].Label.ShouldBe(ExtractionReferences.DocumentLabel);
+        using (var marked = SkiaSharp.SKBitmap.Decode(reference.Content.ToArray()))
+        {
+            marked.GetPixel(100, 10).ShouldBe(SkiaSharp.SKColors.Red); // the top left corner of the frame
+            marked.GetPixel(5, 5).ShouldBe(SkiaSharp.SKColors.White);
+        }
+
+        // known values: listed, not enforced
+        request.Instructions.ShouldContain("Known values: Invoice, Credit note");
+        request.Schema.GetProperty("properties").GetProperty("values").GetProperty("properties").GetProperty("kind").TryGetProperty("enum", out _).ShouldBeFalse();
+        result.Value.Values!.Value.GetProperty("kind").GetString().ShouldBe("Rechnung");
+    }
+
+    [Fact]
+    public async Task Without_pictures_the_model_gets_no_reference_and_a_schema_checks_its_references()
+    {
+        _ai.ReadsFiles = false;
+        var services = new ServiceCollection().AddSingleton<IAiStructuredGenerator>(_ai)
+            .AddKeyedSingleton<IDocumentSourceResolver>("pictures", new Pictures(new() { ["a"] = new("a.png", "image/png", WhitePng(10, 10)) })).BuildServiceProvider();
+        var field = new ExtractionField { Name = "number", Label = "No.", References = [new("pictures", "a")] };
+        _ai.Answer(Part(new { number = "1" }));
+
+        (await new DocumentDataExtractor(services, Options.Create(new DocumentExtractionOptions())).ExtractAsync(
+            Pdf, new DocumentText(["1"], "tika"), new ExtractionSchema { Fields = [field] }, null, Ct)).IsSuccess.ShouldBeTrue();
+
+        _ai.Requests.ShouldHaveSingleItem().Files.ShouldBeNull();
+        new ExtractionSchema { Fields = [field with { References = [new("p", "a", new ExtractionRegion(0.9, 0, 0.2, 0.1))] }] }.Problem().ShouldNotBeNull();
+        new ExtractionSchema { Fields = [field with { References = [.. Enumerable.Repeat(new ExtractionReference("p", "a"), 4)] }] }.Problem().ShouldNotBeNull();
+        new ExtractionSchema { Fields = [field] }.Problem().ShouldBeNull();
+    }
 }

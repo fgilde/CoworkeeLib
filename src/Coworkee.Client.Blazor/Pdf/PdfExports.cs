@@ -16,6 +16,7 @@ public sealed class PdfExports(IPdfApi api, RealtimeClient realtime) : IAsyncDis
 
     private readonly Dictionary<string, Task<DocumentOptionsDto>> _documents = new(StringComparer.OrdinalIgnoreCase);
     private Task<PdfStatusDto>? _status;
+    private bool _absent;
     private IAsyncDisposable? _subscription;
 
     /// <summary>Raised when the templates changed; the next <see cref="GetAsync"/> asks the server again.</summary>
@@ -27,9 +28,15 @@ public sealed class PdfExports(IPdfApi api, RealtimeClient realtime) : IAsyncDis
         {
             return await (_status ??= LoadAsync());
         }
+        catch (ApiException exception) when (exception.Status == 404)
+        {
+            // an app without the Pdf module: asked once per window, and no set has documents
+            (_status, _absent) = (Task.FromResult(None), true);
+            return None;
+        }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            // an app without the Pdf module answers 404: no PDF; a passing failure is asked again next time
+            // a passing failure is asked again next time
             _status = null;
             return None;
         }
@@ -56,8 +63,8 @@ public sealed class PdfExports(IPdfApi api, RealtimeClient realtime) : IAsyncDis
 
     private async Task<DocumentOptionsDto> LoadDocumentsAsync(string entitySet)
     {
-        await FollowAsync();
-        return await api.GetDocumentOptionsAsync(entitySet);
+        await GetAsync();
+        return _absent ? NoDocuments : await api.GetDocumentOptionsAsync(entitySet);
     }
 
     private async Task<PdfStatusDto> LoadAsync()

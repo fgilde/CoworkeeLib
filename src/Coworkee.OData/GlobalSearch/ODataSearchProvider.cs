@@ -69,9 +69,13 @@ internal sealed class ODataSearchProvider<T> : IGlobalSearchProvider
 
     public async IAsyncEnumerable<GlobalSearchHit> SearchAsync(GlobalSearchQuery query, GlobalSearchContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        if (await UnreadableAsync(context, cancellationToken) is not { } denied)
+        {
+            yield break;
+        }
+
         var visible = await ODataEntityAccess.VisibleAsync<T>(context.Services, cancellationToken);
         var scope = ODataNavigationScope.For(context.Services, typeof(T));
-        var denied = await ODataEntityAccess.DeniedPropertiesAsync(context.Services, typeof(T), cancellationToken);
         var fields = Enumerable.Range(0, _options.SearchFields.Count).Where(i => !denied.Contains(MemberName(_options.SearchFields[i]))).ToList();
         if (fields.Count == 0)
         {
@@ -125,6 +129,13 @@ internal sealed class ODataSearchProvider<T> : IGlobalSearchProvider
         }
     }
 
+    // asked at every search, the provider may be older than the sets (ODataRuntime.ApplyAsync): null when no set has the type any more (a type
+    // without a set is everybody's to read for the checks below), else what the user may not read with what the set hides now
+    private async Task<IReadOnlySet<string>?> UnreadableAsync(GlobalSearchContext context, CancellationToken cancellationToken) =>
+        _registry.FindSet(typeof(T)) is { } set
+            ? new HashSet<string>([.. await ODataEntityAccess.DeniedPropertiesAsync(context.Services, typeof(T), cancellationToken), .. set.HiddenProperties], StringComparer.OrdinalIgnoreCase)
+            : null;
+
     // the lead fields alone first (LeadFields), then every field; each exact or prefix first, then every word anywhere
     private static IEnumerable<(List<Expression<Func<T, string?>>> On, bool Anywhere)> Rounds(
         List<Expression<Func<T, string?>>> lead, List<Expression<Func<T, string?>>> searched, bool exact)
@@ -142,8 +153,12 @@ internal sealed class ODataSearchProvider<T> : IGlobalSearchProvider
     // every row the two rounds can find: a prefix of the text contains each of its words, so the second round's rows hold the first round's
     public async Task<long?> CountAsync(GlobalSearchQuery query, GlobalSearchContext context, CancellationToken cancellationToken)
     {
+        if (await UnreadableAsync(context, cancellationToken) is not { } denied)
+        {
+            return 0;
+        }
+
         var visible = await ODataEntityAccess.VisibleAsync<T>(context.Services, cancellationToken);
-        var denied = await ODataEntityAccess.DeniedPropertiesAsync(context.Services, typeof(T), cancellationToken);
         var fields = Enumerable.Range(0, _options.SearchFields.Count).Where(i => !denied.Contains(MemberName(_options.SearchFields[i]))).ToList();
         if (fields.Count == 0)
         {

@@ -24,7 +24,15 @@ public static class ODataEntityAccess
     {
         var denied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         _ = services.GetService<IEdmModel>(); // building it finds the hidden properties a shared base type keeps
-        if (services.GetRequiredService<ODataEntityRegistry>().Find(entityType) is { HasDenials: true } registration)
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
+        if (registry.Find(entityType) is { } retired && registry.FindSet(entityType) is null)
+        {
+            // the type of a set that was replaced or removed: the models built since do not take its hidden properties out (a navigation of
+            // another set may still reach the type), so they are denied to everyone
+            denied.UnionWith(retired.HiddenProperties);
+        }
+
+        if (registry.Find(entityType) is { HasDenials: true } registration)
         {
             denied.UnionWith(registration.SharedHidden);
             foreach (var (name, permission) in registration.ProtectedProperties)
@@ -56,15 +64,31 @@ public static class ODataEntityAccess
 
     internal const string DeniedItem = "coworkee:odata:denied-properties";
 
-    /// <summary>The denied properties of every set, by EDM type name, for the serializer of the request.</summary>
-    internal static async Task<Dictionary<string, IReadOnlySet<string>>> DeniedByTypeAsync(IServiceProvider services, CancellationToken cancellationToken)
+    /// <summary>
+    /// The denied properties of every set, by EDM type name, for the guard and the serializer of the request. A type whose set was removed at
+    /// runtime keeps its entry: a navigation of another set may still reach it, and a request routed before the removal still reads it.
+    /// </summary>
+    /// <param name="requested">
+    /// The type the request reads. When its set has another type by now (replaced at runtime, same EDM name) or none (removed), the entry of that
+    /// name is the one of this type: the request keeps the rules of the set it was routed to.
+    /// </param>
+    internal static async Task<Dictionary<string, IReadOnlySet<string>>> DeniedByTypeAsync(IServiceProvider services, CancellationToken cancellationToken, Type? requested = null)
     {
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
         var denied = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
-        foreach (var entity in services.GetRequiredService<ODataEntityRegistry>().Entities)
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        var types = registry.Entities.Select(e => e.EntityType);
+        if (requested is not null && registry.FindSet(requested) is null)
         {
-            if (await DeniedPropertiesAsync(services, entity.EntityType, cancellationToken) is { Count: > 0 } names)
+            types = types.Prepend(requested);
+        }
+
+        // the first type of a name wins: the requested one, the sets' own, then the latest a replaced or removed set had
+        foreach (var type in types.Concat(registry.Retired.Reverse().Select(r => r.EntityType)))
+        {
+            if (named.Add(type.FullName!) && await DeniedPropertiesAsync(services, type, cancellationToken) is { Count: > 0 } names)
             {
-                denied[entity.EntityType.FullName!] = names;
+                denied[type.FullName!] = names;
             }
         }
 
@@ -131,7 +155,7 @@ public static class ODataEntityAccess
             return [];
         }
 
-        var readable = await ReadableAsync(services, declared, await DeniedByTypeAsync(services, cancellationToken), ODataNavigationScope.For(services, typeof(TEntity)), cancellationToken);
+        var readable = await ReadableAsync(services, declared, await DeniedByTypeAsync(services, cancellationToken, typeof(TEntity)), ODataNavigationScope.For(services, typeof(TEntity)), cancellationToken);
         return [.. readable.Select(PathOf).OfType<string>()];
     }
 
@@ -156,10 +180,14 @@ public static class ODataEntityAccess
     {
         var registry = services.GetRequiredService<ODataEntityRegistry>();
 
-        // a member read from a type: hidden or denied on any set of that type, its bases or derived types (the row may be one of them)
-        bool Hidden(Type type, string name) => registry.Entities
-            .Where(e => e.EntityType.IsAssignableTo(type) || type.IsAssignableTo(e.EntityType))
-            .Any(e => e.HiddenProperties.Contains(name) || (denied.TryGetValue(e.EntityType.FullName!, out var names) && names.Contains(name)));
+        // a member read from a type: hidden or denied on the type itself (also one whose set was replaced or removed since the request was
+        // routed: registry.Find keeps its registration, and denied has it under its own name), or on any set of its bases or derived types
+        // (the row may be one of them)
+        bool Hidden(Type type, string name) =>
+            (denied.TryGetValue(type.FullName!, out var own) && own.Contains(name))
+            || registry.Entities.Append(registry.Find(type)).OfType<ODataEntityRegistration>()
+                .Where(e => e.EntityType.IsAssignableTo(type) || type.IsAssignableTo(e.EntityType))
+                .Any(e => e.HiddenProperties.Contains(name) || (denied.TryGetValue(e.EntityType.FullName!, out var names) && names.Contains(name)));
 
         var fields = new List<System.Linq.Expressions.Expression<Func<TEntity, string?>>>();
         foreach (var field in candidates)
@@ -237,6 +265,52 @@ public static class ODataEntityAccess
     }
 
     /// <summary>
+    /// The rows of a set the current user may see, each with the text that stands for it: the first of the set's search fields (the declared
+    /// ones, else every string property) the user may read that has a value. For pickers and for the titles of keys that are no navigation
+    /// (a reference into another database context). Empty without the set's permission, for an entity that is no set, or without a Guid <c>Id</c>.
+    /// </summary>
+    /// <param name="ids">Only these rows, read by key (whatever groups the user selected); null or empty: a list, narrowed by <paramref name="search"/>.</param>
+    public static async Task<IReadOnlyList<KeyValuePair<Guid, string>>> TitlesAsync<TEntity>(
+        IServiceProvider services, IReadOnlyCollection<Guid>? ids, string? search, int top, CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
+        if (typeof(TEntity).GetProperty("Id") is not { } id || id.PropertyType != typeof(Guid) || registry.FindSet(typeof(TEntity)) is null
+            || !await IsGrantedAsync(services, typeof(TEntity), cancellationToken))
+        {
+            return [];
+        }
+
+        var byKey = ids is { Count: > 0 };
+        using var unnarrowed = byKey ? GroupScope.Unnarrowed() : null;
+        using var details = byKey ? DataFilters.DataFilterScope.ByKey() : null;
+        var rows = await VisibleAsync<TEntity>(services, cancellationToken);
+        // a property of the row itself: the rows are read as they are, a field through a navigation would need its target loaded
+        var fields = (await ReadableAsync(services, registry.SearchFields<TEntity>(), await DeniedByTypeAsync(services, cancellationToken, typeof(TEntity)),
+                ODataNavigationScope.For(services, typeof(TEntity)), cancellationToken))
+            .Where(f => f.Body is System.Linq.Expressions.MemberExpression member && member.Expression == f.Parameters[0]).ToList();
+        if (fields.Count == 0)
+        {
+            return [];
+        }
+
+        if (byKey)
+        {
+            rows = rows.Where(e => ids!.Contains(EF.Property<Guid>(e, "Id")));
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            rows = Nextended.EF.QueryableExtensions.WhereContains(rows, search, [.. fields]);
+        }
+
+        // ponytail: whole rows for one text each; a projection of the readable fields when a set with wide rows is looked up often
+        var read = fields.ConvertAll(f => f.Compile());
+        return [.. (await rows.OrderBy(fields[0]).Take(top).ToListAsync(cancellationToken))
+            .Select(row => KeyValuePair.Create((Guid)id.GetValue(row)!, read.Select(r => r(row)).FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? string.Empty))];
+    }
+
+    /// <summary>
     /// Visible rows narrowed by an OData $filter, parsed against the EDM: hidden properties, unknown names and computed or protected properties
     /// without their permission fail with an ODataException. Navigations in the filter see only the rows of their target the user may see.
     /// </summary>
@@ -245,7 +319,7 @@ public static class ODataEntityAccess
         where TEntity : class
     {
         var visible = await VisibleAsync<TEntity>(services, cancellationToken);
-        if (ODataQueryGuard.Denies(services, typeof(TEntity), filter, await DeniedByTypeAsync(services, cancellationToken)))
+        if (ODataQueryGuard.Denies(services, typeof(TEntity), filter, await DeniedByTypeAsync(services, cancellationToken, typeof(TEntity))))
         {
             throw new Microsoft.OData.ODataException("The filter names a property the user may not read.");
         }

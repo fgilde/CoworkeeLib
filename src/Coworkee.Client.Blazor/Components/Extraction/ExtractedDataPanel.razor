@@ -12,6 +12,7 @@
     .extracted-table-wrap { overflow-x: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 10px; }
     .extracted-table td { padding: 0 6px !important; vertical-align: middle; min-width: 110px; }
     .extracted-table td.extracted-wide { min-width: 240px; width: 40%; }
+    .extracted-table td.extracted-date { min-width: 170px; }
     .extracted-table th { white-space: nowrap; font-weight: 600; }
 </style>
 <MudPaper Class="extracted-data-panel d-flex flex-column" Outlined="true" data-testid="extracted-data-panel" data-status="@StatusName">
@@ -121,7 +122,7 @@
                         var rows = Rows(values, field);
                         <div class="mt-3" data-testid="extracted-items" data-field="@field.Name">
                             <div class="d-flex align-center gap-2 mb-1">
-                                <MudText Typo="Typo.subtitle2">@field.Label</MudText>
+                                <MudText Typo="Typo.subtitle2">@LabelOf(field)</MudText>
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@rows.Count</MudChip>
                             </div>
                             @if (rows.Count == 0 && !Editable)
@@ -136,7 +137,7 @@
                                             <tr>
                                                 @foreach (var column in field.Fields ?? [])
                                                 {
-                                                    <th>@column.Label</th>
+                                                    <th>@LabelOf(column)</th>
                                                 }
                                                 @if (Editable)
                                                 {
@@ -153,7 +154,7 @@
                                                     @foreach (var column in field.Fields ?? [])
                                                     {
                                                         var path = $"{field.Name}[{position}].{column.Name}";
-                                                        <td class="@(column.Type == ExtractionFieldType.Text && column.AllowedValues is not { Count: > 0 } ? "extracted-wide" : null)">
+                                                        <td class="@(column.Type == ExtractionFieldType.Date ? "extracted-date" : column.Type == ExtractionFieldType.Text && column.AllowedValues is not { Count: > 0 } ? "extracted-wide" : null)">
                                                             <ExtractedValue Owner="row" Field="column" Path="@path" Evidence="@Evidence(path)" ReadOnly="!Editable" Dense="true"
                                                                             LowConfidence="LowConfidence" Changed="Touch" />
                                                         </td>
@@ -182,7 +183,7 @@
                     }
                     else
                     {
-                        <ExtractedValue Owner="values" Field="field" Path="@field.Name" Evidence="@Evidence(field.Name)" ReadOnly="!Editable" LowConfidence="LowConfidence"
+                        <ExtractedValue Owner="values" Field="field" Label="@LabelOf(field)" Path="@field.Name" Evidence="@Evidence(field.Name)" ReadOnly="!Editable" LowConfidence="LowConfidence"
                                         Changed="Touch" />
                     }
                 }

@@ -67,6 +67,27 @@ public sealed class EditDialogGridTests : ClientTestBase
         provider.FindComponent<NullableEnumEditor<ProductKind>>().Find("input").GetAttribute("value").ShouldBe("Hardware");
     }
 
+    [Theory]
+    [InlineData(GroupingStyle.Tabs)]
+    [InlineData(GroupingStyle.DockPanel)]
+    [InlineData(null)]
+    public async Task The_grouping_style_reaches_the_object_edit(GroupingStyle? style)
+    {
+        Services.AddSingleton<IODataClient>(Brands());
+        Render<MudPopoverProvider>();
+        var provider = Render<MudDialogProvider>();
+        var unset = new MudExObjectEditDialog<ProductForm>().GroupingStyle;
+
+        var shown = provider.InvokeAsync(() => Services.GetRequiredService<IDialogService>().ShowEditAsync("Edit product", new ProductForm { Name = "Phone" }, _ => Task.CompletedTask,
+            meta => meta.Property(p => p.Name).WithGroup("General"), style));
+
+        await Task.WhenAny(shown, Task.Delay(3000));
+        shown.Exception?.ToString().ShouldBeNull();
+        // without a style the dialog keeps the object editor's own
+        provider.WaitForAssertion(() => provider.FindComponent<MudExObjectEditDialog<ProductForm>>().Instance.GroupingStyle.ShouldBe(style ?? unset));
+        provider.FindAll(".mud-tabs").Count.ShouldBe(style == GroupingStyle.Tabs ? 1 : 0);
+    }
+
     [Fact]
     public void A_flags_editor_offers_single_members_only()
     {
