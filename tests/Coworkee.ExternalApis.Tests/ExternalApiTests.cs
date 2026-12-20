@@ -300,6 +300,31 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_job_whose_enqueue_was_lost_is_queued_again_by_the_sweep_as_its_starter()
+    {
+        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var lamp = await AddGadgetAsync("Lamp", 1m);
+        var job = (await ReadAsync<List<ExternalApiJobDto>>(await Admin.PostAsJsonAsync($"{Base}/bindings/{binding.Id}/send", new[] { lamp }, Ct))).Single();
+        // the row is saved, the queue never got it
+        app.Jobs.Clear();
+        var sweep = app.App.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<ExternalApiJobSweep>().Single();
+
+        (await sweep.SweepAsync(Ct)).ShouldBe(0);
+        app.Clock.Advance(TimeSpan.FromMinutes(16));
+        (await sweep.SweepAsync(Ct)).ShouldBe(1);
+        // the hosted sweep may have queued it too after the clock moved; the runner leaves a done job alone
+        var queued = app.Jobs.TakeDue(app.Clock.GetUtcNow());
+        queued.ShouldNotBeEmpty();
+        queued.ShouldAllBe(j => j.JobId == job.Id && j.UserId == _setup.AdminUserId && j.TenantId == _setup.TenantId);
+        queued.ForEach(app.Jobs.Add);
+        await app.SettleAsync();
+
+        (await JobAsync(job.Id)).Job.Status.ShouldBe(ExternalApiJobStatus.Succeeded);
+        app.Calls.Count.ShouldBe(1);
+        (await sweep.SweepAsync(Ct)).ShouldBe(0);
+    }
+
+    [Fact]
     public void A_job_signals_its_starter_and_the_tenant_pages()
     {
         var user = Guid.NewGuid();

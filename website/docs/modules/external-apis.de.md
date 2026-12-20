@@ -84,6 +84,7 @@ Die Liste zeigt das Menü nur bei Tabellen mit Mehrfachauswahl (alle Listen der 
 Der Tab *Jobs* listet die Jobs: Sender sehen ihre eigenen, `ExternalApis.Manage` alle. Status: *In Warteschlange*, *Läuft*, *Wartet auf das Ergebnis*, *Erfolgreich*, *Fehlgeschlagen*. Der Job-Dialog zeigt das Ergebnis, die Ergebnis-ID, die Datensätze und jeden **Aufruf** (Senden, Statusfrage, Token) mit Anfrage, Antwort, Statuscode und Dauer; Inhalte werden nach 16.000 Zeichen abgeschnitten, Geheimnisse maskiert.
 
 - **Wiederholungen.** Ein Aufruf, der unterwegs scheitert (Netzwerk, Zeitüberschreitung, 408, 429, 5xx), wird nach 30 Sekunden erneut versucht, dann nach 60, insgesamt höchstens 3 Versuche; andere Antworten (400, 422, ...) lassen den Job sofort scheitern.
+- **Liegengebliebene Jobs.** Alle 5 Minuten stellt der Server einen Job erneut in die Warteschlange, der *In Warteschlange* steht oder *Wartet auf das Ergebnis* und sich länger als `MaxDelay` plus 5 Minuten nicht geändert hat (das Einreihen scheiterte nach dem Speichern, ein geplanter Lauf ging mit einem Neustart verloren).
 - **Erneut senden** startet einen fehlgeschlagenen Job von vorn mit der Anfrage, mit der er angelegt wurde.
 - **Fehler erklären** lässt das [KI-Modell](ai.md) der App den fehlgeschlagenen Aufruf in der Sprache des Benutzers erklären (aus Anfrage, Antwort und Status); ohne KI-Modell gibt es den Knopf nicht.
 - Seiten aktualisieren sich live: Der Fortschritt eines Jobs erreicht seinen Sender und die Verwalter, Änderungen an Verbindungen, Operationen und Bindungen jede offene Seite.

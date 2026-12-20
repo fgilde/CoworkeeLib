@@ -60,6 +60,7 @@ public sealed class CoworkeeExternalApisModule : CoworkeeModule, IWebModule
         services.AddScoped<ExternalApiSender>();
         services.AddScoped<ExternalApiJobs>();
         services.AddScoped<IExternalApis, ExternalApis>();
+        services.AddHostedService<ExternalApiJobSweep>();
         services.TryAddSingleton(TimeProvider.System);
     }
 

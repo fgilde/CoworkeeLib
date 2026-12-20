@@ -84,6 +84,7 @@ The list shows the menu only on tables with multiple selection (all lists of the
 The tab *Jobs* lists the jobs: senders see their own, `ExternalApis.Manage` sees all. Status: *Queued*, *Running*, *Waiting for the result*, *Succeeded*, *Failed*. The job dialog shows the result, the result id, the records and every **call** (send, status question, token) with request, answer, status code and duration; bodies are cut at 16,000 characters, secrets masked.
 
 - **Retries.** A call that fails on the way (network, timeout, 408, 429, 5xx) is tried again after 30 seconds, then 60, at most 3 tries in all; other answers (400, 422, ...) fail the job at once.
+- **Left jobs.** Every 5 minutes the server queues again a job that is queued or waiting and has not changed for longer than `MaxDelay` plus 5 minutes (a queue that failed after the save, a scheduled run lost with a restart).
 - **Send again** starts a failed job from the beginning with the request it was made with.
 - **Explain the error** asks the app's [AI model](ai.md) to explain the failed call in the user's language (from the request, answer and status); without an AI model the button is not there.
 - Pages update live: a job's progress reaches its sender and the managers, changes of connections, operations and bindings reach every open page.
