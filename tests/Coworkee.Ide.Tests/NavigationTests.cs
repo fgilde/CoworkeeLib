@@ -62,7 +62,7 @@ public sealed class NavigationTests : IdeTest
         layout.WaitForAssertion(() => layout.FindAll(".mud-menu-item").Count.ShouldBe(MainLayout.Pages.Count));
         layout.FindAll(".mud-menu-item").Single(i => i.TextContent.Trim() == "Texts").Click();
 
-        Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/texts");
+        layout.WaitForAssertion(() => Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/texts"));
         layout.WaitForAssertion(() => layout.Find("[data-testid=nav-top] button").TextContent.Trim().ShouldBe("Texts"));
     }
 
