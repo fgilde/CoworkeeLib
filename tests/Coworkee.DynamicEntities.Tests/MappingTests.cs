@@ -90,6 +90,8 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
         view.Columns.Select(c => c.Name).ShouldBe(["Code", "Size", "Note"]);
         Text(view.Records.ShouldHaveSingleItem(), "Code").ShouldBe("L-M-2");
         (await _host.CountAsync("Leads")).ShouldBe(0);
+        (await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/view",
+            new DynamicMappingRecordsRequest([.. Enumerable.Range(0, Mappings.DynamicMappings.MostViewed + 1).Select(_ => Guid.NewGuid())]), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var job = await OkAsync<DataTransferJobDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest([first.Id]), Json, Ct));
         job.EntitySet.ShouldBe("Leads");

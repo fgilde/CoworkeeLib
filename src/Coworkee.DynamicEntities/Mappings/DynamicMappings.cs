@@ -374,6 +374,11 @@ public sealed class DynamicMappings(
     private async Task<Result<IReadOnlyList<DynamicMappedRecordDto>>> MapAsync(
         string sourceSet, IReadOnlyList<MappingRule> rules, IReadOnlyList<Guid>? ids, int take, CancellationToken cancellationToken)
     {
+        if (ids?.Count > take)
+        {
+            return Error.Validation(nameof(ids), $"Choose at most {take} records.");
+        }
+
         // the evaluator refuses a set the user may not read before a record is loaded
         if (await evaluator.ReadableAsync(sourceSet, cancellationToken) is { IsSuccess: false } refused)
         {
