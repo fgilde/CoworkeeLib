@@ -204,7 +204,13 @@ public sealed class DynamicMappings(
             return Error.Forbidden("import.forbidden", $"You may not import {mapping.TargetSet}.");
         }
 
-        if (ids?.Count > MostTransferred)
+        // writes go only to records someone chose; the whole set is no default
+        if (ids is not { Count: > 0 })
+        {
+            return Error.Validation(nameof(ids), "Select the records to transfer.");
+        }
+
+        if (ids.Count > MostTransferred)
         {
             return Error.Validation(nameof(ids), $"A transfer takes at most {MostTransferred} records.");
         }

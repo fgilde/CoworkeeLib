@@ -152,7 +152,9 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
         betaView.Records.Select(r => r.Id).ShouldBe([theirs.Id]);
         (await OkAsync<DynamicMappingViewDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest([theirs.Id]), Json, Ct)))
             .Records.ShouldBeEmpty();
-        var job = await OkAsync<DataTransferJobDto>(await beta.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest(), Json, Ct));
+        // a transfer names its records: none is no "all"
+        (await beta.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest(), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var job = await OkAsync<DataTransferJobDto>(await beta.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest([first.Id, theirs.Id]), Json, Ct));
         job.Total.ShouldBe(1);
         await _host.Services.GetRequiredService<UserJobs>().RunAsync(_host.Services);
         (await _host.CountAsync("Leads", beta)).ShouldBe(1);
