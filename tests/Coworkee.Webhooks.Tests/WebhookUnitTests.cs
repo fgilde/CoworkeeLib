@@ -33,7 +33,7 @@ public sealed class WebhookUnitTests
 
     [Theory]
     [InlineData("https://hooks.example.com/in", null)]
-    [InlineData("http://hooks.example.com/in", "Webhooks need https.")]
+    [InlineData("http://hooks.example.com/in", "The address needs https.")]
     [InlineData("ftp://hooks.example.com/in", "Enter an absolute https address.")]
     [InlineData("/relative", "Enter an absolute https address.")]
     [InlineData("https://user:pw@hooks.example.com/in", "The address may not contain a user name or password.")]
