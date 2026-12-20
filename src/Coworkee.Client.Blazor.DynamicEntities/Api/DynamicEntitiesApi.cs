@@ -10,6 +10,8 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
 {
     private const string Records = "api/v1/dynamic";
     private const string Schemas = "api/v1/dynamic-schemas";
+    private const string Lists = "api/v1/dynamic-value-lists";
+    private const string Constants = "api/v1/dynamic-constants";
 
     public async Task<IReadOnlyList<DynamicSchemaDescriptionDto>> GetDescriptionsAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<DynamicSchemaDescriptionDto[]>($"{Records}/schemas", cancellationToken);
@@ -85,6 +87,46 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
         await GetAsync<DynamicSchemaJobDto[]>($"{Schemas}/jobs{(key is null ? null : $"?key={Name(key)}")}", cancellationToken);
 
     public Task<DynamicSchemaJobDto> GetJobAsync(Guid id, CancellationToken cancellationToken = default) => GetAsync<DynamicSchemaJobDto>($"{Schemas}/jobs/{id}", cancellationToken);
+
+    public Task<DynamicComputeDto> ComputeAsync(string set, DynamicComputeRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicComputeDto>(HttpMethod.Post, $"{Records}/{Name(set)}/compute", request, cancellationToken);
+
+    public Task<Guid> RecomputeAsync(string key, CancellationToken cancellationToken = default) =>
+        SendAsync<Guid>(HttpMethod.Post, $"{Schemas}/{Name(key)}/recompute", null, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicValueListDto>> GetValueListsAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicValueListDto[]>(Lists, cancellationToken);
+
+    public Task<DynamicValueListDto> CreateValueListAsync(ValueListRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicValueListDto>(HttpMethod.Post, Lists, request, cancellationToken);
+
+    public Task<DynamicValueListDto> UpdateValueListAsync(string key, ValueListRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicValueListDto>(HttpMethod.Put, $"{Lists}/{Name(key)}{Token(concurrencyToken)}", request, cancellationToken);
+
+    public Task DeleteValueListAsync(string key, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Delete, $"{Lists}/{Name(key)}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicListValueDto>> GetListValuesAsync(string key, CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicListValueDto[]>($"{Lists}/{Name(key)}/values", cancellationToken);
+
+    public Task<DynamicListValueDto> CreateListValueAsync(string key, ListValueRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicListValueDto>(HttpMethod.Post, $"{Lists}/{Name(key)}/values", request, cancellationToken);
+
+    public Task<DynamicListValueDto> UpdateListValueAsync(string key, Guid id, ListValueRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicListValueDto>(HttpMethod.Put, $"{Lists}/{Name(key)}/values/{id}{Token(concurrencyToken)}", request, cancellationToken);
+
+    public Task DeleteListValueAsync(string key, Guid id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"{Lists}/{Name(key)}/values/{id}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<DynamicConstantDto>> GetConstantsAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<DynamicConstantDto[]>(Constants, cancellationToken);
+
+    public Task<DynamicConstantDto> CreateConstantAsync(ConstantRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicConstantDto>(HttpMethod.Post, Constants, request, cancellationToken);
+
+    public Task<DynamicConstantDto> UpdateConstantAsync(Guid id, ConstantRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
+        SendAsync<DynamicConstantDto>(HttpMethod.Put, $"{Constants}/{id}{Token(concurrencyToken)}", request, cancellationToken);
+
+    public Task DeleteConstantAsync(Guid id, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Delete, $"{Constants}/{id}", null, cancellationToken);
 
     public Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default) =>
         GetAsync<DynamicSchemaExport>($"{Schemas}/export?{string.Join('&', keys.Select(k => $"keys={Name(k)}"))}", cancellationToken);

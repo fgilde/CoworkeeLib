@@ -7,4 +7,7 @@ public static class DynamicEntitiesTopics
     /// installation, so the schema pages and the clients' schema store reload on it.
     /// </summary>
     public const string Schemas = "global:dynamic-schemas";
+
+    /// <summary>The facet display of a value list property: its options are the keys of the values, the client shows their titles.</summary>
+    public const string ValueDisplay = "dynamic-value";
 }

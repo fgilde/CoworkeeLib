@@ -290,6 +290,16 @@ public partial class SchemaEditor
         }
     });
 
+    // saves and changed lists or constants compute by themselves; what they do not follow (a referenced record changed) is computed here, in a job
+    private async Task RecomputeAsync()
+    {
+        if (await RunAsync(() => Api.RecomputeAsync(Key)))
+        {
+            Snackbar.Add(L["The formulas of every record are computed again."], Severity.Success);
+            _ = _jobs?.ReloadAsync();
+        }
+    }
+
     private async Task ExportAsync()
     {
         DynamicSchemaExport? export = null;

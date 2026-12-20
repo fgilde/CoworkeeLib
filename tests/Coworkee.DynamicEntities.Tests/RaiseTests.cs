@@ -215,7 +215,7 @@ public sealed class RaiseTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_value_in_a_property_a_formula_computes_now_stays_and_does_not_block_the_raise()
+    public async Task A_property_that_gained_a_formula_is_computed_by_the_raise_and_does_not_block_it()
     {
         await _host.PublishedAsync("Move", "Moves", Definition(Number, Total with { Formula = null }));
         var move = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Total", 5));
@@ -232,7 +232,8 @@ public sealed class RaiseTests(DynamicApp app) : IAsyncLifetime
         (job.Processed, job.Failed).ShouldBe((1, 0));
         var raised = await OkAsync<DynamicRecordDto>(await _host.Admin.GetAsync($"{RecordsRoot}/Moves/{move.Id}", Ct));
         raised.SchemaVersion.ShouldBe(2);
-        raised.Values["Total"].GetDecimal().ShouldBe(5m);
+        // the value typed under version 1 gives way to the formula of version 2 (1+1)
+        raised.Values["Total"].GetDecimal().ShouldBe(2m);
         raised.Display.ShouldBe("M-1");
     }
 

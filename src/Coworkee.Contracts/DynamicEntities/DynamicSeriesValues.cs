@@ -1,11 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
-using Coworkee.Contracts.DynamicEntities;
 
-namespace Coworkee.DynamicEntities.Records;
+namespace Coworkee.Contracts.DynamicEntities;
 
-/// <summary>The value of a time series: a number per month, stored as JSON <c>{"2026-01": 12.5}</c>, months in order.</summary>
-internal static class SeriesValues
+/// <summary>The value of a time series: a number per month, stored as JSON <c>{"2026-01": 12.5}</c>, months in order (server and client read it alike).</summary>
+public static class DynamicSeriesValues
 {
     public static string Month(DateOnly day) => day.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 

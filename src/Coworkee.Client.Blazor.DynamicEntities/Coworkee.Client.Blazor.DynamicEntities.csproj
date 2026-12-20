@@ -2,5 +2,7 @@
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <ProjectReference Include="..\Coworkee.Client.Blazor\Coworkee.Client.Blazor.csproj" />
+    <!-- the property dialog checks a formula as it is typed, with the server's parser -->
+    <ProjectReference Include="..\Coworkee.Formulas\Coworkee.Formulas.csproj" />
   </ItemGroup>
 </Project>

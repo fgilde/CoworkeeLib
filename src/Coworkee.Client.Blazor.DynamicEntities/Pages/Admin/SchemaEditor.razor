@@ -30,6 +30,7 @@ else
             @if (schema.CurrentVersion > 0)
             {
                 <MudMenuItem Icon="@Icons.Material.Outlined.ViewColumn" OnClick="RemoveColumnsAsync" Disabled="ReadOnly" data-testid="schema-columns">@L["Remove unused columns"]</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Outlined.Calculate" OnClick="RecomputeAsync" Disabled="ReadOnly" data-testid="schema-recompute">@L["Compute formulas again"]</MudMenuItem>
             }
             @if (schema.ArchivedAt is null)
             {

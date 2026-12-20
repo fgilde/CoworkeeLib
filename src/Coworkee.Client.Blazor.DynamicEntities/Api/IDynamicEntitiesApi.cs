@@ -72,6 +72,41 @@ public interface IDynamicEntitiesApi
     /// <summary>A job the user started, or any job of the tenant for who manages the schemas.</summary>
     Task<DynamicSchemaJobDto> GetJobAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// What the formulas and time series of a record give with the values of the edit dialog, before it is saved: computed as the save computes them
+    /// (same data, same permissions).
+    /// </summary>
+    Task<DynamicComputeDto> ComputeAsync(string set, DynamicComputeRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Computes the formulas of every record of the schema again in a job; the answer is the job's key.</summary>
+    Task<Guid> RecomputeAsync(string key, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DynamicValueListDto>> GetValueListsAsync(CancellationToken cancellationToken = default);
+
+    Task<DynamicValueListDto> CreateValueListAsync(ValueListRequest request, CancellationToken cancellationToken = default);
+
+    Task<DynamicValueListDto> UpdateValueListAsync(string key, ValueListRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Refused (409 <c>dynamic.in_use</c>) while a schema names the list.</summary>
+    Task DeleteValueListAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>The values of a list with their attributes.</summary>
+    Task<IReadOnlyList<DynamicListValueDto>> GetListValuesAsync(string key, CancellationToken cancellationToken = default);
+
+    Task<DynamicListValueDto> CreateListValueAsync(string key, ListValueRequest request, CancellationToken cancellationToken = default);
+
+    Task<DynamicListValueDto> UpdateListValueAsync(string key, Guid id, ListValueRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task DeleteListValueAsync(string key, Guid id, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DynamicConstantDto>> GetConstantsAsync(CancellationToken cancellationToken = default);
+
+    Task<DynamicConstantDto> CreateConstantAsync(ConstantRequest request, CancellationToken cancellationToken = default);
+
+    Task<DynamicConstantDto> UpdateConstantAsync(Guid id, ConstantRequest request, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
+
+    Task DeleteConstantAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<DynamicSchemaExport> ExportAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default);
 
     /// <param name="json">The file of an export, as it is.</param>

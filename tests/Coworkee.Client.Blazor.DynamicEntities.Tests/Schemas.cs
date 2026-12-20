@@ -26,7 +26,7 @@ internal static class Schemas
 
     public static readonly DynamicPropertyDefinition Internal = Property(8, "Internal", DynamicPropertyType.Text) with { Order = 6, ShowInList = false, ShowInDialog = false };
 
-    public static readonly DynamicPropertyDefinition Total = Property(9, "Total", DynamicPropertyType.Number) with { Group = "More", Order = 7, Formula = "Volume * 2" };
+    public static readonly DynamicPropertyDefinition Total = Property(9, "Total", DynamicPropertyType.Number) with { Group = "More", Order = 7, Formula = "{Volume} * 2" };
 
     public static readonly DynamicPropertyDefinition Secret = Property(10, "Secret", DynamicPropertyType.Text) with { Group = "More", Order = 8, WritePermission = SecretPermission };
 

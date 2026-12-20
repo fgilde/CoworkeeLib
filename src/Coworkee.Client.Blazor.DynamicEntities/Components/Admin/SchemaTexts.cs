@@ -27,6 +27,7 @@ public static class SchemaTexts
         DynamicPropertyType.Files => "Files",
         DynamicPropertyType.Email => "Email",
         DynamicPropertyType.Url => "Web address",
+        DynamicPropertyType.TimeSeries => "Time series",
         _ => "Phone",
     };
 
@@ -43,6 +44,7 @@ public static class SchemaTexts
         DynamicPropertyType.Files => Icons.Material.Outlined.AttachFile,
         DynamicPropertyType.Email => Icons.Material.Outlined.Email,
         DynamicPropertyType.Url => Icons.Material.Outlined.Language,
+        DynamicPropertyType.TimeSeries => Icons.Material.Outlined.StackedLineChart,
         _ => Icons.Material.Outlined.Phone,
     };
 
@@ -74,6 +76,7 @@ public static class SchemaTexts
     {
         DynamicSchemaJobKind.Convert => "Convert values",
         DynamicSchemaJobKind.RemoveColumns => "Remove unused columns",
+        DynamicSchemaJobKind.Recompute => "Compute formulas again",
         _ => "Raise records to the current version",
     };
 
@@ -87,6 +90,14 @@ public static class SchemaTexts
     };
 
     /// <summary>What a refused request means, in the user's language: the codes with a text of their own, else the server's messages.</summary>
+    /// <summary>A refused change of a value list, a value or a constant in plain words.</summary>
+    public static string DescribeList(ApiException exception, CoworkeeLocalizer l) => exception.Code switch
+    {
+        Conflict => l["Someone else changed this in the meantime. Close the dialog and open it again."],
+        "dynamic.in_use" => l["Schemas use it. Remove it from their properties and formulas first."],
+        _ => l[exception.Message],
+    };
+
     public static string Describe(ApiException exception, CoworkeeLocalizer l) => exception.Code switch
     {
         Conflict or "dynamic.stale" => l["Another administrator changed this schema in the meantime. Reload it and repeat your change."],

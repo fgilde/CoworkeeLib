@@ -108,7 +108,7 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         {
             try
             {
-                SeriesValues.Parse(values[property.Name] as string);
+                DynamicSeriesValues.Parse(values[property.Name] as string);
             }
             catch (FormatException)
             {
@@ -172,7 +172,7 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                 continue;
             }
 
-            outcome.Months[property.Name] = [.. months.Select(SeriesValues.Month)];
+            outcome.Months[property.Name] = [.. months.Select(DynamicSeriesValues.Month)];
             var written = values.TryGetValue(property.Name, out var sent);
             if (!creating && !written && !Periods(property.TimeSeries!).Any(p => p.Property is { } own && (values.ContainsKey(own) || outcome.Computed.Contains(own))))
             {
@@ -181,15 +181,15 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
 
             try
             {
-                var stored = SeriesValues.Parse((written ? sent : Read(record, property.Name)) as string);
-                var allowed = months.Select(SeriesValues.Month).ToHashSet(StringComparer.Ordinal);
+                var stored = DynamicSeriesValues.Parse((written ? sent : Read(record, property.Name)) as string);
+                var allowed = months.Select(DynamicSeriesValues.Month).ToHashSet(StringComparer.Ordinal);
                 if (stored.Keys.Any(m => !allowed.Contains(m)))
                 {
                     outcome.Problems.Add(RecordValidation.Problem(RecordValidation.Range, property.Name));
                 }
                 else if (written)
                 {
-                    values[property.Name] = SeriesValues.Write(stored);
+                    values[property.Name] = DynamicSeriesValues.Write(stored);
                 }
             }
             catch (FormatException)
@@ -499,14 +499,14 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
             var today = FormulaScope.On(owner.Today);
             return Date(Walk(Path(property.TimeSeries!.From), today)) is not { } from || Date(Walk(Path(property.TimeSeries.To), today)) is not { } to || from > to
                 ? []
-                : SeriesValues.Months(from, to) ?? throw new FormulaException(FormulaErrorKind.Overflow, $"The period of '{property.Name}' has more than {DynamicTimeSeries.MostMonths} months.");
+                : DynamicSeriesValues.Months(from, to) ?? throw new FormulaException(FormulaErrorKind.Overflow, $"The period of '{property.Name}' has more than {DynamicTimeSeries.MostMonths} months.");
         }
 
         /// <summary>A series computed month by month: in each, values with a period are those of the month, another series the value of the month.</summary>
         public string? Series(DynamicPropertyDefinition property, Formula formula, Outcome outcome)
         {
             var months = Months(property);
-            outcome.Months[property.Name] = [.. months.Select(SeriesValues.Month)];
+            outcome.Months[property.Name] = [.. months.Select(DynamicSeriesValues.Month)];
             var computed = new SortedDictionary<string, decimal>(StringComparer.Ordinal);
             foreach (var month in months)
             {
@@ -515,14 +515,14 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                     case null:
                         break;
                     case decimal number:
-                        computed[SeriesValues.Month(month)] = number;
+                        computed[DynamicSeriesValues.Month(month)] = number;
                         break;
                     default:
                         throw new FormulaException(FormulaErrorKind.Type, $"The formula of '{property.Name}' gives no number for a month.");
                 }
             }
 
-            return SeriesValues.Write(computed);
+            return DynamicSeriesValues.Write(computed);
         }
 
         private static DateOnly? Date(object? value) => value switch
@@ -601,7 +601,7 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                     SortedDictionary<string, decimal> months;
                     try
                     {
-                        months = SeriesValues.Parse(value as string);
+                        months = DynamicSeriesValues.Parse(value as string);
                     }
                     catch (FormatException)
                     {
@@ -609,8 +609,8 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
                     }
 
                     return scope.Monthly
-                        ? months.TryGetValue(SeriesValues.Month(scope.At), out var month) ? month : null
-                        : SeriesValues.Aggregate(months, property.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum);
+                        ? months.TryGetValue(DynamicSeriesValues.Month(scope.At), out var month) ? month : null
+                        : DynamicSeriesValues.Aggregate(months, property.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum);
                 case DynamicPropertyType.ValueList:
                     return value is Guid id ? ListValue(id)?.Label : null;
                 default:

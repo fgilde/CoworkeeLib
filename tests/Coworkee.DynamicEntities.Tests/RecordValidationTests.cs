@@ -33,7 +33,7 @@ public sealed class RecordValidationTests(DynamicApp app) : IAsyncLifetime
             Property(1, "Number", DynamicPropertyType.Text) with { Required = RequiredMode.Block, Unique = true, MaxLength = 30, Pattern = @"^M-\d+$" },
             Property(2, "Volume", DynamicPropertyType.Number) with { Min = 0, Max = 100 },
             Property(3, "Kind", DynamicPropertyType.Choice) with { Choices = [new("sea", new Dictionary<string, string>()), new("air", new Dictionary<string, string>())] },
-            Property(4, "Total", DynamicPropertyType.Number) with { Formula = "Volume * 2" },
+            Property(4, "Total", DynamicPropertyType.Number) with { Formula = "{Volume} * 2" },
             Property(5, "Hint", DynamicPropertyType.Text) with { Required = RequiredMode.Warn },
             Property(6, "Day", DynamicPropertyType.Date),
             Property(7, "Count", DynamicPropertyType.Integer),

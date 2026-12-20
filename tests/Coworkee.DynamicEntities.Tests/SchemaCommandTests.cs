@@ -60,6 +60,7 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
             (HttpMethod.Post, $"{Root}/Move/restore", null),
             (HttpMethod.Get, $"{Root}/Move/unused-columns", null),
             (HttpMethod.Post, $"{Root}/Move/unused-columns", $$"""{"columnIds":["{{Guid.NewGuid()}}"]}"""),
+            (HttpMethod.Post, $"{Root}/Move/recompute", null),
         ];
 
         // every route of the area is in the list

@@ -20,6 +20,7 @@ public partial class PropertyDialog
 {
     private const string Reference = nameof(DynamicPropertyDefinition.Reference);
     private const string Permission = nameof(DynamicPropertyDefinition.ReadPermission);
+    private const string Formula = nameof(DynamicPropertyDefinition.Formula);
 
     // the input a refused draft is about, by the code of the rule
     private static readonly Dictionary<string, string> Fields = new(StringComparer.Ordinal)
@@ -30,6 +31,9 @@ public partial class PropertyDialog
         ["dynamic.range_invalid"] = nameof(DynamicPropertyDefinition.Min), ["dynamic.length_invalid"] = nameof(DynamicPropertyDefinition.MaxLength),
         ["dynamic.choices_invalid"] = nameof(DynamicPropertyDefinition.Choices), ["dynamic.index_invalid"] = nameof(DynamicPropertyDefinition.Unique),
         ["dynamic.reference_target"] = Reference, ["dynamic.belongs_to"] = Reference, ["dynamic.owner_missing"] = Reference, ["dynamic.permission_unknown"] = Permission,
+        ["dynamic.formula_invalid"] = Formula, ["dynamic.formula_type"] = Formula, ["dynamic.formula_cycle"] = Formula, ["dynamic.formula_restricted"] = Formula,
+        ["dynamic.formula_required"] = Formula, ["dynamic.value_list_unknown"] = nameof(DynamicPropertyDefinition.ValueList),
+        ["dynamic.series_invalid"] = nameof(DynamicPropertyDefinition.TimeSeries),
     };
 
     private DynamicPropertyDefinition _p = new(Guid.NewGuid(), string.Empty, DynamicPropertyType.Text);
@@ -38,12 +42,15 @@ public partial class PropertyDialog
     private string? _problem;
     private bool _saving;
     private IReadOnlyList<string>? _permissions;
+    private IReadOnlyList<DynamicValueListDto>? _lists;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
     [Inject] private ICoworkeeApi Core { get; set; } = null!;
+
+    [Inject] private Api.IDynamicEntitiesApi Api { get; set; } = null!;
 
     /// <summary>The draft the property is in (or goes into): its groups and the names of the others.</summary>
     [Parameter] public DynamicSchemaDefinition Definition { get; set; } = DynamicSchemaDefinition.Empty;
@@ -76,13 +83,52 @@ public partial class PropertyDialog
 
     /// <summary>The input of a default value; null: the type has none.</summary>
     public static FieldInputKind? DefaultKindOf(DynamicPropertyType type) =>
-        type is DynamicPropertyType.Money or DynamicPropertyType.Reference or DynamicPropertyType.Files or DynamicPropertyType.ValueList ? null : DynamicField.KindOf(type);
+        type is DynamicPropertyType.Money or DynamicPropertyType.Reference or DynamicPropertyType.Files or DynamicPropertyType.ValueList or DynamicPropertyType.TimeSeries
+            ? null
+            : DynamicField.KindOf(type);
 
-    protected override void OnInitialized()
+    /// <summary>
+    /// What is wrong with a formula as it is typed, for people: the server's parser (syntax, unknown functions) and the names of this draft's
+    /// properties; null when it reads well. The rules at saving check the rest (types, cycles, permissions).
+    /// </summary>
+    public static string? CheckFormula(string? text, DynamicSchemaDefinition definition, CoworkeeLocalizer l)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        if (!Coworkee.Formulas.Formula.TryParse(text, out var formula, out var error))
+        {
+            var message = l[Coworkee.Formulas.FormulaException.TextOf(error!.Kind)];
+            return error.Position is { } at ? $"{message} ({l["at character {0}", at + 1]})" : message;
+        }
+
+        return formula!.Properties.FirstOrDefault(name => !definition.Properties.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) is { } unknown
+            ? l["There is no property {0}.", unknown]
+            : null;
+    }
+
+    protected override async Task OnInitializedAsync()
     {
         _p = Property ?? _p with { Group = Group, Order = Definition.Properties.Where(p => p.Group == Group).Select(p => p.Order + 1).DefaultIfEmpty().Max() };
         _default = _p.Default is { } value && DefaultKind is { } kind ? Read(value, kind) : null;
+        try
+        {
+            _lists = await Api.GetValueListsAsync();
+        }
+        catch (ApiException)
+        {
+            // the key cannot be chosen then; the property's own stays
+            _lists = [];
+        }
     }
+
+    private string FormulaHelp => L["Computed from other values, e.g. {Volume} * const(\"Rate\"). A computed property cannot be changed by hand."];
+
+    private bool Computable => _p.Type is not (DynamicPropertyType.Choice or DynamicPropertyType.Reference or DynamicPropertyType.ValueList or DynamicPropertyType.Files);
+
+    private string? FormulaError => Error(Formula) ?? CheckFormula(_p.Formula, Definition with { Properties = [.. Definition.Properties.Where(p => p.Id != _p.Id), _p] }, L);
 
     private bool Published => PublishedAs is not null;
 
@@ -113,7 +159,9 @@ public partial class PropertyDialog
             ? L["The records already belong to {0}. A record belongs to one record at most.", DynamicTexts.Title(other, L)]
         : null;
 
-    private bool CanSave => !_saving && (Published || NameProblem is null) && (_p.Type != DynamicPropertyType.Reference || _p.Reference is { Target.Length: > 0 });
+    private bool CanSave => !_saving && (Published || NameProblem is null) && (_p.Type != DynamicPropertyType.Reference || _p.Reference is { Target.Length: > 0 })
+        && (_p.Type != DynamicPropertyType.ValueList || _p.ValueList is { Length: > 0 })
+        && (_p.Type != DynamicPropertyType.TimeSeries || _p.TimeSeries is { From.Length: > 0, To.Length: > 0 });
 
     private string? Error(string field) => _error is { } error && error.Field == field ? error.Message : null;
 
@@ -140,9 +188,38 @@ public partial class PropertyDialog
     // what only the old type has goes: the rules refuse choices of a number as well as a range of a text
     private void SetType(DynamicPropertyType type)
     {
-        _p = _p with { Type = type, Default = null, Choices = null, Reference = null, Min = null, Max = null, MaxLength = null, Pattern = null };
+        _p = _p with
+        {
+            Type = type, Default = null, Choices = null, Reference = null, Min = null, Max = null, MaxLength = null, Pattern = null, ValueList = null, TimeSeries = null,
+        };
+        if (!Computable)
+        {
+            _p = _p with { Formula = null };
+        }
         (_default, _error) = (null, null);
     }
+
+    // a computed property is never required: the user cannot give it a value
+    private void SetFormula(string? text)
+    {
+        _p = _p with { Formula = Blank(text) };
+        if (_p.Formula is not null)
+        {
+            _p = _p with { Required = RequiredMode.No };
+        }
+
+        _error = _error is { Field: Formula } ? null : _error;
+    }
+
+    private void SetSeries(string? from, string? to) => _p = _p with
+    {
+        TimeSeries = new((from ?? _p.TimeSeries?.From ?? string.Empty).Trim(), (to ?? _p.TimeSeries?.To ?? string.Empty).Trim(), _p.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum),
+    };
+
+    // the dates of the draft, and those of the record it belongs to as owner.Name
+    private Task<IEnumerable<string>> DatesAsync(string? text, CancellationToken cancellationToken) =>
+        Task.FromResult(Definition.Properties.Where(p => p.Type is DynamicPropertyType.Date or DynamicPropertyType.DateTime).Select(p => p.Name)
+            .Where(name => string.IsNullOrEmpty(text) || name.Contains(text, StringComparison.OrdinalIgnoreCase)));
 
     private void SetTarget(string? target) => _p = _p with
     {

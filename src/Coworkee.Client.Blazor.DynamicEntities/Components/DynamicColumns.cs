@@ -43,7 +43,7 @@ public static class DynamicColumns
                 // the key alone: the text of its record comes from the title lookup
                 builder.AddComponentParameter(4, "CellTemplate", TitleCell.MakeGenericMethod(rowType).Invoke(null, [path[0], property.Reference!.Target]));
             }
-            else if (Text(property, l, rowType.GetProperty(path[0].Name + DynamicNames.CurrencySuffix)) is { } text)
+            else if (Text(schema, property, l, rowType.GetProperty(path[0].Name + DynamicNames.CurrencySuffix)) is { } text)
             {
                 builder.AddComponentParameter(4, "CellTemplate", TextCell.MakeGenericMethod(rowType).Invoke(null, [path[0], text]));
             }
@@ -85,8 +85,12 @@ public static class DynamicColumns
     }
 
     // what a cell shows instead of the stored value (of the row, for what a second member completes)
-    private static Func<object?, object, string?>? Text(DynamicPropertyDefinition property, CoworkeeLocalizer l, PropertyInfo? currency) => property.Type switch
+    private static Func<object?, object, string?>? Text(DynamicSchemaDescriptionDto schema, DynamicPropertyDefinition property, CoworkeeLocalizer l, PropertyInfo? currency) => property.Type switch
     {
+        // the record stores the value's key: its title shows
+        DynamicPropertyType.ValueList when DynamicTexts.List(schema, property) is var list => (value, _) => DynamicTexts.Value(list, value as Guid?, l),
+        // what a formula reads of the series: the aggregate of its months
+        DynamicPropertyType.TimeSeries => (value, _) => Series(value as string, property.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum),
         DynamicPropertyType.Boolean => (value, _) => value is bool flag ? l[flag ? "Yes" : "No"] : null,
         DynamicPropertyType.Choice when property.Choices is { Count: > 0 } choices =>
             (value, _) => choices.FirstOrDefault(c => c.Value == value as string) is { } choice ? DynamicTexts.Of(choice.Titles, l, choice.Value) : value as string,
@@ -97,6 +101,20 @@ public static class DynamicColumns
             value is decimal amount ? $"{amount.ToString("N2", CultureInfo.CurrentCulture)} {currency?.GetValue(row)}".TrimEnd() : null,
         _ => null,
     };
+
+    /// <summary>The aggregate of a time series as text, without the zeros of a scale; null without months or for what is no series.</summary>
+    public static string? Series(string? json, DynamicSeriesAggregate aggregate)
+    {
+        try
+        {
+            var months = DynamicSeriesValues.Parse(json);
+            return months.Count > 0 && DynamicSeriesValues.Aggregate(months, aggregate) is { } total ? (total / 1.0000000000000000000000000000m).ToString(CultureInfo.CurrentCulture) : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
 
     private static RenderFragment<CellContext<TRow>> Title<TRow>(PropertyInfo member, string target) => context => builder =>
     {

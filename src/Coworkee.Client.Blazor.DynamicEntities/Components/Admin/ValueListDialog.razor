@@ -1,0 +1,52 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="value-list-dialog">
+    <DialogContent>
+        <MudStack Spacing="4" Class="pt-1">
+            <MudTextField T="string" @bind-Value="_key" Label="@L["Key"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true"
+                          Disabled="@(List is not null)" AutoFocus="@(List is null)" Error="@(KeyError is not null)" ErrorText="@KeyError"
+                          HelperText="@L["Properties name the list by it, e.g. Countries: a capital letter, then letters and digits. It cannot change."]" data-testid="value-list-key" />
+            <LanguageTexts @bind-Value="_titles" Label="@L["Title"]" />
+            <div class="d-flex flex-column gap-2" data-testid="value-list-attributes">
+                <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Every value has them, e.g. a rate; formulas read them as {Property.Attribute}."]</MudText>
+                @foreach (var (attribute, index) in _attributes.Select((a, i) => (a, i)))
+                {
+                    <MudPaper Outlined="true" Class="pa-3 d-flex flex-column gap-2" data-testid="value-list-attribute">
+                        <div class="d-flex gap-2 align-center">
+                            <MudTextField T="string" Value="attribute.Name" ValueChanged="n => Set(index, attribute with { Name = n?.Trim() ?? string.Empty })" Label="@L["Name"]"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true" />
+                            <MudSelect T="DynamicAttributeType" Value="attribute.Type" ValueChanged="t => Set(index, attribute with { Type = t })" Label="@L["Type"]"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:160px">
+                                @foreach (var type in Enum.GetValues<DynamicAttributeType>())
+                                {
+                                    <MudSelectItem T="DynamicAttributeType" Value="type">@L[TypeText(type)]</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove {0}", attribute.Name]" title="@L["Remove"]"
+                                           OnClick="() => _attributes.RemoveAt(index)" />
+                        </div>
+                        <LanguageTexts Value="@(attribute.Titles ?? new Dictionary<string, string>())" ValueChanged="t => Set(index, attribute with { Titles = t })" Label="@L["Title"]" />
+                        <div class="d-flex gap-4 flex-wrap align-center">
+                            <MudSwitch T="bool" Value="attribute.PerPeriod" ValueChanged="p => Set(index, attribute with { PerPeriod = p })" Label="@L["A value per period"]" Color="Color.Primary" />
+                            <MudSwitch T="bool" Value="attribute.MatchKey" ValueChanged="m => Set(index, attribute with { MatchKey = m })" Label="@L["Identifies a value"]" Color="Color.Primary" />
+                        </div>
+                        <MudTextField T="string" Value="attribute.TargetProperty" ValueChanged="t => Set(index, attribute with { TargetProperty = string.IsNullOrWhiteSpace(t) ? null : t.Trim() })"
+                                      Label="@L["Fills the property"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60"
+                                      HelperText="@L["A record that gets another value of the list gets this attribute in that property, unless the save changes it itself."]" />
+                    </MudPaper>
+                }
+                <div>
+                    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Add" OnClick="Add" data-testid="value-list-add-attribute">@L["Add attribute"]</MudButton>
+                </div>
+            </div>
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="value-list-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="@(_saving || KeyError is not null || _key.Length == 0)"
+                   data-testid="value-list-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

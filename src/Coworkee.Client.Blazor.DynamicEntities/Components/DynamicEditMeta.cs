@@ -21,10 +21,12 @@ public static class DynamicEditMeta
     /// Shows the properties of <paramref name="version"/> that show in dialogs, each with a <see cref="DynamicField"/>; every other member of the row
     /// is left out. A property with a formula and those of <paramref name="readOnly"/> (ids: the user lacks the write permission) cannot be changed;
     /// what a record belongs to is chosen (<paramref name="chooseOwner"/> true: a new record without an owner), shown (false: a stored record never
-    /// changes its owner) or left out (null: a new record under its owner).
+    /// changes its owner) or left out (null: a new record under its owner). With <paramref name="compute"/> the computed properties and time series follow
+    /// the values typed so far.
     /// </summary>
     public static void Configure(
-        ObjectEditMeta<object> meta, DynamicSet set, int version, CoworkeeLocalizer l, DynamicEditErrors errors, IReadOnlySet<Guid> readOnly, bool? chooseOwner)
+        ObjectEditMeta<object> meta, DynamicSet set, int version, CoworkeeLocalizer l, DynamicEditErrors errors, IReadOnlySet<Guid> readOnly, bool? chooseOwner,
+        DynamicCompute? compute = null)
     {
         var description = set.Version(version);
         var groups = description.Definition.Groups.ToDictionary(g => g.Name, StringComparer.Ordinal);
@@ -34,8 +36,8 @@ public static class DynamicEditMeta
         foreach (var property in description.Definition.Properties.Where(p => p.ShowInDialog)
                      .OrderBy(p => p.Group is { } g && groups.TryGetValue(g, out var group) ? group.Order : int.MinValue).ThenBy(p => p.Order))
         {
-            // files have no value in the record, a value list none yet
-            if (property.Type == DynamicPropertyType.ValueList || !description.Members.TryGetValue(property.Id, out var member))
+            // files have no value in the record
+            if (!description.Members.TryGetValue(property.Id, out var member))
             {
                 continue;
             }
@@ -68,7 +70,8 @@ public static class DynamicEditMeta
                 Render(edit, field =>
                 {
 #pragma warning disable BL0005 // MudEx configures the rendered editors through these instances
-                    (field.Property, field.Name, field.Label, field.Errors) = (property, value, label, errors);
+                    (field.Property, field.Name, field.Label, field.Errors, field.Compute) = (property, value, label, errors, compute);
+                    field.ValueList = DynamicTexts.List(set.Schema, property);
 #pragma warning restore BL0005
                 });
                 shown.Add(name);

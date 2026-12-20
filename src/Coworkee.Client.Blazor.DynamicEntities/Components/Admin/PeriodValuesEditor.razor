@@ -1,0 +1,20 @@
+<div class="d-flex flex-column gap-1" data-testid="period-values">
+    <MudText Typo="Typo.subtitle2">@Label</MudText>
+    @foreach (var (period, index) in Value.Select((p, i) => (p, i)))
+    {
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" data-testid="period-value">
+            <MudDatePicker Label="@L["From"]" Date="@period.From?.ToDateTime(TimeOnly.MinValue)" DateChanged="d => SetAsync(index, period with { From = Day(d) })"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" Style="max-width:170px" />
+            <MudDatePicker Label="@L["To"]" Date="@period.To?.ToDateTime(TimeOnly.MinValue)" DateChanged="d => SetAsync(index, period with { To = Day(d) })"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" Style="max-width:170px" />
+            <div class="flex-grow-1">
+                <AttributeInput Value="period.Value" ValueChanged="v => SetAsync(index, period with { Value = v })" Type="Type" Label="@L["Value"]" />
+            </div>
+            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove"]" title="@L["Remove"]" OnClick="() => RemoveAsync(index)"
+                           data-testid="period-remove" />
+        </MudStack>
+    }
+    <div>
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" data-testid="period-add">@L["Add period"]</MudButton>
+    </div>
+</div>

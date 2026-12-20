@@ -6,9 +6,19 @@
         <ReferencePicker Target="@(Property.Reference?.Target ?? string.Empty)" Value="@(Value as Guid?)" ValueChanged="v => SetAsync(v)" Label="@Label" HelperText="@HelperText"
                          Required="Required" ReadOnly="ReadOnly" Error="@Error" />
     }
+    else if (Property.Type == DynamicPropertyType.ValueList)
+    {
+        <FieldInput Kind="FieldInputKind.Choice" Value="@((Shown as Guid?)?.ToString())" ValueChanged="v => SetAsync(Guid.TryParse(v as string, out var id) ? id : null)" Label="@Label"
+                    HelperText="@HelperText" Required="Required" ReadOnly="ReadOnly" Choices="Values" Error="@Error" />
+    }
+    else if (Property.Type == DynamicPropertyType.TimeSeries)
+    {
+        <TimeSeriesInput Value="@(Shown as string)" ValueChanged="v => SetAsync(v)" Months="Months" Label="@Label" HelperText="@HelperText" ReadOnly="ReadOnly"
+                         Aggregate="@(Property.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum)" Error="@Error" />
+    }
     else
     {
-        <FieldInput Kind="Kind" Value="Value" ValueChanged="SetAsync" Label="@Label" HelperText="@HelperText" Required="Required" ReadOnly="ReadOnly"
+        <FieldInput Kind="Kind" Value="Shown" ValueChanged="SetAsync" Label="@Label" HelperText="@HelperText" Required="Required" ReadOnly="ReadOnly"
                     Min="@(Name == Property.Name ? Property.Min : null)" Max="@(Name == Property.Name ? Property.Max : null)" MaxLength="MaxLength" Choices="Choices" Error="@Error" />
     }
 </div>

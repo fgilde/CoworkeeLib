@@ -14,9 +14,7 @@
                                HelperText="@(Retyped ? L["A new type adds a new column. Publishing offers to convert the values."] : null)">
                         @foreach (var type in Enum.GetValues<DynamicPropertyType>())
                         {
-                            <MudSelectItem T="DynamicPropertyType" Value="type" Disabled="@(type == DynamicPropertyType.ValueList)" data-type="@type">
-                                @L[SchemaTexts.Type(type)]@(type == DynamicPropertyType.ValueList ? $" ({L["not available yet"]})" : string.Empty)
-                            </MudSelectItem>
+                            <MudSelectItem T="DynamicPropertyType" Value="type" data-type="@type">@L[SchemaTexts.Type(type)]</MudSelectItem>
                         }
                     </MudSelect>
                 </div>
@@ -35,7 +33,7 @@
             <MudStack Spacing="3">
                 <MudText Typo="Typo.subtitle1">@L["Rules"]</MudText>
                 <MudSelect T="RequiredMode" Value="_p.Required" ValueChanged="@(mode => _p = _p with { Required = mode })" Label="@L["Required"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                           Disabled="Disabled">
+                           Disabled="@(Disabled || _p.Formula is not null)">
                     @foreach (var mode in Enum.GetValues<RequiredMode>())
                     {
                         <MudSelectItem T="RequiredMode" Value="mode">@L[SchemaTexts.Required(mode)]</MudSelectItem>
@@ -52,6 +50,51 @@
                         <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" data-testid="schema-property-belongs-to-hint">
                             @(BelongsToReason ?? L["A record belongs to the record it refers to: it shows under it and is deleted with it."])
                         </MudText>
+                    </div>
+                }
+                @if (_p.Type == DynamicPropertyType.ValueList)
+                {
+                    <div data-field="valueList">
+                        <MudSelect T="string" Value="_p.ValueList" ValueChanged="@(key => _p = _p with { ValueList = key })" Label="@L["Value list"]" Variant="Variant.Outlined"
+                                   Margin="Margin.Dense" Disabled="Disabled" Required="true" Error="@(Error(nameof(_p.ValueList)) is not null)" ErrorText="@Error(nameof(_p.ValueList))"
+                                   HelperText="@(_lists is { Count: 0 } ? L["There are no value lists yet: add one under Value lists."] : null)" data-testid="schema-property-value-list">
+                            @foreach (var list in _lists ?? [])
+                            {
+                                <MudSelectItem T="string" Value="@list.Key">@DynamicTexts.Of(list.Titles, L, list.Key)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                }
+                @if (_p.Type == DynamicPropertyType.TimeSeries)
+                {
+                    <div class="d-flex flex-column gap-2" data-field="timeSeries">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["A value per month from the first to the last date: dates of the record, or of the record it belongs to (owner.Start)."]</MudText>
+                        <div class="d-flex gap-3">
+                            <MudAutocomplete T="string" Value="@_p.TimeSeries?.From" ValueChanged="@(from => SetSeries(from, null))" SearchFunc="DatesAsync" CoerceValue="true"
+                                             Label="@L["From"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled" Required="true" data-testid="schema-property-series-from" />
+                            <MudAutocomplete T="string" Value="@_p.TimeSeries?.To" ValueChanged="@(to => SetSeries(null, to))" SearchFunc="DatesAsync" CoerceValue="true"
+                                             Label="@L["To"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled" Required="true" data-testid="schema-property-series-to" />
+                        </div>
+                        <MudSelect T="DynamicSeriesAggregate" Value="@(_p.TimeSeries?.Aggregate ?? DynamicSeriesAggregate.Sum)" Label="@L["What formulas and the list read"]"
+                                   ValueChanged="@(aggregate => _p = _p with { TimeSeries = new(_p.TimeSeries?.From ?? string.Empty, _p.TimeSeries?.To ?? string.Empty, aggregate) })"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
+                            <MudSelectItem T="DynamicSeriesAggregate" Value="DynamicSeriesAggregate.Sum">@L["Sum"]</MudSelectItem>
+                            <MudSelectItem T="DynamicSeriesAggregate" Value="DynamicSeriesAggregate.Average">@L["Average"]</MudSelectItem>
+                            <MudSelectItem T="DynamicSeriesAggregate" Value="DynamicSeriesAggregate.Last">@L["Value of the last month"]</MudSelectItem>
+                        </MudSelect>
+                        @if (Error(nameof(_p.TimeSeries)) is { } seriesError)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block">@seriesError</MudText>
+                        }
+                    </div>
+                }
+                @if (Computable)
+                {
+                    <div data-field="formula">
+                        <MudTextField T="string" Value="_p.Formula" ValueChanged="SetFormula" Label="@L["Formula"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
+                                      Immediate="true" MaxLength="2000" Disabled="Disabled" Error="@(FormulaError is not null)" ErrorText="@FormulaError" Class="cw-formula"
+                                      HelperText="@FormulaHelp"
+                                      data-testid="schema-property-formula" />
                     </div>
                 }
                 @if (_p.Type == DynamicPropertyType.Choice)

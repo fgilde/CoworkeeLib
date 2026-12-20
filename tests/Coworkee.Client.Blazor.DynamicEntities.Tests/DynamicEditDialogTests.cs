@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bunit;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components.Fields;
 using Coworkee.Client.Blazor.DynamicEntities.Components;
 using Coworkee.Client.Blazor.DynamicEntities.Runtime;
 using Coworkee.Contracts.DynamicEntities;
@@ -305,5 +306,95 @@ public sealed class DynamicEditDialogTests : DynamicTestBase
         var request = _saves.ShouldHaveSingleItem().Request;
         request.Values.Keys.ShouldBe(["Number", "Day"], ignoreOrder: true);
         request.Values["Day"].ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    private static readonly Guid Germany = Guid.Parse("0a6c3d1e-0000-4000-8000-000000000001");
+    private static readonly Guid Gone = Guid.Parse("0a6c3d1e-0000-4000-8000-000000000002");
+
+    private static DynamicPropertyDefinition Country => Schemas.Property(40, "Country", DynamicPropertyType.ValueList) with { Group = "More", Order = 9, ValueList = "Countries" };
+
+    private static DynamicPropertyDefinition Rent => Schemas.Property(41, "Rent", DynamicPropertyType.TimeSeries) with { Group = "More", Order = 10, TimeSeries = new("Day", "Day") };
+
+    private static DynamicValueListDescriptionDto Countries => new("Countries", new Dictionary<string, string> { ["en"] = "Countries" },
+    [
+        new(Germany, "Germany", new Dictionary<string, string> { ["en"] = "Germany", ["de"] = "Deutschland" }, null, null),
+        new(Gone, "Yugoslavia", new Dictionary<string, string>(), null, new DateOnly(1992, 4, 27)),
+    ]);
+
+    private readonly List<DynamicComputeRequest> _computed = [];
+
+    private void Compute(Func<DynamicComputeRequest, DynamicComputeDto> answer) =>
+        Api.ComputeAsync(default!, default!, default).ReturnsForAnyArgs(call =>
+        {
+            var request = call.ArgAt<DynamicComputeRequest>(1);
+            _computed.Add(request);
+            return answer(request);
+        });
+
+    [Fact]
+    public async Task A_computed_property_follows_the_values_typed_and_is_never_sent()
+    {
+        Compute(request => new(
+            new Dictionary<string, JsonElement> { ["Total"] = JsonSerializer.SerializeToElement(request.Values.TryGetValue("Volume", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() * 2 : 0) },
+            new Dictionary<string, IReadOnlyList<string>>(), []));
+        await OpenAsync();
+        // asked once when the dialog opens
+        await EventuallyAsync(() => _computed.Count == 1, "the first computation");
+
+        await NumberAsync("Volume", 7);
+
+        _dialogs.WaitForAssertion(() => Field("Total").FindComponent<MudNumericField<decimal?>>().Instance.Value.ShouldBe(14m));
+        _computed[^1].Values["Volume"].GetDecimal().ShouldBe(7);
+        _computed.ShouldAllBe(r => !r.Values.ContainsKey("Total"));
+        await TypeAsync("Number", "M-3");
+        await SubmitAsync();
+
+        (await _shown.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken)).ShouldBeTrue();
+        _saves.ShouldHaveSingleItem().Request.Values.ShouldNotContainKey("Total");
+    }
+
+    [Fact]
+    public async Task A_formula_the_server_cannot_compute_shows_at_its_property()
+    {
+        Compute(_ => new(new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<string>>(),
+            [new DynamicProblemDto("dynamic.formula_error", "The formula divides by zero.", "Total")]));
+
+        await OpenAsync();
+
+        _dialogs.WaitForAssertion(() => Field("Total").Markup.ShouldContain("The formula divides by zero."));
+    }
+
+    [Fact]
+    public async Task A_value_list_offers_its_valid_values_by_title_and_saves_the_key()
+    {
+        Described[0] = Schemas.Move(DynamicGroupingStyle.Line, Country) with { ValueLists = [Countries] };
+        await OpenAsync();
+
+        var select = Field("Country").FindComponent<FieldInput>();
+        select.Instance.Choices!.Select(c => c.Label).ShouldBe(["Germany"]);
+        await _dialogs.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(Germany.ToString()));
+        await TypeAsync("Number", "M-4");
+        await SubmitAsync();
+
+        (await _shown.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken)).ShouldBeTrue();
+        _saves.ShouldHaveSingleItem().Request.Values["Country"].GetGuid().ShouldBe(Germany);
+    }
+
+    [Fact]
+    public async Task A_time_series_has_an_input_per_month_of_its_period()
+    {
+        Described[0] = Schemas.Move(DynamicGroupingStyle.Line, Rent);
+        Compute(_ => new(new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<string>> { ["Rent"] = ["2026-01", "2026-02"] }, []));
+        await OpenAsync();
+
+        _dialogs.WaitForAssertion(() => Field("Rent").FindAll("[data-month]").Count.ShouldBe(2));
+        var january = Field("Rent").FindComponents<MudNumericField<decimal?>>().First();
+        await _dialogs.InvokeAsync(() => january.Instance.ValueChanged.InvokeAsync(1200m));
+        Field("Rent").Find("[data-testid='time-series-total']").TextContent.ShouldContain("1200");
+        await TypeAsync("Number", "M-5");
+        await SubmitAsync();
+
+        (await _shown.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken)).ShouldBeTrue();
+        _saves.ShouldHaveSingleItem().Request.Values["Rent"].GetString().ShouldBe("""{"2026-01":1200}""");
     }
 }

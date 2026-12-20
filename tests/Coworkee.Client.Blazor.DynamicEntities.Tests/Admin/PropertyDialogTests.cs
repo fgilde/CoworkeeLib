@@ -31,6 +31,8 @@ public sealed class PropertyDialogTests : AdminTestBase
 
     private Task TypeAsync(DynamicPropertyType type) => Dialogs.InvokeAsync(() => Dialogs.FindComponent<MudSelect<DynamicPropertyType>>().Instance.ValueChanged.InvokeAsync(type));
 
+    private IRenderedComponent<MudTextField<string>> FormulaInput => Dialogs.FindComponents<MudTextField<string>>().First(f => f.Instance.Label == "Formula");
+
     private bool SaveDisabled => Dialogs.Find("[data-testid='schema-property-save']").HasAttribute("disabled");
 
     private Task SaveAsync() => Dialogs.Find("[data-testid='schema-property-save']").ClickAsync(new());
@@ -119,13 +121,67 @@ public sealed class PropertyDialogTests : AdminTestBase
     }
 
     [Fact]
-    public async Task The_value_list_type_is_disabled()
+    public async Task Every_type_can_be_chosen_and_a_value_list_property_names_its_list()
     {
-        await OpenAsync();
+        var shown = await OpenAsync();
+        Dialogs.FindComponents<MudSelectItem<DynamicPropertyType>>().Select(i => i.Instance).ShouldNotContain(i => i.Disabled);
+        await TypeNameAsync("Country");
+        await TypeAsync(DynamicPropertyType.ValueList);
+        // no list chosen yet: nothing to save
+        SaveDisabled.ShouldBeTrue();
 
-        var items = Dialogs.FindComponents<MudSelectItem<DynamicPropertyType>>().Select(i => i.Instance).ToList();
-        items.Where(i => i.Disabled).Select(i => i.Value).Distinct().ShouldBe([DynamicPropertyType.ValueList]);
-        items.Select(i => i.Value).Distinct().Count().ShouldBe(Enum.GetValues<DynamicPropertyType>().Length);
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponents<MudSelect<string>>().Single(s => s.Instance.Label == "Value list").Instance.ValueChanged.InvokeAsync("Countries"));
+        await SaveAsync();
+
+        (await Done(shown)).ShouldBeTrue();
+        (_saved[0].Type, _saved[0].ValueList, _saved[0].Default).ShouldBe((DynamicPropertyType.ValueList, "Countries", null));
+    }
+
+    [Fact]
+    public async Task A_time_series_needs_the_dates_of_its_period()
+    {
+        var shown = await OpenAsync();
+        await TypeNameAsync("Rent");
+        await TypeAsync(DynamicPropertyType.TimeSeries);
+        Dialogs.FindAll("[data-field='default']").ShouldBeEmpty();
+        SaveDisabled.ShouldBeTrue();
+
+        MudAutocomplete<string> Input(string id) => Dialogs.FindComponents<MudAutocomplete<string>>().Single(a => a.Instance.UserAttributes.GetValueOrDefault("data-testid") as string == id).Instance;
+        await Dialogs.InvokeAsync(() => Input("schema-property-series-from").ValueChanged.InvokeAsync("Day"));
+        await Dialogs.InvokeAsync(() => Input("schema-property-series-to").ValueChanged.InvokeAsync("owner.End"));
+        await SaveAsync();
+
+        (await Done(shown)).ShouldBeTrue();
+        _saved[0].TimeSeries.ShouldBe(new DynamicTimeSeries("Day", "owner.End"));
+    }
+
+    [Theory]
+    [InlineData("{Volume} *", "The formula cannot be read.")]
+    [InlineData("{Weight} * 2", "There is no property Weight.")]
+    public async Task A_formula_is_checked_as_it_is_typed(string formula, string error)
+    {
+        await OpenAsync(Definition().Properties[1]);
+
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync(formula));
+
+        Dialogs.Find("[data-field='formula']").TextContent.ShouldContain(error);
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync("{Volume} * 2"));
+        Dialogs.Find("[data-field='formula']").TextContent.ShouldNotContain(error);
+    }
+
+    [Fact]
+    public async Task A_computed_property_is_never_required_and_a_choice_has_no_formula()
+    {
+        var shown = await OpenAsync(Definition().Properties[0]);
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync("\"M-\" & {Volume}"));
+        await SaveAsync();
+
+        (await Done(shown)).ShouldBeTrue();
+        (_saved[0].Formula, _saved[0].Required).ShouldBe(("\"M-\" & {Volume}", RequiredMode.No));
+
+        await OpenAsync();
+        await TypeAsync(DynamicPropertyType.Choice);
+        Dialogs.FindAll("[data-field='formula']").ShouldBeEmpty();
     }
 
     [Theory]

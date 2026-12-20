@@ -1,0 +1,21 @@
+@using System.Globalization
+@using System.Text.Json
+@switch (Type)
+{
+    case DynamicAttributeType.Number:
+        <MudNumericField T="decimal?" Label="@Label" Value="Number" ValueChanged="v => SetAsync(v)" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true"
+                         Disabled="Disabled" data-testid="attribute-input" />
+        break;
+    case DynamicAttributeType.Date:
+        <MudDatePicker Label="@Label" Date="Day" DateChanged="v => SetAsync(v is { } d ? DateOnly.FromDateTime(d).ToString(Iso, CultureInfo.InvariantCulture) : null)"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" Clearable="true" Disabled="Disabled" data-testid="attribute-input" />
+        break;
+    case DynamicAttributeType.Boolean:
+        <MudSwitch T="bool" Label="@Label" Value="@(Value.ValueKind == JsonValueKind.True)" ValueChanged="v => SetAsync(v)" Color="Color.Primary" Disabled="Disabled"
+                   data-testid="attribute-input" />
+        break;
+    default:
+        <MudTextField T="string" Label="@Label" Value="Text" ValueChanged="SetTextAsync" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Disabled="Disabled"
+                      HelperText="@(Type is null ? L["A number, a text, a date (2026-01-31) or true/false."] : null)" data-testid="attribute-input" />
+        break;
+}

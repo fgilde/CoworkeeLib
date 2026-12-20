@@ -60,6 +60,15 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
         }
 
         var errors = new DynamicEditErrors();
+        // formulas and time series follow what is typed: the server computes them as the save will
+        DynamicCompute? compute = null;
+        if (described.Definition.Properties.Any(p => p.Formula is { Length: > 0 } || p.Type == DynamicPropertyType.TimeSeries))
+        {
+            compute = new DynamicCompute(client.Values(model, described.Number), (values, token) =>
+                client.Api.ComputeAsync(set.Schema.EntitySet, new DynamicComputeRequest(Written(described, values), record?.Id, record?.OwnerId ?? ownerId), token));
+            _ = compute.AskAsync(TimeSpan.Zero);
+        }
+
         DynamicRecordDto? saved = null;
         var again = false;
         var title = DynamicTexts.Title(set.Schema, l);
@@ -84,7 +93,7 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
                     }
                 }
             },
-            meta => DynamicEditMeta.Configure(meta, set, described.Number, l, errors, readOnly, chooseOwner: record is not null ? false : ownerId is null ? true : null),
+            meta => DynamicEditMeta.Configure(meta, set, described.Number, l, errors, readOnly, chooseOwner: record is not null ? false : ownerId is null ? true : null, compute),
             DynamicEditMeta.Grouping(set.Schema.GroupingStyle));
         if (again)
         {
@@ -105,7 +114,7 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
         HashSet<string> defaults)
     {
         errors.Set([]);
-        var values = client.Values(edited, version.Number);
+        var values = Written(version, client.Values(edited, version.Number));
         // a new record: what has no value is not named, so its default applies; what had its default and was emptied is named as empty
         var request = record is null
             ? new DynamicRecordRequest(values.Where(v => v.Value.ValueKind != JsonValueKind.Null || defaults.Contains(v.Key)).ToDictionary(), ownerId)
@@ -141,6 +150,13 @@ public sealed class DynamicEditDialog(IDialogService dialogs, DynamicEntitiesCli
         {
             throw new ApiException(exception.Status, exception.Code, null, l[message]);
         }
+    }
+
+    // what the formulas compute is the server's: never sent
+    private static Dictionary<string, JsonElement> Written(DynamicSchemaVersionDescriptionDto version, IReadOnlyDictionary<string, JsonElement> values)
+    {
+        var computed = version.Definition.Properties.Where(p => p.Formula is { Length: > 0 }).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return values.Where(v => !computed.Contains(v.Key)).ToDictionary(StringComparer.OrdinalIgnoreCase);
     }
 
     private string Title(DynamicSchemaVersionDescriptionDto version, string? property) =>

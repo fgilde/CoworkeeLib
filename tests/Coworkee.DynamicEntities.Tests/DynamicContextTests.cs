@@ -163,19 +163,19 @@ public sealed class DynamicContextTests(DynamicApp app)
             [
                 $"column PText nvarchar({text})", "column PLongText nvarchar(max)", $"column PNumber decimal{number}", "column PInteger bigint", $"column PMoney decimal{number}",
                 $"column PMoneyCurrency nvarchar({currency})", "column PDate date", "column PDateTime datetimeoffset", "column PBoolean bit", $"column PChoice nvarchar({choice})",
-                "column PValueList uniqueidentifier", $"column PEmail nvarchar({email})", $"column PUrl nvarchar({url})", $"column PPhone nvarchar({phone})",
+                "column PValueList uniqueidentifier", $"column PEmail nvarchar({email})", $"column PUrl nvarchar({url})", $"column PPhone nvarchar({phone})", "column PTimeSeries nvarchar(max)",
             ],
             DatabaseProviders.Sqlite =>
             [
                 "column PText TEXT", "column PLongText TEXT", "column PNumber REAL", "column PInteger INTEGER", "column PMoney REAL", "column PMoneyCurrency TEXT", "column PDate TEXT",
-                "column PDateTime INTEGER", "column PBoolean INTEGER", "column PChoice TEXT", "column PValueList TEXT", "column PEmail TEXT", "column PUrl TEXT", "column PPhone TEXT",
+                "column PDateTime INTEGER", "column PBoolean INTEGER", "column PChoice TEXT", "column PValueList TEXT", "column PEmail TEXT", "column PUrl TEXT", "column PPhone TEXT", "column PTimeSeries TEXT",
             ],
             _ =>
             [
                 $"column PText character varying({text})", "column PLongText text", $"column PNumber numeric{number}", "column PInteger bigint", $"column PMoney numeric{number}",
                 $"column PMoneyCurrency character varying({currency})", "column PDate date", "column PDateTime timestamp with time zone", "column PBoolean boolean",
                 $"column PChoice character varying({choice})", "column PValueList uuid", $"column PEmail character varying({email})", $"column PUrl character varying({url})",
-                $"column PPhone character varying({phone})",
+                $"column PPhone character varying({phone})", "column PTimeSeries text",
             ],
         }, ignoreOrder: true);
 

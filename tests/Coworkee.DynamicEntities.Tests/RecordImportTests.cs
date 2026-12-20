@@ -37,7 +37,7 @@ public sealed class RecordImportTests(DynamicApp app) : IAsyncLifetime
         await _host.PublishedAsync("Move", "Moves", Definition(
             Property(1, "Number", DynamicPropertyType.Text) with { Required = RequiredMode.Block, Unique = true },
             Property(2, "Volume", DynamicPropertyType.Number) with { Min = 0 },
-            Property(3, "Total", DynamicPropertyType.Number) with { Formula = "Volume * 2" },
+            Property(3, "Total", DynamicPropertyType.Number) with { Formula = "{Volume} * 2" },
             Property(4, "Note", DynamicPropertyType.Text)));
     }
 
@@ -76,6 +76,8 @@ public sealed class RecordImportTests(DynamicApp app) : IAsyncLifetime
         (await _host.CountAsync("Moves")).ShouldBe(3);
         var created = (await _host.JsonAsync("/odata/Moves?$filter=Number eq 'M-3'")).GetProperty("value")[0];
         (created.GetProperty("Volume").GetDecimal(), created.GetProperty("SchemaVersion").GetInt32(), created.GetProperty("TenantId").GetGuid()).ShouldBe((4.5m, 1, _setup.TenantId));
+        // an imported row is computed like a save: Total = {Volume} * 2, for the created and the updated record
+        (created.GetProperty("Total").GetDecimal(), updated.GetValue("Total")).ShouldBe((9m, (object?)14m));
 
         // the rows that were refused are reported each with its reason, and stop no other row
         var errors = Encoding.UTF8.GetString(await _host.Admin.GetByteArrayAsync($"/api/v1/data/jobs/{job.Id}/file", Ct));

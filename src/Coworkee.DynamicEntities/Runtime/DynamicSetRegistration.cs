@@ -15,7 +15,7 @@ namespace Coworkee.DynamicEntities.Runtime;
 /// </summary>
 internal sealed class DynamicSetRegistration
 {
-    private readonly List<(string Member, FacetMode Mode)> _facets = [];
+    private readonly List<(string Member, FacetMode Mode, string? Display)> _facets = [];
     private readonly List<string> _search = [];
 
     /// <param name="served">Whether the schema of this key is an entity set: nothing leads to the records of one that is none.</param>
@@ -66,7 +66,8 @@ internal sealed class DynamicSetRegistration
             // a reference to a set of the app's code has its key only: no navigation, no facet
             if (property.Facet != FacetMode.Off && Has(member))
             {
-                _facets.Add((member, property.Facet));
+                // a value list's facet has the keys of its values: the client shows their titles (DynamicEntitiesTopics.ValueDisplay)
+                _facets.Add((member, property.Facet, property.Type == DynamicPropertyType.ValueList ? DynamicEntitiesTopics.ValueDisplay : null));
                 // the type has the facet (DynamicTypeBuilder); its label follows the title without a new type
                 DynamicTypeBuilder.FacetLabels[(set.ClrType, member)] = property.Titles.GetValueOrDefault("en") is { Length: > 0 } label ? label : property.Name;
             }
@@ -124,9 +125,9 @@ internal sealed class DynamicSetRegistration
 
     public void Configure(ODataRuntimeSet set)
     {
-        foreach (var (member, mode) in _facets)
+        foreach (var (member, mode, display) in _facets)
         {
-            set.Facet(member, facet => facet.View = mode == FacetMode.Range ? FacetView.Range : FacetView.Auto);
+            set.Facet(member, facet => (facet.View, facet.Display) = (mode == FacetMode.Range ? FacetView.Range : FacetView.Auto, display));
         }
 
         set.Search([.. _search]);

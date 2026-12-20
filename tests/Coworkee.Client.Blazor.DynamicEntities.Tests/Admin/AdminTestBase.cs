@@ -19,7 +19,21 @@ public abstract class AdminTestBase : DynamicTestBase
         Api.GetSchemaAsync("Move", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(Detail));
         Api.GetJobsAsync(default, default).ReturnsForAnyArgs(_ => Task.FromResult<IReadOnlyList<DynamicSchemaJobDto>>([.. Jobs]));
         Listed = [Detail.Schema, Schema("Customer", version: 0, token: 2) with { Draft = DynamicSchemaDefinition.Empty }];
+        Api.GetValueListsAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<DynamicValueListDto>>([.. Lists]));
+        Api.GetConstantsAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<DynamicConstantDto>>([.. Constants]));
+        Api.GetListValuesAsync(default!, default).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyList<DynamicListValueDto>>([.. Values.GetValueOrDefault(call.Arg<string>()) ?? []]));
     }
+
+    /// <summary>The value lists of the installation: Countries with a rate per period.</summary>
+    protected List<DynamicValueListDto> Lists { get; } =
+    [
+        new(Guid.NewGuid(), "Countries", new Dictionary<string, string> { ["en"] = "Countries" }, [new("Rate", DynamicAttributeType.Number, PerPeriod: true)],
+            DynamicSchemaSource.Ui, 1, ["Move"], 3),
+    ];
+
+    protected Dictionary<string, List<DynamicListValueDto>> Values { get; } = new(StringComparer.Ordinal);
+
+    protected List<DynamicConstantDto> Constants { get; } = [];
 
     protected IRenderedComponent<MudDialogProvider> Dialogs { get; }
 
