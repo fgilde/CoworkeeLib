@@ -121,8 +121,10 @@ internal sealed class SpikeSets(IServiceProvider services, IConfiguration config
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (stored.Generation != Current?.Number)
+            // read again inside the gate: a publish may have come between the first read and the gate, and the number read before would take the set back
+            if (await StoredAsync(cancellationToken) is { } fresh && fresh.Generation != Current?.Number)
             {
+                stored = fresh;
                 List<(string Name, Type Type)> properties = [.. stored.Definition.Split(';').Select(p => p.Split(':')).Select(p => (p[0], Types[p[1]]))];
                 Adopt(new SpikeGeneration(stored.Generation, SpikeTypes.Emit(TypeName, properties), properties));
                 Followed++;

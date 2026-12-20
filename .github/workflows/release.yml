@@ -19,8 +19,8 @@ jobs:
     # a published ide-v* release (IDE extensions, ide-release.yml) is no library release; changelog and npm need this job and skip with it
     if: startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
-    # the dynamic entities tests alone run about 40 minutes on PostgreSQL
-    timeout-minutes: 90
+    # the tests run about an hour (the dynamic entities tests alone about 40 minutes on PostgreSQL); pack and the NuGet push come after
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
