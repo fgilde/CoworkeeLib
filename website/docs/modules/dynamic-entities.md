@@ -175,6 +175,30 @@ Documents waiting for an import belong to the user who uploaded them (at most 20
 
 REST: `GET|POST /api/v1/dynamic/{set}/imports` (the file as form field `file`, optional `?ownerId=`), `DELETE .../imports/{id}`, `POST .../imports/check`, `POST .../imports/save`; reference pictures under `GET|POST /api/v1/dynamic-schemas/{key}/reference-images` (`?propertyId=&x=&y=&width=&height=&hint=`), `PUT|DELETE /api/v1/dynamic-schemas/reference-images/{id}` and `GET .../{id}/content`.
 
+## Mappings
+
+A **mapping** says how records of one set become records of another: a formula per field of the target, in the [formula language](#formulas), over the record of the source. Source and target are any sets: dynamic or compiled (`Customers` to a dynamic `Leads`, `Moves` to `Offers`). Administrators with `DynamicEntities.Mappings.Manage` keep them under *Administration → System → Mappings* (host only): title, *From*, *To*, then one row per field of the target (fields the import can fill; for a dynamic target the properties of its current version without formula, files, time series or "belongs to"). An empty formula leaves the field empty. The editor computes every rule on five records of the source as it is typed and names the rules that fail on all of them; *Suggest with AI* fills the empty fields when an AI model is set up (the AI sees the names, labels and types of the fields, no values).
+
+```text
+Code      = 'L-' & {Number}
+Size      = round({Volume} * 1.1, 2)
+Customer  = {Customer.Name}
+Contact   = coalesce({Customer.Mail}, 'unknown')
+```
+
+Formulas read the source like the formulas of a property: `{Field}`, references with `{Ref.Field}`, `owner.`, `children("Set")`, value lists and constants. A rule reads only what the user may read: properties with a read permission, references to sets the user cannot view and sensitive or hidden members of compiled sets refuse the save (and the view) with the names that cannot be read.
+
+**Where they are used.** The list of a set and the page of a record have a *Mappings* menu with an entry per mapping from that set:
+
+- **View as: *Target*** shows the records (the list: all records the user can see, at most 200; the record page: that record) computed as the target, read-only. Nothing is saved, no record is created. Needs read on the source.
+- **Transfer to: *Target*** makes each record a new record of the target (the list: all records the user can see, at most 1000; the record page: that record). Rules are computed first; if one fails on any record nothing is started. The new records go through the [import](../web/import-export.md) of the target as a background job (progress under *Import and export*, the user's realtime topic, failed rows as CSV, *Undo import*), with the user's permissions: read on the source, Create and Import on the target.
+
+Mappings belong to the installation (like schemas), the records they read and write to the user's tenant. Changes reach open lists and editors live.
+
+**From code.** `DynamicMappings` (scoped) holds the operations of the REST API: `ListAsync`, `SaveAsync`, `PreviewAsync`, `ViewAsync(id, ids)`, `TransferAsync(id, ids)`, `SuggestAsync`. The evaluation itself is `MappingEvaluator` in `Coworkee.OData` (registered with the data transfer), usable without dynamic entities: `MappingEvaluator.Evaluate(values, rules, today)` computes `MappingRule(Target, Formula)` over a dictionary (nested objects and JSON included), `EvaluateAsync(set, records, rules)` over records of a registered set with the user's read rights.
+
+REST: `GET /api/v1/dynamic-mappings` (`?source=`), `GET .../fields?source=&target=`, `POST .../preview`, `POST .../suggest`, `GET|PUT|DELETE .../{id}` (`PUT ?concurrencyToken=`), `POST /api/v1/dynamic-mappings`, `POST .../{id}/view` and `POST .../{id}/transfer` (body `{ "ids": [...] }` or empty for all).
+
 ## Permissions and tenants
 
 Each schema defines `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` and `.Export` (`DynamicEntitiesPermissions.View("Move")`), shown in the role editor under *Dynamic entities* with the schema's title. Administrators hold them through the system role *Admin*. A property can name its own read permission (without it the value is hidden in lists, dialogs and OData) and write permission. With the permission mode *Owner* a schema uses those of the schema its "belongs to" names.
@@ -197,6 +221,7 @@ Records are per tenant (`TenantId`, the tenant's query filter); a schema can be 
 | Files property | yes: one [attachment](attachments.md) slot per Files property and a tab on the record page; seen by whoever sees the record, changed with Edit |
 | Documents from templates | yes, with the schema's *Documents* setting: the record page and the list offer *Download as…* when the Pdf module is on |
 | [Import from documents](#import-from-documents) | yes, with the extraction module and an AI model: records from PDFs and pictures, reviewed before they are saved |
+| [Mappings](#mappings) | yes: view as and transfer to another set (dynamic or compiled) with a formula per field |
 | Comments, tags | no |
 
 ## Developer API

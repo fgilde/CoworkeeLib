@@ -175,6 +175,30 @@ Dokumente, die auf einen Import warten, gehören dem Benutzer, der sie hochgelad
 
 REST: `GET|POST /api/v1/dynamic/{set}/imports` (die Datei als Formularfeld `file`, optional `?ownerId=`), `DELETE .../imports/{id}`, `POST .../imports/check`, `POST .../imports/save`; Referenzbilder unter `GET|POST /api/v1/dynamic-schemas/{key}/reference-images` (`?propertyId=&x=&y=&width=&height=&hint=`), `PUT|DELETE /api/v1/dynamic-schemas/reference-images/{id}` und `GET .../{id}/content`.
 
+## Zuordnungen
+
+Eine **Zuordnung** sagt, wie Datensätze eines Sets zu Datensätzen eines anderen werden: eine Formel je Feld des Ziels, in der [Formelsprache](#formeln), über dem Datensatz der Quelle. Quelle und Ziel sind beliebige Sets, dynamisch oder kompiliert (`Customers` zu einem dynamischen `Leads`, `Moves` zu `Offers`). Administratoren mit `DynamicEntities.Mappings.Manage` pflegen sie unter *Administration → System → Zuordnungen* (nur Host): Titel, *Von*, *Nach*, dann eine Zeile je Feld des Ziels (die Felder, die der Import füllen kann; bei einem dynamischen Ziel die Eigenschaften seiner aktuellen Version ohne Formel, Dateien, Zeitreihen und „gehört zu“). Eine leere Formel lässt das Feld leer. Der Editor rechnet jede Regel beim Tippen an fünf Datensätzen der Quelle und nennt die Regeln, die an allen scheitern; *Mit KI vorschlagen* füllt die leeren Felder, wenn ein KI-Modell eingerichtet ist (die KI sieht Namen, Beschriftungen und Typen der Felder, keine Werte).
+
+```text
+Code      = 'L-' & {Number}
+Size      = round({Volume} * 1.1, 2)
+Customer  = {Customer.Name}
+Contact   = coalesce({Customer.Mail}, 'unknown')
+```
+
+Formeln lesen die Quelle wie die Formeln einer Eigenschaft: `{Feld}`, Referenzen mit `{Ref.Feld}`, `owner.`, `children("Set")`, Wertelisten und Konstanten. Eine Regel liest nur, was der Nutzer lesen darf: Eigenschaften mit Leserecht, Referenzen auf Sets ohne View-Recht und sensible oder verborgene Member kompilierter Sets lassen das Speichern (und die Ansicht) mit den Namen scheitern, die nicht lesbar sind.
+
+**Wo sie wirken.** Die Liste eines Sets und die Seite eines Datensatzes haben ein Menü *Zuordnungen* mit einem Eintrag je Zuordnung aus diesem Set:
+
+- **Ansehen als: *Ziel*** zeigt die Datensätze (die Liste: alle, die der Nutzer sieht, höchstens 200; die Datensatzseite: diesen) als Ziel berechnet, nur lesend. Nichts wird gespeichert, kein Datensatz entsteht. Braucht Leserecht auf der Quelle.
+- **Übertragen nach: *Ziel*** macht jeden Datensatz zu einem neuen Datensatz des Ziels (die Liste: alle, die der Nutzer sieht, höchstens 1000; die Datensatzseite: diesen). Zuerst werden die Regeln berechnet; scheitert eine an irgendeinem Datensatz, startet nichts. Die neuen Datensätze laufen durch den [Import](../web/import-export.md) des Ziels als Hintergrundjob (Fortschritt unter *Import und Export*, das Realtime-Topic des Nutzers, fehlerhafte Zeilen als CSV, *Import rückgängig machen*), mit den Rechten des Nutzers: Lesen auf der Quelle, Create und Import auf dem Ziel.
+
+Zuordnungen gehören der Installation (wie Schemas), die Datensätze, die sie lesen und schreiben, dem Mandanten des Nutzers. Änderungen erreichen offene Listen und Editoren live.
+
+**Aus Code.** `DynamicMappings` (scoped) enthält die Operationen der REST-API: `ListAsync`, `SaveAsync`, `PreviewAsync`, `ViewAsync(id, ids)`, `TransferAsync(id, ids)`, `SuggestAsync`. Die Auswertung selbst ist `MappingEvaluator` in `Coworkee.OData` (mit dem Datentransfer registriert) und funktioniert auch ohne dynamische Entitäten: `MappingEvaluator.Evaluate(values, rules, today)` rechnet `MappingRule(Target, Formula)` über einem Dictionary (verschachtelte Objekte und JSON eingeschlossen), `EvaluateAsync(set, records, rules)` über Datensätzen eines registrierten Sets mit den Leserechten des Nutzers.
+
+REST: `GET /api/v1/dynamic-mappings` (`?source=`), `GET .../fields?source=&target=`, `POST .../preview`, `POST .../suggest`, `GET|PUT|DELETE .../{id}` (`PUT ?concurrencyToken=`), `POST /api/v1/dynamic-mappings`, `POST .../{id}/view` und `POST .../{id}/transfer` (Body `{ "ids": [...] }` oder leer für alle).
+
 ## Berechtigungen und Mandanten
 
 Jedes Schema definiert `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` und `.Export` (`DynamicEntitiesPermissions.View("Move")`), im Rollen-Editor unter *Dynamic entities* mit dem Titel des Schemas. Administratoren haben sie über die Systemrolle *Admin*. Eine Eigenschaft kann eine eigene Leseberechtigung (ohne sie ist der Wert in Listen, Dialogen und OData verborgen) und Schreibberechtigung nennen. Mit dem Berechtigungsmodus *Owner* nutzt ein Schema die des Schemas, das sein „gehört zu" nennt.
@@ -197,6 +221,7 @@ Datensätze gehören einem Mandanten (`TenantId`, der Abfragefilter des Mandante
 | Files-Eigenschaft | ja: ein [Anhang](attachments.md)-Platz pro Files-Eigenschaft und ein Tab auf der Datensatzseite; sichtbar für alle, die den Datensatz sehen, änderbar mit Bearbeiten |
 | Dokumente aus Vorlagen | ja, mit der Einstellung *Dokumente* des Schemas: Datensatzseite und Liste bieten *Herunterladen als…*, wenn das Pdf-Modul an ist |
 | [Import aus Dokumenten](#import-aus-dokumenten) | ja, mit Extraktionsmodul und KI-Modell: Datensätze aus PDFs und Bildern, vor dem Speichern geprüft |
+| [Zuordnungen](#zuordnungen) | ja: ansehen als und übertragen nach einem anderen Set (dynamisch oder kompiliert) mit einer Formel je Feld |
 | Kommentare, Tags | nein |
 
 ## Entwickler-API
