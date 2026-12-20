@@ -67,7 +67,16 @@ public sealed class OutgoingRequests(IHttpClientFactory http, WebhookUrlGuard gu
         catch (Exception exception) when (exception is HttpRequestException or WebhookBlockedException or IOException
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            var error = exception is OperationCanceledException ? "No answer within the timeout." : Truncate((exception.InnerException as WebhookBlockedException ?? exception).Message, 2000);
+            // the system's own messages come in the language of the server's operating system
+            var host = request.RequestUri?.Host;
+            var error = exception switch
+            {
+                OperationCanceledException => "No answer within the timeout.",
+                HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } when exception.InnerException is not WebhookBlockedException => $"The host {host} was not found.",
+                HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError } when exception.InnerException is not WebhookBlockedException => $"No connection to {host}.",
+                HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } => $"No secure connection to {host}.",
+                _ => Truncate((exception.InnerException as WebhookBlockedException ?? exception).Message, 2000),
+            };
             var notSent = exception is WebhookBlockedException || exception.InnerException is WebhookBlockedException
                 || exception is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError };
             return new OutgoingResponse(null, null, error, watch.ElapsedMilliseconds, []) { NotSent = notSent };
