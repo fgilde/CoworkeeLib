@@ -183,6 +183,32 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Mappings_are_dispatcher_requests_the_assistant_and_mcp_find_with_their_permission_checks()
+    {
+        await SetsAsync();
+        var requests = typeof(Mappings.MappingHandlers).Assembly.GetExportedTypes()
+            .Where(t => t.Namespace == typeof(Mappings.MappingHandlers).Namespace && t.Name.EndsWith("Query", StringComparison.Ordinal) | t.Name.EndsWith("Command", StringComparison.Ordinal))
+            .ToList();
+        requests.Count.ShouldBe(9);
+        requests.ShouldAllBe(t => t.IsDefined(typeof(Coworkee.Application.Authorization.RequiresPermissionAttribute), false)
+                                  || t.IsDefined(typeof(Coworkee.Application.Messaging.AiToolAttribute), false));
+
+        var reader = await _host.UserAsync(DynamicEntitiesPermissions.View("Move"));
+        async Task<Coworkee.Core.Results.Result<T>> SendAsync<T>(Guid user, Coworkee.Application.Messaging.IRequest<Coworkee.Core.Results.Result<T>> request)
+        {
+            using var actor = Coworkee.Core.Security.CurrentUserScope.Begin(new Coworkee.Core.Security.ImpersonatedUser(user, _setup.TenantId));
+            await using var scope = _host.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<Coworkee.Application.Messaging.IDispatcher>().SendAsync(request, Ct);
+        }
+
+        (await SendAsync(reader, new Mappings.SaveDynamicMappingCommand(null, new DynamicMappingRequest("x", "Moves", "Leads", Rules)))).Error!.Kind
+            .ShouldBe(Coworkee.Core.Results.ErrorKind.Forbidden);
+        var saved = await SendAsync(_setup.AdminUserId, new Mappings.SaveDynamicMappingCommand(null, new DynamicMappingRequest("Moves as leads", "Moves", "Leads", Rules)));
+        (await SendAsync(reader, new Mappings.ListDynamicMappingsQuery("Moves"))).Value.ShouldHaveSingleItem().Id.ShouldBe(saved.Value.Id);
+        (await SendAsync(reader, new Mappings.ViewDynamicMappingQuery(saved.Value.Id))).Value.Records.Count.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Rules_read_referenced_records_through_the_data_filters_of_the_user_and_no_restricted_property_of_them()
     {
         await _host.PublishedAsync("Customer", "Customers", Definition(
