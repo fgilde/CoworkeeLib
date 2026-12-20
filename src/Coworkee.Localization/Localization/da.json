@@ -3840,7 +3840,7 @@
   "Find existing records by": "Find eksisterende poster efter",
   "Existing records": "Eksisterende poster",
   "Attach the document to": "Vedhæft dokumentet til",
-  "{0} new records, {1} existing records.": "{0} nye poster, {1} eksisterende poster.",
+  "New records: {0}, existing records: {1}.": "Nye poster: {0}, eksisterende poster: {1}.",
   "The values are not read yet.": "Værdierne er endnu ikke læst.",
   "Values the lists do not have": "Værdier, som listerne ikke har",
   "Means": "Betyder",

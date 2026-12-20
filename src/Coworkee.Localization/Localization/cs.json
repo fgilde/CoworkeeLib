@@ -3840,7 +3840,7 @@
   "Find existing records by": "Najít existující záznamy podle",
   "Existing records": "Existující záznamy",
   "Attach the document to": "Připojit dokument k",
-  "{0} new records, {1} existing records.": "Nové záznamy: {0}, existující záznamy: {1}.",
+  "New records: {0}, existing records: {1}.": "Nové záznamy: {0}, existující záznamy: {1}.",
   "The values are not read yet.": "Hodnoty ještě nejsou načteny.",
   "Values the lists do not have": "Hodnoty, které seznamy nemají",
   "Means": "Znamená",

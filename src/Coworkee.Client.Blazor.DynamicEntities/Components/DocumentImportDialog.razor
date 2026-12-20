@@ -66,7 +66,7 @@
             @if (_check is { } check)
             {
                 <MudText Typo="Typo.body2" Class="mt-3" data-testid="document-import-summary">
-                    @L["{0} new records, {1} existing records.", check.Rows.Count(r => r.ExistingId is null), check.Rows.Count(r => r.ExistingId is not null)]
+                    @L["New records: {0}, existing records: {1}.", check.Rows.Count(r => r.ExistingId is null), check.Rows.Count(r => r.ExistingId is not null)]
                 </MudText>
                 @foreach (var state in check.Documents.Where(d => d.Status is not ExtractionStatus.Done))
                 {

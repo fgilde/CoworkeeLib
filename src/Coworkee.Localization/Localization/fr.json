@@ -3840,7 +3840,7 @@
   "Find existing records by": "Trouver les enregistrements existants par",
   "Existing records": "Enregistrements existants",
   "Attach the document to": "Joindre le document à",
-  "{0} new records, {1} existing records.": "{0} nouveaux enregistrements, {1} enregistrements existants.",
+  "New records: {0}, existing records: {1}.": "Nouveaux enregistrements : {0}, enregistrements existants : {1}.",
   "The values are not read yet.": "Les valeurs ne sont pas encore lues.",
   "Values the lists do not have": "Valeurs absentes des listes",
   "Means": "Signifie",

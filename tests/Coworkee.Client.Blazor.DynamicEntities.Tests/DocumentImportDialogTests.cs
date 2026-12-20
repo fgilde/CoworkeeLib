@@ -81,6 +81,10 @@ public sealed class DocumentImportDialogTests : DynamicTestBase
         await dialogs.Find("[data-testid='document-import-check']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-unmatched='Expres']"));
         dialogs.Find("[data-testid='document-import-save']").HasAttribute("disabled").ShouldBeFalse();
+        // counts without a plural to get wrong ("1 new records")
+        dialogs.Find("[data-testid='document-import-summary']").TextContent.Trim().ShouldStartWith("New records: 1, existing records: 0.");
+        // the panel's table of the records needs the room of a side sheet, not of the narrow right sheet
+        dialogs.Find(".mud-dialog").ClassList.ShouldContain("mud-dialog-width-md");
 
         var choice = dialogs.FindComponents<MudSelect<Guid?>>().Single();
         await dialogs.InvokeAsync(() => choice.Instance.ValueChanged.InvokeAsync(Express));

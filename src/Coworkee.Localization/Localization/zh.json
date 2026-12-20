@@ -3840,7 +3840,7 @@
   "Find existing records by": "按以下属性查找现有记录",
   "Existing records": "现有记录",
   "Attach the document to": "将文档附加到",
-  "{0} new records, {1} existing records.": "{0} 条新记录，{1} 条现有记录。",
+  "New records: {0}, existing records: {1}.": "新记录：{0}，现有记录：{1}。",
   "The values are not read yet.": "尚未读取这些值。",
   "Values the lists do not have": "列表中没有的值",
   "Means": "表示",

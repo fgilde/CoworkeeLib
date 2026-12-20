@@ -51,7 +51,7 @@ public partial class DocumentImportDialog
     public static async Task<bool> ShowAsync(IDialogService dialogs, CoworkeeLocalizer l, DynamicSchemaDescriptionDto schema, Guid? ownerId)
     {
         var parameters = new DialogParameters { [nameof(Schema)] = schema, [nameof(OwnerId)] = ownerId };
-        var dialog = await dialogs.ShowExAsync<DocumentImportDialog>(l["Import from documents"], parameters, EditDialogExtensions.RightSheet());
+        var dialog = await dialogs.ShowExAsync<DocumentImportDialog>(l["Import from documents"], parameters, await EditDialogExtensions.SideSheetAsync());
         return await dialog.Result is { Canceled: false, Data: true };
     }
 
