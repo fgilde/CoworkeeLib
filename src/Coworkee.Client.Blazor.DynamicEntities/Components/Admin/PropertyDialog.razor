@@ -201,7 +201,7 @@
                                       data-testid="schema-property-ai-examples" />
                         @if (SchemaKey is { } key)
                         {
-                            <ReferencePictures SchemaKey="@key" PropertyId="_p.Id" Disabled="Disabled" />
+                            <ReferencePictures SchemaKey="@key" PropertyId="_p.Id" Disabled="@(PicturesDisabled ?? Disabled)" />
                         }
                     }
                 </MudStack>

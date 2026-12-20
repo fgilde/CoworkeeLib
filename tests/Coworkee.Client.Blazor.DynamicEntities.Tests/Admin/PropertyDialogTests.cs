@@ -5,6 +5,7 @@ using Coworkee.Client.Blazor.Components.Fields;
 using Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 using Coworkee.Contracts.DynamicEntities;
 using MudBlazor;
+using NSubstitute;
 
 namespace Coworkee.Client.Blazor.DynamicEntities.Tests.Admin;
 
@@ -13,7 +14,8 @@ public sealed class PropertyDialogTests : AdminTestBase
     private readonly List<DynamicPropertyDefinition> _saved = [];
     private ApiException? _refuse;
 
-    private Task<Task<bool>> OpenAsync(DynamicPropertyDefinition? property = null, DynamicPropertyDefinition? published = null, DynamicSchemaDefinition? definition = null, bool disabled = false) =>
+    private Task<Task<bool>> OpenAsync(DynamicPropertyDefinition? property = null, DynamicPropertyDefinition? published = null, DynamicSchemaDefinition? definition = null, bool disabled = false,
+        bool? picturesDisabled = null) =>
         OpenAsync(() => PropertyDialog.ShowAsync(DialogService, L, new DialogParameters<PropertyDialog>
         {
             { d => d.Definition, definition ?? Definition() },
@@ -22,6 +24,8 @@ public sealed class PropertyDialogTests : AdminTestBase
             { d => d.PublishedAs, published },
             { d => d.Schemas, new[] { "Customer", "Move" } },
             { d => d.Disabled, disabled },
+            { d => d.PicturesDisabled, picturesDisabled },
+            { d => d.SchemaKey, "Move" },
             { d => d.Save, changed => _refuse is null ? Task.Run(() => _saved.Add(changed)) : Task.FromException(_refuse) },
         }), "schema-property-dialog");
 
@@ -274,5 +278,28 @@ public sealed class PropertyDialogTests : AdminTestBase
         await SaveAsync();
         (await Done(shown)).ShouldBeTrue();
         _saved.ShouldHaveSingleItem().Ai.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_property_of_the_code_is_shown_only_but_takes_reference_pictures()
+    {
+        Api.GetReferenceImagesAsync("Move", Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<DynamicReferenceImageDto>>([]));
+        var declared = new DynamicPropertyDefinition(Guid.NewGuid(), "Total", DynamicPropertyType.Number) { Ai = new DynamicPropertyAi { FromDocuments = true } };
+
+        // the schema editor: a property of the code cannot change, its pictures belong to the installation
+        await OpenAsync(declared, disabled: true, picturesDisabled: false);
+        Dialogs.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Read from documents by the import").Instance.Disabled.ShouldBeTrue();
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='reference-picture-file']"));
+        Dialogs.FindComponent<ReferencePictures>().Instance.Disabled.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Reference_pictures_follow_the_dialog_unless_told_otherwise()
+    {
+        Api.GetReferenceImagesAsync("Move", Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<DynamicReferenceImageDto>>([]));
+        await OpenAsync(new DynamicPropertyDefinition(Guid.NewGuid(), "Total", DynamicPropertyType.Number) { Ai = new DynamicPropertyAi { FromDocuments = true } }, disabled: true);
+
+        Dialogs.FindComponent<ReferencePictures>().Instance.Disabled.ShouldBeTrue();
+        Dialogs.FindAll("[data-testid='reference-picture-file']").ShouldBeEmpty();
     }
 }

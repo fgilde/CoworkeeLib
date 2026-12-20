@@ -73,6 +73,10 @@ public partial class PropertyDialog
     /// <summary>Shown only: an archived schema, or one this library cannot change.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>The reference pictures only shown; without it they follow <see cref="Disabled"/>. A property of the code is shown only,
+    /// its pictures belong to the installation and stay editable.</summary>
+    [Parameter] public bool? PicturesDisabled { get; set; }
+
     /// <summary>The schema the property is of: its reference pictures are stored under it.</summary>
     [Parameter] public string? SchemaKey { get; set; }
 
