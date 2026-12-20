@@ -17,6 +17,7 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 public partial class MappingDialog
 {
     private string _title = string.Empty;
+    private string? _key;
     private string? _source;
     private string? _target;
     private IReadOnlyList<DataTransferSetDto> _sources = [];
@@ -54,7 +55,7 @@ public partial class MappingDialog
         await RunAsync(async () => _sources = [.. (await Transfer.GetSetsAsync()).OrderBy(s => SetTitle(s.EntitySet, s.Title), StringComparer.CurrentCultureIgnoreCase)]);
         if (Mapping is { } mapping)
         {
-            (_title, _source, _target) = (mapping.Title, mapping.SourceSet, mapping.TargetSet);
+            (_title, _source, _target, _key) = (mapping.Title, mapping.SourceSet, mapping.TargetSet, mapping.KeyTarget);
             foreach (var rule in mapping.Rules)
             {
                 _formulas[rule.Target] = rule.Formula;
@@ -131,7 +132,8 @@ public partial class MappingDialog
     private async Task SaveAsync()
     {
         _busy = true;
-        var request = new DynamicMappingRequest(_title.Trim(), _source!, _target!, Rules);
+        var rules = Rules;
+        var request = new DynamicMappingRequest(_title.Trim(), _source!, _target!, rules, rules.Any(r => r.Target == _key) ? _key : null);
         await RunAsync(async () => Dialog.Close(DialogResult.Ok(Mapping is null
             ? await Api.CreateMappingAsync(request)
             : await Api.UpdateMappingAsync(Mapping.Id, request, Mapping.ConcurrencyToken))));

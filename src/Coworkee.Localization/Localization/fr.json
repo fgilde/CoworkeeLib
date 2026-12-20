@@ -3887,12 +3887,16 @@
   "View as: {0}": "Afficher comme : {0}",
   "Transfer to: {0}": "Transférer vers : {0}",
   "The record becomes a new record of {0}.": "L'enregistrement devient un nouvel enregistrement de {0}.",
-  "Every record of the list becomes a new record of {0}.": "Chaque enregistrement de la liste devient un nouvel enregistrement de {0}.",
   "Transfer": "Transférer",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Le transfert de {0} enregistrements s'exécute comme une importation ; sa progression s'affiche sous Import et export.",
   "Computed fields": "Champs calculés",
   "Add computed field": "Ajouter un champ calculé",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Les formules lisent les cellules d'une ligne sous la forme {Header} (ses lettres et chiffres) ou {Column1}, {Column2}, ... :",
   "Formula, e.g. round({Price} * 1.19, 2)": "Formule, p. ex. round({Price} * 1.19, 2)",
-  "Manage mappings": "Gérer les correspondances"
+  "Manage mappings": "Gérer les correspondances",
+  "Select the records first.": "Sélectionnez d'abord les enregistrements.",
+  "The {0} selected records become new records of {1}.": "Les {0} enregistrements sélectionnés deviennent de nouveaux enregistrements de {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "Les {0} enregistrements sélectionnés vont dans {1} : un enregistrement avec le même {2} est mis à jour, sinon un nouveau est créé.",
+  "Key of a repeated transfer": "Clé d'un transfert répété",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Un transfert met à jour l'enregistrement de la cible ayant la même valeur de ce champ au lieu d'en créer un autre. Vide : chaque transfert crée des enregistrements."
 }

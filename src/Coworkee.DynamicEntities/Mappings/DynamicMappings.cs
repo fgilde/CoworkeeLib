@@ -54,11 +54,13 @@ public sealed class DynamicMappings(
         }
 
         var found = new List<DynamicMappingDto>();
+        HashSet<string>? targets = null;
         foreach (var mapping in await query.OrderBy(m => m.Title).ToListAsync(cancellationToken))
         {
             if (manages || (registry.Find(mapping.SourceSet) is { } set && await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, cancellationToken)))
             {
-                found.Add(Dto(mapping, manages));
+                targets ??= (await imports.TargetsAsync(cancellationToken)).Select(t => t.EntitySet).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                found.Add(Dto(mapping, manages) with { CanTransfer = targets.Contains(mapping.TargetSet) });
             }
         }
 
@@ -106,6 +108,7 @@ public sealed class DynamicMappings(
 
         (mapping.Title, mapping.SourceSet, mapping.TargetSet) = (request.Title.Trim(), checkedRequest.Value.Source, checkedRequest.Value.Target);
         mapping.Rules = JsonSerializer.Serialize(request.Rules.Select(r => new MappingRule(r.Target, r.Formula.Trim())), JsonSerializerOptions.Web);
+        mapping.KeyTarget = request.KeyTarget;
         // the answer carries the token the row has once stored (PostgreSQL gives it on the save)
         await db.SaveChangesAsync(cancellationToken);
         return Dto(mapping, true);
@@ -186,7 +189,8 @@ public sealed class DynamicMappings(
 
     /// <summary>
     /// Creates a record of the target per record of the source (the chosen ones, else every one the user sees, at most <see cref="MostTransferred"/>)
-    /// through the import of the target: a job with progress, failures as a file, undo. Refused while a rule fails on a record.
+    /// through the import of the target: a job with progress, failures as a file, undo. Refused while a rule fails on a record. With a
+    /// <see cref="DynamicMapping.KeyTarget"/> the import updates the record of the target with the same key value instead (upsert).
     /// </summary>
     public async Task<Result<DataTransferJobDto>> TransferAsync(Guid id, IReadOnlyList<Guid>? ids, CancellationToken cancellationToken)
     {
@@ -236,7 +240,10 @@ public sealed class DynamicMappings(
             return sheet.Error!;
         }
 
-        return await imports.StartAsync(sheet.Value.JobId, new ImportSettings([.. sheet.Value.Columns.Select(c => (string?)c.Header)]), cancellationToken);
+        // with a key, a record transferred before is updated: a second transfer of the same records creates no duplicates
+        return await imports.StartAsync(sheet.Value.JobId, mapping.KeyTarget is { } key
+            ? new ImportSettings([.. sheet.Value.Columns.Select(c => (string?)c.Header)], ImportMode.Upsert, key)
+            : new ImportSettings([.. sheet.Value.Columns.Select(c => (string?)c.Header)]), cancellationToken);
     }
 
     /// <summary>Rules the AI proposes for the targets without one; it sees names, labels and types, nothing of the records. Wrong formulas are left out.</summary>
@@ -347,6 +354,11 @@ public sealed class DynamicMappings(
             return Error.Validation(nameof(request.Rules), $"'{twice.Key}' has more than one rule.");
         }
 
+        if (request.KeyTarget is { } key && !request.Rules.Any(r => r.Target == key))
+        {
+            return Error.Validation(nameof(request.KeyTarget), $"The key '{key}' must be one of the fields the rules fill.");
+        }
+
         return new Checked(source.EntitySet, registry.FindImport(request.TargetSet)!.EntitySet);
     }
 
@@ -416,7 +428,7 @@ public sealed class DynamicMappings(
         JsonSerializer.Deserialize<List<MappingRule>>(mapping.Rules, JsonSerializerOptions.Web) ?? [];
 
     private static DynamicMappingDto Dto(DynamicMapping mapping, bool withRules) =>
-        new(mapping.Id, mapping.Title, mapping.SourceSet, mapping.TargetSet, withRules ? Rules(mapping) : [], mapping.Version);
+        new(mapping.Id, mapping.Title, mapping.SourceSet, mapping.TargetSet, withRules ? Rules(mapping) : [], mapping.Version, mapping.KeyTarget);
 
     private static JsonNode? Json(object? value) => value switch
     {

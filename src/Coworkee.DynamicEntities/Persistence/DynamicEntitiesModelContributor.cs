@@ -68,6 +68,7 @@ internal sealed class DynamicEntitiesModelContributor : IModelContributor
             mapping.Property(m => m.Title).HasMaxLength(DynamicMapping.TitleLength);
             mapping.Property(m => m.SourceSet).HasMaxLength(DynamicMapping.SetLength);
             mapping.Property(m => m.TargetSet).HasMaxLength(DynamicMapping.SetLength);
+            mapping.Property(m => m.KeyTarget).HasMaxLength(DynamicMapping.SetLength);
             mapping.HasIndex(m => m.SourceSet);
         });
         modelBuilder.Entity<DynamicEntityState>(state =>

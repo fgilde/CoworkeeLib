@@ -3887,12 +3887,16 @@
   "View as: {0}": "Преглед като: {0}",
   "Transfer to: {0}": "Прехвърли към: {0}",
   "The record becomes a new record of {0}.": "Записът става нов запис в {0}.",
-  "Every record of the list becomes a new record of {0}.": "Всеки запис от списъка става нов запис в {0}.",
   "Transfer": "Прехвърли",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Прехвърлянето на {0} записа се изпълнява като импорт; напредъкът се вижда в Импорт и експорт.",
   "Computed fields": "Изчислени полета",
   "Add computed field": "Добави изчислено поле",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Формулите четат клетките на реда като {Header} (буквите и цифрите му) или {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Формула, напр. round({Price} * 1.19, 2)",
-  "Manage mappings": "Управление на съпоставянията"
+  "Manage mappings": "Управление на съпоставянията",
+  "Select the records first.": "Първо изберете записите.",
+  "The {0} selected records become new records of {1}.": "{0} избрани записа стават нови записи на {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "{0} избрани записа отиват в {1}: запис със същото {2} се обновява, иначе се създава нов.",
+  "Key of a repeated transfer": "Ключ при повторно прехвърляне",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Прехвърлянето обновява записа в целта със същата стойност на това поле, вместо да създава нов. Празно: всяко прехвърляне създава записи."
 }

@@ -3887,12 +3887,16 @@
   "View as: {0}": "Zobrazit jako: {0}",
   "Transfer to: {0}": "Přenést do: {0}",
   "The record becomes a new record of {0}.": "Záznam se stane novým záznamem {0}.",
-  "Every record of the list becomes a new record of {0}.": "Každý záznam seznamu se stane novým záznamem {0}.",
   "Transfer": "Přenést",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Přenos {0} záznamů probíhá jako import; jeho průběh je vidět v části Import a export.",
   "Computed fields": "Vypočítaná pole",
   "Add computed field": "Přidat vypočítané pole",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Vzorce čtou buňky řádku jako {Header} (jeho písmena a číslice) nebo {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Vzorec, např. round({Price} * 1.19, 2)",
-  "Manage mappings": "Spravovat mapování"
+  "Manage mappings": "Spravovat mapování",
+  "Select the records first.": "Nejprve vyberte záznamy.",
+  "The {0} selected records become new records of {1}.": "{0} vybraných záznamů se stane novými záznamy {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "{0} vybraných záznamů jde do {1}: záznam se stejným {2} se aktualizuje, jinak se vytvoří nový.",
+  "Key of a repeated transfer": "Klíč opakovaného přenosu",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Přenos aktualizuje záznam cíle se stejnou hodnotou tohoto pole místo vytvoření dalšího. Prázdné: každý přenos vytváří záznamy."
 }

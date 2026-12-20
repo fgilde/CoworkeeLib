@@ -23,6 +23,7 @@ public partial class DynamicTable
     private Dictionary<string, object?> _parameters = [];
     private bool _loaded;
     private (string Set, Guid? Owner, string? Filter, int? Version) _shown;
+    private IReadOnlyList<Guid> _selected = [];
 
     [Inject] private DynamicEntitiesClient Client { get; set; } = null!;
 
@@ -122,6 +123,9 @@ public partial class DynamicTable
             [nameof(CoworkeeDataTable<TRow>.DescribeItem)] = (Func<TRow, string>)(row => row.Display is { Length: > 0 } display ? display : title),
             [nameof(CoworkeeDataTable<TRow>.OnCreate)] = EventCallback.Factory.Create(this, () => Dialog.ShowAsync(set, null, OwnerId, NewVersion)),
             [nameof(CoworkeeDataTable<TRow>.OnEdit)] = EventCallback.Factory.Create<TRow>(this, row => Dialog.ShowAsync(set, row)),
+            [nameof(CoworkeeDataTable<TRow>.MultiSelection)] = true,
+            // no receiver: the table renders itself (and its toolbar with the mapping menu) after a selection
+            [nameof(CoworkeeDataTable<TRow>.SelectedItemsChanged)] = new EventCallback<HashSet<TRow>>(null, (Action<HashSet<TRow>>)(rows => _selected = [.. rows.Select(r => r.Id)])),
             [nameof(CoworkeeDataTable<TRow>.OnDelete)] = (Func<IReadOnlyCollection<TRow>, Task>)(rows => DeleteAsync(schema.EntitySet, rows)),
             [nameof(CoworkeeDataTable<TRow>.ToolBarContent)] = (RenderFragment)(builder =>
             {
@@ -133,12 +137,14 @@ public partial class DynamicTable
                     builder.CloseComponent();
                 }
 
-                // the records of the set, not only those of an owner: the mappings act on what the user sees of the set
-                if (OwnerId is null)
+                // the selected records; "view as" without a selection shows what the user sees of the set (not only of an owner)
+                if (OwnerId is null || _selected.Count > 0)
                 {
                     builder.OpenComponent<MappingMenu>(3);
                     builder.AddComponentParameter(4, nameof(MappingMenu.Set), schema.EntitySet);
                     builder.AddComponentParameter(5, nameof(MappingMenu.Class), "mb-2");
+                    builder.AddComponentParameter(6, nameof(MappingMenu.Ids), _selected);
+                    builder.AddComponentParameter(7, nameof(MappingMenu.OnList), true);
                     builder.CloseComponent();
                 }
             }),

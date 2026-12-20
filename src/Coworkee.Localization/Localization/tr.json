@@ -3887,12 +3887,16 @@
   "View as: {0}": "Şu olarak görüntüle: {0}",
   "Transfer to: {0}": "Şuraya aktar: {0}",
   "The record becomes a new record of {0}.": "Kayıt, {0} kümesinde yeni bir kayıt olur.",
-  "Every record of the list becomes a new record of {0}.": "Listedeki her kayıt, {0} kümesinde yeni bir kayıt olur.",
   "Transfer": "Aktar",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "{0} kaydın aktarımı bir içe aktarma olarak çalışır; ilerlemesi İçe ve dışa aktarma altında görünür.",
   "Computed fields": "Hesaplanan alanlar",
   "Add computed field": "Hesaplanan alan ekle",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Formüller bir satırın hücrelerini {Header} (harfleri ve rakamları) veya {Column1}, {Column2}, ... olarak okur:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Formül, ör. round({Price} * 1.19, 2)",
-  "Manage mappings": "Eşlemeleri yönet"
+  "Manage mappings": "Eşlemeleri yönet",
+  "Select the records first.": "Önce kayıtları seçin.",
+  "The {0} selected records become new records of {1}.": "Seçilen {0} kayıt {1} içinde yeni kayıtlar olur.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "Seçilen {0} kayıt {1} hedefine gider: aynı {2} değerine sahip kayıt güncellenir, yoksa yenisi oluşturulur.",
+  "Key of a repeated transfer": "Tekrarlanan aktarımın anahtarı",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Aktarım, başka bir kayıt oluşturmak yerine bu alanın aynı değerine sahip hedef kaydı günceller. Boş: her aktarım kayıt oluşturur."
 }

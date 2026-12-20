@@ -3887,12 +3887,16 @@
   "View as: {0}": "Pokaż jako: {0}",
   "Transfer to: {0}": "Przenieś do: {0}",
   "The record becomes a new record of {0}.": "Rekord staje się nowym rekordem {0}.",
-  "Every record of the list becomes a new record of {0}.": "Każdy rekord listy staje się nowym rekordem {0}.",
   "Transfer": "Przenieś",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Przenoszenie {0} rekordów działa jako import; postęp widać w sekcji Import i eksport.",
   "Computed fields": "Pola obliczane",
   "Add computed field": "Dodaj pole obliczane",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Formuły odczytują komórki wiersza jako {Header} (jego litery i cyfry) lub {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Formuła, np. round({Price} * 1.19, 2)",
-  "Manage mappings": "Zarządzaj mapowaniami"
+  "Manage mappings": "Zarządzaj mapowaniami",
+  "Select the records first.": "Najpierw zaznacz rekordy.",
+  "The {0} selected records become new records of {1}.": "{0} zaznaczonych rekordów stanie się nowymi rekordami {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "{0} zaznaczonych rekordów trafia do {1}: rekord z tym samym {2} zostanie zaktualizowany, w przeciwnym razie powstanie nowy.",
+  "Key of a repeated transfer": "Klucz powtórnego przeniesienia",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Przeniesienie aktualizuje rekord celu z tą samą wartością tego pola zamiast tworzyć kolejny. Puste: każde przeniesienie tworzy rekordy."
 }

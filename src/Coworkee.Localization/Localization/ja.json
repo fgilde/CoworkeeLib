@@ -3887,12 +3887,16 @@
   "View as: {0}": "表示形式: {0}",
   "Transfer to: {0}": "転送先: {0}",
   "The record becomes a new record of {0}.": "このレコードは {0} の新しいレコードになります。",
-  "Every record of the list becomes a new record of {0}.": "リストの各レコードは {0} の新しいレコードになります。",
   "Transfer": "転送",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "{0} 件のレコードの転送はインポートとして実行されます。進行状況はインポートとエクスポートに表示されます。",
   "Computed fields": "計算フィールド",
   "Add computed field": "計算フィールドを追加",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "数式は行のセルを {Header} (その文字と数字) または {Column1}、{Column2}、... として読み取ります:",
   "Formula, e.g. round({Price} * 1.19, 2)": "数式、例: round({Price} * 1.19, 2)",
-  "Manage mappings": "マッピングの管理"
+  "Manage mappings": "マッピングの管理",
+  "Select the records first.": "先にレコードを選択してください。",
+  "The {0} selected records become new records of {1}.": "選択した {0} 件のレコードが {1} の新しいレコードになります。",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "選択した {0} 件のレコードは {1} に送られます。同じ {2} のレコードは更新され、なければ新規作成されます。",
+  "Key of a repeated transfer": "繰り返し転送のキー",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "転送は、このフィールドが同じ値の転送先レコードを新規作成せずに更新します。空：転送のたびにレコードを作成します。"
 }

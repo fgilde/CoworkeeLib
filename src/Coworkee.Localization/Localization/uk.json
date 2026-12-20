@@ -3887,12 +3887,16 @@
   "View as: {0}": "Переглянути як: {0}",
   "Transfer to: {0}": "Перенести до: {0}",
   "The record becomes a new record of {0}.": "Запис стає новим записом {0}.",
-  "Every record of the list becomes a new record of {0}.": "Кожен запис списку стає новим записом {0}.",
   "Transfer": "Перенести",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Перенесення {0} записів виконується як імпорт; поступ видно в розділі Імпорт і експорт.",
   "Computed fields": "Обчислювані поля",
   "Add computed field": "Додати обчислюване поле",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Формули читають клітинки рядка як {Header} (його літери й цифри) або {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Формула, напр. round({Price} * 1.19, 2)",
-  "Manage mappings": "Керувати зіставленнями"
+  "Manage mappings": "Керувати зіставленнями",
+  "Select the records first.": "Спочатку виберіть записи.",
+  "The {0} selected records become new records of {1}.": "{0} вибраних записів стануть новими записами {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "{0} вибраних записів потрапляють до {1}: запис із тим самим {2} оновлюється, інакше створюється новий.",
+  "Key of a repeated transfer": "Ключ повторного перенесення",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Перенесення оновлює запис цілі з тим самим значенням цього поля замість створення нового. Порожньо: кожне перенесення створює записи."
 }

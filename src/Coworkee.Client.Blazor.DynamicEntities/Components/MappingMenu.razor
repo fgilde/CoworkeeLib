@@ -7,10 +7,14 @@
         {
             <MudMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="() => ViewAsync(mapping)" data-testid="mapping-view-as">@L["View as: {0}", L[mapping.Title]]</MudMenuItem>
         }
-        <MudDivider />
-        @foreach (var mapping in mappings)
+        @if (mappings.Any(m => m.CanTransfer))
         {
-            <MudMenuItem Icon="@Icons.Material.Outlined.DriveFileMove" OnClick="() => TransferAsync(mapping)" data-testid="mapping-transfer">@L["Transfer to: {0}", L[mapping.Title]]</MudMenuItem>
+            <MudDivider />
+        }
+        @foreach (var mapping in mappings.Where(m => m.CanTransfer))
+        {
+            <MudMenuItem Icon="@Icons.Material.Outlined.DriveFileMove" OnClick="() => TransferAsync(mapping)" Disabled="@(Chosen is null)" data-testid="mapping-transfer"
+                         title="@(Chosen is null ? L["Select the records first."] : null)">@L["Transfer to: {0}", L[mapping.Title]]</MudMenuItem>
         }
     </MudMenu>
 }

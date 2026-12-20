@@ -77,4 +77,20 @@ public sealed class MappingsPageTests : AdminTestBase
 
         Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-view-table']").TextContent.ShouldContain("L-1"));
     }
+
+    [Fact]
+    public async Task A_list_transfers_only_its_selected_records_and_the_confirmation_names_how_many()
+    {
+        var menu = Render<MappingMenu>(p => p.Add(m => m.Set, "Moves").Add(m => m.OnList, true).Add(m => m.Ids, Array.Empty<Guid>()));
+        await menu.WaitForElement("[data-testid='mapping-menu'] button").ClickAsync(new());
+        Popovers.WaitForElement("[data-testid='mapping-transfer']").ClassList.ShouldContain("mud-disabled");
+
+        Guid[] chosen = [Guid.NewGuid(), Guid.NewGuid()];
+        // the open menu follows the selection
+        menu.Render(p => p.Add(m => m.Set, "Moves").Add(m => m.OnList, true).Add(m => m.Ids, chosen));
+        Popovers.WaitForAssertion(() => Popovers.Find("[data-testid='mapping-transfer']").ClassList.ShouldNotContain("mud-disabled"));
+        _ = Popovers.Find("[data-testid='mapping-transfer']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Markup.ShouldContain("The 2 selected records become new records of Leads."));
+    }
 }

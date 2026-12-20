@@ -3887,12 +3887,16 @@
   "View as: {0}": "查看为：{0}",
   "Transfer to: {0}": "转移到：{0}",
   "The record becomes a new record of {0}.": "该记录将成为 {0} 的新记录。",
-  "Every record of the list becomes a new record of {0}.": "列表中的每条记录都将成为 {0} 的新记录。",
   "Transfer": "转移",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "{0} 条记录的转移作为导入运行；进度显示在“导入和导出”下。",
   "Computed fields": "计算字段",
   "Add computed field": "添加计算字段",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "公式以 {Header}（其字母和数字）或 {Column1}、{Column2}、... 的形式读取行中的单元格：",
   "Formula, e.g. round({Price} * 1.19, 2)": "公式，例如 round({Price} * 1.19, 2)",
-  "Manage mappings": "管理映射"
+  "Manage mappings": "管理映射",
+  "Select the records first.": "请先选择记录。",
+  "The {0} selected records become new records of {1}.": "所选的 {0} 条记录将成为 {1} 的新记录。",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "所选的 {0} 条记录将进入 {1}：具有相同 {2} 的记录会被更新，否则创建新记录。",
+  "Key of a repeated transfer": "重复转移的键",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "转移会更新目标中此字段值相同的记录，而不是再创建一条。为空：每次转移都会创建记录。"
 }

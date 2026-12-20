@@ -23,5 +23,8 @@ public sealed class DynamicMapping : AuditedEntity, IHasConcurrencyToken
     /// <summary>JSON: the rules (<see cref="Contracts.Data.MappingRule"/>).</summary>
     public string Rules { get; set; } = "[]";
 
+    /// <summary>The target field a transfer finds records of earlier transfers by (update instead of create); null: every transfer creates.</summary>
+    public string? KeyTarget { get; set; }
+
     public uint Version { get; set; }
 }

@@ -160,6 +160,29 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_transfer_with_a_key_updates_the_records_of_an_earlier_transfer_instead_of_creating_them_again()
+    {
+        var (first, _) = await SetsAsync();
+        (await _host.Admin.PostAsJsonAsync(Root, new DynamicMappingRequest("x", "Moves", "Leads", Rules, KeyTarget: "Nope"), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var mapping = await OkAsync<DynamicMappingDto>(await _host.Admin.PostAsJsonAsync(Root, new DynamicMappingRequest("Moves as leads", "Moves", "Leads", Rules, "Code"), Json, Ct));
+        mapping.KeyTarget.ShouldBe("Code");
+
+        await OkAsync<DataTransferJobDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest([first.Id]), Json, Ct));
+        await _host.Services.GetRequiredService<UserJobs>().RunAsync(_host.Services);
+        await _host.PutRecordAsync("Moves", first.Id, Values(("Volume", 5)));
+        await OkAsync<DataTransferJobDto>(await _host.Admin.PostAsJsonAsync($"{Root}/{mapping.Id}/transfer", new DynamicMappingRecordsRequest([first.Id]), Json, Ct));
+        await _host.Services.GetRequiredService<UserJobs>().RunAsync(_host.Services);
+
+        var lead = (await _host.JsonAsync("/odata/Leads")).GetProperty("value").EnumerateArray().ShouldHaveSingleItem();
+        (lead.GetProperty("Code").GetString(), lead.GetProperty("Size").GetDecimal()).ShouldBe(("L-M-1", 10m));
+
+        // a user who may read moves but not import leads sees the mapping without the transfer
+        var reader = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
+        (await OkAsync<List<DynamicMappingDto>>(await reader.GetAsync($"{Root}?source=Moves", Ct))).ShouldHaveSingleItem().CanTransfer.ShouldBeFalse();
+        (await OkAsync<List<DynamicMappingDto>>(await _host.Admin.GetAsync($"{Root}?source=Moves", Ct))).ShouldHaveSingleItem().CanTransfer.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Rules_read_referenced_records_through_the_data_filters_of_the_user_and_no_restricted_property_of_them()
     {
         await _host.PublishedAsync("Customer", "Customers", Definition(

@@ -42,6 +42,14 @@
                         }
                     </tbody>
                 </MudSimpleTable>
+                <MudSelect T="string" @bind-Value="_key" Label="@L["Key of a repeated transfer"]" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           HelperText="@L["A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records."]"
+                           data-testid="mapping-key">
+                    @foreach (var rule in Rules)
+                    {
+                        <MudSelectItem T="string" Value="@rule.Target">@L[Label(rule.Target)]</MudSelectItem>
+                    }
+                </MudSelect>
                 @if (_preview is { Count: > 0 } preview)
                 {
                     <MudText Typo="Typo.subtitle2">@L["Preview on records of the source"]</MudText>

@@ -3887,12 +3887,16 @@
   "View as: {0}": "Visa som: {0}",
   "Transfer to: {0}": "Överför till: {0}",
   "The record becomes a new record of {0}.": "Posten blir en ny post i {0}.",
-  "Every record of the list becomes a new record of {0}.": "Varje post i listan blir en ny post i {0}.",
   "Transfer": "Överför",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Överföringen av {0} poster körs som en import; förloppet visas under Import och export.",
   "Computed fields": "Beräknade fält",
   "Add computed field": "Lägg till beräknat fält",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Formler läser cellerna i en rad som {Header} (dess bokstäver och siffror) eller {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Formel, t.ex. round({Price} * 1.19, 2)",
-  "Manage mappings": "Hantera mappningar"
+  "Manage mappings": "Hantera mappningar",
+  "Select the records first.": "Markera posterna först.",
+  "The {0} selected records become new records of {1}.": "De {0} markerade posterna blir nya poster i {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "De {0} markerade posterna går till {1}: en post med samma {2} uppdateras, annars skapas en ny.",
+  "Key of a repeated transfer": "Nyckel vid upprepad överföring",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "En överföring uppdaterar målets post med samma värde i detta fält i stället för att skapa en ny. Tomt: varje överföring skapar poster."
 }

@@ -3887,12 +3887,16 @@
   "View as: {0}": "Bekijken als: {0}",
   "Transfer to: {0}": "Overzetten naar: {0}",
   "The record becomes a new record of {0}.": "Het record wordt een nieuw record van {0}.",
-  "Every record of the list becomes a new record of {0}.": "Elk record van de lijst wordt een nieuw record van {0}.",
   "Transfer": "Overzetten",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Het overzetten van {0} records loopt als import; de voortgang staat onder Import en export.",
   "Computed fields": "Berekende velden",
   "Add computed field": "Berekend veld toevoegen",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Formules lezen de cellen van een rij als {Header} (de letters en cijfers ervan) of {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Formule, bijv. round({Price} * 1.19, 2)",
-  "Manage mappings": "Toewijzingen beheren"
+  "Manage mappings": "Toewijzingen beheren",
+  "Select the records first.": "Selecteer eerst de records.",
+  "The {0} selected records become new records of {1}.": "De {0} geselecteerde records worden nieuwe records van {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "De {0} geselecteerde records gaan naar {1}: een record met dezelfde {2} wordt bijgewerkt, anders wordt er een nieuw aangemaakt.",
+  "Key of a repeated transfer": "Sleutel bij herhaalde overdracht",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Een overdracht werkt het record van het doel met dezelfde waarde van dit veld bij in plaats van een nieuw te maken. Leeg: elke overdracht maakt records aan."
 }

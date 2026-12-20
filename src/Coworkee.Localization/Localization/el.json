@@ -3887,12 +3887,16 @@
   "View as: {0}": "Προβολή ως: {0}",
   "Transfer to: {0}": "Μεταφορά σε: {0}",
   "The record becomes a new record of {0}.": "Η εγγραφή γίνεται νέα εγγραφή του {0}.",
-  "Every record of the list becomes a new record of {0}.": "Κάθε εγγραφή της λίστας γίνεται νέα εγγραφή του {0}.",
   "Transfer": "Μεταφορά",
   "The transfer of {0} records runs as an import; its progress shows under Import and export.": "Η μεταφορά {0} εγγραφών εκτελείται ως εισαγωγή· η πρόοδος εμφανίζεται στην Εισαγωγή και εξαγωγή.",
   "Computed fields": "Υπολογιζόμενα πεδία",
   "Add computed field": "Προσθήκη υπολογιζόμενου πεδίου",
   "Formulas read the cells of a row as {Header} (its letters and digits) or {Column1}, {Column2}, ...:": "Οι τύποι διαβάζουν τα κελιά μιας γραμμής ως {Header} (τα γράμματα και τα ψηφία της) ή {Column1}, {Column2}, ...:",
   "Formula, e.g. round({Price} * 1.19, 2)": "Τύπος, π.χ. round({Price} * 1.19, 2)",
-  "Manage mappings": "Διαχείριση αντιστοιχίσεων"
+  "Manage mappings": "Διαχείριση αντιστοιχίσεων",
+  "Select the records first.": "Επιλέξτε πρώτα τις εγγραφές.",
+  "The {0} selected records become new records of {1}.": "Οι {0} επιλεγμένες εγγραφές γίνονται νέες εγγραφές του {1}.",
+  "The {0} selected records go to {1}: a record with the same {2} is updated, else a new one is created.": "Οι {0} επιλεγμένες εγγραφές πηγαίνουν στο {1}: μια εγγραφή με το ίδιο {2} ενημερώνεται, αλλιώς δημιουργείται νέα.",
+  "Key of a repeated transfer": "Κλειδί επαναλαμβανόμενης μεταφοράς",
+  "A transfer updates the record of the target with the same value of this field instead of creating another one. Empty: every transfer creates records.": "Μια μεταφορά ενημερώνει την εγγραφή του προορισμού με την ίδια τιμή αυτού του πεδίου αντί να δημιουργεί νέα. Κενό: κάθε μεταφορά δημιουργεί εγγραφές."
 }
