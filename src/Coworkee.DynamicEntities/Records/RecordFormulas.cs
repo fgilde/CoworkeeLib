@@ -320,15 +320,22 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         return changed;
     }
 
-    /// <summary>Whether a version has formulas or periods that read the owner.</summary>
-    /// <summary>A context of <paramref name="record"/> as it is stored, with what <paramref name="formulas"/> read loaded (a mapping's source).</summary>
+    /// <summary>
+    /// A context of <paramref name="record"/> as it is stored, with what <paramref name="formulas"/> read loaded (a mapping's source): read as the current
+    /// user, so referenced, owner and child records come through his row and data filters (one he may not see has no value), untracked, and at most
+    /// <see cref="MostChildren"/> children per set.
+    /// </summary>
     internal async Task<IFormulaContext> ContextAsync(DynamicSetModel set, DynamicRecord record, IReadOnlyList<Formula> formulas, CancellationToken cancellationToken)
     {
-        var run = new Run(this, set, set.Definition(RecordHandlers.Version(set, record)), record, new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
+        var run = new Run(this, set, set.Definition(RecordHandlers.Version(set, record)), record, new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase), Viewer: true);
         await run.PreloadAsync(formulas, [], cancellationToken);
         return run;
     }
 
+    /// <summary>The most child records of one set a reader's context loads for a record; more is an error of the formula that reads them.</summary>
+    internal const int MostChildren = 5000;
+
+    /// <summary>Whether a version has formulas or periods that read the owner.</summary>
     internal static bool ReadsOwner(DynamicSchemaDefinition definition) =>
         Parsed(definition).Any(f => f.ReadsOwner) || definition.Properties.Any(p => p.TimeSeries is { } s && Periods(s).Any(path => path.IsOwner));
 
@@ -454,11 +461,28 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
         context.ChangeTracker.Entries<T>().FirstOrDefault(e => e.State != EntityState.Deleted && Equals(e.Property(nameof(Entity.Id)).CurrentValue, id))?.Entity
         ?? await context.Set<T>().AsNoTracking().FirstOrDefaultAsync(e => EF.Property<Guid>(e, nameof(Entity.Id)) == id, cancellationToken);
 
-    /// <summary>One evaluation: the values of the record with what is written and computed so far, and what it reads, loaded before.</summary>
-    private sealed class Run(RecordFormulas owner, DynamicSetModel set, DynamicSchemaDefinition definition, DynamicRecord record, Dictionary<string, object?> values) : IFormulaContext
+    // a reader's view: the rows the user sees through the set (tenant, row filters, data filters), untracked
+    private static async Task<object?> VisibleOneAsync<T>(IServiceProvider services, Guid id, CancellationToken cancellationToken)
+        where T : class =>
+        await (await ODataEntityAccess.VisibleAsync<T>(services, cancellationToken)).FirstOrDefaultAsync(e => EF.Property<Guid>(e, nameof(Entity.Id)) == id, cancellationToken);
+
+    // null: more than MostChildren
+    private static async Task<List<DynamicRecord>?> VisibleChildrenAsync<T>(IServiceProvider services, Guid owner, CancellationToken cancellationToken)
+        where T : DynamicRecord
+    {
+        var rows = await (await ODataEntityAccess.VisibleAsync<T>(services, cancellationToken)).Where(r => r.OwnerId == owner).Take(MostChildren + 1).ToListAsync(cancellationToken);
+        return rows.Count > MostChildren ? null : [.. rows];
+    }
+
+    /// <summary>
+    /// One evaluation: the values of the record with what is written and computed so far, and what it reads, loaded before. <paramref name="Viewer"/>:
+    /// read as the current user (a mapping), not as the record's own formulas (one value for everyone).
+    /// </summary>
+    private sealed class Run(RecordFormulas owner, DynamicSetModel set, DynamicSchemaDefinition definition, DynamicRecord record, Dictionary<string, object?> values, bool Viewer = false)
+        : IFormulaContext
     {
         private readonly Dictionary<(Type Type, Guid Id), object?> _records = [];
-        private readonly Dictionary<string, List<DynamicRecord>> _children = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<DynamicRecord>?> _children = new(StringComparer.Ordinal);
         private HashSet<(Type Type, Guid Id)>? _missingRecords;
         private HashSet<Guid>? _missingValues;
 
@@ -476,7 +500,9 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
             {
                 if (owner.Runtime.Current.Find(name) is { } children && !_children.ContainsKey(children.Schema.Key))
                 {
-                    _children[children.Schema.Key] = await Generic<List<DynamicRecord>>(nameof(ChildrenAsync), children.ClrType, owner.Services.DbContextFor(children.ClrType), record.Id, cancellationToken);
+                    _children[children.Schema.Key] = Viewer
+                        ? await Generic<List<DynamicRecord>?>(nameof(VisibleChildrenAsync), children.ClrType, owner.Services, record.Id, cancellationToken)
+                        : await Generic<List<DynamicRecord>>(nameof(ChildrenAsync), children.ClrType, owner.Services.DbContextFor(children.ClrType), record.Id, cancellationToken);
                 }
             }
 
@@ -518,7 +544,9 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
 
                 foreach (var (type, id) in records)
                 {
-                    _records[(type, id)] = await Generic<object?>(nameof(OneAsync), type, owner.Services.DbContextFor(type), id, cancellationToken);
+                    _records[(type, id)] = Viewer
+                        ? await Generic<object?>(nameof(VisibleOneAsync), type, owner.Services, id, cancellationToken)
+                        : await Generic<object?>(nameof(OneAsync), type, owner.Services.DbContextFor(type), id, cancellationToken);
                 }
 
                 await owner.LoadValuesAsync(listValues, cancellationToken);
@@ -537,6 +565,11 @@ internal sealed class RecordFormulas(IServiceProvider services, DynamicRuntime r
             if (owner.Runtime.Current.Find(set) is not { } model || !_children.TryGetValue(model.Schema.Key, out var rows))
             {
                 return [];
+            }
+
+            if (rows is null)
+            {
+                throw new FormulaException(FormulaErrorKind.Overflow, $"More than {MostChildren} records of {set} belong to the record.");
             }
 
             var found = new List<object?>(rows.Count);

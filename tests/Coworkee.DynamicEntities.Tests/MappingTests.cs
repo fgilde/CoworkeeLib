@@ -160,6 +160,38 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Rules_read_referenced_records_through_the_data_filters_of_the_user_and_no_restricted_property_of_them()
+    {
+        await _host.PublishedAsync("Customer", "Customers", Definition(
+            Property(1, "Name", DynamicPropertyType.Text),
+            Property(2, "Limit", DynamicPropertyType.Number) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage }));
+        await _host.PublishedAsync("Move", "Moves", Definition(Property(1, "Number", DynamicPropertyType.Text), Reference(2, "Customer", "Customer")));
+        await _host.PublishedAsync("Lead", "Leads", Definition(
+            Property(1, "Code", DynamicPropertyType.Text), Property(2, "Size", DynamicPropertyType.Number), Property(3, "Note", DynamicPropertyType.Text)));
+        var open = await _host.RecordAsync("Customers", ("Name", "Open"), ("Limit", 5));
+        var secret = await _host.RecordAsync("Customers", ("Name", "Secret"), ("Limit", 7));
+        var shown = await _host.RecordAsync("Moves", ("Number", "M-1"), ("Customer", open.Id));
+        var behind = await _host.RecordAsync("Moves", ("Number", "M-2"), ("Customer", secret.Id));
+        var rule = Coworkee.Contracts.Query.QueryJson.Serialize(new Coworkee.Contracts.Query.QueryGroup
+        {
+            Children = [new Coworkee.Contracts.Query.QueryRule { Field = "Name", Operator = Coworkee.Contracts.Query.QueryOperator.NotEqual, Value = "Secret" }],
+        });
+        (await _host.Admin.PutAsJsonAsync("/api/v1/data-filters",
+            new Coworkee.Contracts.DataFilters.SaveDataFilterRequest("Customers", Coworkee.Contracts.DataFilters.DataFilterLayer.Tenant, null, rule), Json, Ct)).EnsureSuccessStatusCode();
+        var mapping = await SavedAsync(new("Code", "{Number}"), new("Note", "{Customer.Name}"), new("Size", "{Customer.Limit}"));
+
+        var user = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move"), DynamicEntitiesPermissions.View("Customer")));
+        var seen = (await OkAsync<DynamicMappingViewDto>(await user.PostAsJsonAsync($"{Root}/{mapping.Id}/view", new DynamicMappingRecordsRequest([shown.Id, behind.Id]), Json, Ct)))
+            .Records.ToDictionary(r => r.Id);
+
+        // the customer the data filter hides is no value; the one he sees gives its name, never the limit he may not read
+        Text(seen[shown.Id], "Note").ShouldBe("Open");
+        seen[behind.Id].Values["Note"].ShouldBeNull();
+        seen[shown.Id].Errors.Keys.ShouldBe(["Size"]);
+        seen[behind.Id].Values["Size"].ShouldBeNull();
+    }
+
+    [Fact]
     public async Task The_ai_suggests_rules_for_the_open_targets_from_names_only_and_wrong_ones_are_dropped()
     {
         await SetsAsync();
