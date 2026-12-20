@@ -4,6 +4,7 @@ using System.Text.Json;
 using Coworkee.Contracts;
 using Coworkee.Contracts.DynamicEntities;
 using Coworkee.Contracts.Identity;
+using Coworkee.DynamicEntities;
 using Coworkee.Identity.Setup;
 
 namespace MyApp.Api.Tests;
@@ -30,11 +31,17 @@ public sealed class DemoSchemaTests(ApiFixture api) : IAsyncLifetime
     public async Task The_demo_schemas_are_published_and_a_move_belongs_to_its_customer()
     {
         var customer = await CreateAsync(Admin, "Customers", new() { ["Name"] = "Acme", ["Status"] = "Active" });
-        await CreateAsync(Admin, "Moves", new() { ["Number"] = "M-1", ["Customer"] = customer, ["Volume"] = 12.5m, ["Price"] = 900m, ["PriceCurrency"] = "EUR" });
+        await CreateAsync(Admin, "Moves", new()
+        {
+            ["Number"] = "M-1", ["Customer"] = customer, ["Type"] = DynamicValueListBuilder.ValueId("MoveTypes", "Office"), ["Volume"] = 12.5m, ["Price"] = 900m,
+            ["PriceCurrency"] = "EUR",
+        });
 
         var moves = await RowsAsync(Admin, $"/odata/Moves?$filter=OwnerId eq {customer}");
         moves.Single().GetProperty("Display").GetString().ShouldBe("M-1 - Acme");
         moves.Single().GetProperty("Status").GetString().ShouldBe("Open", "the default of the code");
+        // the formula of the estimate reads the rate of the move type: 12.5 m³ at 110 per m³
+        moves.Single().GetProperty("Estimate").GetDecimal().ShouldBe(1375m);
 
         // the shared role of the seed: the customers, and through them (permission mode Owner) their moves; nothing to write
         var viewer = await UserWithPermissionsAsync("viewer@acme.test", DynamicEntitiesPermissions.View("Customer"));

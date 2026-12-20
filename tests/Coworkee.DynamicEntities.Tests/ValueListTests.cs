@@ -209,6 +209,9 @@ public sealed class ValueListTests(DynamicApp app) : IAsyncLifetime
         values.Select(v => v.Id).ShouldBe([DynamicValueListBuilder.ValueId("MoveTypes", "Private"), DynamicValueListBuilder.ValueId("MoveTypes", "Office")]);
         values[1].Aliases.ShouldBe(["Business"]);
         (await host.SchemaAsync("Move")).Versions.Single().Definition.Properties.Single(p => p.Name == "Type").ValueList.ShouldBe("MoveTypes");
+        // a record names a value by the id the code gives it, and the formula reads its attribute
+        var move = await host.RecordAsync("Moves", ("Number", "M-1"), ("Type", DynamicValueListBuilder.ValueId("MoveTypes", "Office")));
+        move.Values["Factor"].GetDecimal().ShouldBe(1.5m);
 
         // the UI adds a value; the next seed keeps it and changes nothing else
         await AddAsync(host, new ListValueRequest("Student", null, null, null, null, 5, new Dictionary<string, JsonElement> { ["Factor"] = J(0.5m) }), "MoveTypes");

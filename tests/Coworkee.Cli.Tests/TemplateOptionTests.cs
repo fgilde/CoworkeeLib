@@ -113,6 +113,11 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         var none = await template.CreateAsync("dynamic-none");
 
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Schema(\"Move\"");
+        // a value list with a rate per period, a formula reading it and a time series
+        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".ValueList(\"MoveTypes\"");
+        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Formula(\"round({Volume} * {Type.Rate}, 2)\")");
+        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain("s.TimeSeries(\"Revenue\", \"Since\", \"Until\")");
+        Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("DynamicValueListBuilder.ValueId(\"MoveTypes\", type)");
         Read(demo, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("context.Services.AddDemoSchemas();");
         Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("dynamicEntities.Set(\"Moves\")");
         Read(demo, "src/Shop.Migrations/DemoSeed.cs").ShouldContain("DynamicEntitiesPermissions.View(\"Customer\")");
