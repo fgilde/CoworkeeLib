@@ -157,6 +157,7 @@ plugins:
             Reporting: Berichte
             CMS pages: CMS-Seiten
             Dynamic entities: Dynamische Entitäten
+            External APIs: Externe APIs
             Document templates: Dokumentvorlagen
             Extended attributes: Erweiterte Attribute
             Comments, tags, ratings and reactions: Kommentare, Tags, Bewertungen und Reaktionen
@@ -219,6 +220,7 @@ nav:
       - Reporting and dashboards: features/reporting.md
       - CMS pages: features/cms.md
       - Dynamic entities: features/dynamic-entities.md
+      - External APIs: features/external-apis.md
       - Localization: features/localization.md
       - Aspire and observability: features/observability.md
       - Files and search: features/files.md
@@ -307,6 +309,7 @@ nav:
       - Workflows and approvals: modules/workflows.md
       - Elsa workflows: modules/workflows-elsa.md
       - Webhooks: modules/webhooks.md
+      - External APIs: modules/external-apis.md
       - Rule alerts: modules/alerts.md
       - Document extraction: modules/extraction.md
       - AI assistant and MCP: modules/ai.md

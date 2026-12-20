@@ -46,6 +46,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Workflows.Elsa.Studio` | Studio host | `Coworkee.Workflows.Elsa.Studio` | `AddCoworkeeElsaStudio`, `MapCoworkeeElsaStudio`: Elsa Studio as an app of its own, signed in at the auth server |
 | `Coworkee.Alerts` | API, workers | `Coworkee.Alerts` | `CoworkeeAlertsModule`, `AddCoworkeeAlerts`, `IAlertSignals`, `AlertRaised`, `AlertCleared` |
 | `Coworkee.Webhooks` | API, workers | `Coworkee.Webhooks` | `CoworkeeWebhooksModule`, `AddCoworkeeWebhooks`, `IWebhookPublisher`, `WebhookSignature` |
+| `Coworkee.ExternalApis` | API | `Coworkee.ExternalApis` | `CoworkeeExternalApisModule`, `IExternalApis`, `ExternalApiOptions` |
 | `Coworkee.EventBus`, `Coworkee.EventBus.RabbitMq` | API, workers | `Coworkee.EventBus` | `IEventBus`, `IIntegrationEvent`, `IIntegrationEventHandler<T>`, `CoworkeeRabbitMqEventBusModule` |
 | `Coworkee.Cli` | your machine | | `coworkee new` (options or `--spec`), `options`, `spec`, `specs`, `add`, `remove`, `run`, `migrations add`, `module add`, `entity add`, `entity import`, `db`, `texts`, `deploy`, `update`, `self-update`, `doctor`, `ui`, `mcp` ([CLI](../getting-started/cli.md)) |
 | `Coworkee.Studio` | your machine | | Coworkee Studio, the desktop wizard (tool `coworkee-ui`, started by `coworkee ui`, see [Studio](../getting-started/studio.md)) |
@@ -57,6 +58,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Client.Blazor.Reporting` | WebAssembly client: reports and dashboards | `Coworkee.Client.Blazor.Reporting` | `AddCoworkeeReporting`, `ReportingOptions`, `ReportGrid`, `ReportFacetFilter` |
 | `Coworkee.Client.Blazor.Cms` | WebAssembly client: CMS pages, their footer links and navigation entries | `Coworkee.Client.Blazor.Cms` | `AddCoworkeeCms`, `CmsOptions`, `CmsNavigationTargets`, `CmsFooterContributor` |
 | `Coworkee.Client.Blazor.DynamicEntities` | WebAssembly client: lists, record pages and edit dialogs of dynamic entities, the schema admin pages, navigation entries | `Coworkee.Client.Blazor.DynamicEntities` | `AddCoworkeeDynamicEntities`, `DynamicEntitiesClientExtensions`, `DynamicNavigationTargets` |
+| `Coworkee.Client.Blazor.ExternalApis` | WebAssembly client: the page External APIs (connections, operations, bindings, jobs) and the send menu on lists and record pages | `Coworkee.Client.Blazor.ExternalApis` | `AddCoworkeeExternalApis`, `ExternalApisClientExtensions` |
 | `Coworkee.Widgets` | the widgets app and its components | `Coworkee.Widgets`, `Coworkee.Widgets.Library` | `CoworkeeWidget`, `WidgetRegistry`, `AddCoworkeeWidgets`, `RunCoworkeeWidgetsAsync`, `AddLibraryWidgets` |
 | `Coworkee.Aspire` | app host | `Aspire.Hosting`, `Coworkee.Aspire.Settings` | `AddCoworkeeApp`, `CoworkeeApp`, `WithSetting`, `UseN8n`, `UseMidway` |
 | `Coworkee.Testing` | tests | `Coworkee.Testing` | `DatabaseFixture` (Postgres, SQL Server, SQLite), `DatabaseWebApplicationFactory`, `AddTestAuthentication` |
