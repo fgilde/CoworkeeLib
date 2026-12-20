@@ -32,6 +32,14 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
 
     public const string InvalidCode = "dynamic.value_list_invalid";
 
+    // the answer carries the token the row has once stored: PostgreSQL gives it (xmin) only on the save, which the pipeline would do after the answer
+    // is built; the pipeline's own save finds nothing left (as for the schema handlers, SchemaStore.CommitAsync)
+    private async Task<T> SavedAsync<T>(Func<T> answer, CancellationToken cancellationToken)
+    {
+        await db.SaveChangesAsync(cancellationToken);
+        return answer();
+    }
+
     private static readonly Error ListNotFound = Error.NotFound("dynamic.value_list_not_found", "There is no such value list.");
 
     private static readonly Error ValueNotFound = Error.NotFound("dynamic.value_not_found", "There is no such value.");
@@ -63,7 +71,7 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         var list = new DynamicValueList { Key = command.Request.Key };
         Apply(list, command.Request);
         db.Add(list);
-        return ToDto(list, 0, []);
+        return await SavedAsync(() => ToDto(list, 0, []), cancellationToken);
     }
 
     public async Task<Result<DynamicValueListDto>> HandleAsync(UpdateValueListCommand command, CancellationToken cancellationToken)
@@ -109,7 +117,7 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
 
         Apply(list, command.Request);
         await recompute.QueueAsync(FormulaUses.Reading(uses, list.Key), cancellationToken);
-        return ToDto(list, values.Count, uses);
+        return await SavedAsync(() => ToDto(list, values.Count, uses), cancellationToken);
     }
 
     public async Task<Result> HandleAsync(DeleteValueListCommand command, CancellationToken cancellationToken)
@@ -149,7 +157,7 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         }
 
         db.Add(value);
-        return ToDto(value);
+        return await SavedAsync(() => ToDto(value), cancellationToken);
     }
 
     public async Task<Result<DynamicListValueDto>> HandleAsync(UpdateListValueCommand command, CancellationToken cancellationToken)
@@ -175,7 +183,7 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         }
 
         await recompute.QueueAsync(FormulaUses.Reading(await FormulaUses.LoadAsync(db, cancellationToken), list.Key), cancellationToken);
-        return ToDto(value);
+        return await SavedAsync(() => ToDto(value), cancellationToken);
     }
 
     public async Task<Result> HandleAsync(DeleteListValueCommand command, CancellationToken cancellationToken)
@@ -211,7 +219,7 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         }
 
         db.Add(constant);
-        return ToDto(constant);
+        return await SavedAsync(() => ToDto(constant), cancellationToken);
     }
 
     public async Task<Result<DynamicConstantDto>> HandleAsync(UpdateConstantCommand command, CancellationToken cancellationToken)
@@ -238,7 +246,7 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
         }
 
         await recompute.QueueAsync(FormulaUses.ReadingConstant(uses, constant.Name), cancellationToken);
-        return ToDto(constant);
+        return await SavedAsync(() => ToDto(constant), cancellationToken);
     }
 
     public async Task<Result> HandleAsync(DeleteConstantCommand command, CancellationToken cancellationToken)
