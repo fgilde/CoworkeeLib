@@ -13,4 +13,10 @@ public interface IDataTable
     ODataQuery CurrentQuery { get; }
 
     Task ReloadAsync();
+
+    /// <summary>The keys of the rows the user selected (a table with <c>MultiSelection</c>); empty otherwise.</summary>
+    IReadOnlyCollection<Guid> SelectedKeys => [];
+
+    /// <summary>Whether the user can select rows.</summary>
+    bool CanSelect => false;
 }

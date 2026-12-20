@@ -21,6 +21,7 @@
         <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-testid="record-version">@L["Version {0}", _record.SchemaVersion]</MudChip>
         <MudSpacer />
         <MappingMenu Set="@schema.EntitySet" Ids="@([Id])" />
+        <RecordToolbarItems EntitySet="@schema.EntitySet" Id="@Id" />
         @if (_documents)
         {
             <Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton EntitySet="@schema.EntitySet" Key="@Id.ToString()" />
