@@ -23,6 +23,7 @@
 - Fix: Eine App ohne Pdf-Modul fragt `/api/v1/pdf/status` und `/api/v1/documents/<set>` nicht mehr bei jeder Liste neu (404 in der Browser-Konsole); `PdfExports` merkt sich das fehlende Modul pro Fenster.
 - `ShowEditAsync` (`EditDialogExtensions`) nimmt einen optionalen `GroupingStyle`: Code, der es aufruft, neu kompilieren.
 - Seeds: `ISeedContributor.InTransaction` (Standard true) lässt einen Contributor ohne die Transaktion des Seeds laufen; `IServiceProvider.RunSeedContributorsAsync(development, isNew)` führt alle registrierten Contributors aus wie die Migrationen, für Tests eines API-Hosts (das `DemoSchemaTests` des Templates nutzt es).
+- API-Schlüssel: Die Gruppen `DynamicEntities` und `ExternalApis` stehen wie jede Gruppe der Bibliothek in den Standard-`PublishableDeniedGroups`. Die Leserechte der dynamischen Sets (Gruppen `Dynamic.<Schema>`) zählen als die der App: Veröffentlichbare Schlüssel dürfen sie tragen.
 
 ## 0.1.59 (2026-12-18)
 

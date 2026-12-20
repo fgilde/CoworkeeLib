@@ -23,6 +23,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 - Fix: an app without the Pdf module no longer asks `/api/v1/pdf/status` and `/api/v1/documents/<set>` again on every list (404s in the browser console); `PdfExports` remembers the missing module per window.
 - `ShowEditAsync` (`EditDialogExtensions`) takes an optional `GroupingStyle`: recompile code that calls it.
 - Seeds: `ISeedContributor.InTransaction` (default true) lets a contributor run without the seed's transaction; `IServiceProvider.RunSeedContributorsAsync(development, isNew)` runs every registered contributor the way the migrations do, for tests of an api host (the template's `DemoSchemaTests` uses it).
+- API keys: the groups `DynamicEntities` and `ExternalApis` are on the default `PublishableDeniedGroups` like every group of the library. The view permissions of the dynamic sets (groups `Dynamic.<Schema>`) count as the app's own: publishable keys may carry them.
 
 ## 0.1.59 (2026-12-18)
 

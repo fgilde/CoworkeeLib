@@ -22,7 +22,7 @@ public sealed class ApiKeyOptions
     public List<string> PublishableDeniedGroups { get; set; } =
     [
         "Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai", "Mail",
-        "Files", "Alerts", "ApiDocs", "Chat", "Cms", "DataFilters", "DataTransfer", "Elsa", "Extraction", "Localization", "Notifications", "Pdf", "PdfTools",
+        "Files", "Alerts", "ApiDocs", "Chat", "Cms", "DataFilters", "DataTransfer", "DynamicEntities", "Elsa", "ExternalApis", "Extraction", "Localization", "Notifications", "Pdf", "PdfTools",
         "Realtime", "Reports", "Social", "Texts", "Themes", "Webhooks", "Workflows",
     ];
 }

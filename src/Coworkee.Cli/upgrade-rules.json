@@ -1703,7 +1703,7 @@
       ]
     },
     {
-      "version": "0.1.60",
+      "version": "0.1.61",
       "breaking": [
         "New optional packages Coworkee.DynamicEntities and Coworkee.Client.Blazor.DynamicEntities (schemas administrators define, their records as entity sets; tables cw.DynamicSchemas and those beside it, the records in the database schema dyn): nothing changes until an app adds them with coworkee add files dynamicEntities (the option needs the files option: its module builds on the files and attachments), which adds the migration AddDynamicEntities",
         "ShowEditAsync (Coworkee.Client.Blazor, EditDialogExtensions) takes an optional GroupingStyle: recompile code that calls it",
