@@ -117,7 +117,7 @@ Sie werden in der API eingestellt (`Coworkee:OpenApi`):
 | `DefaultUi` | die erste aus `Uis` | Die Referenz, die `/api-docs` und der Navigationseintrag öffnen; muss in `Uis` stehen |
 | `Portal` | `false` | Das [Entwicklerportal](developer-portal.md) unter `/developer`, mit SDK-Downloads, wenn die API `Coworkee.Developer` hat |
 
-Eine App ohne diesen Abschnitt behält Swagger UI genau wie bisher. Die CLI schreibt ihn: `coworkee new MyApp --api-docs swagger,scalar --api-docs-default scalar`, später `coworkee add apiDocs redoc` oder `coworkee add apiDocsDefault redoc`; in Coworkee Studio sind es die Karten *API-Referenzen* und *Standard-API-Referenz*. Swagger UI und Redoc folgen dem Farbmodus des Systems und haben einen eigenen Schalter (`?theme=dark` oder `?theme=light` setzt ihn, so wie das Entwicklerportal, wenn es sie einbettet); Scalar bringt seinen eigenen mit.
+Eine App ohne diesen Abschnitt behält Swagger UI genau wie bisher. Die CLI schreibt ihn: `coworkee new MyApp --api-docs swagger,scalar --api-docs-default scalar`, später `coworkee add apiDocs redoc` oder `coworkee add apiDocsDefault redoc`; in Coworkee Studio sind es die Karten *API-Referenzen* und *Standard-API-Referenz*. Swagger UI und Redoc folgen dem Farbmodus des Systems und haben einen eigenen Schalter; Scalar bringt seinen eigenen mit. `?theme=dark` oder `?theme=light` hält jede der drei in diesem Modus, gleich, was das System bevorzugt (so bettet das Entwicklerportal sie ein, im Modus der App). Der Dunkelmodus, den Swagger UI 5 selbst mitbringt, bleibt aus: Es entscheidet der Schalter.
 
 ### Wer sie lesen darf
 

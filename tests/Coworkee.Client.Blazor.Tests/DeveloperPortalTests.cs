@@ -271,6 +271,21 @@ public sealed class DeveloperPortalTests : ClientTestBase
         JSInterop.Invocations.ShouldNotContain(i => i.Identifier.EndsWith("scrollIntoView", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("dark", "scalar/?theme=dark")]
+    [InlineData("light", "scalar/?theme=light")]
+    [InlineData("system", "scalar/")]
+    public void Every_framed_reference_follows_the_apps_colour_mode_scalar_too(string mode, string frame)
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(Portal);
+        Services.GetRequiredService<Theming.ThemeService>().SetMode(mode);
+
+        var page = RenderPortal();
+
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='dev-frame']").GetAttribute("src").ShouldBe(frame));
+    }
+
     private IRenderedComponent<DeveloperPortal> RenderPortal()
     {
         Render<MudPopoverProvider>();
