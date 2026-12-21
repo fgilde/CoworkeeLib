@@ -366,6 +366,19 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 | `ShowEditAsync` | aus einem Modell erzeugter Bearbeitungsdialog |
 | `AuditTimeline`, `VersionHistory` | Änderungshistorie einer Entity |
 | `ResourcePermissionsPanel` | Berechtigungen auf einer einzelnen Ressource |
+| `LocalizedTextField` | ein Text je Sprache in einer Eingabe, siehe unten |
+| `FormulaField`, `FormulaFieldExplorer` | eine Formel mit Vervollständigung, Prüfung und Feld-Explorer, siehe [Formeln](../modules/dynamic-entities.md#formeln) |
+
+### Texte in mehreren Sprachen
+
+`LocalizedTextField` (`Coworkee.Client.Blazor.Components.Fields`) bearbeitet einen Text je Sprache (`IReadOnlyDictionary<string, string>`, eine Sprache ohne Text hat keinen Eintrag) in einer Eingabe. Es zeigt zuerst die Sprache der Oberfläche; der Flaggen-Knopf am Anfang öffnet die Sprachen der App mit einer Markierung für die, die einen Text haben, die Flaggenreihe darunter wechselt zwischen ihnen (ein Punkt: noch kein Text), und eine leere Sprache zeigt den Text, der für sie einspringt (Englisch, sonst den ersten), grau als Platzhalter. Hat die App einen Übersetzungsdienst (*Einstellungen → Übersetzung*), bietet das Menü *Fehlende übersetzen* an (`POST /api/v1/localization/translate`, nur angemeldete Benutzer). `Lines` > 1 macht daraus eine mitwachsende mehrzeilige Eingabe; `Required` verlangt mindestens eine Sprache.
+
+```razor
+<LocalizedTextField @bind-Value="_titles" Label="@L["Title"]" Required="true" />
+<LocalizedTextField @bind-Value="_descriptions" Label="@L["Description"]" Lines="3" MaxLength="2000" />
+```
+
+![Eine Eingabe für den Titel in jeder Sprache: das Flaggenmenü mit Markierung der gefüllten Sprachen, darunter die Chips](../assets/screenshots/localized-text-field-dark.webp){ .shot loading=lazy }
 
 ### Berechtigungsauswahl
 

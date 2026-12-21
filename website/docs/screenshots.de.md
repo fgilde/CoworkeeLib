@@ -580,8 +580,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Eine Zuordnung von Umzügen zu Angeboten mit Vorschau, Forest dunkel](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
-<figcaption>Eine Zuordnung von Umzügen zu Angeboten mit Vorschau, Forest dunkel</figcaption>
+![Der Zuordnungs-Editor mit Vervollständigung, Live-Werten und Feld-Explorer, dunkel](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
+<figcaption>Der Zuordnungs-Editor mit Vervollständigung, Live-Werten und Feld-Explorer, dunkel</figcaption>
 </figure>
 
 <figure markdown>
