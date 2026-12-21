@@ -248,8 +248,23 @@ public partial class FormulaField : IAsyncDisposable
 
         _settle?.Cancel();
         _settle = new CancellationTokenSource();
-        var token = _settle.Token;
-        _ = Task.Delay(500, token).ContinueWith(_ => InvokeAsync(() => OnSettled.InvokeAsync(value)), token, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+        _ = SettleAsync(value, _settle.Token);
+    }
+
+    // closed within the half second (the dialog gone): nothing to tell, and no exception in a task nobody awaits
+    private async Task SettleAsync(string? value, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(500, token);
+            await InvokeAsync(() => token.IsCancellationRequested ? Task.CompletedTask : OnSettled.InvokeAsync(value));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private static string IconOf(FormulaSuggestion item) => item.Kind switch

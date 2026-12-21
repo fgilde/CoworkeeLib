@@ -84,15 +84,25 @@ public partial class BindingDialog
     // what the formulas may name on the set's records; without them the formulas are still written, only not completed
     private async Task FieldsAsync()
     {
+        // the set changed again while the answer was on its way: only the answer for the set chosen last counts
+        var asked = ++_fieldsAsked;
+        IReadOnlyList<FormulaFieldDto> fields;
         try
         {
-            _fields = _set is null ? [] : await Transfer.GetFormulaFieldsAsync(_set) ?? [];
+            fields = _set is null ? [] : await Transfer.GetFormulaFieldsAsync(_set) ?? [];
         }
         catch (ApiException)
         {
-            _fields = [];
+            fields = [];
+        }
+
+        if (asked == _fieldsAsked)
+        {
+            _fields = fields;
         }
     }
+
+    private int _fieldsAsked;
 
     private void OperationChanged(Guid id)
     {

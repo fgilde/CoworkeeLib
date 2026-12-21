@@ -232,6 +232,33 @@ public sealed class ExternalApisClientTests : BunitContext
             Arg.Is<ExternalApiImportRequest>(r => r.Document == "openapi: 3.0.1" && r.Url == null), Arg.Any<CancellationToken>()));
     }
 
+    [Fact]
+    public async Task The_fields_of_the_set_chosen_last_complete_the_formulas_whichever_answer_comes_first()
+    {
+        var transfer = Services.GetRequiredService<Data.IDataTransferApi>();
+        transfer.GetSetsAsync(Arg.Any<CancellationToken>()).Returns([new DataTransferSetDto("Orders", false, true, []), new DataTransferSetDto("Customers", false, true, [])]);
+        var (orders, customers) = (new TaskCompletionSource<IReadOnlyList<FormulaFieldDto>>(), new TaskCompletionSource<IReadOnlyList<FormulaFieldDto>>());
+        transfer.GetFormulaFieldsAsync("Orders", Arg.Any<CancellationToken>()).Returns(orders.Task);
+        transfer.GetFormulaFieldsAsync("Customers", Arg.Any<CancellationToken>()).Returns(customers.Task);
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        var l = Services.GetRequiredService<Localization.CoworkeeLocalizer>();
+
+        _ = _dialogs.InvokeAsync(() => BindingDialog.ShowAsync(dialogs, l, null, []));
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='binding-set']"));
+        var set = _dialogs.FindComponents<MudSelect<string>>().First();
+        // Orders, then Customers before the answer for Orders is there; the slower answer for Orders must not win
+        var first = _dialogs.InvokeAsync(() => set.Instance.ValueChanged.InvokeAsync("Orders"));
+        var second = _dialogs.InvokeAsync(() => set.Instance.ValueChanged.InvokeAsync("Customers"));
+        customers.SetResult([new FormulaFieldDto("Name", "string")]);
+        await second;
+        orders.SetResult([new FormulaFieldDto("Number", "string")]);
+        await first;
+
+        var dialog = _dialogs.FindComponent<BindingDialog>().Instance;
+        var fields = (IReadOnlyList<FormulaFieldDto>)typeof(BindingDialog).GetField("_fields", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(dialog)!;
+        fields.Select(f => f.Path).ShouldBe(["Name"]);
+    }
+
     private static async Task EventuallyAsync(Func<bool> done)
     {
         for (var waited = 0; !done(); waited += 20)
