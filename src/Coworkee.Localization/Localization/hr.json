@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Spremljeno zaštićeno i nikad više prikazano.",
   "Name of the header or parameter": "Naziv zaglavlja ili parametra",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 ili Swagger 2 u JSON-u daje operaciju po putanji i metodi; ona s istim ključem se ažurira, njezine postavke statusa ostaju.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 ili Swagger 2 u JSON ili YAML-u daje operaciju po putanji i metodi; ona s istim ključem se ažurira, njezine postavke statusa ostaju.",
   "The file is larger than 5 MB.": "Datoteka je veća od 5 MB.",
   "Records: {0}, tries: {1}": "Zapisi: {0}, pokušaji: {1}",
   "Result id": "Id rezultata",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Slanje ključa idempotentnosti",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key s ID-om posla: API prepoznaje ponovljeni poziv, pa se POST ili PATCH ponovno pokušava i nakon isteka vremena ili pogreške poslužitelja.",
   "Open in PDF tools": "Otvori u PDF alatima",
-  "Opening the document…": "Otvaranje dokumenta…"
+  "Opening the document…": "Otvaranje dokumenta…",
+  "Paste": "Zalijepi",
+  "Address of the document": "Adresa dokumenta",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Poslužitelj ga dohvaća. Putanja poput /swagger.json uzima se ispod adrese veze; {{Name}} ili {setting:Name} uzima vrijednost postavke.",
+  "Sign in with the connection": "Prijava putem veze",
+  "Only for an address on the connection's own host.": "Samo za adresu na vlastitom poslužitelju veze.",
+  "Paste the JSON or YAML of the document here.": "Ovdje zalijepite JSON ili YAML dokumenta."
 }

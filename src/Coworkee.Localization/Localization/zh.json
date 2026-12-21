@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "已受保护地保存且不再显示。",
   "Name of the header or parameter": "请求头或参数的名称",
   "Token": "令牌",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 格式的 OpenAPI 3 或 Swagger 2 文档按路径和方法各生成一个操作；键相同的操作会被更新，其状态设置保留。",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 或 YAML 格式的 OpenAPI 3 或 Swagger 2 文档按路径和方法各生成一个操作；键相同的操作会被更新，其状态设置保留。",
   "The file is larger than 5 MB.": "文件大于 5 MB。",
   "Records: {0}, tries: {1}": "记录：{0}，尝试：{1}",
   "Result id": "结果 ID",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "发送幂等键",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "以任务 ID 作为 Idempotency-Key：API 能识别重复调用，因此 POST 或 PATCH 在超时或服务器错误后也会重试。",
   "Open in PDF tools": "在 PDF 工具中打开",
-  "Opening the document…": "正在打开文档…"
+  "Opening the document…": "正在打开文档…",
+  "Paste": "粘贴",
+  "Address of the document": "文档地址",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "由服务器获取。像 /swagger.json 这样的路径取自连接地址之下；{{Name}} 或 {setting:Name} 取某个设置的值。",
+  "Sign in with the connection": "使用连接的登录信息",
+  "Only for an address on the connection's own host.": "仅适用于连接自身主机上的地址。",
+  "Paste the JSON or YAML of the document here.": "在此粘贴文档的 JSON 或 YAML。"
 }

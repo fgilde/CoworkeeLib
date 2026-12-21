@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Beveiligd opgeslagen en nooit meer getoond.",
   "Name of the header or parameter": "Naam van de header of parameter",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Een OpenAPI 3- of Swagger 2-document als JSON geeft een bewerking per pad en methode; die met dezelfde sleutel wordt bijgewerkt, de statusinstellingen blijven.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Een OpenAPI 3- of Swagger 2-document als JSON of YAML geeft een bewerking per pad en methode; die met dezelfde sleutel wordt bijgewerkt, de statusinstellingen blijven.",
   "The file is larger than 5 MB.": "Het bestand is groter dan 5 MB.",
   "Records: {0}, tries: {1}": "Records: {0}, pogingen: {1}",
   "Result id": "Resultaat-id",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Idempotentiesleutel meesturen",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key met de id van de job: de API herkent een herhaalde aanroep, dus een POST of PATCH wordt ook na een time-out of serverfout opnieuw geprobeerd.",
   "Open in PDF tools": "Openen in PDF-hulpmiddelen",
-  "Opening the document…": "Het document wordt geopend…"
+  "Opening the document…": "Het document wordt geopend…",
+  "Paste": "Plakken",
+  "Address of the document": "Adres van het document",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "De server haalt het op. Een pad zoals /swagger.json wordt onder het adres van de verbinding genomen; {{Name}} of {setting:Name} neemt de waarde van een instelling.",
+  "Sign in with the connection": "Aanmelden met de verbinding",
+  "Only for an address on the connection's own host.": "Alleen voor een adres op de eigen host van de verbinding.",
+  "Paste the JSON or YAML of the document here.": "Plak hier de JSON of YAML van het document."
 }

@@ -37,7 +37,7 @@ Add `typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).As
 
 The secret (token, key, password, client secret) is stored protected with ASP.NET Core Data Protection like the secrets of webhooks and is never shown again; an empty field on save keeps it, unless the base address, the service, the token address or the sign-in (kind, name, place of the key) changes: then the secret has to be entered again, so a stored secret never goes to a new destination. In logs it shows as `***`, also a key in the query, and so does every request or answer header whose name looks like a credential (`Authorization`, `Cookie`, `Set-Cookie`, `...-Token`, `...-Key`). Put credentials on the connection, not as fixed header values of an operation.
 
-The base address may hold `{setting:Name}` placeholders, replaced by the value of a [setting](settings.md) at every call (`https://{setting:Ofd.Host}/v1`); only defined settings that are not encrypted are allowed. Instead of an address a connection can name a service of the *Services* page: its address is used and the base address becomes a path below it. Every address (base, token, resolved service) passes the URL guard of the webhooks when saved and again at every call.
+The base address may hold `{setting:Name}` placeholders (or `{{Name}}`, as other tools write them), replaced by the value of a [setting](settings.md) at every call (`https://{setting:Ofd.Host}/v1`); only defined settings that are not encrypted are allowed. Instead of an address a connection can name a service of the *Services* page: its address is used and the base address becomes a path below it. Every address (base, token, resolved service) passes the URL guard of the webhooks when saved and again at every call.
 
 A local endpoint such as `http://127.0.0.1:8799` is refused when saved ("The address needs https.", "The address points into a private network."), as it would be for a webhook. To try a connection without an API of your own, give a base address below the capture listener of [Midway](../hosting/midway.md) (the address the webhook dialog offers as *Send to Midway*, with a last segment of your own such as `/carrier`): the URL guard lets exactly that listener through, it answers every call with `200 {"ok":true}` and Midway shows each request with its headers and body. The listener's port changes with every start of the app host, so such a connection is for trying out only.
 
@@ -49,7 +49,22 @@ A local endpoint such as `http://127.0.0.1:8799` is refused when saved ("The add
 
 Tab *Operations*. An operation is one call of a connection: **key** (code names it `<connection>.<operation>`, e.g. `ofd.submit`), title, method, path below the base address and **parameters**: name, where it goes (path, query, header), required, a fixed value. `{name}` in the path is a path parameter.
 
-**Import OpenAPI** reads an OpenAPI 3 or Swagger 2 document as JSON (at most 5 MB, no YAML, no address to fetch from, external references are not loaded) and makes an operation per path and method, the key from the `operationId` or method and path, with its path, query and header parameters and the fields of a JSON body. Importing again updates operations of the same key and keeps their status settings, the idempotency key and the fixed values of parameters that are still there.
+**Import OpenAPI** reads an OpenAPI 3 or Swagger 2 document as JSON or YAML (at most 5 MB; external references are not loaded) and makes an operation per path and method, the key from the `operationId` or method and path, with its path, query and header parameters and the fields of a JSON body. Importing again updates operations of the same key and keeps their status settings, the idempotency key and the fixed values of parameters that are still there.
+
+The dialog takes the document three ways:
+
+| Source | |
+|---|---|
+| File | a `.json`, `.yaml` or `.yml` file of at most 5 MB, read in the browser; the text stays editable before the import |
+| Address | the server fetches the document (`ExternalApiImportRequest.Url`): an absolute address, or a path such as `/swagger.yaml` below the connection's base address (with its service and settings); `{{Name}}` and `{setting:Name}` take the value of a setting, as in the base address. The fetch goes through the URL guard of outgoing calls (https, no private networks, allowed ports, no redirects) with the webhooks' timeout and reads at most 5 million characters. *Sign in with the connection* (`WithAuth`) sends the connection's credentials along, only to the host of its base address (scheme, host and port); for another host the import is refused |
+| Paste | the JSON or YAML text |
+
+An address of another tool such as `{{WAY2OFD_URL}}/API/swagger.yaml` works as it is when the app has a setting `WAY2OFD_URL`; when the connection's base address is that system already, `/API/swagger.yaml` is enough.
+
+```csharp
+// from code, as the dialog does
+await dispatcher.SendAsync(new ImportExternalApiOperationsCommand(new ExternalApiImportRequest(connectionId, null, "/API/swagger.yaml", WithAuth: true)), ct);
+```
 
 The **body** is one of:
 
@@ -152,7 +167,7 @@ The network protection is that of the webhooks (`Coworkee:Webhooks`: `RequireHtt
 ## Limits
 
 - JSON APIs only: bodies go out as `application/json`. Answers are read and searched for the result id and status up to 1,000,000 characters; the log keeps the first `LogBodyLimit`. An address with the record's values may have 6000 characters, a body 10,000,000.
-- OpenAPI import takes JSON documents of at most 5 MB, no YAML, no address, no external references.
+- OpenAPI import takes documents of at most 5 MB (5 million characters from an address), no external references; an address is fetched without redirects.
 - No schedule of its own: sending on a time or an event goes through a [workflow](workflows-elsa.md) or code.
 - Jobs and calls stay until deleted with their tenant; there is no retention rule for them yet.
 - Changes of connections, operations and bindings are not checked for concurrent edits: the last save wins.

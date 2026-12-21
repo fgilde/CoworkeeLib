@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "បានរក្សាទុកដោយការពារ ហើយមិនបង្ហាញម្តងទៀតទេ។",
   "Name of the header or parameter": "ឈ្មោះក្បាល ឬប៉ារ៉ាម៉ែត្រ",
   "Token": "ថូខឹន",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "ឯកសារ OpenAPI 3 ឬ Swagger 2 ជា JSON ផ្តល់ប្រតិបត្តិការមួយសម្រាប់ផ្លូវ និងវិធីនីមួយៗ; ប្រតិបត្តិការដែលមានគន្លឹះដូចគ្នាត្រូវបានធ្វើបច្ចុប្បន្នភាព ហើយការកំណត់ស្ថានភាពនៅដដែល។",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "ឯកសារ OpenAPI 3 ឬ Swagger 2 ជា JSON ឬ YAML ផ្តល់ប្រតិបត្តិការមួយសម្រាប់ផ្លូវ និងវិធីនីមួយៗ; ប្រតិបត្តិការដែលមានគន្លឹះដូចគ្នាត្រូវបានធ្វើបច្ចុប្បន្នភាព ហើយការកំណត់ស្ថានភាពនៅដដែល។",
   "The file is larger than 5 MB.": "ឯកសារធំជាង 5 MB។",
   "Records: {0}, tries: {1}": "កំណត់ត្រា: {0}, ការព្យាយាម: {1}",
   "Result id": "លេខសម្គាល់លទ្ធផល",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "ផ្ញើសោ idempotency",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key ជាមួយលេខសម្គាល់ការងារ៖ API ស្គាល់ការហៅម្តងទៀត ដូច្នេះ POST ឬ PATCH ក៏ត្រូវបានព្យាយាមម្តងទៀតក្រោយផុតពេល ឬកំហុសម៉ាស៊ីនមេ។",
   "Open in PDF tools": "បើកក្នុងឧបករណ៍ PDF",
-  "Opening the document…": "កំពុងបើកឯកសារ…"
+  "Opening the document…": "កំពុងបើកឯកសារ…",
+  "Paste": "បិទភ្ជាប់",
+  "Address of the document": "អាសយដ្ឋាននៃឯកសារ",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "ម៉ាស៊ីនមេទាញយកវា។ ផ្លូវដូចជា /swagger.json ត្រូវបានយកនៅក្រោមអាសយដ្ឋាននៃការតភ្ជាប់; {{Name}} ឬ {setting:Name} យកតម្លៃនៃការកំណត់មួយ។",
+  "Sign in with the connection": "ចូលដោយប្រើការតភ្ជាប់",
+  "Only for an address on the connection's own host.": "សម្រាប់តែអាសយដ្ឋាននៅលើម៉ាស៊ីនផ្ទាល់នៃការតភ្ជាប់ប៉ុណ្ណោះ។",
+  "Paste the JSON or YAML of the document here.": "បិទភ្ជាប់ JSON ឬ YAML នៃឯកសារនៅទីនេះ។"
 }

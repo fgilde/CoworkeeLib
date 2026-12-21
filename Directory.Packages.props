@@ -23,6 +23,8 @@
     <PackageVersion Include="Scalar.AspNetCore" Version="3.4.1" />
     <!-- 1.29.x is the (patched) line of the Kiota builder on Microsoft.OpenApi 2.x: later ones need 3.x, which Microsoft.AspNetCore.OpenApi 10 does not load -->
     <PackageVersion Include="Microsoft.OpenApi.Kiota.Builder" Version="1.29.2" />
+    <!-- the YAML reader of the Microsoft.OpenApi 2.x line that Microsoft.AspNetCore.OpenApi 10 brings (external APIs import YAML documents) -->
+    <PackageVersion Include="Microsoft.OpenApi.YamlReader" Version="2.13.0" />
     <!-- above the 1.20.1 the builder brings (GHSA-7j59-v9qr-6fq9); also the runtime the generated C# SDK references -->
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="1.22.2" />
     <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />

@@ -212,55 +212,34 @@ internal sealed partial class ExternalApiJobRunner(
         }
 
         var url = $"{baseUrl.Url!.TrimEnd('/')}/{relative.TrimStart('/')}";
-        var secret = connection.ProtectedSecret is { } protectedSecret ? secrets.Unprotect(protectedSecret) : null;
-        var logUrl = url;
-        if (connection.Auth == ExternalApiAuth.ApiKey && connection.KeyLocation == ExternalApiKeyLocation.Query)
+        var (request, logUrl, authError) = await RequestAsync(method, url, connection, policy, cancellationToken);
+        if (authError is not null)
         {
-            var separator = url.Contains('?', StringComparison.Ordinal) ? "&" : "?";
-            logUrl = $"{url}{separator}{Uri.EscapeDataString(connection.AuthName!)}={Masked}";
-            url = $"{url}{separator}{Uri.EscapeDataString(connection.AuthName!)}={Uri.EscapeDataString(secret ?? "")}";
+            Finish(job, ExternalApiJobStatus.Failed, authError);
+            return null;
         }
 
-        using var request = new HttpRequestMessage(method, url);
+        using var _ = request;
         foreach (var (name, value) in headers)
         {
-            request.Headers.TryAddWithoutValidation(name, value);
-        }
-
-        switch (connection.Auth)
-        {
-            case ExternalApiAuth.Bearer:
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
-                break;
-            case ExternalApiAuth.Basic:
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{connection.AuthName}:{secret}")));
-                break;
-            case ExternalApiAuth.ApiKey when connection.KeyLocation == ExternalApiKeyLocation.Header:
-                request.Headers.TryAddWithoutValidation(connection.AuthName!, secret);
-                break;
-            case ExternalApiAuth.OAuthClientCredentials:
-                var token = await TokenAsync(connection, secret, policy, cancellationToken);
-                if (token.Error is { } tokenError)
-                {
-                    Finish(job, ExternalApiJobStatus.Failed, tokenError);
-                    return null;
-                }
-
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
-                break;
+            // the connection's sign-in wins over an Authorization header of the operation
+            if (!(name.Equals("Authorization", StringComparison.OrdinalIgnoreCase) && request!.Headers.Authorization is not null))
+            {
+                request!.Headers.TryAddWithoutValidation(name, value);
+            }
         }
 
         if (body is not null)
         {
-            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            request!.Content = new StringContent(body, Encoding.UTF8, "application/json");
         }
 
         // the connection's key, and every header whose name looks like a credential (a key put on the operation, cookies of the answer)
         bool Secret(string header) => SecretHeader().IsMatch(header)
             || (connection.Auth == ExternalApiAuth.ApiKey && header.Equals(connection.AuthName, StringComparison.OrdinalIgnoreCase));
-        var log = OutgoingRequests.Log($"{method} {logUrl}", OutgoingRequests.Headers(request.Headers), body, Options.LogBodyLimit, Secret);
+        var log = OutgoingRequests.Log($"{method} {logUrl}", OutgoingRequests.Headers(request!.Headers), body, Options.LogBodyLimit, Secret);
         // read whole up to AnswerLimit so an id or status in a long answer is found; the log keeps the first LogBodyLimit characters
-        var response = await outgoing.SendAsync(request, policy, Math.Max(Options.LogBodyLimit, AnswerLimit), cancellationToken);
+        var response = await outgoing.SendAsync(request!, policy, Math.Max(Options.LogBodyLimit, AnswerLimit), cancellationToken);
         job.ResponseStatus = response.Status;
         if (response.Status == 401 && connection.Auth == ExternalApiAuth.OAuthClientCredentials)
         {
@@ -283,7 +262,51 @@ internal sealed partial class ExternalApiJobRunner(
         return response;
     }
 
-    private async Task<(string? Url, string? Error)> BaseUrlAsync(ExternalApiConnection connection, CancellationToken cancellationToken)
+    /// <summary>
+    /// A request to <paramref name="url"/> signed in as the connection says (its key in the query or a header, bearer, basic, an OAuth token), with the
+    /// address for the log (the key in the query masked); an error when no token came.
+    /// </summary>
+    internal async Task<(HttpRequestMessage? Request, string LogUrl, string? Error)> RequestAsync(
+        HttpMethod method, string url, ExternalApiConnection connection, WebhookOptions policy, CancellationToken cancellationToken)
+    {
+        var secret = connection.ProtectedSecret is { } protectedSecret ? secrets.Unprotect(protectedSecret) : null;
+        var logUrl = url;
+        if (connection.Auth == ExternalApiAuth.ApiKey && connection.KeyLocation == ExternalApiKeyLocation.Query)
+        {
+            var separator = url.Contains('?', StringComparison.Ordinal) ? "&" : "?";
+            logUrl = $"{url}{separator}{Uri.EscapeDataString(connection.AuthName!)}={Masked}";
+            url = $"{url}{separator}{Uri.EscapeDataString(connection.AuthName!)}={Uri.EscapeDataString(secret ?? "")}";
+        }
+
+        var request = new HttpRequestMessage(method, url);
+        switch (connection.Auth)
+        {
+            case ExternalApiAuth.Bearer:
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+                break;
+            case ExternalApiAuth.Basic:
+                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{connection.AuthName}:{secret}")));
+                break;
+            case ExternalApiAuth.ApiKey when connection.KeyLocation == ExternalApiKeyLocation.Header:
+                request.Headers.TryAddWithoutValidation(connection.AuthName!, secret);
+                break;
+            case ExternalApiAuth.OAuthClientCredentials:
+                var token = await TokenAsync(connection, secret, policy, cancellationToken);
+                if (token.Error is { } tokenError)
+                {
+                    request.Dispose();
+                    return (null, logUrl, tokenError);
+                }
+
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
+                break;
+        }
+
+        return (request, logUrl, null);
+    }
+
+    /// <summary>The connection's base address: its service's address and its settings filled in.</summary>
+    internal async Task<(string? Url, string? Error)> BaseUrlAsync(ExternalApiConnection connection, CancellationToken cancellationToken)
     {
         var baseUrl = connection.BaseUrl ?? "";
         if (connection.Service is { } name)
@@ -297,23 +320,7 @@ internal sealed partial class ExternalApiJobRunner(
             baseUrl = baseUrl.Length == 0 ? address : $"{address.TrimEnd('/')}/{baseUrl.TrimStart('/')}";
         }
 
-        foreach (var match in ExternalApiAdmin.SettingPlaceholder().Matches(baseUrl).Select(m => m.Groups[1].Value).Distinct().ToList())
-        {
-            if (services.GetRequiredService<ExternalApiAdmin>().Setting(match) is { } problem)
-            {
-                return (null, problem);
-            }
-
-            var value = services.GetService<ISettingProvider>() is { } settings ? await settings.GetAsync(match, cancellationToken) : null;
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return (null, $"The setting '{match}' has no value.");
-            }
-
-            baseUrl = baseUrl.Replace("{setting:" + match + "}", value, StringComparison.Ordinal);
-        }
-
-        return (baseUrl, null);
+        return await services.GetRequiredService<ExternalApiAdmin>().SettingsAsync(baseUrl, cancellationToken);
     }
 
     /// <summary>The longest answer read (and parsed); beyond it the answer is cut.</summary>

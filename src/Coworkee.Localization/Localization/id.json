@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Disimpan terlindungi dan tidak pernah ditampilkan lagi.",
   "Name of the header or parameter": "Nama header atau parameter",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokumen OpenAPI 3 atau Swagger 2 sebagai JSON memberikan satu operasi per jalur dan metode; yang berkunci sama diperbarui, pengaturan statusnya tetap.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokumen OpenAPI 3 atau Swagger 2 sebagai JSON atau YAML memberikan satu operasi per jalur dan metode; yang berkunci sama diperbarui, pengaturan statusnya tetap.",
   "The file is larger than 5 MB.": "Berkas lebih besar dari 5 MB.",
   "Records: {0}, tries: {1}": "Rekaman: {0}, percobaan: {1}",
   "Result id": "Id hasil",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Kirim kunci idempotensi",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key dengan id tugas: API mengenali panggilan berulang, sehingga POST atau PATCH dicoba lagi juga setelah batas waktu atau kesalahan server.",
   "Open in PDF tools": "Buka di alat PDF",
-  "Opening the document…": "Membuka dokumen…"
+  "Opening the document…": "Membuka dokumen…",
+  "Paste": "Tempel",
+  "Address of the document": "Alamat dokumen",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Server mengambilnya. Jalur seperti /swagger.json diambil di bawah alamat koneksi; {{Name}} atau {setting:Name} mengambil nilai sebuah pengaturan.",
+  "Sign in with the connection": "Masuk dengan koneksi",
+  "Only for an address on the connection's own host.": "Hanya untuk alamat pada host koneksi itu sendiri.",
+  "Paste the JSON or YAML of the document here.": "Tempel JSON atau YAML dokumen di sini."
 }

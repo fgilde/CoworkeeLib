@@ -16,7 +16,7 @@ Das ist die Einrichtung (plus eine Migration). In einer neuen App ist es die Tem
 
 ## Importieren, binden, senden
 
-Ein OpenAPI-3- oder Swagger-2-Dokument liefert die **Operationen** einer Verbindung, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern des Inhalts. Eine **Bindung** legt eine Operation auf ein beliebiges Entity Set, kompiliert oder dynamisch, mit einer Formel pro Parameter und Feld (`body.total = round({Total} * 1.19, 2)`), die nur liest, was der sendende Benutzer lesen darf. Listen und Datensatzseiten dieses Sets bekommen ein Sendemenü, die Bestätigung nennt, wie viele Datensätze wohin gehen.
+Ein OpenAPI-3- oder Swagger-2-Dokument (JSON oder YAML; eine Datei, eine Adresse, die der Server abruft, oder eingefügt) liefert die **Operationen** einer Verbindung, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern des Inhalts. Eine **Bindung** legt eine Operation auf ein beliebiges Entity Set, kompiliert oder dynamisch, mit einer Formel pro Parameter und Feld (`body.total = round({Total} * 1.19, 2)`), die nur liest, was der sendende Benutzer lesen darf. Listen und Datensatzseiten dieses Sets bekommen ein Sendemenü, die Bestätigung nennt, wie viele Datensätze wohin gehen.
 
 ![Eine Bindung an Umzüge: eine Formel je Kopfzeile und Body-Feld](../assets/screenshots/external-apis-binding-dark.webp){ .shot loading=lazy }
 

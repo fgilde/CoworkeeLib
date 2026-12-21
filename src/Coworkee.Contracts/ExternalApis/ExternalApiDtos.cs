@@ -149,8 +149,13 @@ public sealed record ExternalApiOperationDto(
     Guid? FollowUpOf,
     bool IdempotencyKey = false);
 
-/// <param name="Document">An OpenAPI 3 or Swagger 2 document as JSON.</param>
-public sealed record ExternalApiImportRequest(Guid ConnectionId, string Document);
+/// <param name="Document">An OpenAPI 3 or Swagger 2 document as JSON or YAML; empty when <paramref name="Url"/> names where to fetch it.</param>
+/// <param name="Url">
+/// Where the server fetches the document (through the URL guard of outgoing calls): absolute, or a path below the connection's base address;
+/// <c>{{Name}}</c> and <c>{setting:Name}</c> take the value of a setting.
+/// </param>
+/// <param name="WithAuth">Fetch with the connection's sign-in; only for an address of the connection's host.</param>
+public sealed record ExternalApiImportRequest(Guid ConnectionId, string? Document, string? Url = null, bool WithAuth = false);
 
 public sealed record ExternalApiImportResultDto(int Added, int Updated, IReadOnlyList<string> Keys, IReadOnlyList<string> Warnings);
 

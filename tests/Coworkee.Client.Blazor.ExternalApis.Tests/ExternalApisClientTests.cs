@@ -185,6 +185,53 @@ public sealed class ExternalApisClientTests : BunitContext
         _dialogs.WaitForAssertion(() => _dialogs.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Document").Instance.Value.ShouldBe("{\"openapi\":\"3.0.1\"}"));
     }
 
+    [Fact]
+    public async Task The_import_offers_file_address_and_paste_and_an_address_is_sent_for_the_server_to_fetch()
+    {
+        var connection = new ExternalApiConnectionDto(Guid.NewGuid(), "ofd", "OFD", "https://ofd.test", null, ExternalApiAuth.Bearer, null, ExternalApiKeyLocation.Header, null, null, true);
+        var result = new ExternalApiImportResultDto(3, 0, ["a", "b", "c"], []);
+        _api.ImportAsync(Arg.Any<ExternalApiImportRequest>(), Arg.Any<CancellationToken>()).Returns(result);
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        var l = Services.GetRequiredService<Localization.CoworkeeLocalizer>();
+
+        var shown = _dialogs.InvokeAsync(() => ImportDialog.ShowAsync(dialogs, l, [connection]));
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='import-source']"));
+        _dialogs.FindAll("[data-testid='import-source'] .mud-toggle-item").Select(b => b.TextContent.Trim()).ShouldBe(["File", "Address", "Paste"]);
+        _dialogs.Find("[data-testid='import-run']").HasAttribute("disabled").ShouldBeTrue();
+
+        _dialogs.FindAll("[data-testid='import-source'] .mud-toggle-item")[1].Click();
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='import-url']"));
+        _dialogs.FindAll("[data-testid='import-file']").ShouldBeEmpty();
+        _dialogs.Find("[data-testid='import-url']").Input("{{OFD_URL}}/API/swagger.yaml");
+        _dialogs.Find("[data-testid='import-with-auth']").Change(true);
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='import-run']").HasAttribute("disabled").ShouldBeFalse());
+        _dialogs.Find("[data-testid='import-run']").Click();
+
+        (await shown.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken)).ShouldBe(result);
+        await _api.Received(1).ImportAsync(
+            Arg.Is<ExternalApiImportRequest>(r => r.ConnectionId == connection.Id && r.Document == null && r.Url == "{{OFD_URL}}/API/swagger.yaml" && r.WithAuth),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_pasted_yaml_document_is_sent_as_it_is()
+    {
+        var connection = new ExternalApiConnectionDto(Guid.NewGuid(), "shop", "Shop", "https://shop.test", null, ExternalApiAuth.None, null, ExternalApiKeyLocation.Header, null, null, false);
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        var l = Services.GetRequiredService<Localization.CoworkeeLocalizer>();
+
+        _ = _dialogs.InvokeAsync(() => ImportDialog.ShowAsync(dialogs, l, [connection]));
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='import-source']"));
+        _dialogs.FindAll("[data-testid='import-source'] .mud-toggle-item")[2].Click();
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("[data-testid='import-file']").ShouldBeEmpty());
+        _dialogs.Find("[data-testid='import-document']").Input("openapi: 3.0.1");
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='import-run']").HasAttribute("disabled").ShouldBeFalse());
+        _dialogs.Find("[data-testid='import-run']").Click();
+
+        _dialogs.WaitForAssertion(() => _api.Received(1).ImportAsync(
+            Arg.Is<ExternalApiImportRequest>(r => r.Document == "openapi: 3.0.1" && r.Url == null), Arg.Any<CancellationToken>()));
+    }
+
     private static async Task EventuallyAsync(Func<bool> done)
     {
         for (var waited = 0; !done(); waited += 20)

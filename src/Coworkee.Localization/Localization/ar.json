@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "محفوظ بشكل محمي ولن يظهر مرة أخرى.",
   "Name of the header or parameter": "اسم الترويسة أو المعامل",
   "Token": "الرمز المميز",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "مستند OpenAPI 3 أو Swagger 2 بصيغة JSON يعطي عملية لكل مسار وطريقة؛ وتُحدَّث العملية ذات المفتاح نفسه وتبقى إعدادات حالتها.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "مستند OpenAPI 3 أو Swagger 2 بصيغة JSON أو YAML يعطي عملية لكل مسار وطريقة؛ وتُحدَّث العملية ذات المفتاح نفسه وتبقى إعدادات حالتها.",
   "The file is larger than 5 MB.": "الملف أكبر من 5 ميغابايت.",
   "Records: {0}, tries: {1}": "السجلات: {0}، المحاولات: {1}",
   "Result id": "معرّف النتيجة",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "إرسال مفتاح عدم التكرار",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key مع معرّف المهمة: تتعرّف الواجهة على الاستدعاء المكرّر، لذا يُعاد أيضًا POST أو PATCH بعد انتهاء المهلة أو خطأ في الخادم.",
   "Open in PDF tools": "فتح في أدوات PDF",
-  "Opening the document…": "جارٍ فتح المستند…"
+  "Opening the document…": "جارٍ فتح المستند…",
+  "Paste": "لصق",
+  "Address of the document": "عنوان المستند",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "يجلبه الخادم. يُؤخذ مسار مثل ‎/swagger.json‎ تحت عنوان الاتصال؛ ‎{{Name}}‎ أو ‎{setting:Name}‎ يأخذ قيمة إعداد.",
+  "Sign in with the connection": "تسجيل الدخول باستخدام الاتصال",
+  "Only for an address on the connection's own host.": "فقط لعنوان على مضيف الاتصال نفسه.",
+  "Paste the JSON or YAML of the document here.": "الصق JSON أو YAML الخاص بالمستند هنا."
 }

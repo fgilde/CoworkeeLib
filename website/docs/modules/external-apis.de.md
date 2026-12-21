@@ -37,7 +37,7 @@ builder.Services.AddCoworkeeExternalApis(baseAddress);
 
 Das Geheimnis (Token, Schlüssel, Passwort, Client-Geheimnis) wird wie die Geheimnisse der Webhooks mit ASP.NET Core Data Protection geschützt gespeichert und nie wieder angezeigt; ein leeres Feld beim Speichern lässt es unverändert, außer Basisadresse, Service, Token-Adresse oder Anmeldung (Art, Name, Ort des Schlüssels) ändern sich: dann muss das Geheimnis neu eingegeben werden, damit ein gespeichertes Geheimnis nie an ein neues Ziel geht. In Protokollen steht `***`, auch für einen Schlüssel in der Abfrage und für jede Kopfzeile von Anfrage und Antwort, deren Name nach Zugangsdaten aussieht (`Authorization`, `Cookie`, `Set-Cookie`, `...-Token`, `...-Key`). Zugangsdaten gehören an die Verbindung, nicht als feste Kopfzeilenwerte an eine Operation.
 
-Die Basisadresse darf Platzhalter `{setting:Name}` enthalten, bei jedem Aufruf durch den Wert einer [Einstellung](settings.md) ersetzt (`https://{setting:Ofd.Host}/v1`); erlaubt sind nur definierte Einstellungen, die nicht verschlüsselt sind. Statt einer Adresse kann eine Verbindung einen Service der Seite *Services* nennen: Dessen Adresse gilt, und die Basisadresse wird ein Pfad darunter. Jede Adresse (Basis, Token, aufgelöster Service) durchläuft beim Speichern und bei jedem Aufruf die URL-Prüfung der Webhooks.
+Die Basisadresse darf Platzhalter `{setting:Name}` enthalten (oder `{{Name}}`, wie andere Werkzeuge sie schreiben), bei jedem Aufruf durch den Wert einer [Einstellung](settings.md) ersetzt (`https://{setting:Ofd.Host}/v1`); erlaubt sind nur definierte Einstellungen, die nicht verschlüsselt sind. Statt einer Adresse kann eine Verbindung einen Service der Seite *Services* nennen: Dessen Adresse gilt, und die Basisadresse wird ein Pfad darunter. Jede Adresse (Basis, Token, aufgelöster Service) durchläuft beim Speichern und bei jedem Aufruf die URL-Prüfung der Webhooks.
 
 Ein lokaler Endpunkt wie `http://127.0.0.1:8799` wird beim Speichern abgelehnt („The address needs https.“, „The address points into a private network.“), wie bei einem Webhook. Um eine Verbindung ohne eigene API auszuprobieren, eine Basisadresse unterhalb des Capture-Listeners von [Midway](../hosting/midway.md) angeben (die Adresse, die der Webhook-Dialog als *An Midway senden* anbietet, mit einem eigenen letzten Segment wie `/carrier`): Der URL-Schutz lässt genau diesen Listener durch, er beantwortet jeden Aufruf mit `200 {"ok":true}`, und Midway zeigt jede Anfrage mit Kopfzeilen und Body. Der Port des Listeners ändert sich mit jedem Start des AppHosts; eine solche Verbindung ist nur zum Ausprobieren.
 
@@ -49,7 +49,22 @@ Ein lokaler Endpunkt wie `http://127.0.0.1:8799` wird beim Speichern abgelehnt (
 
 Tab *Operationen*. Eine Operation ist ein Aufruf einer Verbindung: **Schlüssel** (Code nennt sie `<verbindung>.<operation>`, etwa `ofd.submit`), Titel, Methode, Pfad unter der Basisadresse und **Parameter**: Name, wohin er gehört (Pfad, Abfrage, Kopfzeile), Pflicht, ein fester Wert. `{name}` im Pfad ist ein Pfadparameter.
 
-**OpenAPI importieren** liest ein OpenAPI-3- oder Swagger-2-Dokument als JSON (höchstens 5 MB, kein YAML, keine Adresse zum Abrufen, externe Verweise werden nicht geladen) und legt eine Operation pro Pfad und Methode an, den Schlüssel aus der `operationId` oder aus Methode und Pfad, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern eines JSON-Inhalts. Ein erneuter Import aktualisiert Operationen mit gleichem Schlüssel und behält ihre Statuseinstellungen, den Idempotenzschlüssel und die festen Werte noch vorhandener Parameter.
+**OpenAPI importieren** liest ein OpenAPI-3- oder Swagger-2-Dokument als JSON oder YAML (höchstens 5 MB; externe Verweise werden nicht geladen) und legt eine Operation pro Pfad und Methode an, den Schlüssel aus der `operationId` oder aus Methode und Pfad, mit ihren Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern eines JSON-Inhalts. Ein erneuter Import aktualisiert Operationen mit gleichem Schlüssel und behält ihre Statuseinstellungen, den Idempotenzschlüssel und die festen Werte noch vorhandener Parameter.
+
+Der Dialog nimmt das Dokument auf drei Wegen:
+
+| Quelle | |
+|---|---|
+| Datei | eine `.json`-, `.yaml`- oder `.yml`-Datei bis 5 MB, im Browser gelesen; der Text bleibt vor dem Import bearbeitbar |
+| Adresse | der Server holt das Dokument ab (`ExternalApiImportRequest.Url`): eine absolute Adresse oder ein Pfad wie `/swagger.yaml` unter der Basisadresse der Verbindung (mit ihrem Service und ihren Einstellungen); `{{Name}}` und `{setting:Name}` nehmen den Wert einer Einstellung, wie in der Basisadresse. Der Abruf läuft durch die URL-Prüfung ausgehender Aufrufe (https, keine privaten Netze, erlaubte Ports, keine Weiterleitungen) mit dem Timeout der Webhooks und liest höchstens 5 Millionen Zeichen. *Mit der Verbindung anmelden* (`WithAuth`) schickt die Zugangsdaten der Verbindung mit, nur an den Host ihrer Basisadresse (Schema, Host und Port); für einen anderen Host wird der Import abgelehnt |
+| Einfügen | der JSON- oder YAML-Text |
+
+Eine Adresse aus einem anderen Werkzeug wie `{{WAY2OFD_URL}}/API/swagger.yaml` funktioniert unverändert, wenn die App eine Einstellung `WAY2OFD_URL` hat; ist die Basisadresse der Verbindung schon dieses System, genügt `/API/swagger.yaml`.
+
+```csharp
+// aus Code, wie der Dialog
+await dispatcher.SendAsync(new ImportExternalApiOperationsCommand(new ExternalApiImportRequest(connectionId, null, "/API/swagger.yaml", WithAuth: true)), ct);
+```
 
 Der **Inhalt** ist einer von:
 
@@ -152,7 +167,7 @@ Der Netzwerkschutz ist der der Webhooks (`Coworkee:Webhooks`: `RequireHttps`, `A
 ## Grenzen
 
 - Nur JSON-APIs: Inhalte gehen als `application/json` hinaus. Antworten werden bis 1.000.000 Zeichen gelesen und nach Ergebnis-ID und Status durchsucht; das Protokoll behält die ersten `LogBodyLimit`. Eine Adresse mit den Werten des Datensatzes darf 6000 Zeichen haben, ein Inhalt 10.000.000.
-- Der OpenAPI-Import nimmt JSON-Dokumente bis 5 MB, kein YAML, keine Adresse, keine externen Verweise.
+- Der OpenAPI-Import nimmt Dokumente bis 5 MB (5 Millionen Zeichen von einer Adresse), keine externen Verweise; eine Adresse wird ohne Weiterleitungen abgerufen.
 - Kein eigener Zeitplan: Senden zu einer Zeit oder bei einem Ereignis geht über einen [Workflow](workflows-elsa.md) oder Code.
 - Jobs und Aufrufe bleiben, bis sie mit ihrem Mandanten gelöscht werden; eine Aufbewahrungsregel für sie gibt es noch nicht.
 - Änderungen an Verbindungen, Operationen und Bindungen werden nicht auf gleichzeitige Bearbeitung geprüft: Das letzte Speichern gewinnt.

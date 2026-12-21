@@ -4,4 +4,8 @@
     <ProjectReference Include="..\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
     <ProjectReference Include="..\Coworkee.OData\Coworkee.OData.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- OpenAPI documents in YAML (the JSON reader is part of Microsoft.OpenApi) -->
+    <PackageReference Include="Microsoft.OpenApi.YamlReader" />
+  </ItemGroup>
 </Project>

@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "保護して保存され、二度と表示されません。",
   "Name of the header or parameter": "ヘッダーまたはパラメーターの名前",
   "Token": "トークン",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 形式の OpenAPI 3 または Swagger 2 ドキュメントから、パスとメソッドごとにオペレーションを作ります。同じキーのものは更新され、ステータス設定は残ります。",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON または YAML 形式の OpenAPI 3 または Swagger 2 ドキュメントから、パスとメソッドごとにオペレーションを作ります。同じキーのものは更新され、ステータス設定は残ります。",
   "The file is larger than 5 MB.": "ファイルが 5 MB を超えています。",
   "Records: {0}, tries: {1}": "レコード: {0}、試行: {1}",
   "Result id": "結果 ID",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "冪等性キーを送信",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "ジョブの ID を Idempotency-Key に設定: API が繰り返しの呼び出しを認識するため、POST や PATCH もタイムアウトやサーバーエラーの後に再試行されます。",
   "Open in PDF tools": "PDF ツールで開く",
-  "Opening the document…": "ドキュメントを開いています…"
+  "Opening the document…": "ドキュメントを開いています…",
+  "Paste": "貼り付け",
+  "Address of the document": "ドキュメントのアドレス",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "サーバーが取得します。/swagger.json のようなパスは接続のアドレスの下として扱われます。{{Name}} または {setting:Name} は設定の値になります。",
+  "Sign in with the connection": "接続の認証を使う",
+  "Only for an address on the connection's own host.": "接続自身のホスト上のアドレスに限ります。",
+  "Paste the JSON or YAML of the document here.": "ドキュメントの JSON または YAML をここに貼り付けてください。"
 }

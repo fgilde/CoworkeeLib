@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Gemt beskyttet og vises aldrig igen.",
   "Name of the header or parameter": "Navn på header eller parameter",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Et OpenAPI 3- eller Swagger 2-dokument i JSON giver en operation pr. sti og metode; den med samme nøgle opdateres, dens statusindstillinger bevares.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Et OpenAPI 3- eller Swagger 2-dokument i JSON eller YAML giver en operation pr. sti og metode; den med samme nøgle opdateres, dens statusindstillinger bevares.",
   "The file is larger than 5 MB.": "Filen er større end 5 MB.",
   "Records: {0}, tries: {1}": "Poster: {0}, forsøg: {1}",
   "Result id": "Resultat-id",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Send en idempotensnøgle",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API'et genkender et gentaget kald, så en POST eller PATCH forsøges igen også efter timeout eller serverfejl.",
   "Open in PDF tools": "Åbn i PDF-værktøjer",
-  "Opening the document…": "Åbner dokumentet…"
+  "Opening the document…": "Åbner dokumentet…",
+  "Paste": "Indsæt",
+  "Address of the document": "Dokumentets adresse",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Serveren henter det. En sti som /swagger.json tages under forbindelsens adresse; {{Name}} eller {setting:Name} tager værdien af en indstilling.",
+  "Sign in with the connection": "Log ind med forbindelsen",
+  "Only for an address on the connection's own host.": "Kun for en adresse på forbindelsens egen vært.",
+  "Paste the JSON or YAML of the document here.": "Indsæt dokumentets JSON eller YAML her."
 }

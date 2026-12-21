@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Запазено защитено и никога повече не се показва.",
   "Name of the header or parameter": "Име на заглавката или параметъра",
   "Token": "Токен",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Документ OpenAPI 3 или Swagger 2 като JSON дава операция за всеки път и метод; тази със същия ключ се обновява, настройките ѝ за статус остават.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Документ OpenAPI 3 или Swagger 2 като JSON или YAML дава операция за всеки път и метод; тази със същия ключ се обновява, настройките ѝ за статус остават.",
   "The file is larger than 5 MB.": "Файлът е по-голям от 5 MB.",
   "Records: {0}, tries: {1}": "Записи: {0}, опити: {1}",
   "Result id": "Id на резултата",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Изпращане на ключ за идемпотентност",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key с идентификатора на задачата: API разпознава повторено извикване, затова POST или PATCH се опитва отново и след изтекло време или грешка на сървъра.",
   "Open in PDF tools": "Отваряне в PDF инструментите",
-  "Opening the document…": "Документът се отваря…"
+  "Opening the document…": "Документът се отваря…",
+  "Paste": "Поставяне",
+  "Address of the document": "Адрес на документа",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Сървърът го изтегля. Път като /swagger.json се взема под адреса на връзката; {{Name}} или {setting:Name} взема стойността на настройка.",
+  "Sign in with the connection": "Вход чрез връзката",
+  "Only for an address on the connection's own host.": "Само за адрес на собствения хост на връзката.",
+  "Paste the JSON or YAML of the document here.": "Поставете тук JSON или YAML на документа."
 }

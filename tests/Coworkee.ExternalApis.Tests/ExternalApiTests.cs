@@ -128,6 +128,89 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Import_reads_a_yaml_document_like_its_json()
+    {
+        var connection = await ConnectionAsync(new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.None));
+
+        var result = await ReadAsync<ExternalApiImportResultDto>(await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, OpenApi3Yaml), Ct));
+
+        result.Keys.ShouldBe(["createOrder", "importOrders"], ignoreOrder: true);
+        var create = (await ReadAsync<List<ExternalApiOperationDto>>(await Admin.GetAsync($"{Base}/operations?connectionId={connection.Id}", Ct))).Single(o => o.Key == "createOrder");
+        (create.Method, create.Path, create.BodyMode).ShouldBe(("POST", "/shops/{shop}/orders", ExternalApiBodyMode.PerRecord));
+        create.Parameters.Select(p => (p.Name, p.In, p.Required)).ShouldBe(
+            [("shop", ExternalApiParameterLocation.Path, true), ("dryRun", ExternalApiParameterLocation.Query, false), ("X-Tenant", ExternalApiParameterLocation.Header, true)],
+            ignoreOrder: true);
+        create.BodyFields.ShouldBe(["number", "total"]);
+        (await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, "openapi: [3\n  paths: {"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, "just: text"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Import_fetches_the_document_on_the_server_with_settings_below_the_base_address_and_signs_in_only_at_the_connections_host()
+    {
+        var connection = await ConnectionAsync(new ExternalApiConnectionRequest("ofd", "OFD", app.ApiUrl + "/v1", null, ExternalApiAuth.Bearer, Secret: "s3cret"));
+        var answer = app.Answer;
+        app.Answer = call => call.Url.EndsWith("/swagger.yaml", StringComparison.Ordinal) ? (200, OpenApi3Yaml)
+            : call.Url.EndsWith("/huge.json", StringComparison.Ordinal) ? (200, new string(' ', 5_000_001))
+            : call.Url.EndsWith("/openapi.json", StringComparison.Ordinal) ? (200, OpenApi3)
+            : (404, "{}");
+        try
+        {
+            async Task<HttpResponseMessage> ImportAsync(string url, bool withAuth = false) =>
+                await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, null, url, withAuth), Ct);
+
+            // a setting written as other tools write it, no sign-in: the secret stays at home
+            app.Calls.Clear();
+            (await ReadAsync<ExternalApiImportResultDto>(await ImportAsync("{{Test.ApiUrl}}/API/swagger.yaml"))).Added.ShouldBe(2);
+            var plain = app.Calls.Single();
+            plain.Url.ShouldBe("/API/swagger.yaml");
+            plain.Headers.ShouldNotContainKey("authorization");
+
+            // a path is taken below the connection's base address; with its sign-in
+            app.Calls.Clear();
+            (await ReadAsync<ExternalApiImportResultDto>(await ImportAsync("/openapi.json", withAuth: true))).Updated.ShouldBe(2);
+            var signed = app.Calls.Single();
+            signed.Url.ShouldBe("/v1/openapi.json");
+            signed.Headers["authorization"].ShouldBe("Bearer s3cret");
+            (await ReadAsync<ExternalApiImportResultDto>(await ImportAsync("{setting:Test.ApiUrl}/v1/openapi.json", withAuth: true))).Updated.ShouldBe(2);
+
+            app.Calls.Clear();
+            // the sign-in never goes to another host, unknown settings and answers that are no document are refused
+            (await ImportAsync("http://localhost:1/openapi.json", withAuth: true)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await ImportAsync("{{Nope}}/openapi.json")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await ImportAsync("/missing.json")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await ImportAsync("ftp://example.com/openapi.json")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            var huge = await ImportAsync("/huge.json");
+            huge.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await huge.Content.ReadAsStringAsync(Ct)).ShouldContain("larger than 5 million characters");
+            app.Calls.Select(c => c.Url).ShouldBe(["/v1/missing.json", "/v1/huge.json"]);
+
+            // the URL guard of outgoing calls: with private networks off nothing leaves
+            app.Calls.Clear();
+            app.Policy.AllowPrivateNetworks = false;
+            try
+            {
+                (await ImportAsync("/openapi.json")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+                (await ImportAsync("http://169.254.169.254/latest/meta-data")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+                app.Calls.ShouldBeEmpty();
+            }
+            finally
+            {
+                app.Policy.AllowPrivateNetworks = true;
+            }
+
+            // only managers import, also from an address
+            var sender = app.As(await CreateUserAsync("sender@acme.test", ExternalApiPermissions.Send), _setup.TenantId);
+            (await sender.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(connection.Id, null, "/openapi.json"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            app.Calls.ShouldBeEmpty();
+        }
+        finally
+        {
+            app.Answer = answer;
+        }
+    }
+
+    [Fact]
     public async Task A_binding_sends_each_selected_record_with_its_values_in_path_query_header_and_body_and_logs_without_the_secret()
     {
         var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
@@ -665,6 +748,63 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
             }
           }
         }
+        """;
+
+    private const string OpenApi3Yaml = """
+        openapi: 3.0.1
+        info:
+          title: Shop
+          version: "1"
+        paths:
+          /shops/{shop}/orders:
+            parameters:
+              - name: shop
+                in: path
+                required: true
+                schema:
+                  type: string
+            post:
+              operationId: createOrder
+              summary: Create an order
+              parameters:
+                - name: dryRun
+                  in: query
+                  schema:
+                    type: boolean
+                - name: X-Tenant
+                  in: header
+                  required: true
+                  schema:
+                    type: string
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      type: object
+                      properties:
+                        number:
+                          type: string
+                        total:
+                          type: number
+              responses:
+                "201":
+                  description: created
+          /orders/import:
+            post:
+              operationId: importOrders
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          number:
+                            type: string
+              responses:
+                "202":
+                  description: accepted
         """;
 
     private const string Swagger2 = """

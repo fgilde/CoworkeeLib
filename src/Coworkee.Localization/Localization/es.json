@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Guardado protegido y nunca se vuelve a mostrar.",
   "Name of the header or parameter": "Nombre del encabezado o parámetro",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Un documento OpenAPI 3 o Swagger 2 en JSON da una operación por ruta y método; la de la misma clave se actualiza y sus ajustes de estado se mantienen.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Un documento OpenAPI 3 o Swagger 2 en JSON o YAML da una operación por ruta y método; la de la misma clave se actualiza y sus ajustes de estado se mantienen.",
   "The file is larger than 5 MB.": "El archivo supera los 5 MB.",
   "Records: {0}, tries: {1}": "Registros: {0}, intentos: {1}",
   "Result id": "Id del resultado",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Enviar una clave de idempotencia",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key con el id del trabajo: la API reconoce una llamada repetida, así que un POST o PATCH se reintenta también tras un tiempo de espera o un error del servidor.",
   "Open in PDF tools": "Abrir en las herramientas PDF",
-  "Opening the document…": "Abriendo el documento…"
+  "Opening the document…": "Abriendo el documento…",
+  "Paste": "Pegar",
+  "Address of the document": "Dirección del documento",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "El servidor lo obtiene. Una ruta como /swagger.json se toma bajo la dirección de la conexión; {{Name}} o {setting:Name} toma el valor de un ajuste.",
+  "Sign in with the connection": "Iniciar sesión con la conexión",
+  "Only for an address on the connection's own host.": "Solo para una dirección en el propio host de la conexión.",
+  "Paste the JSON or YAML of the document here.": "Pega aquí el JSON o YAML del documento."
 }

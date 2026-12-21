@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Сохранено в защищённом виде и больше не показывается.",
   "Name of the header or parameter": "Имя заголовка или параметра",
   "Token": "Токен",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Документ OpenAPI 3 или Swagger 2 в JSON даёт операцию на каждый путь и метод; операция с тем же ключом обновляется, её настройки статуса сохраняются.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Документ OpenAPI 3 или Swagger 2 в JSON или YAML даёт операцию на каждый путь и метод; операция с тем же ключом обновляется, её настройки статуса сохраняются.",
   "The file is larger than 5 MB.": "Файл больше 5 МБ.",
   "Records: {0}, tries: {1}": "Записей: {0}, попыток: {1}",
   "Result id": "Id результата",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Отправлять ключ идемпотентности",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key с ID задания: API распознаёт повторный вызов, поэтому POST или PATCH повторяется и после тайм-аута или ошибки сервера.",
   "Open in PDF tools": "Открыть в инструментах PDF",
-  "Opening the document…": "Открытие документа…"
+  "Opening the document…": "Открытие документа…",
+  "Paste": "Вставить",
+  "Address of the document": "Адрес документа",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Сервер загружает его. Путь вида /swagger.json берётся относительно адреса подключения; {{Name}} или {setting:Name} подставляет значение настройки.",
+  "Sign in with the connection": "Войти с данными подключения",
+  "Only for an address on the connection's own host.": "Только для адреса на собственном хосте подключения.",
+  "Paste the JSON or YAML of the document here.": "Вставьте сюда JSON или YAML документа."
 }

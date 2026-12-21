@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Збережено в захищеному вигляді й більше не показується.",
   "Name of the header or parameter": "Ім'я заголовка або параметра",
   "Token": "Токен",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Документ OpenAPI 3 або Swagger 2 у JSON дає операцію на кожен шлях і метод; операція з тим самим ключем оновлюється, її налаштування статусу зберігаються.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Документ OpenAPI 3 або Swagger 2 у JSON або YAML дає операцію на кожен шлях і метод; операція з тим самим ключем оновлюється, її налаштування статусу зберігаються.",
   "The file is larger than 5 MB.": "Файл більший за 5 МБ.",
   "Records: {0}, tries: {1}": "Записів: {0}, спроб: {1}",
   "Result id": "Id результату",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Надсилати ключ ідемпотентності",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key з ID завдання: API розпізнає повторний виклик, тому POST або PATCH повторюється і після тайм-ауту чи помилки сервера.",
   "Open in PDF tools": "Відкрити в інструментах PDF",
-  "Opening the document…": "Відкриття документа…"
+  "Opening the document…": "Відкриття документа…",
+  "Paste": "Вставити",
+  "Address of the document": "Адреса документа",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Сервер завантажує його. Шлях на кшталт /swagger.json береться відносно адреси підключення; {{Name}} або {setting:Name} підставляє значення налаштування.",
+  "Sign in with the connection": "Увійти з даними підключення",
+  "Only for an address on the connection's own host.": "Лише для адреси на власному хості підключення.",
+  "Paste the JSON or YAML of the document here.": "Вставте сюди JSON або YAML документа."
 }

@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Korumalı kaydedildi ve bir daha gösterilmez.",
   "Name of the header or parameter": "Başlık veya parametre adı",
   "Token": "Belirteç",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON olarak bir OpenAPI 3 veya Swagger 2 belgesi her yol ve yöntem için bir işlem verir; aynı anahtarlı olan güncellenir, durum ayarları kalır.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON veya YAML olarak bir OpenAPI 3 veya Swagger 2 belgesi her yol ve yöntem için bir işlem verir; aynı anahtarlı olan güncellenir, durum ayarları kalır.",
   "The file is larger than 5 MB.": "Dosya 5 MB'tan büyük.",
   "Records: {0}, tries: {1}": "Kayıt: {0}, deneme: {1}",
   "Result id": "Sonuç kimliği",
@@ -3980,5 +3980,11 @@
   "Send an idempotency key": "Eşgüçlülük anahtarı gönder",
   "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "İşin kimliğiyle Idempotency-Key: API tekrarlanan çağrıyı tanır, bu yüzden POST veya PATCH zaman aşımı ya da sunucu hatasından sonra da yeniden denenir.",
   "Open in PDF tools": "PDF araçlarında aç",
-  "Opening the document…": "Belge açılıyor…"
+  "Opening the document…": "Belge açılıyor…",
+  "Paste": "Yapıştır",
+  "Address of the document": "Belgenin adresi",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Sunucu onu getirir. /swagger.json gibi bir yol bağlantının adresinin altında alınır; {{Name}} veya {setting:Name} bir ayarın değerini alır.",
+  "Sign in with the connection": "Bağlantı ile oturum aç",
+  "Only for an address on the connection's own host.": "Yalnızca bağlantının kendi sunucusundaki bir adres için.",
+  "Paste the JSON or YAML of the document here.": "Belgenin JSON veya YAML içeriğini buraya yapıştırın."
 }
