@@ -283,7 +283,7 @@ public sealed class UpgradeTests
     }
 
     [Fact]
-    public void Update_to_0_1_63_moves_the_app_host_sdk_and_the_aspire_packages_to_17_0_2()
+    public void Update_to_0_1_64_moves_the_app_host_sdk_and_the_aspire_packages_to_17_0_2()
     {
         using var folder = new TempFolder();
         File.WriteAllText(folder.File("Directory.Packages.props"), """
@@ -296,7 +296,7 @@ public sealed class UpgradeTests
             """);
         File.WriteAllText(folder.File("src/Shop.AppHost/Shop.AppHost.csproj"), "<Project Sdk=\"Aspire.AppHost.Sdk/17.0.1\">\r\n</Project>\r\n");
 
-        UpgradeRules.Apply(folder.Path, UpgradeRules.Between("0.1.62", "0.1.63"), dryRun: false);
+        UpgradeRules.Apply(folder.Path, UpgradeRules.Between("0.1.62", "0.1.64"), dryRun: false);
 
         Read(folder.Path, "src/Shop.AppHost/Shop.AppHost.csproj").ShouldStartWith("<Project Sdk=\"Aspire.AppHost.Sdk/17.0.2\">");
         Read(folder.Path, "Directory.Packages.props").ShouldContain("""Include="Aspire.Hosting.Testing" Version="17.0.2" """.TrimEnd());
