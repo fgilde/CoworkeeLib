@@ -105,6 +105,7 @@ public sealed class LanguageSwitchTests(LocalizationApp app) : IAsyncLifetime
     public async Task A_typed_text_is_translated_into_the_languages_of_the_app_only_with_a_service_and_only_with_the_translate_permission()
     {
         var request = new TranslateTextRequest("Moving customer", "en", ["de", "fr", "en"]);
+        await SwitchAsync("fr", true);
         (await app.Anonymous().PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         // a signed-in user without Localization.Translate: no free translation (or AI) proxy, and no button
         var plain = app.As(Guid.CreateVersion7(), _setup.TenantId);
