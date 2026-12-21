@@ -63,6 +63,12 @@ public interface IDynamicEntitiesApi
 
     Task<DynamicSchemaDto> RestoreAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default);
 
+    /// <summary>What deleting the archived schema for good takes along (of every tenant) and what keeps it.</summary>
+    Task<DynamicSchemaDeletionDto> GetDeletionAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes the archived schema for good in a job; <paramref name="confirm"/> is the key typed again. The answer is the key of the job.</summary>
+    Task<Guid> DeleteSchemaAsync(string key, string confirm, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<UnusedColumnDto>> GetUnusedColumnsAsync(string key, CancellationToken cancellationToken = default);
 
     Task RemoveColumnsAsync(string key, RemoveColumnsRequest request, CancellationToken cancellationToken = default);

@@ -4002,5 +4002,21 @@
   "Missing": "Em falta",
   "Translate the missing ones ({0})": "Traduzir os em falta ({0})",
   "The translation service gave no text.": "O serviço de tradução não devolveu texto.",
-  "At most 30 languages at once.": "No máximo 30 idiomas de cada vez."
+  "At most 30 languages at once.": "No máximo 30 idiomas de cada vez.",
+  "Delete for good": "Eliminar definitivamente",
+  "Delete {0} for good?": "Eliminar {0} definitivamente?",
+  "{0} is being deleted.": "{0} está a ser eliminado.",
+  "Records that belong to them": "Registos que lhes pertencem",
+  "The schema cannot be deleted yet:": "O esquema ainda não pode ser eliminado:",
+  "Export the schema first to keep its definition and versions.": "Exporte primeiro o esquema para manter a sua definição e versões.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Eliminar o esquema remove definitivamente a sua tabela com os registos de todos os inquilinos, os seus ficheiros e as suas versões. O registo de auditoria mantém-se.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Só um esquema arquivado pode ser eliminado definitivamente. Arquive-o primeiro.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "A aplicação declara o esquema no seu código: voltaria no próximo arranque. Remova-o primeiro do código.",
+  "The schema {0} refers to its records.": "O esquema {0} refere-se aos seus registos.",
+  "The mapping {0} reads or writes its records.": "O mapeamento {0} lê ou escreve os seus registos.",
+  "The API binding {0} sends its records.": "A ligação de API {0} envia os seus registos.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Uma tarefa sobre os registos do esquema está em espera ou em execução. Aguarde até terminar.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "A eliminação do esquema falhou inesperadamente. Nada foi eliminado.",
+  "Type the key of the schema to delete it.": "Escreva a chave do esquema para o eliminar.",
+  "{0} uses its records.": "{0} usa os seus registos."
 }

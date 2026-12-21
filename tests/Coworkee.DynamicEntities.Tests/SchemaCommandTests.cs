@@ -71,6 +71,8 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
             (HttpMethod.Get, $"{Root}/Move/unused-columns", null),
             (HttpMethod.Post, $"{Root}/Move/unused-columns", $$"""{"columnIds":["{{Guid.NewGuid()}}"]}"""),
             (HttpMethod.Post, $"{Root}/Move/recompute", null),
+            (HttpMethod.Get, $"{Root}/Move/deletion", null),
+            (HttpMethod.Delete, $"{Root}/Move?confirm=Move", null),
             (HttpMethod.Get, $"{Root}/Move/reference-images", null),
             (HttpMethod.Post, $"{Root}/Move/reference-images?propertyId={Number.Id}", File),
             (HttpMethod.Put, $"{Root}/reference-images/{Guid.NewGuid()}", """{"hint":"top right"}"""),

@@ -22,5 +22,12 @@ public interface IRecordAttachments
     /// <summary>Every attachment of the record, e.g. when the app deletes it for good.</summary>
     Task DeleteAllAsync(string entityType, Guid entityId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Every attachment of every record of a type, in all tenants, e.g. when the type itself goes (a dynamic schema deleted for good). Saved with the
+    /// unit of work; the blobs go after the commit.
+    /// </summary>
+    /// <returns>How many attachments were removed.</returns>
+    Task<int> DeleteAllOfTypeAsync(string entityType, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<RecordAttachmentDto>> ListAsync(string entityType, Guid entityId, string? slot = null, CancellationToken cancellationToken = default);
 }

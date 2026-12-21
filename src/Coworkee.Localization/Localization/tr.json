@@ -4002,5 +4002,21 @@
   "Missing": "Eksik",
   "Translate the missing ones ({0})": "Eksik olanları çevir ({0})",
   "The translation service gave no text.": "Çeviri hizmeti metin döndürmedi.",
-  "At most 30 languages at once.": "Bir seferde en fazla 30 dil."
+  "At most 30 languages at once.": "Bir seferde en fazla 30 dil.",
+  "Delete for good": "Kalıcı olarak sil",
+  "Delete {0} for good?": "{0} kalıcı olarak silinsin mi?",
+  "{0} is being deleted.": "{0} siliniyor.",
+  "Records that belong to them": "Onlara ait kayıtlar",
+  "The schema cannot be deleted yet:": "Şema henüz silinemez:",
+  "Export the schema first to keep its definition and versions.": "Tanımını ve sürümlerini korumak için önce şemayı dışa aktarın.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Şemayı silmek, tüm kiracıların kayıtlarını, dosyalarını ve sürümlerini içeren tablosunu kalıcı olarak kaldırır. Denetim kaydı kalır.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Yalnızca arşivlenmiş bir şema kalıcı olarak silinebilir. Önce arşivleyin.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Uygulama şemayı kodunda tanımlıyor: bir sonraki başlatmada geri gelir. Önce koddan kaldırın.",
+  "The schema {0} refers to its records.": "{0} şeması kayıtlarına başvuruyor.",
+  "The mapping {0} reads or writes its records.": "{0} eşlemesi kayıtlarını okuyor veya yazıyor.",
+  "The API binding {0} sends its records.": "{0} API bağlantısı kayıtlarını gönderiyor.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Şemanın kayıtları üzerinde bir iş bekliyor veya çalışıyor. Bitene kadar bekleyin.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Şema silme beklenmedik şekilde başarısız oldu. Hiçbir şey silinmedi.",
+  "Type the key of the schema to delete it.": "Silmek için şemanın anahtarını yazın.",
+  "{0} uses its records.": "{0} kayıtlarını kullanıyor."
 }

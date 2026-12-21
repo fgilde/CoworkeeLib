@@ -77,6 +77,7 @@ public static class SchemaTexts
         DynamicSchemaJobKind.Convert => "Convert values",
         DynamicSchemaJobKind.RemoveColumns => "Remove unused columns",
         DynamicSchemaJobKind.Recompute => "Compute formulas again",
+        DynamicSchemaJobKind.Delete => "Delete for good",
         _ => "Raise records to the current version",
     };
 

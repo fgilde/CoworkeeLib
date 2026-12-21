@@ -35,7 +35,7 @@ internal sealed partial class DynamicSchemaJobRunner(
     public async Task ExecuteAsync(Guid id, CancellationToken cancellationToken)
     {
         // no row: it was erased with its user's data
-        if (await db.Set<DynamicSchemaJob>().SingleOrDefaultAsync(j => j.Id == id, cancellationToken) is not { Kind: DynamicSchemaJobKind.Convert or DynamicSchemaJobKind.Raise or DynamicSchemaJobKind.Recompute } job
+        if (await db.Set<DynamicSchemaJob>().SingleOrDefaultAsync(j => j.Id == id, cancellationToken) is not { Kind: DynamicSchemaJobKind.Convert or DynamicSchemaJobKind.Raise or DynamicSchemaJobKind.Recompute or DynamicSchemaJobKind.Delete } job
             || !(job.Status == DynamicSchemaJobStatus.Queued || (job.Status == DynamicSchemaJobStatus.Running && job.StartedAt < clock.GetUtcNow() - StaleAfter)))
         {
             return;
@@ -48,6 +48,18 @@ internal sealed partial class DynamicSchemaJobRunner(
             await db.SaveChangesAsync(cancellationToken);
             await runtime.EnsureCurrentAsync(cancellationToken);
             var convert = job.Kind == DynamicSchemaJobKind.Convert;
+            if (job.Kind == DynamicSchemaJobKind.Delete)
+            {
+                // the row of the job is saved with what goes; it stays to be followed, the audit entry says the rest
+                var deleted = await services.GetRequiredService<SchemaDeletion>().RunAsync(job, cancellationToken);
+                Track(job);
+                (job.Status, job.FinishedAt, job.Message) = deleted.IsSuccess
+                    ? (DynamicSchemaJobStatus.Completed, clock.GetUtcNow(), null)
+                    : (DynamicSchemaJobStatus.Failed, clock.GetUtcNow(), deleted.Error!.Message);
+                await db.SaveChangesAsync(CancellationToken.None);
+                return;
+            }
+
             if (job.Kind == DynamicSchemaJobKind.Recompute)
             {
                 // the records are saved one by one through the context: their audit entries and messages are their own
@@ -115,12 +127,14 @@ internal sealed partial class DynamicSchemaJobRunner(
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             LogFailed(exception, id);
+            Track(job);
             (job.Status, job.FinishedAt) = (DynamicSchemaJobStatus.Failed, clock.GetUtcNow());
             // what failed may name values of records: into the log only
             job.Message = job.Kind switch
             {
                 DynamicSchemaJobKind.Raise => "Raising the version failed unexpectedly. What was raised stays.",
                 DynamicSchemaJobKind.Recompute => "Computing the formulas again failed unexpectedly. What was computed stays.",
+                DynamicSchemaJobKind.Delete => "Deleting the schema failed unexpectedly. Nothing was deleted.",
                 _ => "The conversion failed unexpectedly. What was converted stays.",
             };
             try
@@ -146,6 +160,15 @@ internal sealed partial class DynamicSchemaJobRunner(
             }
 
             throw;
+        }
+    }
+
+    // a transaction of the tables that failed clears the context: the row of the job is followed again to save how it ended
+    private void Track(DynamicSchemaJob job)
+    {
+        if (db.Entry(job).State == EntityState.Detached)
+        {
+            db.Attach(job);
         }
     }
 

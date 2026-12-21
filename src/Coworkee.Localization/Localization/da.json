@@ -4002,5 +4002,21 @@
   "Missing": "Mangler",
   "Translate the missing ones ({0})": "Oversæt de manglende ({0})",
   "The translation service gave no text.": "Oversættelsestjenesten gav ingen tekst.",
-  "At most 30 languages at once.": "Højst 30 sprog ad gangen."
+  "At most 30 languages at once.": "Højst 30 sprog ad gangen.",
+  "Delete for good": "Slet permanent",
+  "Delete {0} for good?": "Slet {0} permanent?",
+  "{0} is being deleted.": "{0} bliver slettet.",
+  "Records that belong to them": "Poster, der hører til dem",
+  "The schema cannot be deleted yet:": "Skemaet kan ikke slettes endnu:",
+  "Export the schema first to keep its definition and versions.": "Eksportér skemaet først for at beholde dets definition og versioner.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Når skemaet slettes, fjernes dets tabel med alle lejeres poster, deres filer og dets versioner permanent. Revisionssporet bevares.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Kun et arkiveret skema kan slettes permanent. Arkivér det først.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Appen erklærer skemaet i sin kode: det ville komme tilbage ved næste start. Fjern det fra koden først.",
+  "The schema {0} refers to its records.": "Skemaet {0} henviser til dets poster.",
+  "The mapping {0} reads or writes its records.": "Tilknytningen {0} læser eller skriver dets poster.",
+  "The API binding {0} sends its records.": "API-bindingen {0} sender dets poster.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Et job på skemaets poster venter eller kører. Vent, til det er færdigt.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Sletning af skemaet mislykkedes uventet. Intet blev slettet.",
+  "Type the key of the schema to delete it.": "Skriv skemaets nøgle for at slette det.",
+  "{0} uses its records.": "{0} bruger dets poster."
 }

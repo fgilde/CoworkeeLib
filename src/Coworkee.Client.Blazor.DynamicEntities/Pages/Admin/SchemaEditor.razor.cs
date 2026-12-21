@@ -274,6 +274,16 @@ public partial class SchemaEditor
         }
     });
 
+    // the job deletes it; the list shows it until then and loads again on the signal of the schemas
+    private Task DeleteAsync() => OwnAsync(async () =>
+    {
+        if (await DeleteSchemaDialog.ShowAsync(Dialogs, L, Key, Title) is not null)
+        {
+            Snackbar.Add(L["{0} is being deleted.", Title], Severity.Info);
+            Nav.NavigateTo(Schemas.Href(Links));
+        }
+    });
+
     private Task RestoreAsync() => OwnAsync(async () =>
     {
         if (await RunAsync(() => Api.RestoreAsync(Key, _detail!.Schema.ConcurrencyToken)))

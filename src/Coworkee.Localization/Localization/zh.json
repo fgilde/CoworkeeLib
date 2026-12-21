@@ -4002,5 +4002,21 @@
   "Missing": "缺少",
   "Translate the missing ones ({0})": "翻译缺少的语言（{0}）",
   "The translation service gave no text.": "翻译服务未返回文本。",
-  "At most 30 languages at once.": "一次最多 30 种语言。"
+  "At most 30 languages at once.": "一次最多 30 种语言。",
+  "Delete for good": "永久删除",
+  "Delete {0} for good?": "永久删除 {0}？",
+  "{0} is being deleted.": "正在删除 {0}。",
+  "Records that belong to them": "属于它们的记录",
+  "The schema cannot be deleted yet:": "该架构暂时无法删除：",
+  "Export the schema first to keep its definition and versions.": "请先导出架构以保留其定义和版本。",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "删除架构会永久移除其表（包括所有租户的记录及其文件）及其版本。审计记录保留。",
+  "Only an archived schema can be deleted for good. Archive it first.": "只有已归档的架构才能永久删除。请先将其归档。",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "应用在其代码中声明了该架构：下次启动时它会重新出现。请先从代码中删除。",
+  "The schema {0} refers to its records.": "架构 {0} 引用了其记录。",
+  "The mapping {0} reads or writes its records.": "映射 {0} 读取或写入其记录。",
+  "The API binding {0} sends its records.": "API 绑定 {0} 会发送其记录。",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "架构记录上的作业正在等待或运行。请等待其完成。",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "删除架构意外失败。未删除任何内容。",
+  "Type the key of the schema to delete it.": "输入架构的键以将其删除。",
+  "{0} uses its records.": "{0} 使用其记录。"
 }

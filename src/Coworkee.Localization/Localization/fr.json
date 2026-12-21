@@ -4002,5 +4002,21 @@
   "Missing": "Manquant",
   "Translate the missing ones ({0})": "Traduire les manquants ({0})",
   "The translation service gave no text.": "Le service de traduction n'a renvoyé aucun texte.",
-  "At most 30 languages at once.": "30 langues au plus à la fois."
+  "At most 30 languages at once.": "30 langues au plus à la fois.",
+  "Delete for good": "Supprimer définitivement",
+  "Delete {0} for good?": "Supprimer {0} définitivement ?",
+  "{0} is being deleted.": "{0} est en cours de suppression.",
+  "Records that belong to them": "Enregistrements qui leur appartiennent",
+  "The schema cannot be deleted yet:": "Le schéma ne peut pas encore être supprimé :",
+  "Export the schema first to keep its definition and versions.": "Exportez d'abord le schéma pour conserver sa définition et ses versions.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "La suppression du schéma retire définitivement sa table avec les enregistrements de tous les locataires, leurs fichiers et ses versions. La piste d'audit reste.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Seul un schéma archivé peut être supprimé définitivement. Archivez-le d'abord.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "L'application déclare le schéma dans son code : il reviendrait au prochain démarrage. Retirez-le d'abord du code.",
+  "The schema {0} refers to its records.": "Le schéma {0} fait référence à ses enregistrements.",
+  "The mapping {0} reads or writes its records.": "Le mappage {0} lit ou écrit ses enregistrements.",
+  "The API binding {0} sends its records.": "La liaison d'API {0} envoie ses enregistrements.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Une tâche sur les enregistrements du schéma attend ou s'exécute. Attendez qu'elle soit terminée.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "La suppression du schéma a échoué de manière inattendue. Rien n'a été supprimé.",
+  "Type the key of the schema to delete it.": "Saisissez la clé du schéma pour le supprimer.",
+  "{0} uses its records.": "{0} utilise ses enregistrements."
 }

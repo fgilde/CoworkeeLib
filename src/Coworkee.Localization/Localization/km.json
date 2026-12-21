@@ -4002,5 +4002,21 @@
   "Missing": "ខ្វះ",
   "Translate the missing ones ({0})": "បកប្រែអ្វីដែលខ្វះ ({0})",
   "The translation service gave no text.": "សេវាបកប្រែមិនបានផ្តល់អត្ថបទទេ។",
-  "At most 30 languages at once.": "យ៉ាងច្រើន 30 ភាសាក្នុងពេលតែមួយ។"
+  "At most 30 languages at once.": "យ៉ាងច្រើន 30 ភាសាក្នុងពេលតែមួយ។",
+  "Delete for good": "លុបជាអចិន្ត្រៃយ៍",
+  "Delete {0} for good?": "លុប {0} ជាអចិន្ត្រៃយ៍ឬ?",
+  "{0} is being deleted.": "កំពុងលុប {0}។",
+  "Records that belong to them": "កំណត់ត្រាដែលជាកម្មសិទ្ធិរបស់ពួកវា",
+  "The schema cannot be deleted yet:": "មិនទាន់អាចលុបគ្រោងបានទេ៖",
+  "Export the schema first to keep its definition and versions.": "នាំចេញគ្រោងជាមុនសិន ដើម្បីរក្សាការកំណត់ និងកំណែរបស់វា។",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "ការលុបគ្រោងនឹងដកតារាងរបស់វា រួមទាំងកំណត់ត្រារបស់អ្នកជួលទាំងអស់ ឯកសាររបស់ពួកវា និងកំណែរបស់វាជាអចិន្ត្រៃយ៍។ កំណត់ត្រាសវនកម្មនៅដដែល។",
+  "Only an archived schema can be deleted for good. Archive it first.": "មានតែគ្រោងដែលបានរក្សាទុកក្នុងបណ្ណសារប៉ុណ្ណោះដែលអាចលុបជាអចិន្ត្រៃយ៍បាន។ សូមដាក់វាក្នុងបណ្ណសារជាមុនសិន។",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "កម្មវិធីប្រកាសគ្រោងក្នុងកូដរបស់វា៖ វានឹងត្រឡប់មកវិញនៅពេលចាប់ផ្តើមលើកក្រោយ។ សូមដកវាចេញពីកូដជាមុនសិន។",
+  "The schema {0} refers to its records.": "គ្រោង {0} យោងទៅកំណត់ត្រារបស់វា។",
+  "The mapping {0} reads or writes its records.": "ការផ្គូផ្គង {0} អាន ឬសរសេរកំណត់ត្រារបស់វា។",
+  "The API binding {0} sends its records.": "ការភ្ជាប់ API {0} ផ្ញើកំណត់ត្រារបស់វា។",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "ការងារលើកំណត់ត្រានៃគ្រោងកំពុងរង់ចាំ ឬដំណើរការ។ សូមរង់ចាំរហូតដល់វាបញ្ចប់។",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "ការលុបគ្រោងបានបរាជ័យដោយមិននឹកស្មាន។ គ្មានអ្វីត្រូវបានលុបទេ។",
+  "Type the key of the schema to delete it.": "វាយកូនសោនៃគ្រោងដើម្បីលុបវា។",
+  "{0} uses its records.": "{0} ប្រើកំណត់ត្រារបស់វា។"
 }

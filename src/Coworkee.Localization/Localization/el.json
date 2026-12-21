@@ -4002,5 +4002,21 @@
   "Missing": "Λείπει",
   "Translate the missing ones ({0})": "Μετάφραση όσων λείπουν ({0})",
   "The translation service gave no text.": "Η υπηρεσία μετάφρασης δεν έδωσε κείμενο.",
-  "At most 30 languages at once.": "Έως 30 γλώσσες κάθε φορά."
+  "At most 30 languages at once.": "Έως 30 γλώσσες κάθε φορά.",
+  "Delete for good": "Οριστική διαγραφή",
+  "Delete {0} for good?": "Οριστική διαγραφή του {0};",
+  "{0} is being deleted.": "Το {0} διαγράφεται.",
+  "Records that belong to them": "Εγγραφές που ανήκουν σε αυτές",
+  "The schema cannot be deleted yet:": "Το σχήμα δεν μπορεί να διαγραφεί ακόμη:",
+  "Export the schema first to keep its definition and versions.": "Εξαγάγετε πρώτα το σχήμα για να κρατήσετε τον ορισμό και τις εκδόσεις του.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Η διαγραφή του σχήματος αφαιρεί οριστικά τον πίνακά του με τις εγγραφές κάθε μισθωτή, τα αρχεία τους και τις εκδόσεις του. Το ίχνος ελέγχου παραμένει.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Μόνο ένα αρχειοθετημένο σχήμα μπορεί να διαγραφεί οριστικά. Αρχειοθετήστε το πρώτα.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Η εφαρμογή δηλώνει το σχήμα στον κώδικά της: θα επέστρεφε στην επόμενη εκκίνηση. Αφαιρέστε το πρώτα από τον κώδικα.",
+  "The schema {0} refers to its records.": "Το σχήμα {0} αναφέρεται στις εγγραφές του.",
+  "The mapping {0} reads or writes its records.": "Η αντιστοίχιση {0} διαβάζει ή γράφει τις εγγραφές του.",
+  "The API binding {0} sends its records.": "Η σύνδεση API {0} στέλνει τις εγγραφές του.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Μια εργασία στις εγγραφές του σχήματος περιμένει ή εκτελείται. Περιμένετε να ολοκληρωθεί.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Η διαγραφή του σχήματος απέτυχε απροσδόκητα. Δεν διαγράφηκε τίποτα.",
+  "Type the key of the schema to delete it.": "Πληκτρολογήστε το κλειδί του σχήματος για να το διαγράψετε.",
+  "{0} uses its records.": "Το {0} χρησιμοποιεί τις εγγραφές του."
 }

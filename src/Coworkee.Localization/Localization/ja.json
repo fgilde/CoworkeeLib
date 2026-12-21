@@ -4002,5 +4002,21 @@
   "Missing": "未入力",
   "Translate the missing ones ({0})": "未入力を翻訳 ({0})",
   "The translation service gave no text.": "翻訳サービスからテキストが返されませんでした。",
-  "At most 30 languages at once.": "一度に最大 30 言語。"
+  "At most 30 languages at once.": "一度に最大 30 言語。",
+  "Delete for good": "完全に削除",
+  "Delete {0} for good?": "{0} を完全に削除しますか?",
+  "{0} is being deleted.": "{0} を削除しています。",
+  "Records that belong to them": "それらに属するレコード",
+  "The schema cannot be deleted yet:": "スキーマはまだ削除できません:",
+  "Export the schema first to keep its definition and versions.": "定義とバージョンを残すには、先にスキーマをエクスポートしてください。",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "スキーマを削除すると、すべてのテナントのレコード、そのファイル、バージョンを含むテーブルが完全に削除されます。監査証跡は残ります。",
+  "Only an archived schema can be deleted for good. Archive it first.": "完全に削除できるのはアーカイブ済みのスキーマだけです。先にアーカイブしてください。",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "アプリはコードでスキーマを宣言しています。次回の起動で元に戻ります。先にコードから削除してください。",
+  "The schema {0} refers to its records.": "スキーマ {0} がそのレコードを参照しています。",
+  "The mapping {0} reads or writes its records.": "マッピング {0} がそのレコードを読み書きしています。",
+  "The API binding {0} sends its records.": "API バインディング {0} がそのレコードを送信しています。",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "スキーマのレコードに対するジョブが待機中または実行中です。完了するまでお待ちください。",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "スキーマの削除が予期せず失敗しました。何も削除されていません。",
+  "Type the key of the schema to delete it.": "削除するにはスキーマのキーを入力してください。",
+  "{0} uses its records.": "{0} がそのレコードを使用しています。"
 }

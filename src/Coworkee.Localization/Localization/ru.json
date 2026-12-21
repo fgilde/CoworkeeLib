@@ -4002,5 +4002,21 @@
   "Missing": "Отсутствует",
   "Translate the missing ones ({0})": "Перевести недостающие ({0})",
   "The translation service gave no text.": "Служба перевода не вернула текст.",
-  "At most 30 languages at once.": "Не более 30 языков за раз."
+  "At most 30 languages at once.": "Не более 30 языков за раз.",
+  "Delete for good": "Удалить навсегда",
+  "Delete {0} for good?": "Удалить {0} навсегда?",
+  "{0} is being deleted.": "{0} удаляется.",
+  "Records that belong to them": "Записи, принадлежащие им",
+  "The schema cannot be deleted yet:": "Схему пока нельзя удалить:",
+  "Export the schema first to keep its definition and versions.": "Сначала экспортируйте схему, чтобы сохранить её определение и версии.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Удаление схемы навсегда удаляет её таблицу с записями всех арендаторов, их файлами и её версиями. Журнал аудита сохраняется.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Навсегда можно удалить только архивированную схему. Сначала архивируйте её.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Приложение объявляет схему в своём коде: она вернётся при следующем запуске. Сначала удалите её из кода.",
+  "The schema {0} refers to its records.": "Схема {0} ссылается на её записи.",
+  "The mapping {0} reads or writes its records.": "Сопоставление {0} читает или записывает её записи.",
+  "The API binding {0} sends its records.": "Привязка API {0} отправляет её записи.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Задание над записями схемы ожидает или выполняется. Дождитесь его завершения.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Удаление схемы неожиданно завершилось ошибкой. Ничего не удалено.",
+  "Type the key of the schema to delete it.": "Введите ключ схемы, чтобы удалить её.",
+  "{0} uses its records.": "{0} использует её записи."
 }

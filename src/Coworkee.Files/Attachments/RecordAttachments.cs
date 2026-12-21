@@ -100,6 +100,9 @@ internal sealed class RecordAttachments(
     public async Task DeleteAllAsync(string entityType, Guid entityId, CancellationToken cancellationToken) =>
         Remove(await db.Set<RecordAttachment>().Where(a => a.EntityType == entityType && a.EntityId == entityId).ToListAsync(cancellationToken));
 
+    public async Task<int> DeleteAllOfTypeAsync(string entityType, CancellationToken cancellationToken) =>
+        Remove(await db.Set<RecordAttachment>().IgnoreQueryFilters().Where(a => a.EntityType == entityType).ToListAsync(cancellationToken));
+
     public async Task<IReadOnlyList<RecordAttachmentDto>> ListAsync(string entityType, Guid entityId, string? slot = null, CancellationToken cancellationToken = default) =>
         await db.Set<RecordAttachment>().AsNoTracking().Where(a => a.EntityType == entityType && a.EntityId == entityId && (slot == null || a.Slot == slot))
             .OrderBy(a => a.CreatedAt).Select(a => ToDto(a)).ToListAsync(cancellationToken);

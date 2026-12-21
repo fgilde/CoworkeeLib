@@ -4002,5 +4002,21 @@
   "Missing": "Chybí",
   "Translate the missing ones ({0})": "Přeložit chybějící ({0})",
   "The translation service gave no text.": "Překladová služba nevrátila žádný text.",
-  "At most 30 languages at once.": "Nejvýše 30 jazyků najednou."
+  "At most 30 languages at once.": "Nejvýše 30 jazyků najednou.",
+  "Delete for good": "Smazat natrvalo",
+  "Delete {0} for good?": "Smazat {0} natrvalo?",
+  "{0} is being deleted.": "{0} se maže.",
+  "Records that belong to them": "Záznamy, které k nim patří",
+  "The schema cannot be deleted yet:": "Schéma zatím nelze smazat:",
+  "Export the schema first to keep its definition and versions.": "Nejprve schéma exportujte, abyste zachovali jeho definici a verze.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Smazáním schématu se natrvalo odstraní jeho tabulka se záznamy všech tenantů, jejich soubory a verze. Auditní záznam zůstane.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Natrvalo lze smazat jen archivované schéma. Nejprve ho archivujte.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Aplikace deklaruje schéma ve svém kódu: při dalším spuštění by se vrátilo. Nejprve ho odstraňte z kódu.",
+  "The schema {0} refers to its records.": "Schéma {0} odkazuje na jeho záznamy.",
+  "The mapping {0} reads or writes its records.": "Mapování {0} čte nebo zapisuje jeho záznamy.",
+  "The API binding {0} sends its records.": "Vazba API {0} odesílá jeho záznamy.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Úloha nad záznamy schématu čeká nebo běží. Počkejte, až skončí.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Smazání schématu neočekávaně selhalo. Nic nebylo smazáno.",
+  "Type the key of the schema to delete it.": "Pro smazání zadejte klíč schématu.",
+  "{0} uses its records.": "{0} používá jeho záznamy."
 }

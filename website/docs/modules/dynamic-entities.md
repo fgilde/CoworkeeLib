@@ -27,7 +27,7 @@ Add `typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensio
 
 ## Schemas, properties and groups
 
-*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, host only) lists the schemas with title, key, entity set, version, number of records, a chip for a draft, an archived schema or one from code; it creates, imports, exports, archives and restores. Schemas are defined once per installation; their records belong to each tenant.
+*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, host only) lists the schemas with title, key, entity set, version, number of records, a chip for a draft, an archived schema or one from code; it creates, imports, exports, archives, restores and deletes archived schemas for good. Schemas are defined once per installation; their records belong to each tenant.
 
 A schema has a **key** (`Move`, also the name of its record type and of its permissions), an **entity set** (`Moves`, the OData set and the address `/data/Moves`), titles per language, an icon, a display template (`{{Number}} - {{Customer.Name}}`, the text that stands for a record in references, lookups and titles), a grouping style (one line, tabs or dock panels for the edit dialog and the record page), a permission mode, the tenants it is limited to and whether it shows in the navigation.
 
@@ -66,6 +66,7 @@ Changes go into a **draft**; the state bar says whether there are none, whether 
 - **Versions** tab: every version with author, time and note, compared with the one before.
 - **Remove unused columns** (menu): columns no version in use needs any more (a property removed and no record on an old version) are dropped after a confirmation, as a job.
 - **Archive** hides a schema and its records from users; *Restore* brings both back.
+- **Delete for good** (menu or the notice of an archived schema) removes an archived schema with the records of every tenant. The dialog counts the records, their files and the records that belong to them, offers *Export* of the schema first and asks for the key typed again. It lists what keeps the schema instead: another schema that refers to it (in any version or its draft), a mapping or an API binding that names its list, the code of the app that declares it, or a job on its records that waits or runs. A job (the *Jobs* tab, kind *Delete for good*) drops the table, the files, the versions, the documents waiting for an import, the reference pictures, the data filters of its list and the grants of its permissions in one transaction, writes an audit entry with the counts and signals every client: lists and navigation update at once. The audit trail of the schema and its records stays. REST: `GET /api/v1/dynamic-schemas/{key}/deletion` and `DELETE /api/v1/dynamic-schemas/{key}?confirm={key}` (the answer is the job), both with `DynamicEntities.Schemas.Manage`. A module that keeps the name of an entity set registers an `IEntitySetUsage` (Coworkee.OData) so that such a set is not deleted while it is named.
 
 ![The publish preview: changes, new columns, records](../assets/screenshots/dynamic-entities-publish-light.webp){ .shot loading=lazy }
 

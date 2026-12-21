@@ -4002,5 +4002,21 @@
   "Missing": "Бракує",
   "Translate the missing ones ({0})": "Перекласти відсутні ({0})",
   "The translation service gave no text.": "Служба перекладу не повернула текст.",
-  "At most 30 languages at once.": "Не більше 30 мов за раз."
+  "At most 30 languages at once.": "Не більше 30 мов за раз.",
+  "Delete for good": "Видалити назавжди",
+  "Delete {0} for good?": "Видалити {0} назавжди?",
+  "{0} is being deleted.": "{0} видаляється.",
+  "Records that belong to them": "Записи, що їм належать",
+  "The schema cannot be deleted yet:": "Схему поки не можна видалити:",
+  "Export the schema first to keep its definition and versions.": "Спочатку експортуйте схему, щоб зберегти її визначення та версії.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Видалення схеми назавжди видаляє її таблицю із записами всіх орендарів, їхніми файлами та її версіями. Журнал аудиту залишається.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Назавжди можна видалити лише архівовану схему. Спочатку заархівуйте її.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Застосунок оголошує схему у своєму коді: вона повернеться під час наступного запуску. Спочатку видаліть її з коду.",
+  "The schema {0} refers to its records.": "Схема {0} посилається на її записи.",
+  "The mapping {0} reads or writes its records.": "Зіставлення {0} читає або записує її записи.",
+  "The API binding {0} sends its records.": "Прив'язка API {0} надсилає її записи.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Завдання над записами схеми очікує або виконується. Дочекайтеся завершення.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Видалення схеми несподівано не вдалося. Нічого не видалено.",
+  "Type the key of the schema to delete it.": "Введіть ключ схеми, щоб видалити її.",
+  "{0} uses its records.": "{0} використовує її записи."
 }

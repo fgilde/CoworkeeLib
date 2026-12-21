@@ -4002,5 +4002,21 @@
   "Missing": "Saknas",
   "Translate the missing ones ({0})": "Översätt de som saknas ({0})",
   "The translation service gave no text.": "Översättningstjänsten gav ingen text.",
-  "At most 30 languages at once.": "Högst 30 språk åt gången."
+  "At most 30 languages at once.": "Högst 30 språk åt gången.",
+  "Delete for good": "Radera permanent",
+  "Delete {0} for good?": "Radera {0} permanent?",
+  "{0} is being deleted.": "{0} raderas.",
+  "Records that belong to them": "Poster som hör till dem",
+  "The schema cannot be deleted yet:": "Schemat kan inte raderas ännu:",
+  "Export the schema first to keep its definition and versions.": "Exportera schemat först för att behålla dess definition och versioner.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "När schemat raderas tas dess tabell med alla hyresgästers poster, deras filer och dess versioner bort permanent. Granskningsloggen finns kvar.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Endast ett arkiverat schema kan raderas permanent. Arkivera det först.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Appen deklarerar schemat i sin kod: det skulle komma tillbaka vid nästa start. Ta bort det från koden först.",
+  "The schema {0} refers to its records.": "Schemat {0} refererar till dess poster.",
+  "The mapping {0} reads or writes its records.": "Mappningen {0} läser eller skriver dess poster.",
+  "The API binding {0} sends its records.": "API-bindningen {0} skickar dess poster.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Ett jobb på schemats poster väntar eller körs. Vänta tills det är klart.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Raderingen av schemat misslyckades oväntat. Inget raderades.",
+  "Type the key of the schema to delete it.": "Skriv schemats nyckel för att radera det.",
+  "{0} uses its records.": "{0} använder dess poster."
 }

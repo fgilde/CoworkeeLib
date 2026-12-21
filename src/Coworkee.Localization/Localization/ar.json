@@ -4002,5 +4002,21 @@
   "Missing": "ناقص",
   "Translate the missing ones ({0})": "ترجمة الناقصة ({0})",
   "The translation service gave no text.": "لم تُرجع خدمة الترجمة أي نص.",
-  "At most 30 languages at once.": "30 لغة على الأكثر في المرة الواحدة."
+  "At most 30 languages at once.": "30 لغة على الأكثر في المرة الواحدة.",
+  "Delete for good": "حذف نهائي",
+  "Delete {0} for good?": "حذف {0} نهائيًا؟",
+  "{0} is being deleted.": "جارٍ حذف {0}.",
+  "Records that belong to them": "سجلات تابعة لها",
+  "The schema cannot be deleted yet:": "لا يمكن حذف المخطط بعد:",
+  "Export the schema first to keep its definition and versions.": "صدّر المخطط أولاً للاحتفاظ بتعريفه وإصداراته.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "يؤدي حذف المخطط إلى إزالة جدوله مع سجلات كل المستأجرين وملفاتها وإصداراته نهائيًا. يبقى سجل التدقيق.",
+  "Only an archived schema can be deleted for good. Archive it first.": "لا يمكن حذف إلا مخطط مؤرشف نهائيًا. أرشفه أولاً.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "يعرّف التطبيق المخطط في شيفرته: سيعود عند التشغيل التالي. أزله من الشيفرة أولاً.",
+  "The schema {0} refers to its records.": "يشير المخطط {0} إلى سجلاته.",
+  "The mapping {0} reads or writes its records.": "يقرأ التعيين {0} سجلاته أو يكتبها.",
+  "The API binding {0} sends its records.": "يرسل ربط API {0} سجلاته.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "هناك مهمة على سجلات المخطط في الانتظار أو قيد التشغيل. انتظر حتى تنتهي.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "فشل حذف المخطط بشكل غير متوقع. لم يُحذف شيء.",
+  "Type the key of the schema to delete it.": "اكتب مفتاح المخطط لحذفه.",
+  "{0} uses its records.": "يستخدم {0} سجلاته."
 }

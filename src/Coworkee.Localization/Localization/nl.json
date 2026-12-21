@@ -4002,5 +4002,21 @@
   "Missing": "Ontbreekt",
   "Translate the missing ones ({0})": "Ontbrekende vertalen ({0})",
   "The translation service gave no text.": "De vertaaldienst gaf geen tekst.",
-  "At most 30 languages at once.": "Hoogstens 30 talen tegelijk."
+  "At most 30 languages at once.": "Hoogstens 30 talen tegelijk.",
+  "Delete for good": "Definitief verwijderen",
+  "Delete {0} for good?": "{0} definitief verwijderen?",
+  "{0} is being deleted.": "{0} wordt verwijderd.",
+  "Records that belong to them": "Records die erbij horen",
+  "The schema cannot be deleted yet:": "Het schema kan nog niet worden verwijderd:",
+  "Export the schema first to keep its definition and versions.": "Exporteer eerst het schema om de definitie en versies te bewaren.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Het verwijderen van het schema verwijdert de tabel met de records van alle tenants, hun bestanden en de versies definitief. Het auditspoor blijft.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Alleen een gearchiveerd schema kan definitief worden verwijderd. Archiveer het eerst.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "De app declareert het schema in zijn code: het zou bij de volgende start terugkomen. Verwijder het eerst uit de code.",
+  "The schema {0} refers to its records.": "Het schema {0} verwijst naar de records ervan.",
+  "The mapping {0} reads or writes its records.": "De koppeling {0} leest of schrijft de records ervan.",
+  "The API binding {0} sends its records.": "De API-koppeling {0} verstuurt de records ervan.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Een taak op de records van het schema wacht of loopt. Wacht tot die klaar is.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Het verwijderen van het schema is onverwacht mislukt. Er is niets verwijderd.",
+  "Type the key of the schema to delete it.": "Typ de sleutel van het schema om het te verwijderen.",
+  "{0} uses its records.": "{0} gebruikt de records ervan."
 }

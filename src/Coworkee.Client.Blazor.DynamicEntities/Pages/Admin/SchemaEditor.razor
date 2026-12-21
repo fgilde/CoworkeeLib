@@ -36,6 +36,10 @@ else
             {
                 <MudMenuItem Icon="@Icons.Material.Outlined.Archive" OnClick="ArchiveAsync" data-testid="schema-archive">@L["Archive"]</MudMenuItem>
             }
+            else
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.DeleteForever" IconColor="Color.Error" OnClick="DeleteAsync" data-testid="schema-delete-menu">@L["Delete for good"]</MudMenuItem>
+            }
         </MudMenu>
     </PageHeader>
 
@@ -54,6 +58,7 @@ else
             <div class="d-flex align-center flex-wrap gap-3">
                 <span>@L["This schema is archived: nobody sees or changes its records."]</span>
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Unarchive" OnClick="RestoreAsync" data-testid="schema-restore">@L["Restore"]</MudButton>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Outlined.DeleteForever" OnClick="DeleteAsync" data-testid="schema-delete-start">@L["Delete for good"]</MudButton>
             </div>
         </MudAlert>
     }

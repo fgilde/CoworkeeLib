@@ -4002,5 +4002,21 @@
   "Missing": "Fehlt",
   "Translate the missing ones ({0})": "Fehlende übersetzen ({0})",
   "The translation service gave no text.": "Der Übersetzungsdienst hat keinen Text geliefert.",
-  "At most 30 languages at once.": "Höchstens 30 Sprachen auf einmal."
+  "At most 30 languages at once.": "Höchstens 30 Sprachen auf einmal.",
+  "Delete for good": "Endgültig löschen",
+  "Delete {0} for good?": "{0} endgültig löschen?",
+  "{0} is being deleted.": "{0} wird gelöscht.",
+  "Records that belong to them": "Datensätze, die zu ihnen gehören",
+  "The schema cannot be deleted yet:": "Das Schema kann noch nicht gelöscht werden:",
+  "Export the schema first to keep its definition and versions.": "Exportieren Sie das Schema vorher, um seine Definition und Versionen zu behalten.",
+  "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Das Löschen des Schemas entfernt seine Tabelle mit den Datensätzen aller Mandanten, ihren Dateien und seinen Versionen endgültig. Das Änderungsprotokoll bleibt.",
+  "Only an archived schema can be deleted for good. Archive it first.": "Nur ein archiviertes Schema kann endgültig gelöscht werden. Archivieren Sie es zuerst.",
+  "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Die App deklariert das Schema in ihrem Code: Es käme beim nächsten Start zurück. Entfernen Sie es zuerst aus dem Code.",
+  "The schema {0} refers to its records.": "Das Schema {0} verweist auf seine Datensätze.",
+  "The mapping {0} reads or writes its records.": "Die Zuordnung {0} liest oder schreibt seine Datensätze.",
+  "The API binding {0} sends its records.": "Die API-Bindung {0} sendet seine Datensätze.",
+  "A job on the records of the schema waits or runs. Wait until it is done.": "Ein Auftrag auf den Datensätzen des Schemas wartet oder läuft. Warten Sie, bis er fertig ist.",
+  "Deleting the schema failed unexpectedly. Nothing was deleted.": "Das Löschen des Schemas ist unerwartet fehlgeschlagen. Nichts wurde gelöscht.",
+  "Type the key of the schema to delete it.": "Geben Sie den Schlüssel des Schemas ein, um es zu löschen.",
+  "{0} uses its records.": "{0} verwendet seine Datensätze."
 }
