@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unveröffentlicht
+## 0.1.64 (2026-12-21)
 
 - Dynamische Entitäten: der Titel eines dynamischen Sets (Kacheln für Import und Export, die Listen *Von*/*Nach* der Zuordnungen, exportierte Tabellen) und die Beschriftungen seiner Felder als Ziel einer Zuordnung kommen in der Sprache des Benutzers, wo das Schema einen Titel in ihr hat (`de-CH` fällt auf `de` zurück), sonst auf Englisch zum Übersetzen im Client. Neu: `ODataEntityRegistration.Titles` und `TitleIn(culture)` (Coworkee.OData), `CultureTexts.In` (`Coworkee.Contracts.Localization`).
 - Dynamische Entitäten: Schemas, Wertelisten, Konstanten, Referenzbilder und Zuordnungen gehören der ganzen Installation und werden jetzt **nur aus dem System-Mandanten verwaltet**, auch über die API: jede solche Anfrage trägt das neue `[HostOnly]` (`Coworkee.Application.Authorization`) und beantwortet einem Benutzer eines anderen Mandanten `403 auth.host_only`, auch seinem Administrator, der `DynamicEntities.Schemas.Manage` ebenfalls hat (die Menüeinträge waren schon nur für den Host). Endgültiges Löschen eines Schemas schreibt seinen Audit-Eintrag in das Protokoll jedes Mandanten, der Datensätze oder Dateien verliert, entfernt, was die Extraktion aus seinen wartenden Dokumenten gelesen hat, und die geplanten Exporte seiner Liste (sie scheiterten bei jedem Lauf), prüft in der Transaktion, die die Tabelle löscht, erneut, was das Schema hält, und ein zweites, inzwischen angestoßenes Löschen geht im ersten auf. Apps: ein Mandanten-Administrator, der Schemas über die API bearbeitet hat, braucht jetzt einen Benutzer des System-Mandanten.

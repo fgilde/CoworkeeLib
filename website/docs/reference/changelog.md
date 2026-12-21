@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.64 (2026-12-21)
 
 - Dynamic entities: the title of a dynamic set (import and export tiles, the *From*/*To* lists of mappings, exported tables) and the labels of its fields as mapping targets come in the user's language where the schema has a title in it (`de-CH` falls back to `de`), else in English for the client to translate. New `ODataEntityRegistration.Titles` and `TitleIn(culture)` (Coworkee.OData), `CultureTexts.In` (`Coworkee.Contracts.Localization`).
 - Dynamic entities: schemas, value lists, constants, reference pictures and mappings belong to the whole installation and are now **managed from the system tenant only**, in the API too: every such request carries the new `[HostOnly]` (`Coworkee.Application.Authorization`) and answers `403 auth.host_only` to a user of another tenant, also to its administrator, who holds `DynamicEntities.Schemas.Manage` as well (the menu entries were host only already). Deleting a schema for good writes its audit entry into the trail of each tenant that lost records or files, removes what the extraction read from its waiting documents and the scheduled exports of its list (they failed at every run), checks what keeps the schema again inside the transaction that drops the table, and a second deletion queued meanwhile goes along with the first. Apps: a tenant administrator who edited schemas through the API needs a user of the system tenant now.
