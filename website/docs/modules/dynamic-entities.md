@@ -114,7 +114,7 @@ REST: `GET|POST /api/v1/dynamic-value-lists`, `PUT|DELETE /api/v1/dynamic-value-
 
 ### Constants
 
-A **constant** is a named value per period that formulas read with `const("Rate")`: a VAT rate, a fuel surcharge, a minimum price. Its periods (*from*, *to*, a number, a text, a date or true/false) say which value holds on which day; the name cannot change once created. REST: `GET|POST /api/v1/dynamic-constants`, `PUT|DELETE /api/v1/dynamic-constants/{id}`.
+A **constant** is a named value per period that formulas read with `const("Rate")`: a VAT rate, a fuel surcharge, a minimum price. Its periods (*from*, *to*, a number, a text, a date or true/false) say which value holds on which day; the name (a capital letter, then letters, digits and `_`, so `VatRate` or `WAY2OFD_URL`) cannot change once created. REST: `GET|POST /api/v1/dynamic-constants`, `PUT|DELETE /api/v1/dynamic-constants/{id}`. The addresses of [external APIs](external-apis.md#connections) read them as well: `{{Name}}` takes the value that holds today when no setting has that name.
 
 ## Formulas
 

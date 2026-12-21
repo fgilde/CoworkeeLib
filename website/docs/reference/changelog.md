@@ -2,6 +2,11 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Mappings and external API bindings from a compiled set read **many-to-many collections** with `children("X")` as well (EF skip navigations, read through their join table: `count(children("Tags"))`, `sum(children("Tags").Priority)`); before, such a rule failed with *There are no records of Tags here.* and the editors did not offer the collection. The rows go through the target set's permission, row and data filters like those of a one-to-many collection.
+- External APIs: `{{Name}}` and `{setting:Name}` in a connection's base address and in the address of *Import OpenAPI* take the value of a **constant** of the dynamic entities (*Value lists → Constants*, the value that holds today) when no setting has that name, so an address needs no setting in code; constant names may hold `_` now (`WAY2OFD_URL`, `DynamicNames.CheckConstant`). Settings come first; a name that is neither is refused (*There is no setting or constant 'X'.*), a constant without a value today fails the call. New `IFormulaConstants` (`Coworkee.OData.Mapping`), registered by the dynamic entities. See [External APIs](../modules/external-apis.md#connections).
+
 ## 0.1.64 (2026-12-21)
 
 - Dynamic entities: the title of a dynamic set (import and export tiles, the *From*/*To* lists of mappings, exported tables) and the labels of its fields as mapping targets come in the user's language where the schema has a title in it (`de-CH` falls back to `de`), else in English for the client to translate. New `ODataEntityRegistration.Titles` and `TitleIn(culture)` (Coworkee.OData), `CultureTexts.In` (`Coworkee.Contracts.Localization`).

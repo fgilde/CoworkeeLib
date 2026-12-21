@@ -12,7 +12,7 @@
                 }
             </MudSelect>
             <MudTextField T="string" @bind-Value="_baseUrl" Label="@L["Base address"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="2000"
-                          HelperText="@L["For example https://api.example.com/v1; {setting:Name} puts in the value of a setting."]" data-testid="connection-base-url" />
+                          HelperText="@L["For example https://api.example.com/v1; {{Name}} or {setting:Name} puts in the value of a setting or a constant."]" data-testid="connection-base-url" />
             <MudSelect T="ExternalApiAuth" @bind-Value="_auth" Label="@L["Sign-in"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="connection-auth">
                 @foreach (var auth in Enum.GetValues<ExternalApiAuth>())
                 {
