@@ -91,6 +91,7 @@ public sealed class DataTableTests : ClientTestBase
         table.WaitForAssertion(() => _odata.Loads.ShouldBe(2));
         (await SentAsync("odata/Gadgets")).ShouldBe("1");
         (await SentAsync("api/v1/client-entities/Gadgets/snapshot")).ShouldBeNull("a local copy holds what he sees without them");
+        (await SentAsync("tiles/1.png", "https://cdn.other.test")).ShouldBeNull("another origin would fail its CORS preflight on the header");
 
         // a filter changed and no longer narrows his rows: the hint goes
         exempt = false;
@@ -98,14 +99,14 @@ public sealed class DataTableTests : ClientTestBase
         clock.Advance(TimeSpan.FromMilliseconds(300));
         table.WaitForAssertion(() => table.FindAll("[data-testid='table-data-filters-exempt']").ShouldBeEmpty());
 
-        async Task<string?> SentAsync(string path)
+        async Task<string?> SentAsync(string path, string origin = "https://app.test")
         {
             string? header = null;
-            using var invoker = new HttpMessageInvoker(new DataFilterSwitchHandler(filters)
+            using var invoker = new HttpMessageInvoker(new DataFilterSwitchHandler(filters, new Uri("https://app.test/"))
             {
                 InnerHandler = new Answer(request => header = request.Headers.TryGetValues(DataFilterSwitch.Header, out var values) ? values.Single() : null),
             });
-            using var response = await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"https://app.test/{path}"), Xunit.TestContext.Current.CancellationToken);
+            using var response = await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{origin}/{path}"), Xunit.TestContext.Current.CancellationToken);
             return header;
         }
     }
