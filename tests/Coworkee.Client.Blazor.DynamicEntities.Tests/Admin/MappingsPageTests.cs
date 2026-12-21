@@ -97,6 +97,25 @@ public sealed class MappingsPageTests : AdminTestBase
     }
 
     [Fact]
+    public async Task The_live_value_of_a_field_that_takes_a_record_is_the_record_s_title()
+    {
+        Assistant.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new Contracts.Ai.AiStatusDto(false));
+        var acme = Guid.NewGuid();
+        Api.GetMappingFieldsAsync("Moves", "Leads", Arg.Any<CancellationToken>()).Returns(new DynamicMappingFieldsDto(["Customer"],
+            [new ImportFieldDto("Customer", "Customer", "Guid", false, LookupSet: "Customers")],
+            [new FormulaFieldDto("Customer", "Customer", FormulaFieldKind.Reference)]));
+        Api.PreviewMappingAsync(default!, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<DynamicMappedRecordDto>>(
+            [new DynamicMappedRecordDto(Guid.NewGuid(), new Dictionary<string, object?> { ["Customer"] = JsonSerializer.SerializeToElement(acme) }, new Dictionary<string, string>())]));
+        Api.LookupAsync("Customers", Arg.Any<IReadOnlyCollection<Guid>?>(), null, null, Arg.Any<CancellationToken>()).Returns([new ReferenceTitleDto(acme, "Acme Ltd")]);
+
+        _ = await OpenAsync(() => MappingDialog.ShowAsync(DialogService, L, Leads with { Rules = [new MappingRule("Customer", "{Customer}")] }), "mapping-dialog");
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-rule-Customer-live']").TextContent.ShouldContain("Acme Ltd"));
+        Dialogs.Find("[data-testid='mapping-preview'] tbody td").TextContent.ShouldContain("Acme Ltd");
+        await Api.Received(1).LookupAsync("Customers", Arg.Is<IReadOnlyCollection<Guid>?>(ids => ids!.SequenceEqual(new[] { acme })), null, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task A_list_views_its_records_as_the_target_of_a_mapping()
     {
         Api.ViewMappingAsync(Leads.Id, null, Arg.Any<CancellationToken>()).Returns(new DynamicMappingViewDto(

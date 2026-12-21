@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Components.Fields;
@@ -88,8 +89,38 @@ public partial class MappingDialog
 
     private string? Live(string target) =>
         Sample is { } record && !string.IsNullOrWhiteSpace(Formula(target)) && !record.Errors.ContainsKey(target) && record.Values.ContainsKey(target)
-            ? MappingValues.Text(record.Values[target], L) is { Length: > 0 } text ? text : L["(empty)"]
+            ? Shown(target, record.Values[target]) is { Length: > 0 } text ? text : L["(empty)"]
             : null;
+
+    // a field that takes a record shows the record's title, not its key
+    private string? Shown(string target, object? value) =>
+        RecordId(value) is { } id && _titles.TryGetValue((LookupSet(target) ?? string.Empty, id), out var title) ? title : MappingValues.Text(value, L);
+
+    private string? LookupSet(string target) => _fields?.Target.FirstOrDefault(f => f.Name == target)?.LookupSet;
+
+    private static Guid? RecordId(object? value) =>
+        value is JsonElement { ValueKind: JsonValueKind.String } text && Guid.TryParse(text.GetString(), out var id) ? id : value as Guid?;
+
+    private readonly Dictionary<(string Set, Guid Id), string> _titles = [];
+
+    private async Task TitlesAsync(IReadOnlyList<DynamicMappedRecordDto> preview)
+    {
+        foreach (var group in preview.SelectMany(r => r.Values).Select(v => (Set: LookupSet(v.Key), Id: RecordId(v.Value)))
+                     .Where(v => v.Set is not null && v.Id is not null && !_titles.ContainsKey((v.Set, v.Id.Value))).GroupBy(v => v.Set!))
+        {
+            try
+            {
+                foreach (var found in await Api.LookupAsync(group.Key, [.. group.Select(v => v.Id!.Value).Distinct()]))
+                {
+                    _titles[(group.Key, found.Id)] = found.Title;
+                }
+            }
+            catch (ApiException)
+            {
+                // the key stays shown
+            }
+        }
+    }
 
     private string? LiveError(string target) => Sample?.Errors.TryGetValue(target, out var error) == true && !_errors.ContainsKey(target) ? L[error] : null;
 
@@ -161,6 +192,7 @@ public partial class MappingDialog
         await RunAsync(async () =>
         {
             _preview = await Api.PreviewMappingAsync(new DynamicMappingPreviewRequest(_source, rules));
+            await TitlesAsync(_preview);
             _errors = rules.Select(r => r.Target)
                 .Where(t => _preview.Count > 0 && _preview.All(p => p.Errors.ContainsKey(t)))
                 .ToDictionary(t => t, t => L[_preview[0].Errors[t]].ToString());
