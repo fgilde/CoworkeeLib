@@ -32,8 +32,8 @@
             else
             {
                 <div class="d-flex align-center flex-wrap gap-2 mb-3">
-                    <MudText Typo="Typo.body2" Class="flex-grow-1">@L["Export the schema first to keep its definition and versions."]</MudText>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Download" OnClick="ExportAsync" data-testid="schema-delete-export">@L["Export"]</MudButton>
+                    <MudText Typo="Typo.body2" Class="flex-grow-1">@L["Export the schema first to keep its definition and versions. The export holds no records: export them from the list before."]</MudText>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Download" OnClick="ExportAsync" data-testid="schema-delete-export">@L["Export definition"]</MudButton>
                 </div>
                 <MudTextField T="string" @bind-Value="_typed" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" AutoFocus="true"
                               Label="@L["Type {0} to confirm", Key]" Placeholder="@Key" data-testid="schema-delete-confirm" />

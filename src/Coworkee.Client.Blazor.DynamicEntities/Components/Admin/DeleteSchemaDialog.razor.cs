@@ -86,8 +86,15 @@ public partial class DeleteSchemaDialog
         catch (ApiException exception)
         {
             _problem = SchemaTexts.Describe(exception, L);
-            // what keeps it now: shown again
-            _deletion = await Api.GetDeletionAsync(Key);
+            try
+            {
+                // what keeps it now: shown again
+                _deletion = await Api.GetDeletionAsync(Key);
+            }
+            catch (ApiException)
+            {
+                // the problem above says enough
+            }
         }
         finally
         {

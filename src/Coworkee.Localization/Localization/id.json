@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} sedang dihapus.",
   "Records that belong to them": "Rekaman yang menjadi bagiannya",
   "The schema cannot be deleted yet:": "Skema belum dapat dihapus:",
-  "Export the schema first to keep its definition and versions.": "Ekspor skema terlebih dahulu untuk menyimpan definisi dan versinya.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Ekspor skema terlebih dahulu untuk menyimpan definisi dan versinya. Ekspor tidak berisi catatan: ekspor catatan dari daftar terlebih dahulu.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Menghapus skema akan menghapus permanen tabelnya beserta rekaman semua tenant, filenya, dan versinya. Jejak audit tetap ada.",
   "Only an archived schema can be deleted for good. Archive it first.": "Hanya skema yang diarsipkan yang dapat dihapus permanen. Arsipkan terlebih dahulu.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Aplikasi mendeklarasikan skema di kodenya: skema akan kembali saat mulai berikutnya. Hapus dari kode terlebih dahulu.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Nilai konstanta, berlaku hari ini atau pada tanggal.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Rekaman suatu set yang termasuk dalam rekaman ini; children(\"Set\").Member membaca satu anggota dari masing-masing.",
   "The expression as on that date (constants and time series).": "Ekspresi seperti pada tanggal itu (konstanta dan deret waktu).",
-  "Translate texts with the translation service": "Menerjemahkan teks dengan layanan terjemahan"
+  "Translate texts with the translation service": "Menerjemahkan teks dengan layanan terjemahan",
+  "Export definition": "Ekspor definisi"
 }

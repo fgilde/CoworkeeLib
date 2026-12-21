@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} se briše.",
   "Records that belong to them": "Zapisi koji im pripadaju",
   "The schema cannot be deleted yet:": "Shema se još ne može izbrisati:",
-  "Export the schema first to keep its definition and versions.": "Najprije izvezite shemu kako biste zadržali njezinu definiciju i verzije.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Najprije izvezite shemu kako biste zadržali njezinu definiciju i verzije. Izvoz ne sadrži zapise: prije toga ih izvezite s popisa.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Brisanje sheme trajno uklanja njezinu tablicu sa zapisima svih zakupaca, njihovim datotekama i njezinim verzijama. Revizijski trag ostaje.",
   "Only an archived schema can be deleted for good. Archive it first.": "Trajno se može izbrisati samo arhivirana shema. Najprije je arhivirajte.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Aplikacija deklarira shemu u svom kodu: vratila bi se pri sljedećem pokretanju. Najprije je uklonite iz koda.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Vrijednost konstante, važeća danas ili na datum.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Zapisi skupa koji pripadaju ovome; children(\"Set\").Member čita jedan član svakog.",
   "The expression as on that date (constants and time series).": "Izraz kao na taj datum (konstante i vremenski nizovi).",
-  "Translate texts with the translation service": "Prevođenje tekstova uslugom prevođenja"
+  "Translate texts with the translation service": "Prevođenje tekstova uslugom prevođenja",
+  "Export definition": "Izvezi definiciju"
 }

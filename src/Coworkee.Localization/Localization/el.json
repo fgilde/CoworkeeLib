@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "Το {0} διαγράφεται.",
   "Records that belong to them": "Εγγραφές που ανήκουν σε αυτές",
   "The schema cannot be deleted yet:": "Το σχήμα δεν μπορεί να διαγραφεί ακόμη:",
-  "Export the schema first to keep its definition and versions.": "Εξαγάγετε πρώτα το σχήμα για να κρατήσετε τον ορισμό και τις εκδόσεις του.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Εξαγάγετε πρώτα το σχήμα για να κρατήσετε τον ορισμό και τις εκδόσεις του. Η εξαγωγή δεν περιέχει εγγραφές: εξαγάγετέ τες πρώτα από τη λίστα.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Η διαγραφή του σχήματος αφαιρεί οριστικά τον πίνακά του με τις εγγραφές κάθε μισθωτή, τα αρχεία τους και τις εκδόσεις του. Το ίχνος ελέγχου παραμένει.",
   "Only an archived schema can be deleted for good. Archive it first.": "Μόνο ένα αρχειοθετημένο σχήμα μπορεί να διαγραφεί οριστικά. Αρχειοθετήστε το πρώτα.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Η εφαρμογή δηλώνει το σχήμα στον κώδικά της: θα επέστρεφε στην επόμενη εκκίνηση. Αφαιρέστε το πρώτα από τον κώδικα.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Η τιμή μιας σταθεράς, ισχύουσα σήμερα ή την ημερομηνία.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Οι εγγραφές ενός συνόλου που ανήκουν σε αυτήν· το children(\"Set\").Member διαβάζει ένα μέλος από την καθεμία.",
   "The expression as on that date (constants and time series).": "Η έκφραση όπως εκείνη την ημερομηνία (σταθερές και χρονοσειρές).",
-  "Translate texts with the translation service": "Μετάφραση κειμένων με την υπηρεσία μετάφρασης"
+  "Translate texts with the translation service": "Μετάφραση κειμένων με την υπηρεσία μετάφρασης",
+  "Export definition": "Εξαγωγή ορισμού"
 }

@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} se está eliminando.",
   "Records that belong to them": "Registros que les pertenecen",
   "The schema cannot be deleted yet:": "El esquema aún no se puede eliminar:",
-  "Export the schema first to keep its definition and versions.": "Exporte primero el esquema para conservar su definición y versiones.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Exporte primero el esquema para conservar su definición y versiones. La exportación no contiene registros: expórtelos antes desde la lista.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Eliminar el esquema borra definitivamente su tabla con los registros de todos los inquilinos, sus archivos y sus versiones. El registro de auditoría se conserva.",
   "Only an archived schema can be deleted for good. Archive it first.": "Solo un esquema archivado se puede eliminar definitivamente. Archívelo primero.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "La aplicación declara el esquema en su código: volvería en el próximo inicio. Quítelo primero del código.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "El valor de una constante, vigente hoy o en la fecha.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Los registros de un conjunto que pertenecen a este; children(\"Set\").Member lee un miembro de cada uno.",
   "The expression as on that date (constants and time series).": "La expresión como en esa fecha (constantes y series temporales).",
-  "Translate texts with the translation service": "Traducir textos con el servicio de traducción"
+  "Translate texts with the translation service": "Traducir textos con el servicio de traducción",
+  "Export definition": "Exportar definición"
 }

@@ -302,6 +302,25 @@ public sealed class SchemaEditorTests : AdminTestBase
     }
 
     [Fact]
+    public async Task A_refused_deletion_shows_why_also_when_the_counts_cannot_be_read_again()
+    {
+        Detail = Detail with { Schema = Detail.Schema with { ArchivedAt = DateTimeOffset.UtcNow } };
+        Api.GetDeletionAsync("Move", default).ReturnsForAnyArgs(
+            _ => Task.FromResult(new DynamicSchemaDeletionDto("Move", 2, 0, 0, [])), _ => throw new ApiException(503, "unavailable", null, "The server is not available."));
+        Api.DeleteSchemaAsync(default!, default!, default).ThrowsAsyncForAnyArgs(new ApiException(409, "dynamic.job_running", null, "A job on the records of the schema waits or runs. Wait until it is done."));
+        var page = Editor();
+
+        _ = page.Find("[data-testid='schema-delete-start']").ClickAsync(new());
+        Dialogs.WaitForAssertion(() => Dialogs.Find("input[data-testid='schema-delete-confirm']"));
+        await Dialogs.Find("input[data-testid='schema-delete-confirm']").InputAsync(new() { Value = "Move" });
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeFalse());
+        await Dialogs.Find("[data-testid='schema-delete']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-delete-problem']").TextContent.ShouldContain("Wait until it is done."));
+        Dialogs.Find("[data-count='records']");
+    }
+
+    [Fact]
     public async Task An_archived_schema_is_deleted_for_good_only_with_its_key_typed_again()
     {
         Detail = Detail with { Schema = Detail.Schema with { ArchivedAt = DateTimeOffset.UtcNow } };
@@ -314,7 +333,8 @@ public sealed class SchemaEditorTests : AdminTestBase
 
         Dialogs.WaitForAssertion(() => Dialogs.Find("[data-count='records']").TextContent.ShouldContain(1200.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)));
         Dialogs.Find("[data-count='files']").TextContent.ShouldContain("3");
-        Dialogs.Find("[data-testid='schema-delete-export']");
+        // the export is the definition only: it says so
+        Dialogs.Find("[data-testid='schema-delete-export']").TextContent.Trim().ShouldBe("Export definition");
         Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeTrue();
         await Dialogs.Find("input[data-testid='schema-delete-confirm']").InputAsync(new() { Value = "move" });
         Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeTrue();

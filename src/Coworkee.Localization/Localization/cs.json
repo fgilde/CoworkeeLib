@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} se maže.",
   "Records that belong to them": "Záznamy, které k nim patří",
   "The schema cannot be deleted yet:": "Schéma zatím nelze smazat:",
-  "Export the schema first to keep its definition and versions.": "Nejprve schéma exportujte, abyste zachovali jeho definici a verze.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Nejprve schéma exportujte, abyste zachovali jeho definici a verze. Export neobsahuje žádné záznamy: exportujte je předtím ze seznamu.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Smazáním schématu se natrvalo odstraní jeho tabulka se záznamy všech tenantů, jejich soubory a verze. Auditní záznam zůstane.",
   "Only an archived schema can be deleted for good. Archive it first.": "Natrvalo lze smazat jen archivované schéma. Nejprve ho archivujte.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Aplikace deklaruje schéma ve svém kódu: při dalším spuštění by se vrátilo. Nejprve ho odstraňte z kódu.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Hodnota konstanty platná dnes nebo k datu.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Záznamy množiny, které patří k tomuto; children(\"Set\").Member čte jeden člen z každého.",
   "The expression as on that date (constants and time series).": "Výraz k danému datu (konstanty a časové řady).",
-  "Translate texts with the translation service": "Překládat texty pomocí překladové služby"
+  "Translate texts with the translation service": "Překládat texty pomocí překladové služby",
+  "Export definition": "Exportovat definici"
 }

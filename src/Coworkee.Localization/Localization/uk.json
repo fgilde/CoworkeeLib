@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} видаляється.",
   "Records that belong to them": "Записи, що їм належать",
   "The schema cannot be deleted yet:": "Схему поки не можна видалити:",
-  "Export the schema first to keep its definition and versions.": "Спочатку експортуйте схему, щоб зберегти її визначення та версії.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Спочатку експортуйте схему, щоб зберегти її визначення та версії. Експорт не містить записів: спершу експортуйте їх зі списку.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Видалення схеми назавжди видаляє її таблицю із записами всіх орендарів, їхніми файлами та її версіями. Журнал аудиту залишається.",
   "Only an archived schema can be deleted for good. Archive it first.": "Назавжди можна видалити лише архівовану схему. Спочатку заархівуйте її.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Застосунок оголошує схему у своєму коді: вона повернеться під час наступного запуску. Спочатку видаліть її з коду.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Значення константи, чинне сьогодні або на дату.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Записи набору, що належать цьому; children(\"Set\").Member читає одне поле кожного.",
   "The expression as on that date (constants and time series).": "Вираз на цю дату (константи та часові ряди).",
-  "Translate texts with the translation service": "Переклад текстів за допомогою служби перекладу"
+  "Translate texts with the translation service": "Переклад текстів за допомогою служби перекладу",
+  "Export definition": "Експортувати визначення"
 }

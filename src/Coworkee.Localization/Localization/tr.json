@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} siliniyor.",
   "Records that belong to them": "Onlara ait kayıtlar",
   "The schema cannot be deleted yet:": "Şema henüz silinemez:",
-  "Export the schema first to keep its definition and versions.": "Tanımını ve sürümlerini korumak için önce şemayı dışa aktarın.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Tanımını ve sürümlerini korumak için önce şemayı dışa aktarın. Dışa aktarım kayıt içermez: önce bunları listeden dışa aktarın.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Şemayı silmek, tüm kiracıların kayıtlarını, dosyalarını ve sürümlerini içeren tablosunu kalıcı olarak kaldırır. Denetim kaydı kalır.",
   "Only an archived schema can be deleted for good. Archive it first.": "Yalnızca arşivlenmiş bir şema kalıcı olarak silinebilir. Önce arşivleyin.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Uygulama şemayı kodunda tanımlıyor: bir sonraki başlatmada geri gelir. Önce koddan kaldırın.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Bugün veya o tarihte geçerli sabit değeri.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Bu kayda ait bir kümenin kayıtları; children(\"Set\").Member her birinden bir üye okur.",
   "The expression as on that date (constants and time series).": "O tarihteki gibi ifade (sabitler ve zaman serileri).",
-  "Translate texts with the translation service": "Metinleri çeviri hizmetiyle çevir"
+  "Translate texts with the translation service": "Metinleri çeviri hizmetiyle çevir",
+  "Export definition": "Tanımı dışa aktar"
 }

@@ -163,6 +163,10 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
         (await _host.SchemaAsync("Move")).Schema.ArchivedAt.ShouldNotBeNull();
 
         (await _host.Admin.GetAsync($"{Root}/Move/deletion", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // the export the dialog offers before: an archived schema too
+        var export = await OkAsync<DynamicSchemaExport>(await _host.Admin.GetAsync($"{Root}/export?keys=Move", Ct));
+        export.Schemas.Select(s => s.Schema.Key).ShouldBe(["Move"]);
+        (export.Skipped ?? []).ShouldBeEmpty();
     }
 
     [Fact]

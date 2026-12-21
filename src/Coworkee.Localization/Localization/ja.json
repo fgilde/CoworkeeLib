@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} を削除しています。",
   "Records that belong to them": "それらに属するレコード",
   "The schema cannot be deleted yet:": "スキーマはまだ削除できません:",
-  "Export the schema first to keep its definition and versions.": "定義とバージョンを残すには、先にスキーマをエクスポートしてください。",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "定義とバージョンを残すには、先にスキーマをエクスポートしてください。 エクスポートにはレコードは含まれません。先に一覧からエクスポートしてください。",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "スキーマを削除すると、すべてのテナントのレコード、そのファイル、バージョンを含むテーブルが完全に削除されます。監査証跡は残ります。",
   "Only an archived schema can be deleted for good. Archive it first.": "完全に削除できるのはアーカイブ済みのスキーマだけです。先にアーカイブしてください。",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "アプリはコードでスキーマを宣言しています。次回の起動で元に戻ります。先にコードから削除してください。",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "定数の値（今日または指定日に有効なもの）。",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "このレコードに属するセットのレコード。children(\"Set\").Member で各レコードの1項目を読みます。",
   "The expression as on that date (constants and time series).": "その日付時点の式（定数と時系列）。",
-  "Translate texts with the translation service": "翻訳サービスでテキストを翻訳する"
+  "Translate texts with the translation service": "翻訳サービスでテキストを翻訳する",
+  "Export definition": "定義をエクスポート"
 }

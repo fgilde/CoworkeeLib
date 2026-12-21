@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} wordt verwijderd.",
   "Records that belong to them": "Records die erbij horen",
   "The schema cannot be deleted yet:": "Het schema kan nog niet worden verwijderd:",
-  "Export the schema first to keep its definition and versions.": "Exporteer eerst het schema om de definitie en versies te bewaren.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Exporteer eerst het schema om de definitie en versies te bewaren. De export bevat geen records: exporteer ze eerst vanuit de lijst.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Het verwijderen van het schema verwijdert de tabel met de records van alle tenants, hun bestanden en de versies definitief. Het auditspoor blijft.",
   "Only an archived schema can be deleted for good. Archive it first.": "Alleen een gearchiveerd schema kan definitief worden verwijderd. Archiveer het eerst.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "De app declareert het schema in zijn code: het zou bij de volgende start terugkomen. Verwijder het eerst uit de code.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "De waarde van een constante, geldig vandaag of op de datum.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "De records van een set die bij deze horen; children(\"Set\").Member leest één veld van elk.",
   "The expression as on that date (constants and time series).": "De expressie zoals op die datum (constanten en tijdreeksen).",
-  "Translate texts with the translation service": "Teksten vertalen met de vertaaldienst"
+  "Translate texts with the translation service": "Teksten vertalen met de vertaaldienst",
+  "Export definition": "Definitie exporteren"
 }

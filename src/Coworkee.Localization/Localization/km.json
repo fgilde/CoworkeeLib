@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "កំពុងលុប {0}។",
   "Records that belong to them": "កំណត់ត្រាដែលជាកម្មសិទ្ធិរបស់ពួកវា",
   "The schema cannot be deleted yet:": "មិនទាន់អាចលុបគ្រោងបានទេ៖",
-  "Export the schema first to keep its definition and versions.": "នាំចេញគ្រោងជាមុនសិន ដើម្បីរក្សាការកំណត់ និងកំណែរបស់វា។",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "នាំចេញគ្រោងជាមុនសិន ដើម្បីរក្សាការកំណត់ និងកំណែរបស់វា។ ការនាំចេញមិនមានកំណត់ត្រាទេ៖ នាំចេញវាពីបញ្ជីជាមុនសិន។",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "ការលុបគ្រោងនឹងដកតារាងរបស់វា រួមទាំងកំណត់ត្រារបស់អ្នកជួលទាំងអស់ ឯកសាររបស់ពួកវា និងកំណែរបស់វាជាអចិន្ត្រៃយ៍។ កំណត់ត្រាសវនកម្មនៅដដែល។",
   "Only an archived schema can be deleted for good. Archive it first.": "មានតែគ្រោងដែលបានរក្សាទុកក្នុងបណ្ណសារប៉ុណ្ណោះដែលអាចលុបជាអចិន្ត្រៃយ៍បាន។ សូមដាក់វាក្នុងបណ្ណសារជាមុនសិន។",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "កម្មវិធីប្រកាសគ្រោងក្នុងកូដរបស់វា៖ វានឹងត្រឡប់មកវិញនៅពេលចាប់ផ្តើមលើកក្រោយ។ សូមដកវាចេញពីកូដជាមុនសិន។",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "តម្លៃនៃថេរ ដែលមានសុពលភាពថ្ងៃនេះ ឬនៅកាលបរិច្ឆេទ។",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "កំណត់ត្រានៃសំណុំដែលជាកម្មសិទ្ធិរបស់មួយនេះ; children(\"Set\").Member អានសមាជិកមួយពីនីមួយៗ។",
   "The expression as on that date (constants and time series).": "កន្សោមដូចនៅកាលបរិច្ឆេទនោះ (ថេរ និងស៊េរីពេលវេលា)។",
-  "Translate texts with the translation service": "បកប្រែអត្ថបទដោយសេវាបកប្រែ"
+  "Translate texts with the translation service": "បកប្រែអត្ថបទដោយសេវាបកប្រែ",
+  "Export definition": "នាំចេញនិយមន័យ"
 }

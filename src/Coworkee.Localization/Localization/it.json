@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} è in fase di eliminazione.",
   "Records that belong to them": "Record che appartengono a essi",
   "The schema cannot be deleted yet:": "Lo schema non può ancora essere eliminato:",
-  "Export the schema first to keep its definition and versions.": "Esporta prima lo schema per conservarne definizione e versioni.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Esporta prima lo schema per conservarne definizione e versioni. L'esportazione non contiene record: esportali prima dall'elenco.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "L'eliminazione dello schema rimuove definitivamente la sua tabella con i record di tutti i tenant, i loro file e le sue versioni. Il registro di controllo resta.",
   "Only an archived schema can be deleted for good. Archive it first.": "Solo uno schema archiviato può essere eliminato definitivamente. Archivialo prima.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "L'app dichiara lo schema nel suo codice: tornerebbe al prossimo avvio. Rimuovilo prima dal codice.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Il valore di una costante, valido oggi o alla data.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "I record di un insieme che appartengono a questo; children(\"Set\").Member legge un membro di ciascuno.",
   "The expression as on that date (constants and time series).": "L'espressione come a quella data (costanti e serie temporali).",
-  "Translate texts with the translation service": "Tradurre testi con il servizio di traduzione"
+  "Translate texts with the translation service": "Tradurre testi con il servizio di traduzione",
+  "Export definition": "Esporta definizione"
 }

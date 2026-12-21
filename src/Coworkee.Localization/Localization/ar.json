@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "جارٍ حذف {0}.",
   "Records that belong to them": "سجلات تابعة لها",
   "The schema cannot be deleted yet:": "لا يمكن حذف المخطط بعد:",
-  "Export the schema first to keep its definition and versions.": "صدّر المخطط أولاً للاحتفاظ بتعريفه وإصداراته.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "صدّر المخطط أولاً للاحتفاظ بتعريفه وإصداراته. لا يتضمن التصدير أي سجلات: صدّرها من القائمة قبل ذلك.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "يؤدي حذف المخطط إلى إزالة جدوله مع سجلات كل المستأجرين وملفاتها وإصداراته نهائيًا. يبقى سجل التدقيق.",
   "Only an archived schema can be deleted for good. Archive it first.": "لا يمكن حذف إلا مخطط مؤرشف نهائيًا. أرشفه أولاً.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "يعرّف التطبيق المخطط في شيفرته: سيعود عند التشغيل التالي. أزله من الشيفرة أولاً.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "قيمة ثابت، سارية اليوم أو في التاريخ.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "سجلات مجموعة تنتمي إلى هذا السجل؛ children(\"Set\").Member تقرأ عضوًا واحدًا من كل منها.",
   "The expression as on that date (constants and time series).": "التعبير كما في ذلك التاريخ (الثوابت والسلاسل الزمنية).",
-  "Translate texts with the translation service": "ترجمة النصوص بخدمة الترجمة"
+  "Translate texts with the translation service": "ترجمة النصوص بخدمة الترجمة",
+  "Export definition": "تصدير التعريف"
 }

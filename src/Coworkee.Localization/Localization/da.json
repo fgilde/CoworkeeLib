@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} bliver slettet.",
   "Records that belong to them": "Poster, der hører til dem",
   "The schema cannot be deleted yet:": "Skemaet kan ikke slettes endnu:",
-  "Export the schema first to keep its definition and versions.": "Eksportér skemaet først for at beholde dets definition og versioner.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Eksportér skemaet først for at beholde dets definition og versioner. Eksporten indeholder ingen poster: eksporter dem fra listen først.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Når skemaet slettes, fjernes dets tabel med alle lejeres poster, deres filer og dets versioner permanent. Revisionssporet bevares.",
   "Only an archived schema can be deleted for good. Archive it first.": "Kun et arkiveret skema kan slettes permanent. Arkivér det først.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Appen erklærer skemaet i sin kode: det ville komme tilbage ved næste start. Fjern det fra koden først.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Værdien af en konstant, gældende i dag eller på datoen.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Posterne i et sæt, der hører til denne; children(\"Set\").Member læser ét felt fra hver.",
   "The expression as on that date (constants and time series).": "Udtrykket som på den dato (konstanter og tidsserier).",
-  "Translate texts with the translation service": "Oversæt tekster med oversættelsestjenesten"
+  "Translate texts with the translation service": "Oversæt tekster med oversættelsestjenesten",
+  "Export definition": "Eksporter definition"
 }

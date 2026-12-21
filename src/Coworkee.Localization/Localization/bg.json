@@ -4006,7 +4006,7 @@
   "{0} is being deleted.": "{0} се изтрива.",
   "Records that belong to them": "Записи, които им принадлежат",
   "The schema cannot be deleted yet:": "Схемата все още не може да бъде изтрита:",
-  "Export the schema first to keep its definition and versions.": "Първо експортирайте схемата, за да запазите дефиницията и версиите ѝ.",
+  "Export the schema first to keep its definition and versions. The export holds no records: export them from the list before.": "Първо експортирайте схемата, за да запазите дефиницията и версиите ѝ. Експортът не съдържа записи: експортирайте ги от списъка преди това.",
   "Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays.": "Изтриването на схемата премахва окончателно таблицата ѝ със записите на всички наематели, техните файлове и версиите ѝ. Одитната следа остава.",
   "Only an archived schema can be deleted for good. Archive it first.": "Само архивирана схема може да бъде изтрита окончателно. Първо я архивирайте.",
   "The app declares the schema in its code: it would come back at the next start. Remove it from the code first.": "Приложението декларира схемата в кода си: тя ще се появи отново при следващото стартиране. Първо я премахнете от кода.",
@@ -4073,5 +4073,6 @@
   "The value of a constant, valid today or on the date.": "Стойността на константа, валидна днес или на датата.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Записите на набор, които принадлежат на този; children(\"Set\").Member чете един член от всеки.",
   "The expression as on that date (constants and time series).": "Изразът както на тази дата (константи и времеви редове).",
-  "Translate texts with the translation service": "Превод на текстове с услугата за превод"
+  "Translate texts with the translation service": "Превод на текстове с услугата за превод",
+  "Export definition": "Експортиране на дефиницията"
 }
