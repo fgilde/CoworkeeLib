@@ -2,7 +2,8 @@
 <style>
     .cw-localized-row { display: flex; align-items: flex-start; gap: 4px; }
     .cw-localized-row > .mud-input-control { flex: 1 1 auto; min-width: 0; }
-    .cw-localized-flag { min-width: 0 !important; height: 40px; padding: 0 6px !important; margin-top: 4px; gap: 4px; }
+    .cw-localized-flag { min-width: 0 !important; height: 40px; padding: 0 6px !important; margin-top: 4px; }
+    .cw-localized-flag .mud-button-label { gap: 4px; }
     .cw-localized-code { font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
     .cw-localized-item { display: flex; align-items: center; gap: 10px; min-width: 220px; }
     .cw-localized-item-name { flex: 1; }
@@ -44,8 +45,12 @@
                 @if (_canTranslate && !Disabled && Source is not null && Missing.Count > 0)
                 {
                     <MudDivider />
-                    <MudMenuItem Icon="@Icons.Material.Outlined.Translate" OnClick="TranslateMissingAsync" Disabled="_translating" data-testid="localized-translate">
-                        @L["Translate the missing ones ({0})", Missing.Count]
+                    @* the icon inside the content: an Icon of the item would indent the languages above for an icon they do not have *@
+                    <MudMenuItem OnClick="TranslateMissingAsync" Disabled="_translating" data-testid="localized-translate">
+                        <div class="cw-localized-item">
+                            <MudIcon Icon="@Icons.Material.Outlined.Translate" Size="Size.Small" />
+                            <span class="cw-localized-item-name">@L["Translate the missing ones ({0})", Missing.Count]</span>
+                        </div>
                     </MudMenuItem>
                 }
             </ChildContent>

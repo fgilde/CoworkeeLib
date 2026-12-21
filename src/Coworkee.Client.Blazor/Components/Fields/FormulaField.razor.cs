@@ -81,7 +81,9 @@ public partial class FormulaField : IAsyncDisposable
 
     private FormulaSuggestion? Current => Open ? _items[Math.Clamp(_selected, 0, _items.Count - 1)] : null;
 
-    private string? Problem => Error ?? FormulaAssist.Check(Value, Fields, L);
+    // what the text itself gets wrong first (with the nearest name), then what the server or the preview says;
+    // none while the list is open: the formula is half typed there, "cannot be read" would only shout at every key
+    private string? Problem => Open ? null : FormulaAssist.Check(Value, Fields, L) ?? Error;
 
     /// <summary>Puts <paramref name="text"/> in at the cursor (or the end) and the cursor after it.</summary>
     public async Task InsertAsync(string text)

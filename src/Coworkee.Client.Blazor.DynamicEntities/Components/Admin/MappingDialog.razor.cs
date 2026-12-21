@@ -113,7 +113,7 @@ public partial class MappingDialog
 
     private async Task MapByName()
     {
-        var empty = (_fields?.Target ?? []).Where(f => string.IsNullOrWhiteSpace(Formula(f.Name))).Select(f => (f.Name, L[f.Label].ToString()));
+        var empty = (_fields?.Target ?? []).Where(f => string.IsNullOrWhiteSpace(Formula(f.Name))).Select(f => (f.Name, L[f.Label].ToString(), f.LookupSet is not null));
         var mapped = FormulaAssist.MapByName(empty, SourceFields);
         foreach (var (target, formula) in mapped)
         {

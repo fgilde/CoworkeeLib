@@ -120,6 +120,19 @@ public sealed class FormulaFieldTests : ClientTestBase
         RenderField(formula).FindAll(".mud-input-error").ShouldBeEmpty();
 
     [Fact]
+    public async Task A_half_typed_formula_shows_no_problem_while_the_list_is_open_and_its_problem_once_it_closes()
+    {
+        var field = Render<FormulaField>(p => p.Add(f => f.Value, "{Number} * {Po").Add(f => f.Fields, Fields).Add(f => f.Label, "Formula"));
+
+        await KeyAsync(field, "Open");
+        _popovers.WaitForAssertion(() => Suggestions().ShouldBe(["PortOfLoading"]));
+        field.FindAll(".mud-input-error").ShouldBeEmpty();
+
+        await KeyAsync(field, "Escape");
+        field.WaitForAssertion(() => field.Find(".mud-input-helper-text").TextContent.ShouldContain("The formula cannot be read."));
+    }
+
+    [Fact]
     public async Task The_explorer_shows_the_fields_as_a_tree_searches_them_and_a_click_inserts_at_the_cursor()
     {
         var picked = new List<string>();
@@ -167,5 +180,15 @@ public sealed class FormulaFieldTests : ClientTestBase
 
         mapped.ShouldBe(new Dictionary<string, string> { ["Code"] = "{Code}", ["CustomerName"] = "{Customer_Name}", ["Size"] = "{Volume}" }, ignoreOrder: true);
         FormulaAssist.MapByName([("Number", "Number"), ("Nummer", "Nummer")], [new("Number", "Text")]).ShouldBe(new Dictionary<string, string> { ["Number"] = "{Number}" });
+    }
+
+    [Fact]
+    public void Map_by_name_gives_a_target_that_takes_a_record_the_reference_of_the_same_name_and_no_other_target()
+    {
+        FormulaFieldDto[] source = [new("Customer", "DemoCustomer", FormulaFieldKind.Reference), new("Carrier", "Carrier", FormulaFieldKind.Reference), new("Status", "Text")];
+
+        var mapped = FormulaAssist.MapByName([("CustomerId", "Customer", true), ("Carriers", "Carriers", true), ("Customer2", "Customer", false), ("Status", "Status", false)], source);
+
+        mapped.ShouldBe(new Dictionary<string, string> { ["CustomerId"] = "{Customer}", ["Status"] = "{Status}" }, ignoreOrder: true);
     }
 }

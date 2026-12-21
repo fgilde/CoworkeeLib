@@ -186,17 +186,26 @@ public static class FormulaAssist
     /// A formula <c>{Name}</c> for each target without one whose name (or label) is the name of a source value, or close to it (letters and digits,
     /// without regard to case); each source fills one target at most.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> MapByName(IEnumerable<(string Name, string Label)> targets, IReadOnlyList<FormulaFieldDto> fields)
+    public static IReadOnlyDictionary<string, string> MapByName(IEnumerable<(string Name, string Label)> targets, IReadOnlyList<FormulaFieldDto> fields) =>
+        MapByName(targets.Select(t => (t.Name, t.Label, false)), fields);
+
+    /// <summary>
+    /// As <see cref="MapByName(IEnumerable{ValueTuple{string, string}}, IReadOnlyList{FormulaFieldDto})"/>; a target that names a record
+    /// (<c>Lookup</c>: it takes its id) also takes a reference of the source with its name: <c>{Customer}</c> is the id of the customer.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> MapByName(IEnumerable<(string Name, string Label, bool Lookup)> targets, IReadOnlyList<FormulaFieldDto> fields)
     {
-        var sources = fields.Where(f => f.Kind == FormulaFieldKind.Value && !f.Path.Contains('.')).Select(f => f.Path).ToList();
+        var all = fields.Where(f => f.Kind is FormulaFieldKind.Value or FormulaFieldKind.Reference && !f.Path.Contains('.')).ToList();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var found = new Dictionary<string, string>(StringComparer.Ordinal);
         var open = targets.Where(t => !t.Name.Equals("Id", StringComparison.OrdinalIgnoreCase)).ToList();
         // the same names first, so that a similar one does not take a source another target is named after
         foreach (var exact in new[] { true, false })
         {
-            foreach (var (name, label) in open.Where(t => !found.ContainsKey(t.Name)))
+            foreach (var (name, label, lookup) in open.Where(t => !found.ContainsKey(t.Name)))
             {
+                // a reference only fills a target that takes a record, and only under the same name: a similar one is too much of a guess there
+                var sources = all.Where(f => f.Kind == FormulaFieldKind.Value || (lookup && exact)).Select(f => f.Path);
                 var source = sources.Where(s => !used.Contains(s)).Select(s => (Source: s, Distance: Math.Min(Distance(Normal(s), Normal(name)), Distance(Normal(s), Normal(label)))))
                     .Where(c => exact ? c.Distance == 0 : Similar(c.Source, name, label, c.Distance))
                     .OrderBy(c => c.Distance).Select(c => c.Source).FirstOrDefault();

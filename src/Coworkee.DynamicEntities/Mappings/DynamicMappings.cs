@@ -381,10 +381,12 @@ public sealed class DynamicMappings(
         if (runtime.Current.Find(import.EntitySet) is { } set)
         {
             var version = set.Schema.CurrentVersion;
-            var members = set.Definition(version).Properties
+            var typed = set.Definition(version).Properties
                 .Where(p => p.Formula is null && p.Type is not (DynamicPropertyType.Files or DynamicPropertyType.TimeSeries) && p.Reference is not { BelongsTo: true })
-                .Select(p => set.MemberOf(version, p.Name)).OfType<string>().ToHashSet(StringComparer.Ordinal);
-            fields = fields.Where(f => members.Contains(f.Name));
+                .Select(p => (Member: set.MemberOf(version, p.Name), Required: p.Required == RequiredMode.Block))
+                .Where(m => m.Member is not null).ToDictionary(m => m.Member!, m => m.Required, StringComparer.Ordinal);
+            // a property the schema requires is required of the mapping too (the record type carries no [Required]): the editor marks it without a rule
+            fields = fields.Where(f => typed.ContainsKey(f.Name)).Select(f => typed[f.Name] && !f.Required ? f with { Required = true } : f);
         }
 
         return fields.ToList();

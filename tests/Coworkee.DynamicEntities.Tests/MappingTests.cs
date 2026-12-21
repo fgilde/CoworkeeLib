@@ -50,7 +50,7 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
             Reference(3, "Customer", "Customer"),
             Property(4, "Secret", DynamicPropertyType.Text) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage }));
         await _host.PublishedAsync("Lead", "Leads", Definition(
-            Property(1, "Code", DynamicPropertyType.Text),
+            Property(1, "Code", DynamicPropertyType.Text) with { Required = RequiredMode.Block },
             Property(2, "Size", DynamicPropertyType.Number),
             Property(3, "Note", DynamicPropertyType.Text)));
         var customer = await _host.RecordAsync("Customers", ("Name", "Acme"));
@@ -71,6 +71,8 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
         var fields = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct));
         fields.Source.ShouldBe(["Customer", "Number", "Secret", "Volume"]);
         fields.Target.Select(f => f.Name).ShouldBe(["Code", "Size", "Note"], ignoreOrder: true);
+        // what the schema requires the editor marks as required: the transfer cannot create a lead without it
+        fields.Target.Where(f => f.Required).Select(f => f.Name).ShouldBe(["Code"]);
         // the formula editor's completion: the reference with the members of the customer, each with its type
         fields.Fields!.ShouldContain(new FormulaFieldDto("Customer", "Customer", FormulaFieldKind.Reference));
         fields.Fields!.ShouldContain(new FormulaFieldDto("Customer.Name", "Text"));

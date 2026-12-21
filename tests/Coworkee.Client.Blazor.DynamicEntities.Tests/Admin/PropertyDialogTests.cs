@@ -191,6 +191,20 @@ public sealed class PropertyDialogTests : AdminTestBase
         Dialogs.FindAll("[data-field='formula']").ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task The_space_just_typed_at_the_end_of_a_formula_stays_and_the_saved_formula_is_trimmed()
+    {
+        var shown = await OpenAsync(Definition().Properties[0]);
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync("{Volume} "));
+
+        FormulaInput.Instance.Value.ShouldBe("{Volume} ");
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync("{Volume} * 2 "));
+        await SaveAsync();
+
+        (await Done(shown)).ShouldBeTrue();
+        _saved[0].Formula.ShouldBe("{Volume} * 2");
+    }
+
     [Theory]
     [InlineData("dynamic.default_invalid", "default", "This is no value of the property's type.")]
     [InlineData("dynamic.name_taken", "name", "Another property has this name.")]

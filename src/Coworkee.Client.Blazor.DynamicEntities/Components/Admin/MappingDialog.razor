@@ -1,10 +1,16 @@
 <style>
+    /* rules and the field explorer side by side need room: the sheet is as wide as that from the start (it is placed when it opens), its content never widens it */
+    .mud-dialog:has(.cw-mapping-dialog), .cw-mapping-dialog.mud-dialog { width: min(1180px, 100vw) !important; max-width: 100vw !important; }
+    .cw-mapping-editor, .cw-mapping-preview { contain: inline-size; }
+    /* the sheet lays its buttons over the bottom of the content: the preview ends above them, the buttons keep a ground of their own */
+    .cw-mapping-dialog .mud-dialog-content { padding-bottom: 72px; }
+    .cw-mapping-dialog .mud-dialog-actions { left: 0; right: 0; background: var(--mud-palette-surface); border-top: 1px solid var(--mud-palette-lines-default); }
     .cw-mapping-editor { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
     .cw-mapping-rules { flex: 1 1 480px; min-width: 0; }
     .cw-mapping-explorer { flex: 0 0 300px; position: sticky; top: 0; }
     .cw-mapping-sample { background: var(--mud-palette-primary-hover); }
 </style>
-<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="mapping-dialog">
+<MudDialog Class="@($"{MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial} cw-mapping-dialog")" data-testid="mapping-dialog">
     <DialogContent>
         <MudStack Spacing="4" Class="pt-1">
             <MudTextField T="string" @bind-Value="_title" Label="@L["Title"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="200" Required="true"
@@ -92,7 +98,7 @@
                 @if (_preview is { Count: > 0 } preview)
                 {
                     <MudText Typo="Typo.subtitle2">@L["Preview on records of the source"]</MudText>
-                    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Style="overflow-x:auto" data-testid="mapping-preview">
+                    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="cw-mapping-preview" Style="overflow-x:auto" data-testid="mapping-preview">
                         <thead>
                             <tr>
                                 @foreach (var rule in Rules)

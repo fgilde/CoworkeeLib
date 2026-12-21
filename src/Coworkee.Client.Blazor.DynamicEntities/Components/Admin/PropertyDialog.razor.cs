@@ -225,7 +225,8 @@ public partial class PropertyDialog
     // a computed property is never required: the user cannot give it a value
     private void SetFormula(string? text)
     {
-        _p = _p with { Formula = Blank(text) };
+        // as typed: the field updates with every key, a trim here would take the space just typed at the end (trimmed on save)
+        _p = _p with { Formula = string.IsNullOrWhiteSpace(text) ? null : text };
         if (_p.Formula is not null)
         {
             _p = _p with { Required = RequiredMode.No };
@@ -275,7 +276,7 @@ public partial class PropertyDialog
         (_saving, _error, _problem) = (true, null, null);
         try
         {
-            var property = _p with { Default = _default is null or "" || DefaultKind is null ? null : JsonSerializer.SerializeToElement(_default, CoworkeeJson.Web) };
+            var property = _p with { Formula = Blank(_p.Formula), Default = _default is null or "" || DefaultKind is null ? null : JsonSerializer.SerializeToElement(_default, CoworkeeJson.Web) };
             if (Save is not null)
             {
                 await Save(property);
