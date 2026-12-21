@@ -61,7 +61,19 @@ Stirling hat keine Adresse, die ein Dokument öffnet, also bringt die App eine m
 
 Der App-Host schreibt die Seite in den Container, bevor Stirling startet (`CoworkeeApp.StirlingPdfOpenPage`, aus der Umgebungsvariable `COWORKEE_PDF_OPEN`, ausgeliefert aus `/customFiles/static`): kein Volume, lokal und in jedem Deployment gleich. Danach startet er das Startskript des Images (`tini -- /scripts/init.sh`); ein eigenes Image oder Tag in `UseStirlingPdf(...)` braucht dasselbe Startskript.
 
-Aus eigenem Code: `PdfToolsFileAction` (Client, scoped) hat `AppliesToAsync(contentType, fileName)` und `OpenAsync(url, fileName)` für eine Adresse der App, die der Browser lesen darf.
+Die Aktion ist eine `MudExFileAction` von MudBlazor.Extensions in den Diensten des Clients, die jede `MudExFileDisplay` in ihrem Menü zeigt (auch in Dialogen, Zip-Archiven und der Dateiverwaltung); für eine Datei, die aus einem Stream angezeigt wird, gibt sie Stirling die Blob-Adresse der Seite. Eigene Dateiaktionen registriert eine App genauso:
+
+```csharp
+builder.Services.AddScoped(sp => new MudExFileAction
+{
+    Label = "An das Archiv senden",
+    Icon = Icons.Material.Outlined.Archive,
+    Condition = MudExFileAction.ForContentTypes("application/pdf"),
+    OnClick = file => sp.GetRequiredService<ArchiveApi>().SendAsync(file.Url, file.FileName),
+});
+```
+
+Aus eigenem Code: `PdfToolsFileAction` (Client, scoped) hat `AppliesTo(contentType, fileName)`, `FileAction` und `OpenAsync(url, fileName)` für eine Adresse, die der Browser lesen darf.
 
 ![Ein PDF der App in den PDF-Werkzeugen geöffnet: Stirling mit dem Dokument in seinem Betrachter und seinen Werkzeugen daneben](../assets/screenshots/stirling-opened-pdf-light.webp){ .shot loading=lazy }
 

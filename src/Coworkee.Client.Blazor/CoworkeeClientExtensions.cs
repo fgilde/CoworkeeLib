@@ -58,6 +58,8 @@ public static class CoworkeeClientExtensions
         });
         services.AddScoped<Pdf.PdfExports>();
         services.AddScoped<Pdf.PdfToolsFileAction>();
+        // every MudExFileDisplay (also in dialogs, zip archives, the file manager) offers its file actions; this one only for a PDF and users of the PDF tools
+        services.AddScoped(sp => sp.GetRequiredService<Pdf.PdfToolsFileAction>().FileAction);
         services.AddHttpClient<Retention.IRetentionApi, Retention.RetentionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Extraction.IExtractionApi, Extraction.ExtractionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<RateLimiting.IRateLimitsApi, RateLimiting.RateLimitsApi>(client => client.BaseAddress = baseAddress);

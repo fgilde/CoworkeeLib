@@ -1726,7 +1726,9 @@
         { "id": "Aspire.Hosting.Redis", "version": "17.0.2" },
         { "id": "Aspire.Hosting.PostgreSQL", "version": "17.0.2" },
         { "id": "Aspire.Hosting.SqlServer", "version": "17.0.2" },
-        { "id": "Aspire.StackExchange.Redis", "version": "17.0.2" }
+        { "id": "Aspire.StackExchange.Redis", "version": "17.0.2" },
+        { "id": "Nextended.Aspire.Hosting.AspireUI", "version": "10.1.77" },
+        { "id": "MudBlazor.Extensions", "version": "9.15.1" }
       ],
       "breaking": [
         "Aspire 17.0.2: the app host SDK, Aspire.Hosting.Testing and the Aspire packages of the app move to 17.0.2 (a patch release)"

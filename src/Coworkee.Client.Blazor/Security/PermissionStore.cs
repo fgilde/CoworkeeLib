@@ -40,6 +40,20 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime, I
 
     public async Task<bool> HasAsync(string permission) => (await GetAsync()).Contains(permission);
 
+    /// <summary>
+    /// Whether the last known permissions hold <paramref name="permission"/>, without waiting: for synchronous questions such as a file action's
+    /// condition. False before the first load, which it starts.
+    /// </summary>
+    public bool HasKnown(string permission)
+    {
+        if (_known is null)
+        {
+            _ = GetAsync();
+        }
+
+        return _known?.Contains(permission) == true;
+    }
+
     // known and not explicitly reset: answer from the last known set, a reload in the background does not block
     private Task<HashSet<string>> GetAsync() => _known is not null && !_stale ? Task.FromResult(_known) : _permissions ??= LoadAsync();
 
