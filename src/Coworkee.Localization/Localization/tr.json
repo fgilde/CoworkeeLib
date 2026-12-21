@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Liste adı (çoğul)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Tüm kayıtlar, ör. Orders: adreslerde, API'de ve dışa aktarımlarda liste adı. Yayımlandıktan sonra değişmez.",
   "A capital letter followed by up to 59 letters and digits.": "Büyük harf ve ardından en fazla 59 harf ve rakam.",
-  "The list needs another name than one record.": "Liste, tek kayıttan farklı bir ad gerektirir."
+  "The list needs another name than one record.": "Liste, tek kayıttan farklı bir ad gerektirir.",
+  "Language of the text": "Metnin dili",
+  "Language of the text: {0}": "Metnin dili: {0}",
+  "Filled": "Dolu",
+  "Missing": "Eksik",
+  "Translate the missing ones ({0})": "Eksik olanları çevir ({0})",
+  "The translation service gave no text.": "Çeviri hizmeti metin döndürmedi.",
+  "At most 30 languages at once.": "Bir seferde en fazla 30 dil."
 }

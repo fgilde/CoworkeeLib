@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "اسم القائمة (جمع)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "جميع السجلات، مثل Orders: اسم القائمة في العناوين وواجهة البرمجة والتصدير. لا يمكن تغييره بعد النشر.",
   "A capital letter followed by up to 59 letters and digits.": "حرف كبير يليه حتى 59 حرفًا ورقمًا.",
-  "The list needs another name than one record.": "تحتاج القائمة إلى اسم غير اسم السجل الواحد."
+  "The list needs another name than one record.": "تحتاج القائمة إلى اسم غير اسم السجل الواحد.",
+  "Language of the text": "لغة النص",
+  "Language of the text: {0}": "لغة النص: {0}",
+  "Filled": "معبأ",
+  "Missing": "ناقص",
+  "Translate the missing ones ({0})": "ترجمة الناقصة ({0})",
+  "The translation service gave no text.": "لم تُرجع خدمة الترجمة أي نص.",
+  "At most 30 languages at once.": "30 لغة على الأكثر في المرة الواحدة."
 }

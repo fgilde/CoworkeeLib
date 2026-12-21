@@ -4,7 +4,7 @@
             <MudTextField T="string" @bind-Value="_key" Label="@L["Key"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true"
                           Disabled="@(List is not null)" AutoFocus="@(List is null)" Error="@(KeyError is not null)" ErrorText="@KeyError"
                           HelperText="@L["Properties name the list by it, e.g. Countries: a capital letter, then letters and digits. It cannot change."]" data-testid="value-list-key" />
-            <LanguageTexts @bind-Value="_titles" Label="@L["Title"]" />
+            <LocalizedTextField @bind-Value="_titles" Label="@L["Title"]" />
             <div class="d-flex flex-column gap-2" data-testid="value-list-attributes">
                 <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Every value has them, e.g. a rate; formulas read them as {Property.Attribute}."]</MudText>
@@ -24,7 +24,7 @@
                             <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove {0}", attribute.Name]" title="@L["Remove"]"
                                            OnClick="() => _attributes.RemoveAt(index)" />
                         </div>
-                        <LanguageTexts Value="@(attribute.Titles ?? new Dictionary<string, string>())" ValueChanged="t => Set(index, attribute with { Titles = t })" Label="@L["Title"]" />
+                        <LocalizedTextField Value="@(attribute.Titles ?? new Dictionary<string, string>())" ValueChanged="t => Set(index, attribute with { Titles = t })" Label="@L["Title"]" />
                         <div class="d-flex gap-4 flex-wrap align-center">
                             <MudSwitch T="bool" Value="attribute.PerPeriod" ValueChanged="p => Set(index, attribute with { PerPeriod = p })" Label="@L["A value per period"]" Color="Color.Primary" />
                             <MudSwitch T="bool" Value="attribute.MatchKey" ValueChanged="m => Set(index, attribute with { MatchKey = m })" Label="@L["Identifies a value"]" Color="Color.Primary" />

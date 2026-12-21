@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Назва списку (мн.)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Усі записи, напр. Orders: назва списку в адресах, API та експорті. Після публікації не змінюється.",
   "A capital letter followed by up to 59 letters and digits.": "Велика літера, а далі до 59 літер і цифр.",
-  "The list needs another name than one record.": "Списку потрібна інша назва, ніж у одного запису."
+  "The list needs another name than one record.": "Списку потрібна інша назва, ніж у одного запису.",
+  "Language of the text": "Мова тексту",
+  "Language of the text: {0}": "Мова тексту: {0}",
+  "Filled": "Заповнено",
+  "Missing": "Бракує",
+  "Translate the missing ones ({0})": "Перекласти відсутні ({0})",
+  "The translation service gave no text.": "Служба перекладу не повернула текст.",
+  "At most 30 languages at once.": "Не більше 30 мов за раз."
 }

@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Listans namn (plural)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Alla poster, t.ex. Orders: listans namn i adresser, API:t och exporter. Kan inte ändras efter publicering.",
   "A capital letter followed by up to 59 letters and digits.": "En versal följd av upp till 59 bokstäver och siffror.",
-  "The list needs another name than one record.": "Listan behöver ett annat namn än en post."
+  "The list needs another name than one record.": "Listan behöver ett annat namn än en post.",
+  "Language of the text": "Textens språk",
+  "Language of the text: {0}": "Textens språk: {0}",
+  "Filled": "Ifyllt",
+  "Missing": "Saknas",
+  "Translate the missing ones ({0})": "Översätt de som saknas ({0})",
+  "The translation service gave no text.": "Översättningstjänsten gav ingen text.",
+  "At most 30 languages at once.": "Högst 30 språk åt gången."
 }

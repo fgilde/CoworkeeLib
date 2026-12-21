@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Naam van de lijst (meervoud)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Alle records, bijv. Orders: de naam van de lijst in adressen, de API en exports. Kan na publiceren niet meer wijzigen.",
   "A capital letter followed by up to 59 letters and digits.": "Een hoofdletter gevolgd door maximaal 59 letters en cijfers.",
-  "The list needs another name than one record.": "De lijst heeft een andere naam nodig dan één record."
+  "The list needs another name than one record.": "De lijst heeft een andere naam nodig dan één record.",
+  "Language of the text": "Taal van de tekst",
+  "Language of the text: {0}": "Taal van de tekst: {0}",
+  "Filled": "Ingevuld",
+  "Missing": "Ontbreekt",
+  "Translate the missing ones ({0})": "Ontbrekende vertalen ({0})",
+  "The translation service gave no text.": "De vertaaldienst gaf geen tekst.",
+  "At most 30 languages at once.": "Hoogstens 30 talen tegelijk."
 }

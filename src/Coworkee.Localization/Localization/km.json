@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "ឈ្មោះបញ្ជី (ពហុវចនៈ)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "កំណត់ត្រាទាំងអស់ ឧ. Orders៖ ឈ្មោះបញ្ជីក្នុងអាសយដ្ឋាន API និងការនាំចេញ។ មិនអាចប្តូរបន្ទាប់ពីផ្សព្វផ្សាយ។",
   "A capital letter followed by up to 59 letters and digits.": "អក្សរធំ តាមដោយអក្សរ និងលេខរហូតដល់ 59។",
-  "The list needs another name than one record.": "បញ្ជីត្រូវការឈ្មោះខុសពីកំណត់ត្រាមួយ។"
+  "The list needs another name than one record.": "បញ្ជីត្រូវការឈ្មោះខុសពីកំណត់ត្រាមួយ។",
+  "Language of the text": "ភាសានៃអត្ថបទ",
+  "Language of the text: {0}": "ភាសានៃអត្ថបទ៖ {0}",
+  "Filled": "បានបំពេញ",
+  "Missing": "ខ្វះ",
+  "Translate the missing ones ({0})": "បកប្រែអ្វីដែលខ្វះ ({0})",
+  "The translation service gave no text.": "សេវាបកប្រែមិនបានផ្តល់អត្ថបទទេ។",
+  "At most 30 languages at once.": "យ៉ាងច្រើន 30 ភាសាក្នុងពេលតែមួយ។"
 }

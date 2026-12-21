@@ -101,6 +101,31 @@ public sealed class LanguageSwitchTests(LocalizationApp app) : IAsyncLifetime
         asked!.Translated.ShouldBeGreaterThan(0);
     }
 
+    [Fact]
+    public async Task A_typed_text_is_translated_into_the_languages_asked_only_with_a_service_and_only_for_signed_in_users()
+    {
+        var request = new TranslateTextRequest("Moving customer", "en", ["de", "fr", "en"]);
+        (await app.Anonymous().PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await Admin.GetFromJsonAsync<TranslationAvailableDto>("/api/v1/localization/translate", Ct))!.Available.ShouldBeFalse();
+        var none = await (await Admin.PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).Content.ReadFromJsonAsync<TranslatedTextDto>(Ct);
+        none!.Texts.ShouldBeEmpty();
+
+        await SetAsync(new()
+        {
+            [LocalizationSettings.TranslationProvider] = TranslationProviders.LibreTranslate,
+            [LocalizationSettings.TranslationEndpoint] = "http://libretranslate.test",
+        });
+
+        (await Admin.GetFromJsonAsync<TranslationAvailableDto>("/api/v1/localization/translate", Ct))!.Available.ShouldBeTrue();
+        var user = Admin;
+        var translated = await (await user.PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).Content.ReadFromJsonAsync<TranslatedTextDto>(Ct);
+        // the language of the text itself is not asked again
+        translated!.Texts.OrderBy(t => t.Key).Select(t => $"{t.Key}={t.Value}").ShouldBe(["de=de:en:Moving customer", "fr=fr:en:Moving customer"]);
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", request with { Text = new string('x', 2001) }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", request with { To = [.. Enumerable.Range(0, 31).Select(i => $"x{i}")] }, Ct)).StatusCode
+            .ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     private async Task SetAsync(Dictionary<string, string?> values) =>
         (await Admin.PutAsJsonAsync("/api/v1/settings/global", new SetSettingsRequest(values), Ct)).EnsureSuccessStatusCode();
 

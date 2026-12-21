@@ -218,7 +218,7 @@ public sealed class SchemaEditorTests : AdminTestBase
         Dialogs.Find("[data-testid='schema-group-apply']").HasAttribute("disabled").ShouldBeTrue();
 
         await Dialogs.InvokeAsync(() => name().ValueChanged.InvokeAsync("Prices"));
-        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<LanguageTexts>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Prices and costs" }));
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<Coworkee.Client.Blazor.Components.Fields.LocalizedTextField>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Prices and costs" }));
         await Dialogs.Find("[data-testid='schema-group-apply']").ClickAsync(new());
 
         var added = (await Done(shown)).ShouldNotBeNull().Groups[^1];
@@ -381,7 +381,7 @@ public sealed class SchemaEditorTests : AdminTestBase
         var page = Editor();
         await MenuAsync(page, "schema-group-menu-Dates", "schema-group-edit", wait: false);
         Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-group-dialog']"));
-        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<LanguageTexts>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Days" }));
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<Coworkee.Client.Blazor.Components.Fields.LocalizedTextField>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Days" }));
 
         TheirChange();
         page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Number", "Volume", "Weight"]));

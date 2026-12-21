@@ -3,31 +3,36 @@
         <MudStack Spacing="5" Class="pt-1">
             <MudStack Spacing="3">
                 <MudText Typo="Typo.subtitle1">@L["Basics"]</MudText>
-                <div data-field="name">
-                    <MudTextField T="string" Value="_p.Name" ValueChanged="SetName" Label="@L["Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true"
-                                  Disabled="@(Published || Disabled)" AutoFocus="@(!Published)" Adornment="@(Published ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
-                                  Error="@(NameError is not null)" ErrorText="@NameError"
-                                  HelperText="@L[Published ? "The name of a published property is fixed." : "Name of the value in the APIs, exports and imports; it cannot change after saving."]" />
+                <div class="d-flex flex-wrap gap-3">
+                    <div data-field="name" style="flex: 2 1 220px">
+                        <MudTextField T="string" Value="_p.Name" ValueChanged="SetName" Label="@L["Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true"
+                                      Disabled="@(Published || Disabled)" AutoFocus="@(!Published)" Adornment="@(Published ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
+                                      Error="@(NameError is not null)" ErrorText="@NameError"
+                                      HelperText="@L[Published ? "The name of a published property is fixed." : "Name of the value in the APIs, exports and imports; it cannot change after saving."]" />
+                    </div>
+                    <div data-field="type" style="flex: 1 1 160px">
+                        <MudSelect T="DynamicPropertyType" Value="_p.Type" ValueChanged="SetType" Label="@L["Type"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled"
+                                   HelperText="@(Retyped ? L["A new type adds a new column. Publishing offers to convert the values."] : null)">
+                            @foreach (var type in Enum.GetValues<DynamicPropertyType>())
+                            {
+                                <MudSelectItem T="DynamicPropertyType" Value="type" data-type="@type">@L[SchemaTexts.Type(type)]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                    <div data-field="group" style="flex: 1 1 160px">
+                        <MudSelect T="string" Value="@(_p.Group ?? string.Empty)" ValueChanged="@(group => _p = _p with { Group = group.Length == 0 ? null : group })" Label="@L["Group"]"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
+                            <MudSelectItem T="string" Value="@string.Empty">@L["Without group"]</MudSelectItem>
+                            @foreach (var group in Definition.Groups.OrderBy(g => g.Order))
+                            {
+                                <MudSelectItem T="string" Value="@group.Name">@DynamicTexts.Of(group.Titles, L, group.Name)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
                 </div>
-                <div data-field="type">
-                    <MudSelect T="DynamicPropertyType" Value="_p.Type" ValueChanged="SetType" Label="@L["Type"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled"
-                               HelperText="@(Retyped ? L["A new type adds a new column. Publishing offers to convert the values."] : null)">
-                        @foreach (var type in Enum.GetValues<DynamicPropertyType>())
-                        {
-                            <MudSelectItem T="DynamicPropertyType" Value="type" data-type="@type">@L[SchemaTexts.Type(type)]</MudSelectItem>
-                        }
-                    </MudSelect>
-                </div>
-                <LanguageTexts Value="_p.Titles" ValueChanged="@(texts => _p = _p with { Titles = texts })" Label="@L["Title"]" Disabled="Disabled" />
-                <LanguageTexts Value="_p.Descriptions" ValueChanged="@(texts => _p = _p with { Descriptions = texts })" Label="@L["Description"]" MaxLength="500" Disabled="Disabled" />
-                <MudSelect T="string" Value="@(_p.Group ?? string.Empty)" ValueChanged="@(group => _p = _p with { Group = group.Length == 0 ? null : group })" Label="@L["Group"]"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
-                    <MudSelectItem T="string" Value="@string.Empty">@L["Without group"]</MudSelectItem>
-                    @foreach (var group in Definition.Groups.OrderBy(g => g.Order))
-                    {
-                        <MudSelectItem T="string" Value="@group.Name">@DynamicTexts.Of(group.Titles, L, group.Name)</MudSelectItem>
-                    }
-                </MudSelect>
+                <LocalizedTextField Value="_p.Titles" ValueChanged="@(texts => _p = _p with { Titles = texts })" Label="@L["Title"]" Disabled="Disabled" TestId="schema-property-titles" />
+                <LocalizedTextField Value="_p.Descriptions" ValueChanged="@(texts => _p = _p with { Descriptions = texts })" Label="@L["Description"]" MaxLength="500" Lines="2" Disabled="Disabled"
+                                    TestId="schema-property-descriptions" />
             </MudStack>
 
             <MudStack Spacing="3">
@@ -108,7 +113,7 @@
                                 <MudTextField T="string" Value="choice.Value" ValueChanged="@(value => SetChoice(index, choice with { Value = value ?? string.Empty }))" Label="@L["Value"]"
                                               Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="100" Immediate="true" Disabled="Disabled" Style="max-width: 160px" />
                                 <div class="flex-grow-1 d-flex flex-column gap-2">
-                                    <LanguageTexts Value="choice.Titles" ValueChanged="@(texts => SetChoice(index, choice with { Titles = texts }))" Label="@L["Title"]" Disabled="Disabled" />
+                                    <LocalizedTextField Value="choice.Titles" ValueChanged="@(texts => SetChoice(index, choice with { Titles = texts }))" Label="@L["Title"]" Disabled="Disabled" />
                                 </div>
                                 <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" aria-label="@L["Remove {0}", choice.Value]" Disabled="Disabled" OnClick="() => SetChoice(index, null)" />
                             </div>

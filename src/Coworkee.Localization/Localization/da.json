@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Listens navn (flertal)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Alle poster, f.eks. Orders: listens navn i adresser, API'et og eksporter. Kan ikke ændres efter udgivelse.",
   "A capital letter followed by up to 59 letters and digits.": "Et stort bogstav efterfulgt af op til 59 bogstaver og cifre.",
-  "The list needs another name than one record.": "Listen skal have et andet navn end én post."
+  "The list needs another name than one record.": "Listen skal have et andet navn end én post.",
+  "Language of the text": "Tekstens sprog",
+  "Language of the text: {0}": "Tekstens sprog: {0}",
+  "Filled": "Udfyldt",
+  "Missing": "Mangler",
+  "Translate the missing ones ({0})": "Oversæt de manglende ({0})",
+  "The translation service gave no text.": "Oversættelsestjenesten gav ingen tekst.",
+  "At most 30 languages at once.": "Højst 30 sprog ad gangen."
 }

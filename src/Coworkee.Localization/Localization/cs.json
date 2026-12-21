@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Název seznamu (množné číslo)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Všechny záznamy, např. Orders: název seznamu v adresách, API a exportech. Po zveřejnění ho nelze změnit.",
   "A capital letter followed by up to 59 letters and digits.": "Velké písmeno následované až 59 písmeny a číslicemi.",
-  "The list needs another name than one record.": "Seznam potřebuje jiný název než jeden záznam."
+  "The list needs another name than one record.": "Seznam potřebuje jiný název než jeden záznam.",
+  "Language of the text": "Jazyk textu",
+  "Language of the text: {0}": "Jazyk textu: {0}",
+  "Filled": "Vyplněno",
+  "Missing": "Chybí",
+  "Translate the missing ones ({0})": "Přeložit chybějící ({0})",
+  "The translation service gave no text.": "Překladová služba nevrátila žádný text.",
+  "At most 30 languages at once.": "Nejvýše 30 jazyků najednou."
 }

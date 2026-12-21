@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "一覧の名前 (複数形)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "すべてのレコード。例: Orders。アドレス、API、エクスポートでの一覧名。公開後は変更できません。",
   "A capital letter followed by up to 59 letters and digits.": "大文字の後に英字と数字を最大 59 文字。",
-  "The list needs another name than one record.": "一覧には 1 件のレコードとは別の名前が必要です。"
+  "The list needs another name than one record.": "一覧には 1 件のレコードとは別の名前が必要です。",
+  "Language of the text": "テキストの言語",
+  "Language of the text: {0}": "テキストの言語: {0}",
+  "Filled": "入力済み",
+  "Missing": "未入力",
+  "Translate the missing ones ({0})": "未入力を翻訳 ({0})",
+  "The translation service gave no text.": "翻訳サービスからテキストが返されませんでした。",
+  "At most 30 languages at once.": "一度に最大 30 言語。"
 }

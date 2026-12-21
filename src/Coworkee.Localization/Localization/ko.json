@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "목록 이름 (복수형)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "모든 레코드, 예: Orders. 주소, API, 내보내기에 쓰이는 목록 이름. 게시 후에는 바꿀 수 없습니다.",
   "A capital letter followed by up to 59 letters and digits.": "대문자 뒤에 영문자와 숫자 최대 59자.",
-  "The list needs another name than one record.": "목록에는 레코드 하나와 다른 이름이 필요합니다."
+  "The list needs another name than one record.": "목록에는 레코드 하나와 다른 이름이 필요합니다.",
+  "Language of the text": "텍스트 언어",
+  "Language of the text: {0}": "텍스트 언어: {0}",
+  "Filled": "입력됨",
+  "Missing": "없음",
+  "Translate the missing ones ({0})": "없는 언어 번역 ({0})",
+  "The translation service gave no text.": "번역 서비스가 텍스트를 반환하지 않았습니다.",
+  "At most 30 languages at once.": "한 번에 최대 30개 언어."
 }

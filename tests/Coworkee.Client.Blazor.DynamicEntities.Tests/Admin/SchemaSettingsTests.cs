@@ -26,7 +26,7 @@ public sealed class SchemaSettingsTests : AdminTestBase
         Api.UpdateSchemaAsync(default!, default!, default, default).ReturnsForAnyArgs(call => schema with { DisplayTemplate = call.ArgAt<SchemaRequest>(1).DisplayTemplate, ConcurrencyToken = 6 });
         var panel = Panel(schema);
         // key and entity set are fixed once a version is published
-        (Field(panel, "Key").Instance.Disabled, Field(panel, "Entity set").Instance.Disabled).ShouldBe((true, true));
+        (Field(panel, "Key").Instance.Disabled, Field(panel, "Name of the list (plural)").Instance.Disabled).ShouldBe((true, true));
 
         // a click on a property adds it to the template
         await panel.Find("[data-template-property='Volume']").ClickAsync(new());
@@ -43,7 +43,7 @@ public sealed class SchemaSettingsTests : AdminTestBase
     {
         var panel = Panel(Schema("Move", version: 0));
 
-        (Field(panel, "Key").Instance.Disabled, Field(panel, "Entity set").Instance.Disabled).ShouldBe((false, false));
+        (Field(panel, "Key").Instance.Disabled, Field(panel, "Name of the list (plural)").Instance.Disabled).ShouldBe((false, false));
     }
 
     [Theory]

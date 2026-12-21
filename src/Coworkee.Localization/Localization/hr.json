@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Naziv popisa (množina)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Svi zapisi, npr. Orders: naziv popisa u adresama, API-ju i izvozima. Ne mijenja se nakon objave.",
   "A capital letter followed by up to 59 letters and digits.": "Veliko slovo i do 59 slova i znamenki.",
-  "The list needs another name than one record.": "Popis treba drugi naziv od jednog zapisa."
+  "The list needs another name than one record.": "Popis treba drugi naziv od jednog zapisa.",
+  "Language of the text": "Jezik teksta",
+  "Language of the text: {0}": "Jezik teksta: {0}",
+  "Filled": "Ispunjeno",
+  "Missing": "Nedostaje",
+  "Translate the missing ones ({0})": "Prevedi nedostajuće ({0})",
+  "The translation service gave no text.": "Usluga prevođenja nije vratila tekst.",
+  "At most 30 languages at once.": "Najviše 30 jezika odjednom."
 }

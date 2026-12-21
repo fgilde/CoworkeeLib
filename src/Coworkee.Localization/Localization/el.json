@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Όνομα λίστας (πληθυντικός)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Όλες οι εγγραφές, π.χ. Orders: το όνομα της λίστας σε διευθύνσεις, API και εξαγωγές. Δεν αλλάζει μετά τη δημοσίευση.",
   "A capital letter followed by up to 59 letters and digits.": "Κεφαλαίο γράμμα και έως 59 γράμματα και ψηφία.",
-  "The list needs another name than one record.": "Η λίστα χρειάζεται άλλο όνομα από μία εγγραφή."
+  "The list needs another name than one record.": "Η λίστα χρειάζεται άλλο όνομα από μία εγγραφή.",
+  "Language of the text": "Γλώσσα του κειμένου",
+  "Language of the text: {0}": "Γλώσσα του κειμένου: {0}",
+  "Filled": "Συμπληρωμένο",
+  "Missing": "Λείπει",
+  "Translate the missing ones ({0})": "Μετάφραση όσων λείπουν ({0})",
+  "The translation service gave no text.": "Η υπηρεσία μετάφρασης δεν έδωσε κείμενο.",
+  "At most 30 languages at once.": "Έως 30 γλώσσες κάθε φορά."
 }

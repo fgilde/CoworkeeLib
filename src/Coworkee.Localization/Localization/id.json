@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Nama daftar (jamak)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Semua catatan, mis. Orders: nama daftar di alamat, API, dan ekspor. Tidak dapat diubah setelah dipublikasikan.",
   "A capital letter followed by up to 59 letters and digits.": "Huruf kapital diikuti hingga 59 huruf dan angka.",
-  "The list needs another name than one record.": "Daftar memerlukan nama lain dari satu catatan."
+  "The list needs another name than one record.": "Daftar memerlukan nama lain dari satu catatan.",
+  "Language of the text": "Bahasa teks",
+  "Language of the text: {0}": "Bahasa teks: {0}",
+  "Filled": "Terisi",
+  "Missing": "Belum ada",
+  "Translate the missing ones ({0})": "Terjemahkan yang belum ada ({0})",
+  "The translation service gave no text.": "Layanan terjemahan tidak memberikan teks.",
+  "At most 30 languages at once.": "Paling banyak 30 bahasa sekaligus."
 }

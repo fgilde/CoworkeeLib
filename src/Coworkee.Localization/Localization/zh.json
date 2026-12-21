@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "列表名称（复数）",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "全部记录，例如 Orders：列表在地址、API 和导出中的名称。发布后不能更改。",
   "A capital letter followed by up to 59 letters and digits.": "大写字母开头，后跟最多 59 个字母和数字。",
-  "The list needs another name than one record.": "列表的名称需与单条记录不同。"
+  "The list needs another name than one record.": "列表的名称需与单条记录不同。",
+  "Language of the text": "文本语言",
+  "Language of the text: {0}": "文本语言：{0}",
+  "Filled": "已填写",
+  "Missing": "缺少",
+  "Translate the missing ones ({0})": "翻译缺少的语言（{0}）",
+  "The translation service gave no text.": "翻译服务未返回文本。",
+  "At most 30 languages at once.": "一次最多 30 种语言。"
 }

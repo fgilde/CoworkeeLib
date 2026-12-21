@@ -1,8 +1,0 @@
-@foreach (var culture in Cultures)
-{
-    <div data-lang="@culture">
-        <MudTextField T="string" Value="@Value.GetValueOrDefault(culture)" ValueChanged="text => SetAsync(culture, text)" Label="@($"{Label} · {culture.ToUpperInvariant()}")"
-                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="Lines" MaxLength="MaxLength" Disabled="Disabled" Immediate="true"
-                      Required="@(Required && culture == CoworkeeLocalizer.English)" />
-    </div>
-}

@@ -3995,5 +3995,12 @@
   "Name of the list (plural)": "Nome dell'elenco (plurale)",
   "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Tutti i record, ad es. Orders: il nome dell'elenco negli indirizzi, nell'API e nelle esportazioni. Non cambia dopo la pubblicazione.",
   "A capital letter followed by up to 59 letters and digits.": "Una maiuscola seguita da al massimo 59 lettere e cifre.",
-  "The list needs another name than one record.": "L'elenco ha bisogno di un nome diverso da un record."
+  "The list needs another name than one record.": "L'elenco ha bisogno di un nome diverso da un record.",
+  "Language of the text": "Lingua del testo",
+  "Language of the text: {0}": "Lingua del testo: {0}",
+  "Filled": "Compilato",
+  "Missing": "Mancante",
+  "Translate the missing ones ({0})": "Traduci quelli mancanti ({0})",
+  "The translation service gave no text.": "Il servizio di traduzione non ha restituito testo.",
+  "At most 30 languages at once.": "Al massimo 30 lingue alla volta."
 }
