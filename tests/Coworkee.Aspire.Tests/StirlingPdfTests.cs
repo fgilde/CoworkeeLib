@@ -60,6 +60,24 @@ public sealed class StirlingPdfTests
     }
 
     [Fact]
+    public async Task Stirling_writes_the_page_that_takes_a_pdf_of_the_app_before_its_own_start()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var stirling = builder.AddCoworkeeApp("demo", o => o.UseStirlingPdf()).AddProjects().StirlingPdf!.Resource;
+
+        stirling.Entrypoint.ShouldBe("tini");
+        var args = (await stirling.GetArgumentValuesAsync(DistributedApplicationOperation.Publish)).ToList();
+        args[0].ShouldBe("--");
+        args[^1].ShouldEndWith($"base64 -d > /customFiles/static/{CoworkeeApp.StirlingPdfOpenPage} && exec /scripts/init.sh");
+        // Docker Compose reads $ as its own variable: the command takes the page with printenv
+        args[^1].ShouldNotContain("$");
+        var page = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String((await RedisToolsTests.Environment(stirling))["COWORKEE_PDF_OPEN"]!));
+        page.ShouldStartWith("<!DOCTYPE html>");
+        page.ShouldContain("e.source !== opener");
+        page.ShouldContain("landing-file-input");
+    }
+
+    [Fact]
     public async Task Users_with_the_permission_sign_in_through_its_proxy_and_the_services_learn_its_address()
     {
         var builder = DistributedApplication.CreateBuilder();

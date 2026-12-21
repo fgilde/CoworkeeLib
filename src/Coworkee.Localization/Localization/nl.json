@@ -3978,5 +3978,7 @@
   "No body": "Geen body",
   "The address or sign-in changed: enter the secret again.": "Adres of aanmelding gewijzigd: voer het geheim opnieuw in.",
   "Send an idempotency key": "Idempotentiesleutel meesturen",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key met de id van de job: de API herkent een herhaalde aanroep, dus een POST of PATCH wordt ook na een time-out of serverfout opnieuw geprobeerd."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key met de id van de job: de API herkent een herhaalde aanroep, dus een POST of PATCH wordt ook na een time-out of serverfout opnieuw geprobeerd.",
+  "Open in PDF tools": "Openen in PDF-hulpmiddelen",
+  "Opening the document…": "Het document wordt geopend…"
 }

@@ -3978,5 +3978,7 @@
   "No body": "Bez těla",
   "The address or sign-in changed: enter the secret again.": "Adresa nebo přihlášení se změnily: zadejte tajný údaj znovu.",
   "Send an idempotency key": "Odesílat klíč idempotence",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key s ID úlohy: API pozná opakované volání, takže se POST nebo PATCH zkusí znovu i po vypršení času nebo chybě serveru."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key s ID úlohy: API pozná opakované volání, takže se POST nebo PATCH zkusí znovu i po vypršení času nebo chybě serveru.",
+  "Open in PDF tools": "Otevřít v nástrojích PDF",
+  "Opening the document…": "Otevírá se dokument…"
 }

@@ -3978,5 +3978,7 @@
   "No body": "본문 없음",
   "The address or sign-in changed: enter the secret again.": "주소 또는 로그인이 변경되었습니다: 비밀을 다시 입력하세요.",
   "Send an idempotency key": "멱등성 키 보내기",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "작업 ID를 Idempotency-Key로 보냄: API가 반복 호출을 알아보므로 POST나 PATCH도 시간 초과나 서버 오류 후 다시 시도됩니다."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "작업 ID를 Idempotency-Key로 보냄: API가 반복 호출을 알아보므로 POST나 PATCH도 시간 초과나 서버 오류 후 다시 시도됩니다.",
+  "Open in PDF tools": "PDF 도구에서 열기",
+  "Opening the document…": "문서를 여는 중…"
 }

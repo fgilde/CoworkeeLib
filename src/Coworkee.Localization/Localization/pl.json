@@ -3978,5 +3978,7 @@
   "No body": "Bez treści",
   "The address or sign-in changed: enter the secret again.": "Adres lub logowanie się zmieniły: wprowadź sekret ponownie.",
   "Send an idempotency key": "Wysyłaj klucz idempotencji",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key z identyfikatorem zadania: API rozpoznaje powtórzone wywołanie, więc POST lub PATCH jest ponawiany także po przekroczeniu czasu lub błędzie serwera."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key z identyfikatorem zadania: API rozpoznaje powtórzone wywołanie, więc POST lub PATCH jest ponawiany także po przekroczeniu czasu lub błędzie serwera.",
+  "Open in PDF tools": "Otwórz w narzędziach PDF",
+  "Opening the document…": "Otwieranie dokumentu…"
 }

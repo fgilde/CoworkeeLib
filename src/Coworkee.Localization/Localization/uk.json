@@ -3978,5 +3978,7 @@
   "No body": "Без тіла",
   "The address or sign-in changed: enter the secret again.": "Адресу або вхід змінено: введіть секрет ще раз.",
   "Send an idempotency key": "Надсилати ключ ідемпотентності",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key з ID завдання: API розпізнає повторний виклик, тому POST або PATCH повторюється і після тайм-ауту чи помилки сервера."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key з ID завдання: API розпізнає повторний виклик, тому POST або PATCH повторюється і після тайм-ауту чи помилки сервера.",
+  "Open in PDF tools": "Відкрити в інструментах PDF",
+  "Opening the document…": "Відкриття документа…"
 }

@@ -3978,5 +3978,7 @@
   "No body": "គ្មានតួ",
   "The address or sign-in changed: enter the secret again.": "អាសយដ្ឋាន ឬការចូលបានផ្លាស់ប្តូរ៖ បញ្ចូលអាថ៌កំបាំងម្តងទៀត។",
   "Send an idempotency key": "ផ្ញើសោ idempotency",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key ជាមួយលេខសម្គាល់ការងារ៖ API ស្គាល់ការហៅម្តងទៀត ដូច្នេះ POST ឬ PATCH ក៏ត្រូវបានព្យាយាមម្តងទៀតក្រោយផុតពេល ឬកំហុសម៉ាស៊ីនមេ។"
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key ជាមួយលេខសម្គាល់ការងារ៖ API ស្គាល់ការហៅម្តងទៀត ដូច្នេះ POST ឬ PATCH ក៏ត្រូវបានព្យាយាមម្តងទៀតក្រោយផុតពេល ឬកំហុសម៉ាស៊ីនមេ។",
+  "Open in PDF tools": "បើកក្នុងឧបករណ៍ PDF",
+  "Opening the document…": "កំពុងបើកឯកសារ…"
 }

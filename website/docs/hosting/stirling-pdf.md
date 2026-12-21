@@ -38,20 +38,32 @@ Unlike the administrator tools, the client `{app}-stirlingpdf` does not let only
 | | |
 |---|---|
 | Permission | `PdfTools.Use` (`Coworkee.Contracts.Pdf.PdfToolsPermissions.Use`), group *PDF tools*. The api and the auth server define it only while the app host lists Stirling (`Coworkee:Services:stirlingpdf-signin:Url`), so apps without it see no new permission. The administrator role has it like every permission; give it to other roles under *Administration > Roles* |
-| Navigation | the entry *PDF tools* for everyone with the permission; it opens `/api/v1/pdf-tools`, which sends the browser to Stirling's address, in a new tab |
+| Navigation | no entry of its own: users open a PDF of the app in the PDF tools from the file viewer ([Opening a PDF](#opening-a-pdf)). An administrator who wants an entry adds a link to `/api/v1/pdf-tools` in the [navigation editor](../ui/client.md#navigation-editor); the address sends users with the permission to Stirling |
 | Services page | administrators find it on *Administration > System > Services* as *PDF tools*, with its state |
 
 Everyone who gets in works as Stirling's one (anonymous) user: Stirling's own settings are shared. Without the auth server (a local run with only Keycloak, for example) Stirling is open on its local address; a deployment leaves it out then.
-
-The entry *PDF tools* in the navigation opens Stirling in a new tab, behind the app's sign-in:
-
-![The navigation of the app with the entry PDF tools](../assets/screenshots/stirling-menu-dark.webp){ .shot loading=lazy }
 
 ![Stirling-PDF after the sign-in: its start page, with no login of its own](../assets/screenshots/stirling-home-light.webp){ .shot loading=lazy }
 
 Administrators see the state on the services page:
 
 ![The services page with the entry PDF tools](../assets/screenshots/stirling-services.webp){ .shot loading=lazy }
+
+## Opening a PDF
+
+Every file display of the app (`MudExFileDisplay`: the file preview, attachments, documents) offers *Open in PDF tools* for a PDF to users with `PdfTools.Use`. The action opens a new tab with the document already in Stirling, ready for its tools; it is not a viewer of the app. Without Stirling in the app host the permission does not exist, so nobody sees the action.
+
+Stirling has no address that opens a document, so the app brings one along:
+
+1. The click opens a new tab at once (no popup blocker stops it) and asks `GET /api/v1/pdf-tools/open` for the address of Stirling's page `coworkee-open.html` (users without the permission get 403).
+2. The tab goes there, through the sign-in proxy (with its sign-in at the auth server the first time), and the page tells the app it is ready.
+3. The app reads the file with the user's session and sends it with `postMessage` to that page's origin only; the page takes it only from the window that opened it and hands it to Stirling's own file input in a frame of the same origin. The address bar then shows Stirling, the document stays in Stirling's file list of that browser.
+
+The app host writes the page into the container before Stirling starts (`CoworkeeApp.StirlingPdfOpenPage`, from the environment variable `COWORKEE_PDF_OPEN`, served from `/customFiles/static`): no volume, the same locally and in every deployment. It starts the image's own start script afterwards (`tini -- /scripts/init.sh`); an own image or tag in `UseStirlingPdf(...)` needs the same start script.
+
+From own code: `PdfToolsFileAction` (client, scoped) has `AppliesToAsync(contentType, fileName)` and `OpenAsync(url, fileName)` for an address of the app the browser may read.
+
+![A PDF of the app opened in the PDF tools: Stirling with the document in its viewer and its tools beside it](../assets/screenshots/stirling-opened-pdf-light.webp){ .shot loading=lazy }
 
 ## Security
 

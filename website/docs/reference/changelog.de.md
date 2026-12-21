@@ -4,6 +4,7 @@
 
 ## Unveröffentlicht
 
+- PDF-Werkzeuge: *In PDF-Werkzeugen öffnen* in jeder Dateiansicht eines PDFs für Benutzer mit `PdfTools.Use` (solange der App-Host Stirling-PDF betreibt): ein neuer Tab, in dem das Dokument schon in Stirling liegt. Der App-Host schreibt Stirlings Seite `coworkee-open.html` vor Stirlings Start in den Container (`tini -- /scripts/init.sh` des Images, ein eigenes Image in `UseStirlingPdf(...)` braucht also dieses Startskript); neu `GET /api/v1/pdf-tools/open` (`PdfToolsPage`) nennt sie; Client-Dienst `PdfToolsFileAction`. Siehe [PDF-Werkzeuge](../hosting/stirling-pdf.md#ein-pdf-offnen).
 - Navigation: Der Eintrag *PDF-Werkzeuge* entfällt, auch wenn der App-Host Stirling-PDF betreibt; Benutzer öffnen ein PDF der App aus der Dateiansicht in den PDF-Werkzeugen. `/api/v1/pdf-tools` bleibt: Wer als Administrator einen Eintrag möchte, legt im Navigationseditor einen Link darauf an.
 - Aspire 17.0.2 (ein Patch-Release): `Coworkee.Aspire` und das Template nutzen Aspire 17.0.2 und `Aspire.Hosting.Keycloak` 17.0.2-preview.1.26615.6; neue Apps nehmen das AppHost-SDK, `Aspire.Hosting.Testing` und die Aspire-Pakete in 17.0.2, `coworkee update` (Regel 0.1.63) hebt bestehende Apps an. Die Aspire-Pakete von Nextended folgen mit ihrem nächsten Release.
 - Fix (CLI): `coworkee update` auf 0.1.62 zeigte auf eigene Seiten, deren Route nur so beginnt wie die Routen der dynamischen Entitäten oder externen APIs (`/data-jobs`, `/database`); jetzt nennt es nur `/data/...`, `/admin/schemas` und `/admin/external-apis`.

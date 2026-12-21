@@ -3978,5 +3978,7 @@
   "No body": "Χωρίς σώμα",
   "The address or sign-in changed: enter the secret again.": "Η διεύθυνση ή η σύνδεση άλλαξε: εισαγάγετε ξανά το μυστικό.",
   "Send an idempotency key": "Αποστολή κλειδιού idempotency",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key με το αναγνωριστικό της εργασίας: το API αναγνωρίζει μια επαναλαμβανόμενη κλήση, έτσι ένα POST ή PATCH επαναλαμβάνεται και μετά από λήξη χρόνου ή σφάλμα διακομιστή."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key με το αναγνωριστικό της εργασίας: το API αναγνωρίζει μια επαναλαμβανόμενη κλήση, έτσι ένα POST ή PATCH επαναλαμβάνεται και μετά από λήξη χρόνου ή σφάλμα διακομιστή.",
+  "Open in PDF tools": "Άνοιγμα στα εργαλεία PDF",
+  "Opening the document…": "Άνοιγμα του εγγράφου…"
 }

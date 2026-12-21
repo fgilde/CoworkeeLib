@@ -8,3 +8,6 @@ public static class PdfToolsPermissions
     /// <summary>Open the PDF tools: merge, split, compress, convert, OCR, sign and more.</summary>
     public const string Use = "PdfTools.Use";
 }
+
+/// <summary>The page of the PDF tools that takes a PDF of the app (<c>GET /api/v1/pdf-tools/open</c>): the client opens it and sends the document to its origin only.</summary>
+public sealed record PdfToolsPage(string Url);

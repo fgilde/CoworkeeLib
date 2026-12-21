@@ -3978,5 +3978,7 @@
   "No body": "Без тяло",
   "The address or sign-in changed: enter the secret again.": "Адресът или вписването са променени: въведете тайната отново.",
   "Send an idempotency key": "Изпращане на ключ за идемпотентност",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key с идентификатора на задачата: API разпознава повторено извикване, затова POST или PATCH се опитва отново и след изтекло време или грешка на сървъра."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key с идентификатора на задачата: API разпознава повторено извикване, затова POST или PATCH се опитва отново и след изтекло време или грешка на сървъра.",
+  "Open in PDF tools": "Отваряне в PDF инструментите",
+  "Opening the document…": "Документът се отваря…"
 }

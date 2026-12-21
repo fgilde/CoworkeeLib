@@ -3978,5 +3978,7 @@
   "No body": "本文なし",
   "The address or sign-in changed: enter the secret again.": "アドレスまたはサインインが変更されました: シークレットを再入力してください。",
   "Send an idempotency key": "冪等性キーを送信",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "ジョブの ID を Idempotency-Key に設定: API が繰り返しの呼び出しを認識するため、POST や PATCH もタイムアウトやサーバーエラーの後に再試行されます。"
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "ジョブの ID を Idempotency-Key に設定: API が繰り返しの呼び出しを認識するため、POST や PATCH もタイムアウトやサーバーエラーの後に再試行されます。",
+  "Open in PDF tools": "PDF ツールで開く",
+  "Opening the document…": "ドキュメントを開いています…"
 }

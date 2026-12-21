@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PDF tools</title>
+<style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}iframe{border:0;width:100%;height:100%;display:block}#wait{padding:2rem;color:#555}</style>
+</head>
+<body>
+<div id="wait">Opening the document…</div>
+<script>
+// Stirling-PDF has no address that opens a document. The app opens this page (served by Stirling from /customFiles/static, the app host puts it there),
+// sends the PDF with postMessage and the page hands it to Stirling's own file input in a frame of the same origin: Stirling takes it like a picked file.
+(function () {
+  var opener = window.opener, done = false;
+  function show(file) {
+    done = true;
+    var frame = document.createElement('iframe');
+    frame.src = '/';
+    frame.title = 'PDF tools';
+    document.body.replaceChildren(frame);
+    var tries = 0, timer = setInterval(function () {
+      var doc = frame.contentDocument, input = doc && doc.querySelector('[data-testid="landing-file-input"],[data-testid="add-files-input"]');
+      if (input) {
+        clearInterval(timer);
+        var data = new DataTransfer();
+        data.items.add(file);
+        input.files = data.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        // a reload opens Stirling itself; the document stays in Stirling's file list
+        history.replaceState(null, '', '/');
+      } else if (++tries > 300) {
+        clearInterval(timer);
+      }
+    }, 100);
+  }
+  window.addEventListener('message', function (e) {
+    // only the window that opened this page sends the document
+    if (done || !opener || e.source !== opener || !e.data || e.data.type !== 'coworkee-pdf' || !(e.data.file instanceof Blob)) return;
+    show(new File([e.data.file], e.data.name || 'document.pdf', { type: 'application/pdf' }));
+  });
+  if (opener) opener.postMessage({ type: 'coworkee-pdf-ready' }, '*');
+  else location.replace('/');
+})();
+</script>
+</body>
+</html>

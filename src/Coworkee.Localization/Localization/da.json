@@ -3978,5 +3978,7 @@
   "No body": "Intet indhold",
   "The address or sign-in changed: enter the secret again.": "Adressen eller login er ændret: indtast hemmeligheden igen.",
   "Send an idempotency key": "Send en idempotensnøgle",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API'et genkender et gentaget kald, så en POST eller PATCH forsøges igen også efter timeout eller serverfejl."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API'et genkender et gentaget kald, så en POST eller PATCH forsøges igen også efter timeout eller serverfejl.",
+  "Open in PDF tools": "Åbn i PDF-værktøjer",
+  "Opening the document…": "Åbner dokumentet…"
 }

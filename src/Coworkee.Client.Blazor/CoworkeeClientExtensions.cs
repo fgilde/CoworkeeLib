@@ -57,6 +57,7 @@ public static class CoworkeeClientExtensions
             client.Timeout = TimeSpan.FromMinutes(3);
         });
         services.AddScoped<Pdf.PdfExports>();
+        services.AddScoped<Pdf.PdfToolsFileAction>();
         services.AddHttpClient<Retention.IRetentionApi, Retention.RetentionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Extraction.IExtractionApi, Extraction.ExtractionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<RateLimiting.IRateLimitsApi, RateLimiting.RateLimitsApi>(client => client.BaseAddress = baseAddress);

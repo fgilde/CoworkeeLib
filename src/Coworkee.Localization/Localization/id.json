@@ -3978,5 +3978,7 @@
   "No body": "Tanpa isi",
   "The address or sign-in changed: enter the secret again.": "Alamat atau masuk berubah: masukkan rahasia lagi.",
   "Send an idempotency key": "Kirim kunci idempotensi",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key dengan id tugas: API mengenali panggilan berulang, sehingga POST atau PATCH dicoba lagi juga setelah batas waktu atau kesalahan server."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key dengan id tugas: API mengenali panggilan berulang, sehingga POST atau PATCH dicoba lagi juga setelah batas waktu atau kesalahan server.",
+  "Open in PDF tools": "Buka di alat PDF",
+  "Opening the document…": "Membuka dokumen…"
 }
