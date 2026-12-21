@@ -99,7 +99,20 @@ internal sealed class DynamicMappingSource(IServiceProvider services, DynamicRun
     }
 
     private async Task<bool> ReadsAsync(DynamicPropertyDefinition property, CancellationToken cancellationToken) =>
-        property.ReadPermission is not { Length: > 0 } permission || await permissions.IsGrantedAsync(permission, cancellationToken);
+        property.ReadPermission is not { Length: > 0 } permission || await HoldsAsync(permission, cancellationToken);
+
+    // the fields of every schema ask the same few permissions again and again: once per request (the source is scoped)
+    private readonly Dictionary<string, bool> _held = new(StringComparer.Ordinal);
+
+    private async Task<bool> HoldsAsync(string permission, CancellationToken cancellationToken)
+    {
+        if (!_held.TryGetValue(permission, out var held))
+        {
+            _held[permission] = held = await permissions.IsGrantedAsync(permission, cancellationToken);
+        }
+
+        return held;
+    }
 
     // each set a path passes through (the owner, the targets of references it follows) must be readable; the rest the evaluation says
     private async Task<bool> AllowedAsync(DynamicSetModel set, FormulaPath path, CancellationToken cancellationToken)
@@ -155,7 +168,8 @@ internal sealed class DynamicMappingSource(IServiceProvider services, DynamicRun
         at != path.Segments.Count - 1 || registry.Find(target) is not { } set || (await MappingEvaluator.MembersAsync(services, set, cancellationToken)).Contains(path.Segments[at]);
 
     private async Task<bool> GrantedAsync(string set, CancellationToken cancellationToken) =>
-        (runtime.Current.Find(set)?.ClrType ?? registry.Find(set)?.EntityType) is not { } type || await ODataEntityAccess.IsGrantedAsync(services, type, cancellationToken);
+        (runtime.Current.Find(set)?.ClrType ?? registry.Find(set)?.EntityType) is not { } type || registry.Find(type)?.Permission is not { } permission
+        || await HoldsAsync(permission, cancellationToken);
 
     private sealed class Guarded(IFormulaContext inner, HashSet<FormulaPath> denied, HashSet<string> hidden) : IFormulaContext
     {
