@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Serveren henter det. En sti som /swagger.json tages under forbindelsens adresse; {{Name}} eller {setting:Name} tager værdien af en indstilling.",
   "Sign in with the connection": "Log ind med forbindelsen",
   "Only for an address on the connection's own host.": "Kun for en adresse på forbindelsens egen vært.",
-  "Paste the JSON or YAML of the document here.": "Indsæt dokumentets JSON eller YAML her."
+  "Paste the JSON or YAML of the document here.": "Indsæt dokumentets JSON eller YAML her.",
+  "What the records are called, e.g. Moving customer.": "Hvad posterne hedder, f.eks. Flyttekunde.",
+  "The names follow from the title.": "Navnene følger af titlen.",
+  "Saved as {0}, the list as {1}.": "Gemmes som {0}, listen som {1}.",
+  "Change names": "Skift navne",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Én post, f.eks. Order: et stort bogstav, derefter bogstaver og cifre. Kan ikke ændres efter udgivelse.",
+  "Name of the list (plural)": "Listens navn (flertal)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Alle poster, f.eks. Orders: listens navn i adresser, API'et og eksporter. Kan ikke ændres efter udgivelse.",
+  "A capital letter followed by up to 59 letters and digits.": "Et stort bogstav efterfulgt af op til 59 bogstaver og cifre.",
+  "The list needs another name than one record.": "Listen skal have et andet navn end én post."
 }

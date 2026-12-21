@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "ម៉ាស៊ីនមេទាញយកវា។ ផ្លូវដូចជា /swagger.json ត្រូវបានយកនៅក្រោមអាសយដ្ឋាននៃការតភ្ជាប់; {{Name}} ឬ {setting:Name} យកតម្លៃនៃការកំណត់មួយ។",
   "Sign in with the connection": "ចូលដោយប្រើការតភ្ជាប់",
   "Only for an address on the connection's own host.": "សម្រាប់តែអាសយដ្ឋាននៅលើម៉ាស៊ីនផ្ទាល់នៃការតភ្ជាប់ប៉ុណ្ណោះ។",
-  "Paste the JSON or YAML of the document here.": "បិទភ្ជាប់ JSON ឬ YAML នៃឯកសារនៅទីនេះ។"
+  "Paste the JSON or YAML of the document here.": "បិទភ្ជាប់ JSON ឬ YAML នៃឯកសារនៅទីនេះ។",
+  "What the records are called, e.g. Moving customer.": "ឈ្មោះកំណត់ត្រា ឧ. អតិថិជនផ្លាស់ប្តូរ។",
+  "The names follow from the title.": "ឈ្មោះកើតចេញពីចំណងជើង។",
+  "Saved as {0}, the list as {1}.": "រក្សាទុកជា {0} បញ្ជីជា {1}។",
+  "Change names": "ប្តូរឈ្មោះ",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "កំណត់ត្រាមួយ ឧ. Order៖ អក្សរធំ បន្ទាប់មកអក្សរ និងលេខ។ មិនអាចប្តូរបន្ទាប់ពីផ្សព្វផ្សាយ។",
+  "Name of the list (plural)": "ឈ្មោះបញ្ជី (ពហុវចនៈ)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "កំណត់ត្រាទាំងអស់ ឧ. Orders៖ ឈ្មោះបញ្ជីក្នុងអាសយដ្ឋាន API និងការនាំចេញ។ មិនអាចប្តូរបន្ទាប់ពីផ្សព្វផ្សាយ។",
+  "A capital letter followed by up to 59 letters and digits.": "អក្សរធំ តាមដោយអក្សរ និងលេខរហូតដល់ 59។",
+  "The list needs another name than one record.": "បញ្ជីត្រូវការឈ្មោះខុសពីកំណត់ត្រាមួយ។"
 }

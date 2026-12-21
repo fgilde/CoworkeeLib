@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Server mengambilnya. Jalur seperti /swagger.json diambil di bawah alamat koneksi; {{Name}} atau {setting:Name} mengambil nilai sebuah pengaturan.",
   "Sign in with the connection": "Masuk dengan koneksi",
   "Only for an address on the connection's own host.": "Hanya untuk alamat pada host koneksi itu sendiri.",
-  "Paste the JSON or YAML of the document here.": "Tempel JSON atau YAML dokumen di sini."
+  "Paste the JSON or YAML of the document here.": "Tempel JSON atau YAML dokumen di sini.",
+  "What the records are called, e.g. Moving customer.": "Nama catatannya, mis. Pelanggan pindahan.",
+  "The names follow from the title.": "Nama mengikuti judul.",
+  "Saved as {0}, the list as {1}.": "Disimpan sebagai {0}, daftarnya sebagai {1}.",
+  "Change names": "Ubah nama",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Satu catatan, mis. Order: huruf kapital, lalu huruf dan angka. Tidak dapat diubah setelah dipublikasikan.",
+  "Name of the list (plural)": "Nama daftar (jamak)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Semua catatan, mis. Orders: nama daftar di alamat, API, dan ekspor. Tidak dapat diubah setelah dipublikasikan.",
+  "A capital letter followed by up to 59 letters and digits.": "Huruf kapital diikuti hingga 59 huruf dan angka.",
+  "The list needs another name than one record.": "Daftar memerlukan nama lain dari satu catatan."
 }

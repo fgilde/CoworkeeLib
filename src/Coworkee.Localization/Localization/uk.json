@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Сервер завантажує його. Шлях на кшталт /swagger.json береться відносно адреси підключення; {{Name}} або {setting:Name} підставляє значення налаштування.",
   "Sign in with the connection": "Увійти з даними підключення",
   "Only for an address on the connection's own host.": "Лише для адреси на власному хості підключення.",
-  "Paste the JSON or YAML of the document here.": "Вставте сюди JSON або YAML документа."
+  "Paste the JSON or YAML of the document here.": "Вставте сюди JSON або YAML документа.",
+  "What the records are called, e.g. Moving customer.": "Як називаються записи, напр. Клієнт переїзду.",
+  "The names follow from the title.": "Назви випливають із заголовка.",
+  "Saved as {0}, the list as {1}.": "Зберігається як {0}, список як {1}.",
+  "Change names": "Змінити назви",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Один запис, напр. Order: велика літера, далі літери й цифри. Після публікації не змінюється.",
+  "Name of the list (plural)": "Назва списку (мн.)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Усі записи, напр. Orders: назва списку в адресах, API та експорті. Після публікації не змінюється.",
+  "A capital letter followed by up to 59 letters and digits.": "Велика літера, а далі до 59 літер і цифр.",
+  "The list needs another name than one record.": "Списку потрібна інша назва, ніж у одного запису."
 }

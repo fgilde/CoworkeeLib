@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Ο διακομιστής το ανακτά. Μια διαδρομή όπως /swagger.json λαμβάνεται κάτω από τη διεύθυνση της σύνδεσης· το {{Name}} ή το {setting:Name} παίρνει την τιμή μιας ρύθμισης.",
   "Sign in with the connection": "Σύνδεση με τη σύνδεση",
   "Only for an address on the connection's own host.": "Μόνο για διεύθυνση στον δικό κεντρικό υπολογιστή της σύνδεσης.",
-  "Paste the JSON or YAML of the document here.": "Επικολλήστε εδώ το JSON ή YAML του εγγράφου."
+  "Paste the JSON or YAML of the document here.": "Επικολλήστε εδώ το JSON ή YAML του εγγράφου.",
+  "What the records are called, e.g. Moving customer.": "Πώς ονομάζονται οι εγγραφές, π.χ. Πελάτης μετακόμισης.",
+  "The names follow from the title.": "Τα ονόματα προκύπτουν από τον τίτλο.",
+  "Saved as {0}, the list as {1}.": "Αποθηκεύεται ως {0}, η λίστα ως {1}.",
+  "Change names": "Αλλαγή ονομάτων",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Μία εγγραφή, π.χ. Order: κεφαλαίο γράμμα, μετά γράμματα και ψηφία. Δεν αλλάζει μετά τη δημοσίευση.",
+  "Name of the list (plural)": "Όνομα λίστας (πληθυντικός)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Όλες οι εγγραφές, π.χ. Orders: το όνομα της λίστας σε διευθύνσεις, API και εξαγωγές. Δεν αλλάζει μετά τη δημοσίευση.",
+  "A capital letter followed by up to 59 letters and digits.": "Κεφαλαίο γράμμα και έως 59 γράμματα και ψηφία.",
+  "The list needs another name than one record.": "Η λίστα χρειάζεται άλλο όνομα από μία εγγραφή."
 }

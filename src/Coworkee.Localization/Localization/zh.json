@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "由服务器获取。像 /swagger.json 这样的路径取自连接地址之下；{{Name}} 或 {setting:Name} 取某个设置的值。",
   "Sign in with the connection": "使用连接的登录信息",
   "Only for an address on the connection's own host.": "仅适用于连接自身主机上的地址。",
-  "Paste the JSON or YAML of the document here.": "在此粘贴文档的 JSON 或 YAML。"
+  "Paste the JSON or YAML of the document here.": "在此粘贴文档的 JSON 或 YAML。",
+  "What the records are called, e.g. Moving customer.": "记录的名称，例如 搬家客户。",
+  "The names follow from the title.": "名称由标题生成。",
+  "Saved as {0}, the list as {1}.": "保存为 {0}，列表为 {1}。",
+  "Change names": "更改名称",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "一条记录，例如 Order：大写字母开头，后跟字母和数字。发布后不能更改。",
+  "Name of the list (plural)": "列表名称（复数）",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "全部记录，例如 Orders：列表在地址、API 和导出中的名称。发布后不能更改。",
+  "A capital letter followed by up to 59 letters and digits.": "大写字母开头，后跟最多 59 个字母和数字。",
+  "The list needs another name than one record.": "列表的名称需与单条记录不同。"
 }

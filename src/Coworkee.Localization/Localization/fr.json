@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Le serveur le récupère. Un chemin comme /swagger.json est pris sous l'adresse de la connexion ; {{Name}} ou {setting:Name} prend la valeur d'un paramètre.",
   "Sign in with the connection": "Se connecter avec la connexion",
   "Only for an address on the connection's own host.": "Uniquement pour une adresse sur l'hôte propre de la connexion.",
-  "Paste the JSON or YAML of the document here.": "Collez ici le JSON ou YAML du document."
+  "Paste the JSON or YAML of the document here.": "Collez ici le JSON ou YAML du document.",
+  "What the records are called, e.g. Moving customer.": "Le nom des enregistrements, p. ex. Client de déménagement.",
+  "The names follow from the title.": "Les noms découlent du titre.",
+  "Saved as {0}, the list as {1}.": "Enregistré sous {0}, la liste sous {1}.",
+  "Change names": "Modifier les noms",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Un enregistrement, p. ex. Order : une majuscule, puis des lettres et des chiffres. Ne change plus après publication.",
+  "Name of the list (plural)": "Nom de la liste (pluriel)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Tous les enregistrements, p. ex. Orders : le nom de la liste dans les adresses, l'API et les exports. Ne change plus après publication.",
+  "A capital letter followed by up to 59 letters and digits.": "Une majuscule suivie de 59 lettres et chiffres au plus.",
+  "The list needs another name than one record.": "La liste doit avoir un autre nom qu'un enregistrement."
 }

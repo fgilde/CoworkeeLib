@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Poslužitelj ga dohvaća. Putanja poput /swagger.json uzima se ispod adrese veze; {{Name}} ili {setting:Name} uzima vrijednost postavke.",
   "Sign in with the connection": "Prijava putem veze",
   "Only for an address on the connection's own host.": "Samo za adresu na vlastitom poslužitelju veze.",
-  "Paste the JSON or YAML of the document here.": "Ovdje zalijepite JSON ili YAML dokumenta."
+  "Paste the JSON or YAML of the document here.": "Ovdje zalijepite JSON ili YAML dokumenta.",
+  "What the records are called, e.g. Moving customer.": "Kako se zapisi zovu, npr. Kupac selidbe.",
+  "The names follow from the title.": "Nazivi proizlaze iz naslova.",
+  "Saved as {0}, the list as {1}.": "Sprema se kao {0}, popis kao {1}.",
+  "Change names": "Promijeni nazive",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Jedan zapis, npr. Order: veliko slovo, zatim slova i znamenke. Ne mijenja se nakon objave.",
+  "Name of the list (plural)": "Naziv popisa (množina)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Svi zapisi, npr. Orders: naziv popisa u adresama, API-ju i izvozima. Ne mijenja se nakon objave.",
+  "A capital letter followed by up to 59 letters and digits.": "Veliko slovo i do 59 slova i znamenki.",
+  "The list needs another name than one record.": "Popis treba drugi naziv od jednog zapisa."
 }

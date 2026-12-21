@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Server jej stáhne. Cesta jako /swagger.json se bere pod adresou připojení; {{Name}} nebo {setting:Name} vezme hodnotu nastavení.",
   "Sign in with the connection": "Přihlásit se připojením",
   "Only for an address on the connection's own host.": "Jen pro adresu na vlastním hostiteli připojení.",
-  "Paste the JSON or YAML of the document here.": "Sem vložte JSON nebo YAML dokumentu."
+  "Paste the JSON or YAML of the document here.": "Sem vložte JSON nebo YAML dokumentu.",
+  "What the records are called, e.g. Moving customer.": "Jak se záznamy nazývají, např. Zákazník stěhování.",
+  "The names follow from the title.": "Názvy vyplývají z titulku.",
+  "Saved as {0}, the list as {1}.": "Uloží se jako {0}, seznam jako {1}.",
+  "Change names": "Změnit názvy",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Jeden záznam, např. Order: velké písmeno, pak písmena a číslice. Po zveřejnění ho nelze změnit.",
+  "Name of the list (plural)": "Název seznamu (množné číslo)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Všechny záznamy, např. Orders: název seznamu v adresách, API a exportech. Po zveřejnění ho nelze změnit.",
+  "A capital letter followed by up to 59 letters and digits.": "Velké písmeno následované až 59 písmeny a číslicemi.",
+  "The list needs another name than one record.": "Seznam potřebuje jiný název než jeden záznam."
 }

@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "يجلبه الخادم. يُؤخذ مسار مثل ‎/swagger.json‎ تحت عنوان الاتصال؛ ‎{{Name}}‎ أو ‎{setting:Name}‎ يأخذ قيمة إعداد.",
   "Sign in with the connection": "تسجيل الدخول باستخدام الاتصال",
   "Only for an address on the connection's own host.": "فقط لعنوان على مضيف الاتصال نفسه.",
-  "Paste the JSON or YAML of the document here.": "الصق JSON أو YAML الخاص بالمستند هنا."
+  "Paste the JSON or YAML of the document here.": "الصق JSON أو YAML الخاص بالمستند هنا.",
+  "What the records are called, e.g. Moving customer.": "ما تُسمّى به السجلات، مثل عميل النقل.",
+  "The names follow from the title.": "تُشتق الأسماء من العنوان.",
+  "Saved as {0}, the list as {1}.": "يُحفظ باسم {0}، والقائمة باسم {1}.",
+  "Change names": "تغيير الأسماء",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "سجل واحد، مثل Order: حرف كبير ثم حروف وأرقام. لا يمكن تغييره بعد النشر.",
+  "Name of the list (plural)": "اسم القائمة (جمع)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "جميع السجلات، مثل Orders: اسم القائمة في العناوين وواجهة البرمجة والتصدير. لا يمكن تغييره بعد النشر.",
+  "A capital letter followed by up to 59 letters and digits.": "حرف كبير يليه حتى 59 حرفًا ورقمًا.",
+  "The list needs another name than one record.": "تحتاج القائمة إلى اسم غير اسم السجل الواحد."
 }

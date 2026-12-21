@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "O servidor obtém-no. Um caminho como /swagger.json é tomado sob o endereço da ligação; {{Name}} ou {setting:Name} toma o valor de uma definição.",
   "Sign in with the connection": "Iniciar sessão com a ligação",
   "Only for an address on the connection's own host.": "Apenas para um endereço no próprio anfitrião da ligação.",
-  "Paste the JSON or YAML of the document here.": "Cole aqui o JSON ou YAML do documento."
+  "Paste the JSON or YAML of the document here.": "Cole aqui o JSON ou YAML do documento.",
+  "What the records are called, e.g. Moving customer.": "Como os registos se chamam, p. ex. Cliente de mudança.",
+  "The names follow from the title.": "Os nomes derivam do título.",
+  "Saved as {0}, the list as {1}.": "Guardado como {0}, a lista como {1}.",
+  "Change names": "Alterar nomes",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Um registo, p. ex. Order: uma maiúscula, depois letras e dígitos. Não muda após publicar.",
+  "Name of the list (plural)": "Nome da lista (plural)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Todos os registos, p. ex. Orders: o nome da lista em endereços, na API e em exportações. Não muda após publicar.",
+  "A capital letter followed by up to 59 letters and digits.": "Uma maiúscula seguida de até 59 letras e dígitos.",
+  "The list needs another name than one record.": "A lista precisa de outro nome que um registo."
 }

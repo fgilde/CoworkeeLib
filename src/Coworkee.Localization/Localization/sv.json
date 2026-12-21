@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Servern hämtar det. En sökväg som /swagger.json tas under anslutningens adress; {{Name}} eller {setting:Name} tar värdet av en inställning.",
   "Sign in with the connection": "Logga in med anslutningen",
   "Only for an address on the connection's own host.": "Endast för en adress på anslutningens egen värd.",
-  "Paste the JSON or YAML of the document here.": "Klistra in dokumentets JSON eller YAML här."
+  "Paste the JSON or YAML of the document here.": "Klistra in dokumentets JSON eller YAML här.",
+  "What the records are called, e.g. Moving customer.": "Vad posterna heter, t.ex. Flyttkund.",
+  "The names follow from the title.": "Namnen följer av titeln.",
+  "Saved as {0}, the list as {1}.": "Sparas som {0}, listan som {1}.",
+  "Change names": "Ändra namn",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "En post, t.ex. Order: en versal, sedan bokstäver och siffror. Kan inte ändras efter publicering.",
+  "Name of the list (plural)": "Listans namn (plural)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Alla poster, t.ex. Orders: listans namn i adresser, API:t och exporter. Kan inte ändras efter publicering.",
+  "A capital letter followed by up to 59 letters and digits.": "En versal följd av upp till 59 bokstäver och siffror.",
+  "The list needs another name than one record.": "Listan behöver ett annat namn än en post."
 }

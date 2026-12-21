@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "De server haalt het op. Een pad zoals /swagger.json wordt onder het adres van de verbinding genomen; {{Name}} of {setting:Name} neemt de waarde van een instelling.",
   "Sign in with the connection": "Aanmelden met de verbinding",
   "Only for an address on the connection's own host.": "Alleen voor een adres op de eigen host van de verbinding.",
-  "Paste the JSON or YAML of the document here.": "Plak hier de JSON of YAML van het document."
+  "Paste the JSON or YAML of the document here.": "Plak hier de JSON of YAML van het document.",
+  "What the records are called, e.g. Moving customer.": "Hoe de records heten, bijv. Verhuisklant.",
+  "The names follow from the title.": "De namen volgen uit de titel.",
+  "Saved as {0}, the list as {1}.": "Opgeslagen als {0}, de lijst als {1}.",
+  "Change names": "Namen wijzigen",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Eén record, bijv. Order: een hoofdletter, dan letters en cijfers. Kan na publiceren niet meer wijzigen.",
+  "Name of the list (plural)": "Naam van de lijst (meervoud)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Alle records, bijv. Orders: de naam van de lijst in adressen, de API en exports. Kan na publiceren niet meer wijzigen.",
+  "A capital letter followed by up to 59 letters and digits.": "Een hoofdletter gevolgd door maximaal 59 letters en cijfers.",
+  "The list needs another name than one record.": "De lijst heeft een andere naam nodig dan één record."
 }

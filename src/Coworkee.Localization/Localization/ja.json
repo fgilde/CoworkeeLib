@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "サーバーが取得します。/swagger.json のようなパスは接続のアドレスの下として扱われます。{{Name}} または {setting:Name} は設定の値になります。",
   "Sign in with the connection": "接続の認証を使う",
   "Only for an address on the connection's own host.": "接続自身のホスト上のアドレスに限ります。",
-  "Paste the JSON or YAML of the document here.": "ドキュメントの JSON または YAML をここに貼り付けてください。"
+  "Paste the JSON or YAML of the document here.": "ドキュメントの JSON または YAML をここに貼り付けてください。",
+  "What the records are called, e.g. Moving customer.": "レコードの呼び名。例: 引っ越し顧客。",
+  "The names follow from the title.": "名前はタイトルから決まります。",
+  "Saved as {0}, the list as {1}.": "{0} として保存され、一覧は {1} になります。",
+  "Change names": "名前を変更",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "1 件のレコード。例: Order。大文字で始まり、英字と数字。公開後は変更できません。",
+  "Name of the list (plural)": "一覧の名前 (複数形)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "すべてのレコード。例: Orders。アドレス、API、エクスポートでの一覧名。公開後は変更できません。",
+  "A capital letter followed by up to 59 letters and digits.": "大文字の後に英字と数字を最大 59 文字。",
+  "The list needs another name than one record.": "一覧には 1 件のレコードとは別の名前が必要です。"
 }

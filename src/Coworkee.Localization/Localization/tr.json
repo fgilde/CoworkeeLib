@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Sunucu onu getirir. /swagger.json gibi bir yol bağlantının adresinin altında alınır; {{Name}} veya {setting:Name} bir ayarın değerini alır.",
   "Sign in with the connection": "Bağlantı ile oturum aç",
   "Only for an address on the connection's own host.": "Yalnızca bağlantının kendi sunucusundaki bir adres için.",
-  "Paste the JSON or YAML of the document here.": "Belgenin JSON veya YAML içeriğini buraya yapıştırın."
+  "Paste the JSON or YAML of the document here.": "Belgenin JSON veya YAML içeriğini buraya yapıştırın.",
+  "What the records are called, e.g. Moving customer.": "Kayıtların adı, ör. Taşınma müşterisi.",
+  "The names follow from the title.": "Adlar başlıktan gelir.",
+  "Saved as {0}, the list as {1}.": "{0} olarak kaydedilir, liste {1} olur.",
+  "Change names": "Adları değiştir",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Tek kayıt, ör. Order: büyük harf, sonra harfler ve rakamlar. Yayımlandıktan sonra değişmez.",
+  "Name of the list (plural)": "Liste adı (çoğul)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Tüm kayıtlar, ör. Orders: adreslerde, API'de ve dışa aktarımlarda liste adı. Yayımlandıktan sonra değişmez.",
+  "A capital letter followed by up to 59 letters and digits.": "Büyük harf ve ardından en fazla 59 harf ve rakam.",
+  "The list needs another name than one record.": "Liste, tek kayıttan farklı bir ad gerektirir."
 }

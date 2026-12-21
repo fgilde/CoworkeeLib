@@ -1,0 +1,37 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="new-schema-dialog">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-1">
+            <MudTextField T="string" Value="_title" ValueChanged="SetTitle" Label="@L["Title"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="200"
+                          AutoFocus="true" HelperText="@L["What the records are called, e.g. Moving customer."]" data-testid="new-schema-title" />
+            @if (!_names && KeyError is null && SetError is null)
+            {
+                <div class="d-flex align-center flex-wrap gap-1" data-testid="new-schema-summary">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @(_key.Length == 0 ? L["The names follow from the title."] : L["Saved as {0}, the list as {1}.", _key, _set])
+                    </MudText>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => _names = true" data-testid="new-schema-names">@L["Change names"]</MudButton>
+                </div>
+            }
+            else
+            {
+                <MudTextField T="string" Value="_key" ValueChanged="SetKey" Label="@L["Key"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60"
+                              Error="@(KeyError is not null)" ErrorText="@KeyError" HelperText="@L["One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing."]"
+                              data-testid="new-schema-key" />
+                <MudTextField T="string" Value="_set" ValueChanged="SetSet" Label="@L["Name of the list (plural)"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60"
+                              Error="@(SetError is not null)" ErrorText="@SetError"
+                              HelperText="@L["All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing."]"
+                              data-testid="new-schema-set" />
+            }
+            @if (_problem is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="new-schema-problem">@_problem</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="CreateAsync" Disabled="@(!CanCreate)" data-testid="new-schema-create">
+            @L["Create"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>

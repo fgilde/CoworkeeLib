@@ -3986,5 +3986,14 @@
   "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Сервер загружает его. Путь вида /swagger.json берётся относительно адреса подключения; {{Name}} или {setting:Name} подставляет значение настройки.",
   "Sign in with the connection": "Войти с данными подключения",
   "Only for an address on the connection's own host.": "Только для адреса на собственном хосте подключения.",
-  "Paste the JSON or YAML of the document here.": "Вставьте сюда JSON или YAML документа."
+  "Paste the JSON or YAML of the document here.": "Вставьте сюда JSON или YAML документа.",
+  "What the records are called, e.g. Moving customer.": "Как называются записи, напр. Клиент переезда.",
+  "The names follow from the title.": "Имена берутся из заголовка.",
+  "Saved as {0}, the list as {1}.": "Сохраняется как {0}, список как {1}.",
+  "Change names": "Изменить имена",
+  "One record, e.g. Order: a capital letter, then letters and digits. It cannot change after publishing.": "Одна запись, напр. Order: заглавная буква, затем буквы и цифры. После публикации не меняется.",
+  "Name of the list (plural)": "Название списка (мн. ч.)",
+  "All records, e.g. Orders: the name of the list in addresses, the API and exports. It cannot change after publishing.": "Все записи, напр. Orders: название списка в адресах, API и экспорте. После публикации не меняется.",
+  "A capital letter followed by up to 59 letters and digits.": "Заглавная буква и до 59 букв и цифр.",
+  "The list needs another name than one record.": "Списку нужно другое имя, чем у одной записи."
 }

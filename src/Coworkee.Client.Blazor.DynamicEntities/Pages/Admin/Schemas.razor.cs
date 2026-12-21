@@ -10,8 +10,6 @@ using Coworkee.Contracts;
 using Coworkee.Contracts.DynamicEntities;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MudBlazor.Extensions.Components.ObjectEdit;
-using MudBlazor.Extensions.Components.ObjectEdit.Options;
 
 namespace Coworkee.Client.Blazor.DynamicEntities.Pages.Admin;
 
@@ -68,24 +66,11 @@ public partial class Schemas
 
     private async Task AddAsync()
     {
-        var form = new NewSchema();
-        if (await Dialogs.ShowEditAsync(L["New schema"], form,
-                async value => await Api.CreateSchemaAsync(new SchemaRequest(value.Key.Trim(), value.EntitySet.Trim(), Titles(value.Title))),
-                meta =>
-                {
-                    meta.Property(m => m.Title).WithLabel(L["Title"]);
-                    meta.Property(m => m.Key).WithLabel(L["Key"]).WithDescription(L["One record, e.g. Order: a capital letter, then letters and digits."]);
-                    meta.Property(m => m.EntitySet).WithLabel(L["Entity set"]).WithDescription(L["All records, e.g. Orders: a capital letter, then letters and digits."]);
-                }))
+        if (await NewSchemaDialog.ShowAsync(Dialogs, L) is { } created)
         {
-            Navigation.NavigateTo(Href(Links, form.Key.Trim()));
+            Navigation.NavigateTo(Href(Links, created.Key));
         }
     }
-
-    private Dictionary<string, string> Titles(string title) => string.IsNullOrWhiteSpace(title) ? [] : new(StringComparer.Ordinal)
-    {
-        [CoworkeeLocalizer.English] = title.Trim(), [L.Culture] = title.Trim(),
-    };
 
     private async Task ImportAsync()
     {
@@ -150,15 +135,5 @@ public partial class Schemas
 
             return false;
         }
-    }
-
-    /// <summary>What a new schema needs before its editor opens.</summary>
-    public sealed class NewSchema
-    {
-        public string Title { get; set; } = string.Empty;
-
-        public string Key { get; set; } = string.Empty;
-
-        public string EntitySet { get; set; } = string.Empty;
     }
 }
