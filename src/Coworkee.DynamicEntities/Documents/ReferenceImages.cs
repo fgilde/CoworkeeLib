@@ -13,26 +13,31 @@ namespace Coworkee.DynamicEntities.Documents;
 
 /// <summary>The reference pictures of a schema's properties.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record GetDynamicReferenceImagesQuery(string Key) : IQuery<Result<IReadOnlyList<DynamicReferenceImageDto>>>;
 
 /// <summary>A picture's content, for the editor that marks its region.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record GetDynamicReferenceImageContentQuery(Guid Id) : IQuery<Result<DynamicReferenceImageContent>>;
 
 public sealed record DynamicReferenceImageContent(string FileName, string ContentType, byte[] Content);
 
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record AddDynamicReferenceImageCommand(string Key, Guid PropertyId, string FileName, string? ContentType, byte[] Content, DynamicReferenceImageRequest Details)
     : ICommand<Result<DynamicReferenceImageDto>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record UpdateDynamicReferenceImageCommand(Guid Id, DynamicReferenceImageRequest Details) : ICommand<Result<DynamicReferenceImageDto>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record DeleteDynamicReferenceImageCommand(Guid Id) : ICommand<Result>;
 

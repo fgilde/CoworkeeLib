@@ -73,8 +73,11 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
 
         var trail = await app.AuditAsync(nameof(DynamicSchema));
         trail.ShouldContain(e => e.Action == AuditAction.Created && e.EntityId == schemaId.ToString());
-        trail.ShouldContain(e => e.Action == AuditAction.Deleted && e.EntityId == schemaId.ToString() && e.ActorId == _setup.AdminUserId
-            && e.Changes.Any(c => c.Property == "Records" && c.OldValue == "2") && e.Changes.Any(c => c.Property == "Files" && c.OldValue == "2"));
+        // each tenant reads in its own trail what it lost
+        var deleted = await app.WithDbAsync(db => db.Set<AuditEntry>().IgnoreQueryFilters().AsNoTracking().Include(e => e.Changes)
+            .Where(e => e.EntityType == nameof(DynamicSchema) && e.Action == AuditAction.Deleted && e.EntityId == schemaId.ToString()).ToListAsync(Ct));
+        deleted.Select(e => (e.TenantId, e.ActorId, Records: e.Changes.Single(c => c.Property == "Records").OldValue, Files: e.Changes.Single(c => c.Property == "Files").OldValue))
+            .OrderBy(e => e.TenantId == _setup.TenantId).ShouldBe([(other, _setup.AdminUserId, "1", "1"), (_setup.TenantId, _setup.AdminUserId, "1", "1")]);
 
         // the table went with the records of both tenants: a schema made again under the names starts empty
         await _host.PublishedAsync("Move", "Moves", Definition(Number));
@@ -133,6 +136,68 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
         (await OkAsync<DynamicSchemaJobDto>(await _host.Admin.GetAsync($"{Root}/jobs/{job}", Ct))).ShouldSatisfyAllConditions(
             j => j.Status.ShouldBe(DynamicSchemaJobStatus.Failed), j => j.Message.ShouldBe("Moves out uses its records."));
         (await _host.SchemaAsync("Move")).Schema.Records.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Only_who_manages_the_schemas_in_the_system_tenant_previews_or_deletes_a_schema_of_every_tenant()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number));
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PostAsync($"{Root}/Move/archive", null, Ct));
+
+        // without the permission
+        var plain = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
+        (await plain.GetAsync($"{Root}/Move/deletion", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await plain.DeleteAsync($"{Root}/Move?confirm=Move", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // the administrator of another tenant holds the permission, but the schemas are the installation's: neither delete nor anything else of theirs
+        var beta = await _host.OtherTenantAsync(app);
+        (await beta.GetAsync($"{Root}/Move/deletion", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await beta.DeleteAsync($"{Root}/Move?confirm=Move", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await beta.GetAsync(Root, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await beta.PostAsync($"{Root}/Move/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await beta.GetAsync("/api/v1/dynamic-value-lists", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await beta.GetAsync("/api/v1/dynamic-constants", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        _host.Services.GetRequiredService<TestJobs>().Queued.ShouldBeEmpty();
+        (await _host.SchemaAsync("Move")).Schema.ArchivedAt.ShouldNotBeNull();
+
+        (await _host.Admin.GetAsync($"{Root}/Move/deletion", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Two_deletions_of_one_schema_end_in_one_and_take_the_documents_and_what_was_read_from_them()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Number));
+        await OkAsync<DynamicSchemaDto>(await _host.Admin.PostAsync($"{Root}/Move/archive", null, Ct));
+        var document = await app.WithDbAsync(async db =>
+        {
+            var added = db.Add(new DynamicImportDocument { TenantId = _setup.TenantId, UserId = _setup.AdminUserId, SchemaKey = "Move", SchemaVersion = 1, FileName = "m.pdf", ContentType = "application/pdf" }).Entity;
+            await db.SaveChangesAsync(Ct);
+            db.Add(new Coworkee.Extraction.StoredExtraction
+            {
+                TenantId = _setup.TenantId, SourceKind = Coworkee.DynamicEntities.Documents.DocumentImportSources.ImportKind, SourceId = added.Id.ToString(),
+                SchemaKey = Coworkee.DynamicEntities.Documents.DocumentImportSchema.Key("Move", 1), Schema = "{}",
+            });
+            await db.SaveChangesAsync(Ct);
+            return added.Id;
+        });
+
+        // both asked before either ran: the first takes the other along
+        var first = await OkAsync<Guid>(await _host.Admin.DeleteAsync($"{Root}/Move?confirm=Move", Ct));
+        var second = await app.WithDbAsync(async db =>
+        {
+            var job = db.Add(new DynamicSchemaJob { Kind = DynamicSchemaJobKind.Delete, SchemaKey = "Move", UserId = _setup.AdminUserId, TenantId = _setup.TenantId, CreatedAt = DateTimeOffset.UtcNow }).Entity;
+            await db.SaveChangesAsync(Ct);
+            return job.Id;
+        });
+        await _host.RunJobsAsync();
+
+        (await OkAsync<DynamicSchemaJobDto>(await _host.Admin.GetAsync($"{Root}/jobs/{first}", Ct))).Status.ShouldBe(DynamicSchemaJobStatus.Completed);
+        (await _host.Admin.GetAsync($"{Root}/Move", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var left = await app.WithDbAsync(async db => (
+            Jobs: await db.Set<DynamicSchemaJob>().CountAsync(j => j.Id == second, Ct),
+            Documents: await db.Set<DynamicImportDocument>().IgnoreQueryFilters().CountAsync(d => d.Id == document, Ct),
+            Read: await db.Set<Coworkee.Extraction.StoredExtraction>().IgnoreQueryFilters().CountAsync(e => e.SourceId == document.ToString(), Ct)));
+        left.ShouldBe((0, 0, 0));
     }
 
     private static RecordAttachment File(Guid tenant, Guid record) => new()

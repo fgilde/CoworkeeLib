@@ -5,10 +5,12 @@ using Coworkee.Contracts.DynamicEntities;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
+using Coworkee.DynamicEntities.Documents;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Persistence;
 using Coworkee.DynamicEntities.Runtime;
 using Coworkee.DynamicEntities.ValueLists;
+using Coworkee.Extraction;
 using Coworkee.Files.Attachments;
 using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Auditing;
@@ -24,6 +26,7 @@ namespace Coworkee.DynamicEntities.Schemas;
 
 /// <summary>What deleting the archived schema for good takes with it (of every tenant) and what keeps it (<see cref="DynamicSchemaDeletionDto.Blockers"/>).</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 public sealed record DeleteSchemaPreviewQuery(string Key) : IQuery<Result<DynamicSchemaDeletionDto>>;
 
 /// <summary>
@@ -32,6 +35,7 @@ public sealed record DeleteSchemaPreviewQuery(string Key) : IQuery<Result<Dynami
 /// <paramref name="Confirm"/> is the key typed again.
 /// </summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record DeleteSchemaCommand(string Key, string Confirm) : ICommand<Result<Guid>>;
 
@@ -114,7 +118,10 @@ internal sealed class SchemaDeletion(
         return job.Id;
     }
 
-    /// <summary>What keeps the schema: not archived, declared in code, referred to by another schema, named by a mapping or a binding, a job on it.</summary>
+    /// <summary>
+    /// What keeps the schema: not archived, declared in code, referred to by another schema, named by a mapping or a binding, a job on it.
+    /// The <paramref name="job"/> that deletes it is no blocker of itself, nor are other deletions of it: the first that runs takes them along.
+    /// </summary>
     public async Task<IReadOnlyList<Error>> BlockersAsync(DynamicSchema schema, CancellationToken cancellationToken, Guid? job = null)
     {
         var blockers = new List<Error>();
@@ -147,6 +154,7 @@ internal sealed class SchemaDeletion(
         }
 
         if (await db.Set<DynamicSchemaJob>().AsNoTracking().AnyAsync(j => j.SchemaKey == schema.Key && j.Id != job
+                && (job == null || j.Kind != DynamicSchemaJobKind.Delete)
                 && (j.Status == DynamicSchemaJobStatus.Queued || j.Status == DynamicSchemaJobStatus.Running), cancellationToken))
         {
             blockers.Add(Error.Conflict(JobRunningCode, "A job on the records of the schema waits or runs. Wait until it is done."));
@@ -169,41 +177,19 @@ internal sealed class SchemaDeletion(
             return SchemaStore.Combine(blockers);
         }
 
-        var records = await store.CountAsync(schema, null, cancellationToken);
         var (key, set) = (schema.Key, schema.EntitySet);
         var permissions = $"Dynamic.{key}.";
-        var dropped = await ddl.DropTableAsync(set, async context =>
+        IReadOnlyList<Error> late = [];
+        Result dropped;
+        try
         {
-            var files = await attachments.DeleteAllOfTypeAsync(set, cancellationToken);
-            context.RemoveRange(await context.Set<DynamicSchemaVersion>().Where(v => v.SchemaId == schema.Id).ToListAsync(cancellationToken));
-            context.RemoveRange(await context.Set<DynamicSchemaJob>().Where(j => j.SchemaKey == key && j.Id != job.Id).ToListAsync(cancellationToken));
-            context.RemoveRange(await context.Set<DynamicImportDocument>().IgnoreQueryFilters().Where(d => d.SchemaKey == key).ToListAsync(cancellationToken));
-            context.RemoveRange(await context.Set<DynamicReferenceImage>().IgnoreQueryFilters().Where(i => i.SchemaKey == key).ToListAsync(cancellationToken));
-            context.RemoveRange(await context.Set<DataFilter>().IgnoreQueryFilters().Where(f => f.EntitySet == set).ToListAsync(cancellationToken));
-            context.RemoveRange(await context.Set<DataFilterLink>().IgnoreQueryFilters().Where(l => l.EntitySet == set || l.TargetSet == set).ToListAsync(cancellationToken));
-            // a schema made again under the key starts without the grants of this one
-            context.RemoveRange(await context.Set<PermissionGrant>().IgnoreQueryFilters().Where(g => g.Name.StartsWith(permissions)).ToListAsync(cancellationToken));
-            context.Remove(schema);
-            context.Add(new AuditEntry
-            {
-                TenantId = job.TenantId,
-                EntityType = nameof(DynamicSchema),
-                EntityId = schema.Id.ToString(),
-                Action = AuditAction.Deleted,
-                ActorId = job.UserId == Guid.Empty ? null : job.UserId,
-                OccurredAt = clock.GetUtcNow(),
-                Reason = "Deleted for good with its records and their files.",
-                Changes =
-                [
-                    new AuditChange { Property = nameof(DynamicSchema.Key), OldValue = key },
-                    new AuditChange { Property = nameof(DynamicSchema.EntitySet), OldValue = set },
-                    new AuditChange { Property = "Records", OldValue = records.ToString(CultureInfo.InvariantCulture) },
-                    new AuditChange { Property = "Files", OldValue = files.ToString(CultureInfo.InvariantCulture) },
-                ],
-            });
-            (job.Total, job.Processed) = ((int)Math.Min(records, int.MaxValue), (int)Math.Min(records, int.MaxValue));
-            await runtime.BumpAsync(context, cancellationToken);
-        }, cancellationToken);
+            dropped = await DropAsync();
+        }
+        catch (Blocked)
+        {
+            return SchemaStore.Combine(late);
+        }
+
         if (!dropped.IsSuccess)
         {
             return dropped;
@@ -212,7 +198,68 @@ internal sealed class SchemaDeletion(
         await runtime.EnsureCurrentAsync(cancellationToken);
         await realtime.PublishAsync(null, DynamicEntitiesTopics.Schemas, RealtimeEventTypes.Signal, new object(), CancellationToken.None);
         return Result.Success();
+
+        Task<Result> DropAsync() => ddl.DropTableAsync(set, async context =>
+        {
+            // again under the lock of the tables: a mapping, a reference or a job may have come since the check above
+            await context.Entry(schema).ReloadAsync(cancellationToken);
+            if ((late = await BlockersAsync(schema, cancellationToken, job.Id)).Count > 0)
+            {
+                throw new Blocked();
+            }
+
+            var perTenant = await store.CountPerTenantAsync(schema, cancellationToken);
+            var filesPerTenant = (await context.Set<RecordAttachment>().IgnoreQueryFilters().Where(a => a.EntityType == set)
+                .GroupBy(a => a.TenantId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken)).ToDictionary(g => g.Key, g => g.Count);
+            await attachments.DeleteAllOfTypeAsync(set, cancellationToken);
+            context.RemoveRange(await context.Set<DynamicSchemaVersion>().Where(v => v.SchemaId == schema.Id).ToListAsync(cancellationToken));
+            context.RemoveRange(await context.Set<DynamicSchemaJob>().Where(j => j.SchemaKey == key && j.Id != job.Id).ToListAsync(cancellationToken));
+            var documents = await context.Set<DynamicImportDocument>().IgnoreQueryFilters().Where(d => d.SchemaKey == key).ToListAsync(cancellationToken);
+            context.RemoveRange(documents);
+            if (context.Model.FindEntityType(typeof(StoredExtraction)) is not null && documents.Count > 0)
+            {
+                // what was read from the documents (dynamic-{key}-{version}) goes with them
+                var sources = documents.Select(d => d.Id.ToString()).ToList();
+                context.RemoveRange(await context.Set<StoredExtraction>().IgnoreQueryFilters()
+                    .Where(e => e.SourceKind == DocumentImportSources.ImportKind && sources.Contains(e.SourceId)).ToListAsync(cancellationToken));
+            }
+
+            context.RemoveRange(await context.Set<DynamicReferenceImage>().IgnoreQueryFilters().Where(i => i.SchemaKey == key).ToListAsync(cancellationToken));
+            context.RemoveRange(await context.Set<DataFilter>().IgnoreQueryFilters().Where(f => f.EntitySet == set).ToListAsync(cancellationToken));
+            context.RemoveRange(await context.Set<DataFilterLink>().IgnoreQueryFilters().Where(l => l.EntitySet == set || l.TargetSet == set).ToListAsync(cancellationToken));
+            // a schema made again under the key starts without the grants of this one
+            context.RemoveRange(await context.Set<PermissionGrant>().IgnoreQueryFilters().Where(g => g.Name.StartsWith(permissions)).ToListAsync(cancellationToken));
+            context.Remove(schema);
+            // every tenant that lost records or files reads it in its own audit trail; the tenant that deleted it, too
+            foreach (var tenant in perTenant.Keys.Union(filesPerTenant.Keys).Append(job.TenantId ?? Guid.Empty).Where(t => t != Guid.Empty).Distinct())
+            {
+                context.Add(new AuditEntry
+                {
+                    TenantId = tenant,
+                    EntityType = nameof(DynamicSchema),
+                    EntityId = schema.Id.ToString(),
+                    Action = AuditAction.Deleted,
+                    ActorId = job.UserId == Guid.Empty ? null : job.UserId,
+                    OccurredAt = clock.GetUtcNow(),
+                    Reason = "Deleted for good with its records and their files.",
+                    Changes =
+                    [
+                        new AuditChange { Property = nameof(DynamicSchema.Key), OldValue = key },
+                        new AuditChange { Property = nameof(DynamicSchema.EntitySet), OldValue = set },
+                        new AuditChange { Property = "Records", OldValue = perTenant.GetValueOrDefault(tenant).ToString(CultureInfo.InvariantCulture) },
+                        new AuditChange { Property = "Files", OldValue = filesPerTenant.GetValueOrDefault(tenant).ToString(CultureInfo.InvariantCulture) },
+                    ],
+                });
+            }
+
+            var records = (int)Math.Min(perTenant.Values.Sum(), int.MaxValue);
+            (job.Total, job.Processed) = (records, records);
+            await runtime.BumpAsync(context, cancellationToken);
+        }, cancellationToken);
     }
+
+    // the blockers found under the lock end the transaction: nothing of it is saved
+    private sealed class Blocked : Exception;
 
     private static Error Named(string code, string message, string name) =>
         new(code, string.Format(CultureInfo.InvariantCulture, message, name), ErrorKind.Conflict, new Dictionary<string, string[]> { [name] = [name] }, message, [name]);

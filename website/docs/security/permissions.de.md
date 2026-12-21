@@ -224,6 +224,7 @@ Für Berechtigungsprüfungen **ist** die Sitzung das Ziel: `IPermissionChecker` 
 - `ICurrentUser.ImpersonatorId` nennt den Impersonator. Das Audit speichert ihn neben dem Benutzer (`AuditEntry.ImpersonatorId`, „angemeldet durch“ auf der Protokollseite, `GET /api/v1/audit?impersonatorId=...`).
 - Jobs, Outbox-Nachrichten und Integration-Events aus der Sitzung behalten ihn (`JobEnvelope`, `IntegrationMessage`, `ImpersonatedUser(userId, tenantId, impersonatorId)`), damit auch ihre Änderungen den Impersonator nennen.
 - `[NotWhileImpersonating]` an einem Request lehnt ihn mit `403 auth.impersonating` ab, auch in Jobs, die für den Benutzer handeln. Die Bibliothek markiert das Ändern der eigenen E-Mail-Adresse und des Passworts, das Anlegen von API-Schlüsseln, den Export der persönlichen Daten, das Löschen des eigenen Kontos, die Wahl der aktiven Rolle und das Anlegen und Ändern von Webhooks und Bericht-Abonnements. Markiere eigene Requests, die die Zugangsdaten des Benutzers berühren oder für ihn sprechen, genauso.
+- `[HostOnly]` (`Coworkee.Application.Authorization`) an einem Request für etwas, das die ganze Installation teilt, lehnt ihn mit `403 auth.host_only` ab, wenn der Benutzer nicht zum System-Mandanten gehört: ein Administrator eines anderen Mandanten kann dieselbe Berechtigung haben. Das System selbst (`ISystemDispatcher`) und eine App ohne Mandanten kommen durch. Die dynamischen Entitäten markieren damit alles an Schemas, Wertelisten, Konstanten, Referenzbildern und Mappings.
 
 ## Als System handeln
 
