@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Coworkee.Contracts;
 using Coworkee.Contracts.Data;
 using Coworkee.Contracts.ExternalApis;
 using Coworkee.Core.Results;
@@ -440,7 +441,8 @@ internal sealed partial class ExternalApiAdmin(
 
         var runner = services.GetRequiredService<ExternalApiJobRunner>();
         string? baseUrl = null;
-        if (withAuth || !Uri.TryCreate(resolved, UriKind.Absolute, out _))
+        // a path ("/api/openapi.yaml") goes below the base address; on Linux Uri reads it as an absolute file address, hence WebAddress.TryAbsolute
+        if (withAuth || !WebAddress.TryAbsolute(resolved, out _))
         {
             var (address, baseError) = await runner.BaseUrlAsync(connection, cancellationToken);
             if (baseError is not null)
@@ -451,7 +453,7 @@ internal sealed partial class ExternalApiAdmin(
             baseUrl = address;
         }
 
-        if (!Uri.TryCreate(resolved, UriKind.Absolute, out var target))
+        if (!WebAddress.TryAbsolute(resolved, out var target))
         {
             if (!Uri.TryCreate($"{baseUrl!.TrimEnd('/')}/{resolved!.TrimStart('/')}", UriKind.Absolute, out target))
             {
