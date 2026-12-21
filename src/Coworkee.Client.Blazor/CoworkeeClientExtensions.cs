@@ -20,7 +20,10 @@ public static class CoworkeeClientExtensions
         Components.Editors.CoworkeeEditors.Register();
         services.AddTransient<Localization.CultureHeaderHandler>();
         services.AddTransient<Localization.ProblemTextHandler>();
-        services.ConfigureHttpClientDefaults(client => client.AddHttpMessageHandler<Localization.CultureHeaderHandler>().AddHttpMessageHandler<Localization.ProblemTextHandler>());
+        services.AddSingleton<Data.DataFilterSwitch>();
+        services.AddTransient(sp => new Data.DataFilterSwitchHandler(sp.GetRequiredService<Data.DataFilterSwitch>(), baseAddress));
+        services.ConfigureHttpClientDefaults(client => client.AddHttpMessageHandler<Localization.CultureHeaderHandler>().AddHttpMessageHandler<Localization.ProblemTextHandler>()
+            .AddHttpMessageHandler<Data.DataFilterSwitchHandler>());
         services.AddHttpClient<ICoworkeeApi, CoworkeeApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Data.IODataClient, Data.ODataClient>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Data.IDataTransferApi, Data.DataTransferApi>(client =>

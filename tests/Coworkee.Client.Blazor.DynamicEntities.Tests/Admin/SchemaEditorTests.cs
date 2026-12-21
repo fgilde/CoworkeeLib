@@ -3,6 +3,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 using Coworkee.Client.Blazor.DynamicEntities.Pages.Admin;
 using Coworkee.Contracts.DynamicEntities;
+using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -218,7 +219,7 @@ public sealed class SchemaEditorTests : AdminTestBase
         Dialogs.Find("[data-testid='schema-group-apply']").HasAttribute("disabled").ShouldBeTrue();
 
         await Dialogs.InvokeAsync(() => name().ValueChanged.InvokeAsync("Prices"));
-        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<LanguageTexts>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Prices and costs" }));
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<Coworkee.Client.Blazor.Components.Fields.LocalizedTextField>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Prices and costs" }));
         await Dialogs.Find("[data-testid='schema-group-apply']").ClickAsync(new());
 
         var added = (await Done(shown)).ShouldNotBeNull().Groups[^1];
@@ -298,6 +299,69 @@ public sealed class SchemaEditorTests : AdminTestBase
 
         page.WaitForAssertion(() => page.Find("[data-testid='schema-state']"));
         page.FindComponent<GroupBoard>().Instance.Disabled.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_refused_deletion_shows_why_also_when_the_counts_cannot_be_read_again()
+    {
+        Detail = Detail with { Schema = Detail.Schema with { ArchivedAt = DateTimeOffset.UtcNow } };
+        Api.GetDeletionAsync("Move", default).ReturnsForAnyArgs(
+            _ => Task.FromResult(new DynamicSchemaDeletionDto("Move", 2, 0, 0, [])), _ => throw new ApiException(503, "unavailable", null, "The server is not available."));
+        Api.DeleteSchemaAsync(default!, default!, default).ThrowsAsyncForAnyArgs(new ApiException(409, "dynamic.job_running", null, "A job on the records of the schema waits or runs. Wait until it is done."));
+        var page = Editor();
+
+        _ = page.Find("[data-testid='schema-delete-start']").ClickAsync(new());
+        Dialogs.WaitForAssertion(() => Dialogs.Find("input[data-testid='schema-delete-confirm']"));
+        await Dialogs.Find("input[data-testid='schema-delete-confirm']").InputAsync(new() { Value = "Move" });
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeFalse());
+        await Dialogs.Find("[data-testid='schema-delete']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-delete-problem']").TextContent.ShouldContain("Wait until it is done."));
+        Dialogs.Find("[data-count='records']");
+    }
+
+    [Fact]
+    public async Task An_archived_schema_is_deleted_for_good_only_with_its_key_typed_again()
+    {
+        Detail = Detail with { Schema = Detail.Schema with { ArchivedAt = DateTimeOffset.UtcNow } };
+        var job = Guid.NewGuid();
+        Api.GetDeletionAsync("Move", default).ReturnsForAnyArgs(new DynamicSchemaDeletionDto("Move", 1200, 3, 0, []));
+        Api.DeleteSchemaAsync(default!, default!, default).ReturnsForAnyArgs(job);
+        var page = Editor();
+
+        _ = page.Find("[data-testid='schema-delete-start']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-count='records']").TextContent.ShouldContain(1200.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)));
+        Dialogs.Find("[data-count='files']").TextContent.ShouldContain("3");
+        // the export is the definition only: it says so
+        Dialogs.Find("[data-testid='schema-delete-export']").TextContent.Trim().ShouldBe("Export definition");
+        Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeTrue();
+        await Dialogs.Find("input[data-testid='schema-delete-confirm']").InputAsync(new() { Value = "move" });
+        Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeTrue();
+        await Dialogs.Find("input[data-testid='schema-delete-confirm']").InputAsync(new() { Value = "Move" });
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeFalse());
+        await Dialogs.Find("[data-testid='schema-delete']").ClickAsync(new());
+
+        await Api.Received(1).DeleteSchemaAsync("Move", "Move", Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri.ShouldEndWith("/admin/schemas"));
+        Snackbar.ShownSnackbars.ShouldContain(s => s.Message!.ToString()!.EndsWith(" is being deleted.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void What_keeps_an_archived_schema_is_listed_and_nothing_is_deleted()
+    {
+        Detail = Detail with { Schema = Detail.Schema with { ArchivedAt = DateTimeOffset.UtcNow } };
+        Api.GetDeletionAsync("Move", default).ReturnsForAnyArgs(new DynamicSchemaDeletionDto("Move", 4, 0, 2,
+            [new("dynamic.referenced", "The schema Trip refers to its records.", "Trip"), new("dynamic.used.api-binding", "Submit uses its records.", "Submit")]));
+        var page = Editor();
+
+        _ = page.Find("[data-testid='schema-delete-start']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-delete-blockers']"));
+        Dialogs.FindAll("[data-testid='schema-delete-blockers'] li").Select(l => l.TextContent).ShouldBe(["The schema Trip refers to its records.", "The API binding Submit sends its records."]);
+        Dialogs.Find("[data-count='children']").TextContent.ShouldContain("2");
+        Dialogs.FindAll("[data-testid='schema-delete-confirm']").ShouldBeEmpty();
+        Dialogs.Find("[data-testid='schema-delete']").HasAttribute("disabled").ShouldBeTrue();
     }
 
     [Fact]
@@ -381,7 +445,7 @@ public sealed class SchemaEditorTests : AdminTestBase
         var page = Editor();
         await MenuAsync(page, "schema-group-menu-Dates", "schema-group-edit", wait: false);
         Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='schema-group-dialog']"));
-        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<LanguageTexts>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Days" }));
+        await Dialogs.InvokeAsync(() => Dialogs.FindComponent<Coworkee.Client.Blazor.Components.Fields.LocalizedTextField>().Instance.ValueChanged.InvokeAsync(new Dictionary<string, string> { ["en"] = "Days" }));
 
         TheirChange();
         page.WaitForAssertion(() => Cards(page, "General").ShouldBe(["Number", "Volume", "Weight"]));

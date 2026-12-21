@@ -47,6 +47,8 @@ public partial class CoworkeeDataTable<T>
             return;
         }
 
+        // a filter that changed may make the user exempt, or no longer
+        await CheckExemptionAsync();
         await ReloadAsync();
         StateHasChanged();
     }

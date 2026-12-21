@@ -162,7 +162,9 @@ public sealed class PropertyDialogTests : AdminTestBase
 
     [Theory]
     [InlineData("{Volume} *", "The formula cannot be read.")]
-    [InlineData("{Weight} * 2", "There is no property Weight.")]
+    [InlineData("{Weight} * 2", "{Weight} does not exist.")]
+    [InlineData("{Volme} * 2", "{Volme} does not exist. Did you mean {Volume}?")]
+    [InlineData("rond({Volume})", "There is no function rond. Did you mean round?")]
     public async Task A_formula_is_checked_as_it_is_typed(string formula, string error)
     {
         await OpenAsync(Definition().Properties[1]);
@@ -187,6 +189,20 @@ public sealed class PropertyDialogTests : AdminTestBase
         await OpenAsync();
         await TypeAsync(DynamicPropertyType.Choice);
         Dialogs.FindAll("[data-field='formula']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_space_just_typed_at_the_end_of_a_formula_stays_and_the_saved_formula_is_trimmed()
+    {
+        var shown = await OpenAsync(Definition().Properties[0]);
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync("{Volume} "));
+
+        FormulaInput.Instance.Value.ShouldBe("{Volume} ");
+        await Dialogs.InvokeAsync(() => FormulaInput.Instance.ValueChanged.InvokeAsync("{Volume} * 2 "));
+        await SaveAsync();
+
+        (await Done(shown)).ShouldBeTrue();
+        _saved[0].Formula.ShouldBe("{Volume} * 2");
     }
 
     [Theory]

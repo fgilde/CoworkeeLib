@@ -7,11 +7,11 @@
                               Immediate="true" MaxLength="60" Disabled="@(Disabled || Fixed)" Error="@(KeyError is not null)" ErrorText="@KeyError" />
             </div>
             <div class="flex-grow-1" data-field="entitySet">
-                <MudTextField T="string" Value="_r.EntitySet" ValueChanged="@(set => _r = _r with { EntitySet = set?.Trim() ?? string.Empty })" Label="@L["Entity set"]" Variant="Variant.Outlined"
+                <MudTextField T="string" Value="_r.EntitySet" ValueChanged="@(set => _r = _r with { EntitySet = set?.Trim() ?? string.Empty })" Label="@L["Name of the list (plural)"]" Variant="Variant.Outlined"
                               Margin="Margin.Dense" Immediate="true" MaxLength="60" Disabled="@(Disabled || Fixed)" Error="@(SetError is not null)" ErrorText="@SetError" />
             </div>
         </div>
-        <LanguageTexts Value="_r.Titles" ValueChanged="@(texts => _r = _r with { Titles = texts })" Label="@L["Title"]" Required="true" Disabled="Disabled" />
+        <LocalizedTextField Value="_r.Titles" ValueChanged="@(texts => _r = _r with { Titles = texts })" Label="@L["Title"]" Required="true" Disabled="Disabled" />
         <MudExIconPicker Value="@_r.Icon" ValueChanged="@(icon => _r = _r with { Icon = string.IsNullOrWhiteSpace(icon) ? null : icon })" Label="@L["Icon"]" Disabled="Disabled" data-testid="schema-icon" />
         <div data-field="displayTemplate">
             <MudTextField T="string" Value="_r.DisplayTemplate" ValueChanged="@(template => _r = _r with { DisplayTemplate = string.IsNullOrWhiteSpace(template) ? null : template })"

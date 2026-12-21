@@ -580,8 +580,8 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
-![A mapping from moves to offers with its preview, Forest dark](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
-<figcaption>A mapping from moves to offers with its preview, Forest dark</figcaption>
+![The mapping editor with completion, live values and the field explorer, dark](assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ loading=lazy }
+<figcaption>The mapping editor with completion, live values and the field explorer, dark</figcaption>
 </figure>
 
 <figure markdown>

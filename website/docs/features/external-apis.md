@@ -16,7 +16,7 @@ That is the setup (plus one migration). In a new app it is the template option `
 
 ## Import, bind, send
 
-An OpenAPI 3 or Swagger 2 document (JSON or YAML; a file, an address the server fetches, or pasted) gives the **operations** of a connection, with their path, query and header parameters and body fields. A **binding** puts an operation on any entity set, compiled or dynamic, with a formula per parameter and field (`body.total = round({Total} * 1.19, 2)`) that reads only what the sending user may read. Lists and record pages of that set get a send menu, the confirmation names how many records go where.
+An OpenAPI 3 or Swagger 2 document (JSON or YAML; a file, an address the server fetches, or pasted) gives the **operations** of a connection, with their path, query and header parameters and body fields. A **binding** puts an operation on any entity set, compiled or dynamic, with a formula per parameter and field (`body.total = round({Total} * 1.19, 2)`) that reads only what the sending user may read. The formulas use the [formula editor](../modules/dynamic-entities.md#formulas): completion of the fields of the set (references with their members, `children("…")`) and functions, a check with the nearest name, the field explorer, and a mark on required parameters without a formula. Lists and record pages of that set get a send menu, the confirmation names how many records go where.
 
 ![A binding on moves: a formula per header and body field](../assets/screenshots/external-apis-binding-dark.webp){ .shot loading=lazy }
 

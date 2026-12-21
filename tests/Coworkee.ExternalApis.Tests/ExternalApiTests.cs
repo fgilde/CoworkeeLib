@@ -358,6 +358,19 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_bindings_of_every_tenant_name_the_set_they_send_so_it_is_not_deleted_for_good()
+    {
+        var (binding, _) = await OrderBindingAsync(ExternalApiBodyMode.PerRecord);
+        var (tenant, admin) = await CreateTenantAsync("beta");
+
+        var uses = await app.InScopeAsync(admin, tenant, services =>
+            services.GetServices<Coworkee.OData.IEntitySetUsage>().Single().UsesAsync("Gadgets", Ct));
+
+        uses.ShouldBe([new Coworkee.OData.EntitySetUse("api-binding", binding.Title)]);
+        (await app.InScopeAsync(admin, tenant, services => services.GetServices<Coworkee.OData.IEntitySetUsage>().Single().UsesAsync("Widgets", Ct))).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Code_sends_objects_to_an_operation_by_its_key_with_an_api_key_in_the_query_masked_in_the_log()
     {
         var connection = await ConnectionAsync(new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.ApiKey, "api_key", ExternalApiKeyLocation.Query, Secret: "k3y"));

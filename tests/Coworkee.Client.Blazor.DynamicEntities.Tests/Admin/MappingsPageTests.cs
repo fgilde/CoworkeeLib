@@ -24,7 +24,7 @@ public sealed class MappingsPageTests : AdminTestBase
             [new ImportFieldDto("Code", "Code", "String", true), new ImportFieldDto("Size", "Size", "Decimal", false)]));
         Api.PreviewMappingAsync(default!, default).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyList<DynamicMappedRecordDto>>(
         [
-            new(Guid.NewGuid(), call.Arg<DynamicMappingPreviewRequest>().Rules.ToDictionary(r => r.Target, r => (object?)JsonSerializer.SerializeToElement(r.Target == "Size" ? 4m : (object)"M-1")),
+            new(Guid.NewGuid(), (call.Arg<DynamicMappingPreviewRequest>()?.Rules ?? []).ToDictionary(r => r.Target, r => (object?)JsonSerializer.SerializeToElement(r.Target == "Size" ? 4m : (object)"M-1")),
                 new Dictionary<string, string>()),
         ]));
     }
@@ -50,7 +50,7 @@ public sealed class MappingsPageTests : AdminTestBase
         var shown = await OpenAsync(() => MappingDialog.ShowAsync(DialogService, L, Leads), "mapping-dialog");
 
         Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-preview']").TextContent.ShouldContain("M-1"));
-        Dialogs.Find("[data-testid='mapping-source-names']").TextContent.ShouldContain("{Volume}");
+        Dialogs.Find("[data-testid='mapping-explorer']").TextContent.ShouldContain("Volume");
 
         await Dialogs.Find("[data-testid='mapping-suggest']").ClickAsync(new());
         await Api.Received(1).SuggestMappingAsync(Arg.Is<DynamicMappingSuggestRequest>(r => r.SourceSet == "Moves" && r.TargetSet == "Leads" && r.Rules!.Single().Target == "Code"),
@@ -61,6 +61,58 @@ public sealed class MappingsPageTests : AdminTestBase
         (await shown).ShouldBe(Leads);
         await Api.Received(1).UpdateMappingAsync(Leads.Id,
             Arg.Is<DynamicMappingRequest>(r => r.Rules.Count == 2 && r.Rules.Any(x => x.Target == "Size" && x.Formula == "{Volume} * 2")), 4, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_editor_maps_by_name_marks_required_fields_without_a_rule_and_shows_live_values_of_the_chosen_record()
+    {
+        Assistant.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new Contracts.Ai.AiStatusDto(false));
+        Api.GetMappingFieldsAsync("Moves", "Leads", Arg.Any<CancellationToken>()).Returns(new DynamicMappingFieldsDto(["Customer", "Number", "Size"],
+            [new ImportFieldDto("Code", "Code", "String", true), new ImportFieldDto("Size", "Size", "Decimal", false), new ImportFieldDto("Note", "Note", "String", true)],
+            [new FormulaFieldDto("Number", "Text"), new FormulaFieldDto("Size", "Number"), new FormulaFieldDto("Customer", "Customer", FormulaFieldKind.Reference),
+                new FormulaFieldDto("Customer.Name", "Text")]));
+        var sizes = new[] { 4m, 7m };
+        Api.PreviewMappingAsync(default!, default).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyList<DynamicMappedRecordDto>>([.. sizes.Select(size =>
+            new DynamicMappedRecordDto(Guid.NewGuid(), call.Arg<DynamicMappingPreviewRequest>().Rules.ToDictionary(r => r.Target, r => (object?)JsonSerializer.SerializeToElement(size)),
+                new Dictionary<string, string>()))]));
+
+        _ = await OpenAsync(() => MappingDialog.ShowAsync(DialogService, L, Leads with { Rules = [] }), "mapping-dialog");
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-required-Code']"));
+        Dialogs.Find("[data-testid='mapping-required-Note']");
+        // no AI in this app: no button for it
+        Dialogs.FindAll("[data-testid='mapping-suggest']").ShouldBeEmpty();
+        // the explorer offers the reference with its members
+        Dialogs.Find("[data-testid='mapping-explorer'] [data-path='Customer']");
+
+        await Dialogs.Find("[data-testid='mapping-by-name']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("input[data-testid='mapping-rule-Size-input']").GetAttribute("value").ShouldBe("{Size}"));
+        Dialogs.FindAll("[data-testid='mapping-required-Code']").ShouldNotBeEmpty();
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-rule-Size-live']").TextContent.ShouldContain("4"));
+
+        // another record of the preview: its values
+        await Dialogs.FindAll("[data-testid='mapping-preview'] tbody tr")[1].ClickAsync(new());
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-rule-Size-live']").TextContent.ShouldContain("7"));
+        Dialogs.FindAll("[data-testid='mapping-preview'] tbody tr")[1].GetAttribute("data-sample").ShouldBe("true");
+    }
+
+    [Fact]
+    public async Task The_live_value_of_a_field_that_takes_a_record_is_the_record_s_title()
+    {
+        Assistant.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new Contracts.Ai.AiStatusDto(false));
+        var acme = Guid.NewGuid();
+        Api.GetMappingFieldsAsync("Moves", "Leads", Arg.Any<CancellationToken>()).Returns(new DynamicMappingFieldsDto(["Customer"],
+            [new ImportFieldDto("Customer", "Customer", "Guid", false, LookupSet: "Customers")],
+            [new FormulaFieldDto("Customer", "Customer", FormulaFieldKind.Reference)]));
+        Api.PreviewMappingAsync(default!, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<DynamicMappedRecordDto>>(
+            [new DynamicMappedRecordDto(Guid.NewGuid(), new Dictionary<string, object?> { ["Customer"] = JsonSerializer.SerializeToElement(acme) }, new Dictionary<string, string>())]));
+        Api.LookupAsync("Customers", Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns([new ReferenceTitleDto(acme, "Acme Ltd")]);
+
+        _ = await OpenAsync(() => MappingDialog.ShowAsync(DialogService, L, Leads with { Rules = [new MappingRule("Customer", "{Customer}")] }), "mapping-dialog");
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='mapping-rule-Customer-live']").TextContent.ShouldContain("Acme Ltd"));
+        Dialogs.Find("[data-testid='mapping-preview'] tbody td").TextContent.ShouldContain("Acme Ltd");
+        await Api.Received(1).LookupAsync("Customers", Arg.Is<IReadOnlyCollection<Guid>?>(ids => ids!.SequenceEqual(new[] { acme })), Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

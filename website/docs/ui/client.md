@@ -366,6 +366,19 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 | `ShowEditAsync` | edit dialog generated from a model |
 | `AuditTimeline`, `VersionHistory` | change history of an entity |
 | `ResourcePermissionsPanel` | grants on a single resource |
+| `LocalizedTextField` | a text per language in one input, see below |
+| `FormulaField`, `FormulaFieldExplorer` | a formula with completion, checks and a field explorer, see [formulas](../modules/dynamic-entities.md#formulas) |
+
+### Texts in several languages
+
+`LocalizedTextField` (`Coworkee.Client.Blazor.Components.Fields`) edits a text per language (`IReadOnlyDictionary<string, string>`, a language without text has no entry) in one input. It shows the language of the UI first; the flag button at its start opens the app's languages with a mark for those that have a text, the row of flags below switches between them (a dot: no text yet), and an empty language shows the text that stands in for it (English, else the first one) greyed as placeholder. Where the app has a translation service (*Settings → Translation*), the menu offers *Translate the missing ones* (`POST /api/v1/localization/translate`, for users with `Localization.Translate`, into the languages of the app, under the rate limit policy `ai`). `Lines` > 1 makes it a growing multi-line input; `Required` asks for at least one language.
+
+```razor
+<LocalizedTextField @bind-Value="_titles" Label="@L["Title"]" Required="true" />
+<LocalizedTextField @bind-Value="_descriptions" Label="@L["Description"]" Lines="3" MaxLength="2000" />
+```
+
+![One input for the title in every language: the flag menu with marks for the filled languages, the chips below](../assets/screenshots/localized-text-field-light.webp){ .shot loading=lazy }
 
 ### Permission picker
 

@@ -27,7 +27,11 @@ Add `typeof(Coworkee.Client.Blazor.DynamicEntities.DynamicEntitiesClientExtensio
 
 ## Schemas, properties and groups
 
-*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, host only) lists the schemas with title, key, entity set, version, number of records, a chip for a draft, an archived schema or one from code; it creates, imports, exports, archives and restores. Schemas are defined once per installation; their records belong to each tenant.
+*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, host only) lists the schemas with title, key, entity set, version, number of records, a chip for a draft, an archived schema or one from code; it creates, imports, exports, archives, restores and deletes archived schemas for good. Schemas are defined once per installation; their records belong to each tenant. Host only holds for the API as well: every request on schemas, value lists, constants, reference pictures and mappings (`[HostOnly]`) answers `403 auth.host_only` to a user of another tenant, also its administrator.
+
+*New schema* asks for the title only: the key follows it as a name in PascalCase (`Moving customer` → `MovingCustomer`, umlauts as ae/oe/ue) and the entity set as its plural (`MovingCustomers`); both can be changed in the dialog before the schema is created, the entity set stays editable while the schema is a draft.
+
+![New schema: the title, the key and the list name that follow it](../assets/screenshots/dynamic-entities-new-schema-light.webp){ .shot loading=lazy }
 
 A schema has a **key** (`Move`, also the name of its record type and of its permissions), an **entity set** (`Moves`, the OData set and the address `/data/Moves`), titles per language, an icon, a display template (`{{Number}} - {{Customer.Name}}`, the text that stands for a record in references, lookups and titles), a grouping style (one line, tabs or dock panels for the edit dialog and the record page), a permission mode, the tenants it is limited to and whether it shows in the navigation.
 
@@ -66,6 +70,9 @@ Changes go into a **draft**; the state bar says whether there are none, whether 
 - **Versions** tab: every version with author, time and note, compared with the one before.
 - **Remove unused columns** (menu): columns no version in use needs any more (a property removed and no record on an old version) are dropped after a confirmation, as a job.
 - **Archive** hides a schema and its records from users; *Restore* brings both back.
+- **Delete for good** (menu or the notice of an archived schema) removes an archived schema with the records of every tenant. The dialog counts the records, their files and the records that belong to them, offers *Export definition* first (definition and versions; the records are exported from the list) and asks for the key typed again. It lists what keeps the schema instead: another schema that refers to it (in any version or its draft), a mapping or an API binding that names its list, the code of the app that declares it, or a job on its records that waits or runs. A job (the *Jobs* tab, kind *Delete for good*) drops the table, the files, the versions, the documents waiting for an import, the reference pictures, the data filters and scheduled exports of its list and the grants of its permissions in one transaction, writes an audit entry with the counts into the trail of each tenant that lost records or files (and of the tenant that deleted it) and signals every client: lists and navigation update at once. The audit trail of the schema and its records stays. REST: `GET /api/v1/dynamic-schemas/{key}/deletion` and `DELETE /api/v1/dynamic-schemas/{key}?confirm={key}` (the answer is the job), both with `DynamicEntities.Schemas.Manage`. A module that keeps the name of an entity set registers an `IEntitySetUsage` (Coworkee.OData) so that such a set is not deleted while it is named.
+
+![Delete for good: the counts of what goes and the mapping that keeps the schema](../assets/screenshots/dynamic-entities-delete-schema-light.webp){ .shot loading=lazy }
 
 ![The publish preview: changes, new columns, records](../assets/screenshots/dynamic-entities-publish-light.webp){ .shot loading=lazy }
 
@@ -124,6 +131,15 @@ if({Status} = "Done", {Price}, 0)
 sum(children("Positions").Amount)                        the records that belong to this one
 on({Date}, const("Rate"))                                the constant valid on the record's date
 ```
+
+**Writing formulas.** Every place that takes a formula (the property dialog, mappings, computed import fields, external API bindings) uses the same editor, `FormulaField`:
+
+- After `{` it lists the names the formula may read with their types; a reference continues with its members (up to three steps, `{Customer.Country.Code}`), a collection puts in `children("Items")`, and the property dialog adds `owner.` and the sets under the schema. A word lists the functions with their signatures and what they do; inside `children("` it lists the sets. ↑↓ choose, Enter or Tab insert, Esc closes, Ctrl+Space opens the list anywhere.
+- The formula is checked while it is typed: a name or function that does not exist is named with the nearest one (`{Volme} does not exist. Did you mean {Volume}?`), a function with the wrong number of values shows its signature.
+- The tree button at the end of the input (and the panel beside the rules of a mapping) opens the **field explorer**: the fields as a searchable tree; a click puts the field in at the cursor of the formula last focused.
+- The names come from the server as the user may read them (`GET /api/v1/data/{set}/formula-fields`): a property with a read permission he lacks, or a set he may not read, is not offered.
+
+![The formula editor: after { the fields of the source with their types, a reference opens to its members](../assets/screenshots/dynamic-entities-formula-editor-light.webp){ .shot loading=lazy }
 
 - **Values:** numbers, texts, dates, yes/no, empty. Arithmetic `+ - * /`, comparisons `= != < <= > >=`, `and`, `or`, `not`, `&` joins texts. An empty value in arithmetic or a comparison of order gives empty; `=` and `!=` treat empty as a value.
 - **Functions:** `if`, `coalesce`, `min`, `max`, `sum`, `avg`, `count`, `abs`, `round`, `floor`, `ceiling`, `today`, `date`, `year`, `month`, `day`, `addDays`, `addMonths`, `days`, `months`, `len`, `upper`, `lower`, `const("Name")`, `on(date, expression)`, `children("Set").Property`.
@@ -189,7 +205,9 @@ REST: `GET|POST /api/v1/dynamic/{set}/imports` (the file as form field `file`, o
 
 ## Mappings
 
-A **mapping** says how records of one set become records of another: a formula per field of the target, in the [formula language](#formulas), over the record of the source. Source and target are any sets: dynamic or compiled (`Customers` to a dynamic `Leads`, `Moves` to `Offers`). Administrators with `DynamicEntities.Mappings.Manage` keep them under *Administration → System → Mappings* (host only): title, *From*, *To*, then one row per field of the target (fields the import can fill; for a dynamic target the properties of its current version without formula, files, time series or "belongs to"). An empty formula leaves the field empty. The editor computes every rule on five records of the source as it is typed and names the rules that fail on all of them; *Suggest with AI* fills the empty fields when an AI model is set up (the AI sees the names, labels and types of the fields, no values).
+A **mapping** says how records of one set become records of another: a formula per field of the target, in the [formula language](#formulas), over the record of the source. Source and target are any sets: dynamic or compiled (`Customers` to a dynamic `Leads`, `Moves` to `Offers`). Administrators with `DynamicEntities.Mappings.Manage` keep them under *Administration → System → Mappings* (host only): title, *From*, *To*, then one row per field of the target (fields the import can fill; for a dynamic target the properties of its current version without formula, files, time series or "belongs to"). An empty formula leaves the field empty; a required field without a formula is marked (required by the type or, for a dynamic target, by its schema). The rules use the [formula editor](#formulas) with the field explorer beside them. The editor computes every rule on five records of the source as it is typed, names the rules that fail on all of them and shows the **live value** of each rule under it (a field that takes a record shows the record's title) for one record of the preview (*Live values of*, or a click on a row of the preview). *Map by name* fills the empty fields from fields of the source with the same or a similar name (`CustomerName` from `Customer_Name`), a field that takes a record also from a reference of the same name (`{Customer}`, its id), without AI; *Suggest with AI* shows only when an AI model is set up and fills the empty fields (the AI sees the names, labels and types of the fields, no values).
+
+![The mapping editor, dark: the completion offers the members of the customer, the fields of the source on the right](../assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ .shot loading=lazy }
 
 ```text
 Code      = 'L-' & {Number}
@@ -198,7 +216,7 @@ Customer  = {Customer.Name}
 Contact   = coalesce({Customer.Mail}, 'unknown')
 ```
 
-![A mapping from moves to offers: a formula per field, the key of a repeated transfer and the preview on five moves](../assets/screenshots/dynamic-entities-mapping-editor-light.webp){ .shot loading=lazy }
+![A mapping from moves to moving customers: Map by name filled four fields, a live value under each rule, the explorer with the members of the customer](../assets/screenshots/dynamic-entities-mapping-editor-light.webp){ .shot loading=lazy }
 
 Formulas read the source like the formulas of a property: `{Field}`, references with `{Ref.Field}`, `owner.`, `children("Set")`, value lists and constants. A rule reads only what the user may read: properties with a read permission, references to sets the user cannot view and sensitive or hidden members of compiled sets refuse the save (and the view) with the names that cannot be read. Referenced, owner and child records are read through the user's row and [data filters](../features/data-filters.md): a record he cannot see gives no value; a property with a read permission of another record is never read (an error of the rule), and `children()` reads at most 5000 records per set and record.
 
@@ -240,7 +258,7 @@ Weight  = sum(children("Containers").Weight)
 
 ![View as: four selected moves computed as offers, nothing saved](../assets/screenshots/dynamic-entities-view-as-dark.webp){ .shot loading=lazy }
 
-Mappings belong to the installation (like schemas), the records they read and write to the user's tenant. Changes reach open lists and editors live.
+Mappings belong to the installation (like schemas), the records they read and write to the user's tenant. Sets and target fields carry the titles of their schema in the user's language. Changes reach open lists and editors live.
 
 **From code.** Every operation is a dispatcher request (`ListDynamicMappingsQuery`, `GetDynamicMappingQuery`, `SaveDynamicMappingCommand`, `DeleteDynamicMappingCommand`, `GetDynamicMappingFieldsQuery`, `PreviewDynamicMappingQuery`, `SuggestDynamicMappingRulesQuery`, `ViewDynamicMappingQuery`, `TransferDynamicMappingCommand`), so the [assistant and MCP](ai.md) reach listing, viewing and transferring with the same checks; managing needs `DynamicEntities.Mappings.Manage`. Behind them `DynamicMappings` (scoped): `ListAsync`, `SaveAsync`, `PreviewAsync`, `ViewAsync(id, ids)`, `TransferAsync(id, ids)`, `SuggestAsync`. The evaluation itself is `MappingEvaluator` in `Coworkee.OData` (registered with the data transfer), usable without dynamic entities: `MappingEvaluator.Evaluate(values, rules, today)` computes `MappingRule(Target, Formula)` over a dictionary (nested objects and JSON included), `EvaluateAsync(set, records, rules)` over records of a registered set with the user's read rights.
 

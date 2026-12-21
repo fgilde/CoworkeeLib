@@ -57,6 +57,8 @@ public sealed class CoworkeeDynamicEntitiesModule : CoworkeeModule, IWebModule
         services.AddScoped<Infrastructure.Changes.IEntityChangeSink>(provider => provider.GetRequiredService<ValueLists.QueuedAfterCommit>());
         services.AddScoped<Records.RecordFormulas>();
         services.AddScoped<Mappings.DynamicMappings>();
+        services.AddScoped<Schemas.SchemaDeletion>();
+        services.AddScoped<IEntitySetUsage, Schemas.DynamicMappingSetUsage>();
         services.AddScoped<OData.Mapping.IMappingSourceContext, Mappings.DynamicMappingSource>();
         // the import from documents: offered when the app has the extraction module (IDocumentExtractionService), its sources are known either way
         services.AddDocumentSource<Documents.ImportDocumentSource>(Documents.DocumentImportSources.ImportKind);

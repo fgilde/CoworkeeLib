@@ -250,6 +250,32 @@ internal sealed class SchemaStore(
 #pragma warning restore EF1002
     }
 
+    /// <summary>The records of the schema per tenant, deleted ones too: what a deletion for good takes from each.</summary>
+    public async Task<IReadOnlyDictionary<Guid, long>> CountPerTenantAsync(DynamicSchema schema, CancellationToken cancellationToken)
+    {
+        if (schema.CurrentVersion == 0)
+        {
+            return new Dictionary<Guid, long>();
+        }
+
+        var sql = db.GetService<ISqlGenerationHelper>();
+        var (table, tableSchema) = DynamicEntitiesDbContext.Table(schema.EntitySet, db.Database.IsSqlite());
+        var tenant = sql.DelimitIdentifier(nameof(DynamicRecord.TenantId));
+#pragma warning disable EF1002
+        var rows = await db.Database.SqlQueryRaw<TenantCount>(
+                $"SELECT {tenant} AS {sql.DelimitIdentifier(nameof(TenantCount.TenantId))}, CAST(COUNT(*) AS bigint) AS {sql.DelimitIdentifier(nameof(TenantCount.Count))} FROM {sql.DelimitIdentifier(table, tableSchema)} GROUP BY {tenant}")
+            .ToListAsync(cancellationToken);
+#pragma warning restore EF1002
+        return rows.ToDictionary(r => r.TenantId, r => r.Count);
+    }
+
+    internal sealed class TenantCount
+    {
+        public Guid TenantId { get; set; }
+
+        public long Count { get; set; }
+    }
+
     /// <summary>
     /// Saves what the handler changed; with <paramref name="hostsFollow"/> the generation rises in the same transaction and this host follows
     /// before the caller answers. A row someone else changed meanwhile is <see cref="Changed"/>.

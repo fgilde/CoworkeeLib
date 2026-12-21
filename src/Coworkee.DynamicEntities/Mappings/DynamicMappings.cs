@@ -6,6 +6,7 @@ using Coworkee.Application.Ai;
 using Coworkee.Application.Authorization;
 using Coworkee.Contracts.Data;
 using Coworkee.Contracts.DynamicEntities;
+using Coworkee.Contracts.Localization;
 using Coworkee.Core.Results;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.Infrastructure.Persistence;
@@ -146,8 +147,9 @@ public sealed class DynamicMappings(
         }
 
         var target = await TargetFieldsAsync(targetSet, cancellationToken);
+        var fields = await evaluator.FieldsAsync(sourceSet, cancellationToken);
         return target.IsSuccess
-            ? new DynamicMappingFieldsDto([.. source.Value.Order(StringComparer.OrdinalIgnoreCase)], [.. target.Value.Select(f => f.ToDto())])
+            ? new DynamicMappingFieldsDto([.. source.Value.Order(StringComparer.OrdinalIgnoreCase)], [.. target.Value.Select(f => f.ToDto())], fields.IsSuccess ? fields.Value : null)
             : target.Error!;
     }
 
@@ -380,10 +382,17 @@ public sealed class DynamicMappings(
         if (runtime.Current.Find(import.EntitySet) is { } set)
         {
             var version = set.Schema.CurrentVersion;
-            var members = set.Definition(version).Properties
+            var typed = set.Definition(version).Properties
                 .Where(p => p.Formula is null && p.Type is not (DynamicPropertyType.Files or DynamicPropertyType.TimeSeries) && p.Reference is not { BelongsTo: true })
-                .Select(p => set.MemberOf(version, p.Name)).OfType<string>().ToHashSet(StringComparer.Ordinal);
-            fields = fields.Where(f => members.Contains(f.Name));
+                .Select(p => (Member: set.MemberOf(version, p.Name), Property: p))
+                .Where(m => m.Member is not null).ToDictionary(m => m.Member!, m => m.Property, StringComparer.Ordinal);
+            // a property the schema requires is required of the mapping too (the record type carries no [Required]): the editor marks it without a rule;
+            // its label is its title in the user's language where the schema has one
+            fields = fields.Where(f => typed.ContainsKey(f.Name)).Select(f => f with
+            {
+                Required = f.Required || typed[f.Name].Required == RequiredMode.Block,
+                Label = CultureTexts.In(typed[f.Name].Titles, CultureInfo.CurrentUICulture) ?? f.Label,
+            });
         }
 
         return fields.ToList();

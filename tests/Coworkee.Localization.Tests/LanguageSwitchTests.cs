@@ -101,6 +101,42 @@ public sealed class LanguageSwitchTests(LocalizationApp app) : IAsyncLifetime
         asked!.Translated.ShouldBeGreaterThan(0);
     }
 
+    [Fact]
+    public async Task A_typed_text_is_translated_into_the_languages_of_the_app_only_with_a_service_and_only_with_the_translate_permission()
+    {
+        var request = new TranslateTextRequest("Moving customer", "en", ["de", "fr", "en"]);
+        await SwitchAsync("fr", true);
+        (await app.Anonymous().PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        // a signed-in user without Localization.Translate: no free translation (or AI) proxy, and no button
+        var plain = app.As(Guid.CreateVersion7(), _setup.TenantId);
+        (await plain.PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await Admin.GetFromJsonAsync<TranslationAvailableDto>("/api/v1/localization/translate", Ct))!.Available.ShouldBeFalse();
+        var none = await (await Admin.PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).Content.ReadFromJsonAsync<TranslatedTextDto>(Ct);
+        none!.Texts.ShouldBeEmpty();
+
+        await SetAsync(new()
+        {
+            [LocalizationSettings.TranslationProvider] = TranslationProviders.LibreTranslate,
+            [LocalizationSettings.TranslationEndpoint] = "http://libretranslate.test",
+        });
+
+        (await Admin.GetFromJsonAsync<TranslationAvailableDto>("/api/v1/localization/translate", Ct))!.Available.ShouldBeTrue();
+        var user = Admin;
+        var translated = await (await user.PostAsJsonAsync("/api/v1/localization/translate", request, Ct)).Content.ReadFromJsonAsync<TranslatedTextDto>(Ct);
+        // the language of the text itself is not asked again
+        translated!.Texts.OrderBy(t => t.Key).Select(t => $"{t.Key}={t.Value}").ShouldBe(["de=de:en:Moving customer", "fr=fr:en:Moving customer"]);
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", request with { Text = new string('x', 2001) }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", request with { To = [.. Enumerable.Range(0, 31).Select(i => $"x{i}")] }, Ct)).StatusCode
+            .ShouldBe(HttpStatusCode.BadRequest);
+        (await plain.GetFromJsonAsync<TranslationAvailableDto>("/api/v1/localization/translate", Ct))!.Available.ShouldBeFalse();
+        // only languages of the app reach the service: an unknown or broken code is refused, never a 500
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", request with { To = ["a b"] }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", request with { From = "xx-nope" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // at most 10000 characters per request: the text times its languages
+        (await user.PostAsJsonAsync("/api/v1/localization/translate", new TranslateTextRequest(new string('x', 2000), "en", ["de", "fr", "it", "es", "nl", "pl"]), Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     private async Task SetAsync(Dictionary<string, string?> values) =>
         (await Admin.PutAsJsonAsync("/api/v1/settings/global", new SetSettingsRequest(values), Ct)).EnsureSuccessStatusCode();
 

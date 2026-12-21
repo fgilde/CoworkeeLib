@@ -18,6 +18,7 @@ namespace Coworkee.Client.Blazor.DynamicEntities.Components.Admin;
 /// </summary>
 public partial class PropertyDialog
 {
+    private IReadOnlyList<DynamicFormulaSchema> _others = [];
     private const string Reference = nameof(DynamicPropertyDefinition.Reference);
     private const string Permission = nameof(DynamicPropertyDefinition.ReadPermission);
     private const string Formula = nameof(DynamicPropertyDefinition.Formula);
@@ -51,6 +52,8 @@ public partial class PropertyDialog
     [Inject] private ICoworkeeApi Core { get; set; } = null!;
 
     [Inject] private Api.IDynamicEntitiesApi Api { get; set; } = null!;
+
+    [Inject] private Runtime.DynamicSchemaStore Store { get; set; } = null!;
 
     /// <summary>The draft the property is in (or goes into): its groups and the names of the others.</summary>
     [Parameter] public DynamicSchemaDefinition Definition { get; set; } = DynamicSchemaDefinition.Empty;
@@ -108,30 +111,19 @@ public partial class PropertyDialog
             ? null
             : DynamicField.KindOf(type);
 
-    /// <summary>
-    /// What is wrong with a formula as it is typed, for people: the server's parser (syntax, unknown functions) and the names of this draft's
-    /// properties; null when it reads well. The rules at saving check the rest (types, cycles, permissions).
-    /// </summary>
-    public static string? CheckFormula(string? text, DynamicSchemaDefinition definition, CoworkeeLocalizer l)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        if (!Coworkee.Formulas.Formula.TryParse(text, out var formula, out var error))
-        {
-            var message = l[Coworkee.Formulas.FormulaException.TextOf(error!.Kind)];
-            return error.Position is { } at ? $"{message} ({l["at character {0}", at + 1]})" : message;
-        }
-
-        return formula!.Properties.FirstOrDefault(name => !definition.Properties.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) is { } unknown
-            ? l["There is no property {0}.", unknown]
-            : null;
-    }
-
     protected override async Task OnInitializedAsync()
     {
+        try
+        {
+            _others = [.. (await Store.AllAsync()).Select(d => new DynamicFormulaSchema(d.Key, d.EntitySet,
+                d.Versions.FirstOrDefault(v => v.Number == d.CurrentVersion)?.Definition ?? DynamicSchemaDefinition.Empty))];
+        }
+        catch (ApiException)
+        {
+            // the formula then names only the properties of this schema
+            _others = [];
+        }
+
         _p = Property ?? _p with { Group = Group, Order = Definition.Properties.Where(p => p.Group == Group).Select(p => p.Order + 1).DefaultIfEmpty().Max() };
         _default = _p.Default is { } value && DefaultKind is { } kind ? Read(value, kind) : null;
         try
@@ -149,7 +141,17 @@ public partial class PropertyDialog
 
     private bool Computable => _p.Type is not (DynamicPropertyType.Choice or DynamicPropertyType.Reference or DynamicPropertyType.ValueList or DynamicPropertyType.Files);
 
-    private string? FormulaError => Error(Formula) ?? CheckFormula(_p.Formula, Definition with { Properties = [.. Definition.Properties.Where(p => p.Id != _p.Id), _p] }, L);
+    // what the formula may name: the draft with this property as it is now, the records it refers to, its owner and the records under it
+    private IReadOnlyList<Contracts.Data.FormulaFieldDto> FormulaFields
+    {
+        get
+        {
+            var key = SchemaKey ?? string.Empty;
+            var draft = new DynamicFormulaSchema(key, _others.FirstOrDefault(o => o.Key == key)?.EntitySet ?? key,
+                Definition with { Properties = [.. Definition.Properties.Where(p => p.Id != _p.Id && p.Id != (Property?.Id ?? Guid.Empty)), _p] });
+            return DynamicFormulaFields.Of(draft, _others);
+        }
+    }
 
     private bool Published => PublishedAs is not null;
 
@@ -223,7 +225,8 @@ public partial class PropertyDialog
     // a computed property is never required: the user cannot give it a value
     private void SetFormula(string? text)
     {
-        _p = _p with { Formula = Blank(text) };
+        // as typed: the field updates with every key, a trim here would take the space just typed at the end (trimmed on save)
+        _p = _p with { Formula = string.IsNullOrWhiteSpace(text) ? null : text };
         if (_p.Formula is not null)
         {
             _p = _p with { Required = RequiredMode.No };
@@ -273,7 +276,7 @@ public partial class PropertyDialog
         (_saving, _error, _problem) = (true, null, null);
         try
         {
-            var property = _p with { Default = _default is null or "" || DefaultKind is null ? null : JsonSerializer.SerializeToElement(_default, CoworkeeJson.Web) };
+            var property = _p with { Formula = Blank(_p.Formula), Default = _default is null or "" || DefaultKind is null ? null : JsonSerializer.SerializeToElement(_default, CoworkeeJson.Web) };
             if (Save is not null)
             {
                 await Save(property);

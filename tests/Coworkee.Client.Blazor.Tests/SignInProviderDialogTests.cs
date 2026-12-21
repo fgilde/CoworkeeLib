@@ -127,7 +127,8 @@ public sealed class SignInProviderDialogTests : ClientTestBase
 
         // an edited field drops its message
         Field("name").Input("Google");
-        _dialogs.Find("[data-field='name']").TextContent.ShouldNotContain("The text is too long.");
+        // the field renders again after the input event; on a loaded CI runner the old message was still there at once
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-field='name']").TextContent.ShouldNotContain("The text is too long."));
         _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent.ShouldContain("Wrong secret.");
     }
 

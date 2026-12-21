@@ -23,7 +23,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
     private readonly DataFilterCache _cache = services.GetRequiredService<DataFilterCache>();
 
     // once per user, set and group scope switch in a request: a request reads a set several times (list, count, facets)
-    private readonly Dictionary<(Guid?, Guid?, string, Type, bool, bool, IReadOnlyList<Guid>?, Guid?), LambdaExpression?> _resolved = [];
+    private readonly Dictionary<(Guid?, Guid?, string, Type, bool, bool, IReadOnlyList<Guid>?, Guid?, bool), LambdaExpression?> _resolved = [];
 
     // once per organisation in a scope: inside a transaction the cache does not keep them, and every set would read them again
     private readonly Dictionary<Guid, DataFilterRows> _rows = [];
@@ -37,16 +37,42 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
     /// </summary>
     public async Task<Expression<Func<TEntity, bool>>?> PredicateAsync<TEntity>(string entitySet, bool byKey, CancellationToken ct)
     {
-        var key = (user.UserId, user.TenantId, entitySet, typeof(TEntity), byKey, GroupScope.IsUnnarrowed, GroupScope.SelectionOverride, DataFilterScope.Excepted);
+        var applied = DataFilterScope.IsApplied(services);
+        var key = (user.UserId, user.TenantId, entitySet, typeof(TEntity), byKey, GroupScope.IsUnnarrowed, GroupScope.SelectionOverride, DataFilterScope.Excepted, applied);
         if (!_resolved.TryGetValue(key, out var predicate))
         {
-            _resolved[key] = predicate = await ResolveAsync<TEntity>(entitySet, byKey, ct);
+            _resolved[key] = predicate = await ResolveAsync<TEntity>(entitySet, byKey, applied, ct);
         }
 
         return (Expression<Func<TEntity, bool>>?)predicate;
     }
 
-    private async Task<Expression<Func<TEntity, bool>>?> ResolveAsync<TEntity>(string entitySet, bool byKey, CancellationToken ct)
+    /// <summary>
+    /// Whether data filters of <paramref name="entitySet"/> would narrow the rows the user sees but do not, because he is exempt from them (Bypass,
+    /// every group, a group source that sees all): what <see cref="DataFilterScope.Apply"/> changes for him.
+    /// </summary>
+    public async Task<bool> IsExemptAsync(string entitySet, CancellationToken ct)
+    {
+        if (registry.Find(entitySet) is not { } entity)
+        {
+            return false;
+        }
+
+        var resolve = typeof(DataFilterResolver).GetMethod(nameof(ResolveAsync), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .MakeGenericMethod(entity.EntityType);
+        async Task<string?> DescribeAsync(bool applied)
+        {
+            // linked sets follow the switch too, also when the request itself asks for the filters (its header must not turn the run without them on)
+            using var scope = applied ? DataFilterScope.Apply() : DataFilterScope.Unapplied();
+            var task = (Task)resolve.Invoke(this, [entitySet, false, applied, ct])!;
+            await task;
+            return task.GetType().GetProperty(nameof(Task<object>.Result))!.GetValue(task) is LambdaExpression lambda ? lambda.ToString() : null;
+        }
+
+        return await DescribeAsync(true) is { } applied && applied != await DescribeAsync(false);
+    }
+
+    private async Task<Expression<Func<TEntity, bool>>?> ResolveAsync<TEntity>(string entitySet, bool byKey, bool applied, CancellationToken ct)
     {
         if (!_rows.TryGetValue(user.TenantId ?? Guid.Empty, out var stored))
         {
@@ -63,7 +89,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
         }
 
         // the Admin role of every organisation holds Bypass: it skips the organisation's own layers there, System only in the system organisation
-        if (await permissions.IsGrantedAsync(DataFilterPermissions.Bypass, ct))
+        if (!applied && await permissions.IsGrantedAsync(DataFilterPermissions.Bypass, ct))
         {
             if (await IsSystemTenantAsync(ct))
             {
@@ -91,7 +117,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
         var groupFilters = filters.Where(f => f.Layer == DataFilterLayer.Group && f.LayerKey is not null).ToList();
         if (groupFilters.Count > 0)
         {
-            parts.Add(await GroupPartAsync(groupFilters, Of, ct));
+            parts.Add(await GroupPartAsync(groupFilters, Of, applied, ct));
         }
 
         if (link is not null)
@@ -183,12 +209,12 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
     }
 
     private async Task<Expression<Func<TEntity, bool>>?> GroupPartAsync<TEntity>(
-        List<DataFilterRow> groupFilters, Func<DataFilterRow, Expression<Func<TEntity, bool>>?> of, CancellationToken ct)
+        List<DataFilterRow> groupFilters, Func<DataFilterRow, Expression<Func<TEntity, bool>>?> of, bool applied, CancellationToken ct)
     {
         var source = services.GetService<IGroupRowSource<TEntity>>();
         if (services.GetService<IGroupScope>() is not { } scope
-            || await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct)
-            || (source is not null && await source.SeesAllAsync(ct)))
+            || (!applied && await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct))
+            || (!applied && source is not null && await source.SeesAllAsync(ct)))
         {
             return null;
         }

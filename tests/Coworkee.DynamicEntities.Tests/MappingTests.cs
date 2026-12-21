@@ -50,7 +50,7 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
             Reference(3, "Customer", "Customer"),
             Property(4, "Secret", DynamicPropertyType.Text) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage }));
         await _host.PublishedAsync("Lead", "Leads", Definition(
-            Property(1, "Code", DynamicPropertyType.Text),
+            Property(1, "Code", DynamicPropertyType.Text) with { Required = RequiredMode.Block },
             Property(2, "Size", DynamicPropertyType.Number),
             Property(3, "Note", DynamicPropertyType.Text)));
         var customer = await _host.RecordAsync("Customers", ("Name", "Acme"));
@@ -64,6 +64,31 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
     private static string Text(DynamicMappedRecordDto record, string target) => ((JsonElement)record.Values[target]!).ToString();
 
     [Fact]
+    public async Task Sets_and_target_fields_read_in_the_language_of_the_user_where_the_schema_has_titles_in_it()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Property(1, "Number", DynamicPropertyType.Text)));
+        await _host.PublishedAsync("Lead", "Leads", Definition(
+            Property(1, "Code", DynamicPropertyType.Text) with { Titles = new Dictionary<string, string> { ["en"] = "Code", ["de"] = "Kennung" } },
+            Property(2, "Size", DynamicPropertyType.Number)));
+        await _host.ChangeAsync("Lead", s => s.Titles = """{"en":"Lead","de":"Interessent"}""");
+
+        async Task<T> InAsync<T>(string culture, string url)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.AcceptLanguage.ParseAdd(culture);
+            return await OkAsync<T>(await _host.Admin.SendAsync(request, Ct));
+        }
+
+        (await InAsync<List<DataTransferSetDto>>("de-CH", "/api/v1/data/sets")).Single(s => s.EntitySet == "Leads").Title.ShouldBe("Interessent");
+        (await InAsync<List<DataTransferSetDto>>("en", "/api/v1/data/sets")).Single(s => s.EntitySet == "Leads").Title.ShouldBe("Lead");
+        // a language without a title: the English one, which the client translates
+        (await InAsync<List<DataTransferSetDto>>("fr", "/api/v1/data/sets")).Single(s => s.EntitySet == "Leads").Title.ShouldBe("Lead");
+        var fields = await InAsync<DynamicMappingFieldsDto>("de", $"{Root}/fields?source=Moves&target=Leads");
+        fields.Target.Single(f => f.Name == "Code").Label.ShouldBe("Kennung");
+        fields.Target.Single(f => f.Name == "Size").Label.ShouldBe("Size");
+    }
+
+    [Fact]
     public async Task An_administrator_maps_moves_to_leads_previews_views_and_transfers_them()
     {
         var (first, second) = await SetsAsync();
@@ -71,6 +96,12 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
         var fields = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct));
         fields.Source.ShouldBe(["Customer", "Number", "Secret", "Volume"]);
         fields.Target.Select(f => f.Name).ShouldBe(["Code", "Size", "Note"], ignoreOrder: true);
+        // what the schema requires the editor marks as required: the transfer cannot create a lead without it
+        fields.Target.Where(f => f.Required).Select(f => f.Name).ShouldBe(["Code"]);
+        // the formula editor's completion: the reference with the members of the customer, each with its type
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Customer", "Customer", FormulaFieldKind.Reference));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Customer.Name", "Text"));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Volume", "Number"));
 
         var preview = await OkAsync<List<DynamicMappedRecordDto>>(await _host.Admin.PostAsJsonAsync($"{Root}/preview", new DynamicMappingPreviewRequest("Moves", Rules), Json, Ct));
         preview.Count.ShouldBe(2);
@@ -107,6 +138,42 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await _host.Admin.DeleteAsync($"{Root}/{mapping.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await OkAsync<List<DynamicMappingDto>>(await _host.Admin.GetAsync(Root, Ct))).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_editor_names_the_owner_and_the_records_under_a_set_and_only_what_the_user_may_read()
+    {
+        await _host.PublishedAsync("Customer", "Customers", Definition(
+            Property(1, "Name", DynamicPropertyType.Text),
+            Property(2, "Limit", DynamicPropertyType.Number) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage }));
+        await _host.PublishedAsync("Move", "Moves", Definition(Property(1, "Number", DynamicPropertyType.Text), Reference(2, "Customer", "Customer")));
+        await _host.PublishedAsync("Item", "Items", Definition(Property(1, "Weight", DynamicPropertyType.Number), Reference(2, "Move", "Move", belongsTo: true)));
+        await _host.PublishedAsync("Lead", "Leads", Definition(Property(1, "Code", DynamicPropertyType.Text)));
+
+        var moves = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct));
+        moves.Fields!.ShouldContain(new FormulaFieldDto("Items", "Item", FormulaFieldKind.Collection));
+        moves.Fields!.ShouldContain(new FormulaFieldDto("Items.Weight", "Number"));
+        moves.Fields!.ShouldContain(new FormulaFieldDto("Customer.Limit", "Number"));
+        var items = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Items&target=Leads", Ct));
+        items.Fields!.ShouldContain(new FormulaFieldDto("owner", "Move", FormulaFieldKind.Reference));
+        items.Fields!.ShouldContain(new FormulaFieldDto("owner.Number", "Text"));
+        items.Fields!.ShouldContain(new FormulaFieldDto("owner.Customer.Name", "Text"));
+        // the same list for every formula editor (external API bindings), from the data API
+        (await OkAsync<List<FormulaFieldDto>>(await _host.Admin.GetAsync("/api/v1/data/Moves/formula-fields", Ct))).ShouldBe(moves.Fields!);
+
+        // a user without the read permission of the limit, and without customers at all, is not offered them
+        var user = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.Mappings.Manage, DynamicEntitiesPermissions.View("Move"), DynamicEntitiesPermissions.View("Item"),
+            DynamicEntitiesPermissions.View("Customer")));
+        var seen = await OkAsync<List<FormulaFieldDto>>(await user.GetAsync("/api/v1/data/Moves/formula-fields", Ct));
+        seen.ShouldContain(new FormulaFieldDto("Customer.Name", "Text"));
+        seen.ShouldNotContain(f => f.Path == "Customer.Limit");
+        var moveOnly = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
+        var paths = (await OkAsync<List<FormulaFieldDto>>(await moveOnly.GetAsync("/api/v1/data/Moves/formula-fields", Ct))).Select(f => f.Path).ToList();
+        paths.ShouldContain("Number");
+        paths.ShouldNotContain(p => p.StartsWith("Customer", StringComparison.Ordinal) || p.StartsWith("Items", StringComparison.Ordinal));
+        // nobody learns the fields of a set he may not read
+        var nobody = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Lead")));
+        (await nobody.GetAsync("/api/v1/data/Moves/formula-fields", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

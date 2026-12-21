@@ -11,19 +11,23 @@ namespace Coworkee.DynamicEntities.Schemas;
 
 /// <summary>Every schema of the installation, archived ones included (<see cref="DynamicSchemaDto.ArchivedAt"/>), with the number of its records.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 public sealed record ListSchemasQuery : IQuery<Result<IReadOnlyList<DynamicSchemaDto>>>;
 
 /// <summary>A schema with its draft, its versions and its columns.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 public sealed record GetSchemaQuery(string Key) : IQuery<Result<DynamicSchemaDetailDto>>;
 
 /// <summary>A new schema with an empty draft and no version: it is no entity set until it is published.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record CreateSchemaCommand(SchemaRequest Request) : ICommand<Result<DynamicSchemaDto>>;
 
 /// <summary>What is said about a schema beside its definition; applied at once. Key and entity set are fixed after the first publish.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record UpdateSchemaCommand(string Key, SchemaRequest Request, uint? ConcurrencyToken = null) : ICommand<Result<DynamicSchemaDto>>;
 
@@ -32,42 +36,51 @@ public sealed record UpdateSchemaCommand(string Key, SchemaRequest Request, uint
 /// and no draft is left.
 /// </summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record SaveDraftCommand(string Key, DynamicSchemaDefinition Draft, uint? ConcurrencyToken = null) : ICommand<Result<DynamicSchemaDto>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record DiscardDraftCommand(string Key, uint? ConcurrencyToken = null) : ICommand<Result<DynamicSchemaDto>>;
 
 /// <summary>What publishing the draft would do: the changes, the new columns, what can be converted, how many records there are.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 public sealed record PreviewPublishQuery(string Key) : IQuery<Result<PublishPreviewDto>>;
 
 /// <summary>Makes the draft the next version. <paramref name="Convert"/>: the properties with a new type whose values a job converts afterwards.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record PublishSchemaCommand(string Key, string? Note, IReadOnlyList<Guid> Convert, uint? ConcurrencyToken = null) : ICommand<Result<DynamicSchemaVersionDto>>;
 
 /// <summary>The schema stops being an entity set; its table, its records and its versions stay.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record ArchiveSchemaCommand(string Key, uint? ConcurrencyToken = null) : ICommand<Result<DynamicSchemaDto>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record RestoreSchemaCommand(string Key, uint? ConcurrencyToken = null) : ICommand<Result<DynamicSchemaDto>>;
 
 /// <summary>The columns no version of the schema uses, each with the number of records that have a value there.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 public sealed record UnusedColumnsQuery(string Key) : IQuery<Result<IReadOnlyList<UnusedColumnDto>>>;
 
 /// <summary>Drops columns of <see cref="UnusedColumnsQuery"/> with their values. Nothing else ever removes a column.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record RemoveColumnsCommand(string Key, IReadOnlyList<Guid> ColumnIds) : ICommand<Result>;
 
 /// <summary>The schemas with all versions and drafts as a file; no keys: all.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 public sealed record ExportSchemasQuery(IReadOnlyList<string> Keys) : IQuery<Result<DynamicSchemaExport>>;
 
 /// <summary>
@@ -75,6 +88,7 @@ public sealed record ExportSchemasQuery(IReadOnlyList<string> Keys) : IQuery<Res
 /// start of the file's, else the file's current definition becomes its draft and nothing is published.
 /// </summary>
 [RequiresPermission(DynamicEntitiesPermissions.Schemas.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record ImportSchemasCommand(string Json) : ICommand<Result<IReadOnlyList<DynamicSchemaImportResult>>>;
 

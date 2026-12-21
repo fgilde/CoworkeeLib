@@ -129,4 +129,67 @@ public sealed class SchemasPageTests : AdminTestBase
         SchemasPage.Href(pages).ShouldBe("/cw/admin/schemas");
         SchemasPage.Href(pages, "Move").ShouldBe("/cw/admin/schemas/Move");
     }
+
+    [Fact]
+    public async Task A_new_schema_takes_key_and_list_name_from_its_title_until_they_are_typed()
+    {
+        Api.CreateSchemaAsync(default!, default).ReturnsForAnyArgs(call => Schema(call.Arg<SchemaRequest>().Key, version: 0));
+        var shown = await OpenAsync(() => NewSchemaDialog.ShowAsync(DialogService, L), "new-schema-dialog");
+
+        Dialogs.Find("input[data-testid='new-schema-title']").Input("Moving customer");
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='new-schema-summary']").TextContent.ShouldContain("Saved as MovingCustomer, the list as MovingCustomers."));
+
+        // typed names stay; the list follows a typed key until it is typed itself
+        await Dialogs.Find("[data-testid='new-schema-names']").ClickAsync(new());
+        Dialogs.Find("input[data-testid='new-schema-key']").Input("Company");
+        Dialogs.Find("input[data-testid='new-schema-set']").GetAttribute("value").ShouldBe("Companies");
+        Dialogs.Find("input[data-testid='new-schema-title']").Input("Firma");
+        Dialogs.Find("input[data-testid='new-schema-key']").GetAttribute("value").ShouldBe("Company");
+        Dialogs.Find("input[data-testid='new-schema-set']").Input("Company");
+        Dialogs.Markup.ShouldContain("The list needs another name than one record.");
+        Dialogs.Find("[data-testid='new-schema-create']").HasAttribute("disabled").ShouldBeTrue();
+        Dialogs.Find("input[data-testid='new-schema-set']").Input("Firms");
+
+        await Dialogs.Find("[data-testid='new-schema-create']").ClickAsync(new());
+
+        (await Done(shown))!.Key.ShouldBe("Company");
+        await Api.Received(1).CreateSchemaAsync(Arg.Is<SchemaRequest>(r => r.Key == "Company" && r.EntitySet == "Firms" && r.Titles["en"] == "Firma"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_refused_new_schema_stays_open_with_the_reason_and_the_names()
+    {
+        Api.CreateSchemaAsync(default!, default).ThrowsAsyncForAnyArgs(new ApiException(409, "dynamic.key_taken", null, "Another schema has this key."));
+        await OpenAsync(() => NewSchemaDialog.ShowAsync(DialogService, L), "new-schema-dialog");
+        Dialogs.Find("input[data-testid='new-schema-title']").Input("Order");
+
+        await Dialogs.Find("[data-testid='new-schema-create']").ClickAsync(new());
+
+        Dialogs.WaitForAssertion(() => Dialogs.Find("[data-testid='new-schema-problem']").TextContent.ShouldContain("Another schema has this key."));
+        Dialogs.Find("input[data-testid='new-schema-key']").GetAttribute("value").ShouldBe("Order");
+    }
+
+    [Theory]
+    [InlineData("Moving customer", "MovingCustomer")]
+    [InlineData("Umzugskunde", "Umzugskunde")]
+    [InlineData("Größe & Maß", "GroesseMass")]
+    [InlineData("  3 café orders ", "CafeOrders")]
+    [InlineData("eMail 2", "EMail2")]
+    [InlineData("!!", "")]
+    public void A_key_from_a_title_is_a_valid_name(string title, string key)
+    {
+        DynamicNames.FromTitle(title).ShouldBe(key);
+        if (key.Length > 0)
+        {
+            DynamicNames.CheckSchema(key).ShouldBeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData("Order", "Orders")]
+    [InlineData("Company", "Companies")]
+    [InlineData("Day", "Days")]
+    [InlineData("Box", "Boxes")]
+    [InlineData("Branch", "Branches")]
+    public void The_list_name_is_the_plural_the_code_builder_makes(string key, string set) => DynamicNames.Plural(key).ShouldBe(set);
 }

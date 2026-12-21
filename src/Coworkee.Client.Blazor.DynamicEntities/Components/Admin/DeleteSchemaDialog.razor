@@ -1,0 +1,52 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="schema-delete-dialog">
+    <DialogContent>
+        @if (_deletion is null)
+        {
+            @if (_problem is null)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">@L["Deleting the schema removes its table with the records of every tenant, their files and its versions for good. The audit trail stays."]</MudText>
+            <MudSimpleTable Dense="true" Elevation="0" Class="mb-3" data-testid="schema-delete-counts">
+                <tbody>
+                    <tr data-count="records"><td>@L["Records"]</td><td class="text-right">@_deletion.Records.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)</td></tr>
+                    <tr data-count="files"><td>@L["Files"]</td><td class="text-right">@_deletion.Files.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)</td></tr>
+                    <tr data-count="children"><td>@L["Records that belong to them"]</td><td class="text-right">@_deletion.ChildRecords.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)</td></tr>
+                </tbody>
+            </MudSimpleTable>
+            @if (_deletion.Blockers.Count > 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" data-testid="schema-delete-blockers">
+                    <MudText Typo="Typo.body2" Class="mb-1"><b>@L["The schema cannot be deleted yet:"]</b></MudText>
+                    <ul class="ml-4">
+                        @foreach (var blocker in _deletion.Blockers)
+                        {
+                            <li data-code="@blocker.Code">@Text(blocker)</li>
+                        }
+                    </ul>
+                </MudAlert>
+            }
+            else
+            {
+                <div class="d-flex align-center flex-wrap gap-2 mb-3">
+                    <MudText Typo="Typo.body2" Class="flex-grow-1">@L["Export the schema first to keep its definition and versions. The export holds no records: export them from the list before."]</MudText>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Download" OnClick="ExportAsync" data-testid="schema-delete-export">@L["Export definition"]</MudButton>
+                </div>
+                <MudTextField T="string" @bind-Value="_typed" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" AutoFocus="true"
+                              Label="@L["Type {0} to confirm", Key]" Placeholder="@Key" data-testid="schema-delete-confirm" />
+            }
+        }
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-testid="schema-delete-problem">@_problem</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.DeleteForever" OnClick="DeleteAsync"
+                   Disabled="@(_deleting || _deletion is not { Blockers.Count: 0 } || _typed != Key)" data-testid="schema-delete">@L["Delete for good"]</MudButton>
+    </DialogActions>
+</MudDialog>

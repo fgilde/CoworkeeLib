@@ -6,7 +6,7 @@
                 <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" MaxLength="60" Required="true" AutoFocus="true"
                               Error="@(NameError is not null)" ErrorText="@NameError" data-testid="schema-group-name" />
             }
-            <LanguageTexts @bind-Value="_titles" Label="@L["Title"]" />
+            <LocalizedTextField @bind-Value="_titles" Label="@L["Title"]" />
             @if (Group is not null && Others.Count > 0 && Remove)
             {
                 <MudSelect T="string" @bind-Value="_target" Label="@L["Move its properties to"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="schema-group-target">

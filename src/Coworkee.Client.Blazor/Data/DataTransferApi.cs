@@ -18,6 +18,9 @@ internal sealed class DataTransferApi(HttpClient http) : ApiClientBase(http), ID
     public Task<ImportTargetDto> GetTargetAsync(string entitySet, CancellationToken cancellationToken = default) =>
         GetAsync<ImportTargetDto>($"{Root}/{Uri.EscapeDataString(entitySet)}/import", cancellationToken);
 
+    public async Task<IReadOnlyList<FormulaFieldDto>> GetFormulaFieldsAsync(string entitySet, CancellationToken cancellationToken = default) =>
+        await GetAsync<FormulaFieldDto[]>($"{Root}/{Uri.EscapeDataString(entitySet)}/formula-fields", cancellationToken);
+
     public async Task<ImportSheetDto> UploadAsync(string entitySet, Stream content, string fileName, CancellationToken cancellationToken = default)
     {
         using var form = new MultipartFormDataContent { { new StreamContent(content), "file", fileName } };

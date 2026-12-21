@@ -224,6 +224,7 @@ For permission checks the session **is** the target: `IPermissionChecker` answer
 - `ICurrentUser.ImpersonatorId` names the impersonator. The audit trail stores it next to the user (`AuditEntry.ImpersonatorId`, *impersonated by* on the audit page, `GET /api/v1/audit?impersonatorId=...`).
 - Jobs, outbox messages and integration events started in the session keep it (`JobEnvelope`, `IntegrationMessage`, `ImpersonatedUser(userId, tenantId, impersonatorId)`), so their changes name the impersonator too.
 - `[NotWhileImpersonating]` on a request refuses it with `403 auth.impersonating`, also in jobs acting for the user. The library marks changing the own e-mail address and password, creating API keys, exporting personal data, deleting the own account, choosing the active role and changing webhooks and report subscriptions. Mark own requests that touch the user's credentials or speak for him the same way.
+- `[HostOnly]` (`Coworkee.Application.Authorization`) on a request for something the whole installation shares refuses it with `403 auth.host_only` unless the user belongs to the system tenant: an administrator of another tenant may hold the same permission. The system itself (`ISystemDispatcher`) and an app without tenants pass. The dynamic entities mark everything of schemas, value lists, constants, reference pictures and mappings with it.
 
 ## Acting as the system
 

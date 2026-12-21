@@ -15,23 +15,29 @@ namespace Coworkee.DynamicEntities.Mappings;
 public sealed record ListDynamicMappingsQuery(string? SourceSet = null) : IQuery<Result<IReadOnlyList<DynamicMappingDto>>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Mappings.Manage)]
+[HostOnly]
 public sealed record GetDynamicMappingQuery(Guid Id) : IQuery<Result<DynamicMappingDto>>;
 
 /// <summary>Creates a mapping (<see cref="Id"/> null) or changes one; ConcurrencyToken as read, null: not asked.</summary>
 [RequiresPermission(DynamicEntitiesPermissions.Mappings.Manage)]
+[HostOnly]
 [Description("Creates or changes a mapping between two entity sets: a formula per target field.")]
 public sealed record SaveDynamicMappingCommand(Guid? Id, DynamicMappingRequest Request, uint? ConcurrencyToken = null) : ICommand<Result<DynamicMappingDto>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Mappings.Manage)]
+[HostOnly]
 public sealed record DeleteDynamicMappingCommand(Guid Id) : ICommand<Result>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Mappings.Manage)]
+[HostOnly]
 public sealed record GetDynamicMappingFieldsQuery(string SourceSet, string TargetSet) : IQuery<Result<DynamicMappingFieldsDto>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Mappings.Manage)]
+[HostOnly]
 public sealed record PreviewDynamicMappingQuery(DynamicMappingPreviewRequest Request) : IQuery<Result<IReadOnlyList<DynamicMappedRecordDto>>>;
 
 [RequiresPermission(DynamicEntitiesPermissions.Mappings.Manage)]
+[HostOnly]
 [AiTool(Exclude = true)]
 public sealed record SuggestDynamicMappingRulesQuery(DynamicMappingSuggestRequest Request) : IQuery<Result<IReadOnlyList<MappingRule>>>;
 

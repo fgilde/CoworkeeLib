@@ -47,5 +47,16 @@ internal sealed class AiTranslator(IServiceProvider services) : ITranslationProv
         }
     }
 
-    private static string LanguageName(string culture) => $"{CultureInfo.GetCultureInfo(culture).EnglishName} ({culture})";
+    private static string LanguageName(string culture)
+    {
+        try
+        {
+            return $"{CultureInfo.GetCultureInfo(culture).EnglishName} ({culture})";
+        }
+        catch (CultureNotFoundException)
+        {
+            // a language of the app with a culture name .NET does not know
+            return culture;
+        }
+    }
 }

@@ -38,6 +38,14 @@ The group layer is skipped for users with `Identity.Groups.ScopeAll`, for users 
 
 **Example.** A system filter on `ShipmentSummary` keeps the states Complete, Delivered and InProcess. The group *Customer A* additionally keeps only shipments from Hamburg or Bremen. The role *Dispatcher* keeps only Completed. A member of Customer A acting in that role sees completed shipments of Customer A from Hamburg or Bremen, and filters further as before. A colleague in another group does not lose any row because of the filter of Customer A.
 
+## Administrators: apply the filters anyway
+
+When data filters of a set narrow other users' rows but not the current user's (he holds `DataFilters.Bypass`, `Identity.Groups.ScopeAll`, or the set's `IGroupRowSource` says he sees all), every `CoworkeeDataTable` over the set shows the hint *Data filters do not apply to you (administrator).* with the switch *Apply them anyway*. The switch holds for the session (`DataFilterSwitch`, a client singleton) and every open table follows it; while it is on, every request to the app's own API (not to other origins) carries the header `X-Coworkee-Apply-Data-Filters: 1` and the server applies the filters to that user as to anyone else: OData lists, counts and facets, dynamic sets, and exports from the table (an export that turns into a job keeps the switch). A download without headers asks with `?applyDataFilters=1`. Local copies do not answer while it is on, and their sync never carries the header. The hint appears and disappears live when a filter changes. The switch only ever adds filters: for a user they apply to anyway it changes nothing.
+
+![A filtered set for an administrator: the hint above the table, the switch on and the rows the filter lets through](../assets/screenshots/data-filters-apply-anyway-light.webp){ .shot loading=lazy }
+
+`GET /api/v1/data-filters/exemption?entitySet=Gadgets` answers `{ "exempt": true }` when the filters of the set would narrow the user's rows and do not (false for a set he may not read). On the server `DataFilterScope.Apply()` does the same for code (`DataFilterScope.IsApplied(services)` says whether it is on), and `DataFilterResolver.IsExemptAsync(set)` answers the question.
+
 ## Details and key reads
 
 Every filter has an **Applies to details too** switch, on by default. On, a link or key access to a filtered-out record answers "not found". Off, the list hides the record but key access still returns it. Code that reads a single record by key runs inside `DataFilterScope.ByKey()`; the OData pipeline does this for key requests and `IODataQueries.GetByKeyAsync` for key reads in process, and what a record expands is still a list and stays filtered.

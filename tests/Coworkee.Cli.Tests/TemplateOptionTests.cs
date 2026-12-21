@@ -133,7 +133,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         var bare = await template.CreateAsync("dynamic-bare", "--dynamicEntities", "true", "--files", "true", "--samples", "false");
         var none = await template.CreateAsync("dynamic-none");
 
-        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Schema(\"Move\"");
+        Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Schema(\"DemoMove\"");
         // a value list with a rate per period, a formula reading it and a time series
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".ValueList(\"MoveTypes\"");
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").ShouldContain(".Formula(\"round({Volume} * {Type.Rate}, 2)\")");
@@ -142,8 +142,8 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(demo, "src/Shop.Infrastructure/DemoSchemas.cs").Split('\n').Where(l => l.Contains(".Title(\"de\"")).ShouldAllBe(l => l.Contains(".Title(\"en\""));
         Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("DynamicValueListBuilder.ValueId(\"MoveTypes\", type)");
         Read(demo, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("context.Services.AddDemoSchemas();");
-        Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("dynamicEntities.Set(\"Moves\")");
-        Read(demo, "src/Shop.Migrations/DemoSeed.cs").ShouldContain("DynamicEntitiesPermissions.View(\"Customer\")");
+        Read(demo, "src/Shop.Migrations/DemoRecords.cs").ShouldContain("dynamicEntities.Set(\"DemoMoves\")");
+        Read(demo, "src/Shop.Migrations/DemoSeed.cs").ShouldContain("DynamicEntitiesPermissions.View(\"DemoCustomer\")");
         File.Exists(Path.Combine(demo, "tests/Shop.Api.Tests/DemoSchemaTests.cs")).ShouldBeTrue();
         foreach (var app in new[] { bare, none })
         {

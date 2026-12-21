@@ -1,4 +1,5 @@
 using Coworkee.Application.Authorization;
+using Coworkee.Contracts.Data;
 using Coworkee.Contracts.DynamicEntities;
 using Coworkee.DynamicEntities.Domain;
 using Coworkee.DynamicEntities.Records;
@@ -32,6 +33,34 @@ internal sealed class DynamicMappingSource(IServiceProvider services, DynamicRun
         }
 
         return readable;
+    }
+
+    public async Task<IReadOnlyList<FormulaFieldDto>?> FieldsAsync(Type entityType, CancellationToken cancellationToken)
+    {
+        var current = runtime.Current;
+        var set = current.Find(entityType)!;
+        var schemas = current.Sets.Select(s => new DynamicFormulaSchema(s.Schema.Key, s.Schema.EntitySet, s.Definition(s.Schema.CurrentVersion))).ToList();
+        // what the user may not read: a property with a read permission he lacks, a schema he may not read (its references, owner and children)
+        var denied = new HashSet<DynamicPropertyDefinition>(ReferenceEqualityComparer.Instance);
+        var hidden = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var schema in schemas)
+        {
+            if (!await GrantedAsync(schema.Key, cancellationToken))
+            {
+                hidden.Add(schema.Key);
+            }
+
+            foreach (var property in schema.Definition.Properties)
+            {
+                if (!await ReadsAsync(property, cancellationToken))
+                {
+                    denied.Add(property);
+                }
+            }
+        }
+
+        return DynamicFormulaFields.Of(schemas.Single(s => s.Key == set.Schema.Key), schemas.Where(s => !hidden.Contains(s.Key)),
+            property => !denied.Contains(property) && (property.Reference is not { } reference || !hidden.Contains(reference.Target)));
     }
 
     public async Task<IReadOnlyList<IFormulaContext>> ContextsAsync(IReadOnlyList<object> records, IReadOnlyList<Formula> parsed, CancellationToken cancellationToken)
@@ -70,7 +99,20 @@ internal sealed class DynamicMappingSource(IServiceProvider services, DynamicRun
     }
 
     private async Task<bool> ReadsAsync(DynamicPropertyDefinition property, CancellationToken cancellationToken) =>
-        property.ReadPermission is not { Length: > 0 } permission || await permissions.IsGrantedAsync(permission, cancellationToken);
+        property.ReadPermission is not { Length: > 0 } permission || await HoldsAsync(permission, cancellationToken);
+
+    // the fields of every schema ask the same few permissions again and again: once per request (the source is scoped)
+    private readonly Dictionary<string, bool> _held = new(StringComparer.Ordinal);
+
+    private async Task<bool> HoldsAsync(string permission, CancellationToken cancellationToken)
+    {
+        if (!_held.TryGetValue(permission, out var held))
+        {
+            _held[permission] = held = await permissions.IsGrantedAsync(permission, cancellationToken);
+        }
+
+        return held;
+    }
 
     // each set a path passes through (the owner, the targets of references it follows) must be readable; the rest the evaluation says
     private async Task<bool> AllowedAsync(DynamicSetModel set, FormulaPath path, CancellationToken cancellationToken)
@@ -126,7 +168,8 @@ internal sealed class DynamicMappingSource(IServiceProvider services, DynamicRun
         at != path.Segments.Count - 1 || registry.Find(target) is not { } set || (await MappingEvaluator.MembersAsync(services, set, cancellationToken)).Contains(path.Segments[at]);
 
     private async Task<bool> GrantedAsync(string set, CancellationToken cancellationToken) =>
-        (runtime.Current.Find(set)?.ClrType ?? registry.Find(set)?.EntityType) is not { } type || await ODataEntityAccess.IsGrantedAsync(services, type, cancellationToken);
+        (runtime.Current.Find(set)?.ClrType ?? registry.Find(set)?.EntityType) is not { } type || registry.Find(type)?.Permission is not { } permission
+        || await HoldsAsync(permission, cancellationToken);
 
     private sealed class Guarded(IFormulaContext inner, HashSet<FormulaPath> denied, HashSet<string> hidden) : IFormulaContext
     {

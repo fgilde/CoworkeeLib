@@ -2,6 +2,7 @@
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <ProjectReference Include="..\Coworkee.Contracts\Coworkee.Contracts.csproj" />
+    <ProjectReference Include="..\Coworkee.Formulas\Coworkee.Formulas.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
     <PackageReference Include="Microsoft.Extensions.Http" />

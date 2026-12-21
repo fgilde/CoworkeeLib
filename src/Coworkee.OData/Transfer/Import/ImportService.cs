@@ -57,7 +57,8 @@ public sealed class ImportService(
             .. sets.Value.Select(s => (Set: s, Entity: registry.Find(s.Name))).Where(s => s.Entity is not null)
                 .Select(s => new DataTransferSetDto(s.Set.Name, IsLibrary(s.Entity!.EntityType), importable.Contains(s.Set.Name), [.. s.Set.Fields.Keys])
                 {
-                    Title = s.Entity.Title,
+                    // a title in the user's language as people gave it, else the English one the client translates
+                    Title = s.Entity.TitleIn(System.Globalization.CultureInfo.CurrentUICulture) ?? s.Entity.Title,
                 })
                 .OrderBy(s => !s.System).ThenBy(s => s.EntitySet, StringComparer.OrdinalIgnoreCase),
         ];

@@ -27,7 +27,11 @@ builder.Services.AddCoworkeeDynamicEntities(baseAddress);
 
 ## Schemas, Eigenschaften und Gruppen
 
-*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, nur Host) listet die Schemas mit Titel, Schlüssel, Entity Set, Version, Anzahl der Datensätze und einem Chip für Entwurf, archiviert oder aus dem Code; dort werden Schemas angelegt, importiert, exportiert, archiviert und wiederhergestellt. Schemas gelten einmal pro Installation; ihre Datensätze gehören dem jeweiligen Mandanten.
+*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, nur Host) listet die Schemas mit Titel, Schlüssel, Entity Set, Version, Anzahl der Datensätze und einem Chip für Entwurf, archiviert oder aus dem Code; dort werden Schemas angelegt, importiert, exportiert, archiviert, wiederhergestellt und archivierte endgültig gelöscht. Schemas gelten einmal pro Installation; ihre Datensätze gehören dem jeweiligen Mandanten. „Nur Host“ gilt auch für die API: jede Anfrage an Schemas, Wertelisten, Konstanten, Referenzbilder und Zuordnungen (`[HostOnly]`) beantwortet einem Benutzer eines anderen Mandanten `403 auth.host_only`, auch seinem Administrator.
+
+*Neues Schema* fragt nur nach dem Titel: Der Schlüssel folgt ihm als Name in PascalCase (`Moving customer` → `MovingCustomer`, Umlaute als ae/oe/ue) und das Entity Set als sein Plural (`MovingCustomers`); beide lassen sich im Dialog vor dem Anlegen ändern, das Entity Set bleibt änderbar, solange das Schema ein Entwurf ist.
+
+![Neues Schema: der Titel, der Schlüssel und der Listenname, die ihm folgen](../assets/screenshots/dynamic-entities-new-schema-dark.webp){ .shot loading=lazy }
 
 Ein Schema hat einen **Schlüssel** (`Move`, auch der Name seines Datensatztyps und seiner Berechtigungen), ein **Entity Set** (`Moves`, das OData-Set und die Adresse `/data/Moves`), Titel pro Sprache, ein Icon, eine Anzeigevorlage (`{{Number}} - {{Customer.Name}}`, der Text, der in Verweisen, Suchen und Titeln für einen Datensatz steht), einen Gruppierungsstil (eine Linie, Tabs oder Dock-Panels für Bearbeiten-Dialog und Datensatzseite), einen Berechtigungsmodus, die Mandanten, auf die es beschränkt ist, und ob es in der Navigation erscheint.
 
@@ -66,6 +70,9 @@ Jede Spalte ist nullable: Pflicht, Bereiche und Muster sind Regeln der Version d
 - Tab **Versionen**: jede Version mit Autor, Zeit und Notiz, verglichen mit der davor.
 - **Ungenutzte Spalten entfernen** (Menü): Spalten, die keine genutzte Version mehr braucht (eine entfernte Eigenschaft und kein Datensatz auf einer alten Version), werden nach einer Bestätigung als Job gelöscht.
 - **Archivieren** blendet ein Schema und seine Datensätze für Benutzer aus; *Wiederherstellen* bringt beides zurück.
+- **Endgültig löschen** (Menü oder der Hinweis eines archivierten Schemas) entfernt ein archiviertes Schema mit den Datensätzen aller Mandanten. Der Dialog zählt die Datensätze, ihre Dateien und die Datensätze, die zu ihnen gehören, bietet vorher *Definition exportieren* an (Definition und Versionen; die Datensätze exportiert man aus der Liste) und verlangt den Schlüssel noch einmal getippt. Stattdessen listet er, was das Schema hält: ein anderes Schema, das darauf verweist (in irgendeiner Version oder seinem Entwurf), eine Zuordnung oder API-Bindung, die seine Liste nennt, der Code der App, der es deklariert, oder ein Job auf seinen Datensätzen, der wartet oder läuft. Ein Job (Tab *Jobs*, Art *Endgültig löschen*) entfernt Tabelle, Dateien, Versionen, die auf einen Import wartenden Dokumente, die Referenzbilder, die Datenfilter und geplanten Exporte seiner Liste und die Vergaben seiner Berechtigungen in einer Transaktion, schreibt einen Audit-Eintrag mit den Zahlen in das Protokoll jedes Mandanten, der Datensätze oder Dateien verliert (und des Mandanten, der gelöscht hat), und signalisiert allen Clients: Listen und Navigation aktualisieren sich sofort. Das Änderungsprotokoll des Schemas und seiner Datensätze bleibt. REST: `GET /api/v1/dynamic-schemas/{key}/deletion` und `DELETE /api/v1/dynamic-schemas/{key}?confirm={key}` (die Antwort ist der Job), beide mit `DynamicEntities.Schemas.Manage`. Ein Modul, das den Namen eines Entity Sets speichert, registriert ein `IEntitySetUsage` (Coworkee.OData), damit ein solches Set nicht gelöscht wird, solange es genannt ist.
+
+![Endgültig löschen: was geht, gezählt, und der getippte Schlüssel, sobald nichts das Schema mehr hält](../assets/screenshots/dynamic-entities-delete-schema-dark.webp){ .shot loading=lazy }
 
 ![Die Vorschau beim Veröffentlichen: Änderungen, neue Spalten, Datensätze](../assets/screenshots/dynamic-entities-publish-light.webp){ .shot loading=lazy }
 
@@ -124,6 +131,15 @@ if({Status} = "Done", {Price}, 0)
 sum(children("Positions").Amount)                        die Datensätze, die zu diesem gehören
 on({Date}, const("Rate"))                                die Konstante, gültig am Datum des Datensatzes
 ```
+
+**Formeln schreiben.** Jede Stelle, die eine Formel nimmt (der Eigenschaften-Dialog, Zuordnungen, berechnete Felder des Imports, Bindungen externer APIs), nutzt denselben Editor, `FormulaField`:
+
+- Nach `{` listet er die Namen, die die Formel lesen darf, mit ihren Typen; eine Referenz geht mit ihren Mitgliedern weiter (bis zu drei Schritte, `{Customer.Country.Code}`), eine Sammlung setzt `children("Items")` ein, und der Eigenschaften-Dialog ergänzt `owner.` und die Sets unter dem Schema. Ein Wort listet die Funktionen mit Signatur und Beschreibung; innerhalb von `children("` die Sets. ↑↓ wählen, Enter oder Tab einfügen, Esc schließt, Strg+Leertaste öffnet die Liste überall.
+- Die Formel wird beim Tippen geprüft: ein Name oder eine Funktion, die es nicht gibt, wird mit dem nächstliegenden genannt (`{Volme} gibt es nicht. Meinten Sie {Volume}?`), eine Funktion mit falscher Zahl von Werten zeigt ihre Signatur.
+- Der Baum-Knopf am Ende der Eingabe (und das Panel neben den Regeln einer Zuordnung) öffnet den **Feld-Explorer**: die Felder als durchsuchbarer Baum; ein Klick setzt das Feld an der Cursorposition der zuletzt fokussierten Formel ein.
+- Die Namen kommen vom Server, so wie der Benutzer sie lesen darf (`GET /api/v1/data/{set}/formula-fields`): eine Eigenschaft mit einer Leseberechtigung, die ihm fehlt, oder ein Set, das er nicht lesen darf, wird nicht angeboten.
+
+![Der Formel-Editor: nach { die Felder der Quelle mit ihren Typen, eine Referenz öffnet sich zu ihren Mitgliedern](../assets/screenshots/dynamic-entities-formula-editor-light.webp){ .shot loading=lazy }
 
 - **Werte:** Zahlen, Texte, Daten, Ja/Nein, leer. Rechnen mit `+ - * /`, Vergleiche `= != < <= > >=`, `and`, `or`, `not`, `&` verbindet Texte. Ein leerer Wert in einer Rechnung oder einem Größenvergleich ergibt leer; `=` und `!=` behandeln leer als Wert.
 - **Funktionen:** `if`, `coalesce`, `min`, `max`, `sum`, `avg`, `count`, `abs`, `round`, `floor`, `ceiling`, `today`, `date`, `year`, `month`, `day`, `addDays`, `addMonths`, `days`, `months`, `len`, `upper`, `lower`, `const("Name")`, `on(date, expression)`, `children("Set").Property`.
@@ -189,7 +205,9 @@ REST: `GET|POST /api/v1/dynamic/{set}/imports` (die Datei als Formularfeld `file
 
 ## Zuordnungen
 
-Eine **Zuordnung** sagt, wie Datensätze eines Sets zu Datensätzen eines anderen werden: eine Formel je Feld des Ziels, in der [Formelsprache](#formeln), über dem Datensatz der Quelle. Quelle und Ziel sind beliebige Sets, dynamisch oder kompiliert (`Customers` zu einem dynamischen `Leads`, `Moves` zu `Offers`). Administratoren mit `DynamicEntities.Mappings.Manage` pflegen sie unter *Administration → System → Zuordnungen* (nur Host): Titel, *Von*, *Nach*, dann eine Zeile je Feld des Ziels (die Felder, die der Import füllen kann; bei einem dynamischen Ziel die Eigenschaften seiner aktuellen Version ohne Formel, Dateien, Zeitreihen und „gehört zu“). Eine leere Formel lässt das Feld leer. Der Editor rechnet jede Regel beim Tippen an fünf Datensätzen der Quelle und nennt die Regeln, die an allen scheitern; *Mit KI vorschlagen* füllt die leeren Felder, wenn ein KI-Modell eingerichtet ist (die KI sieht Namen, Beschriftungen und Typen der Felder, keine Werte).
+Eine **Zuordnung** sagt, wie Datensätze eines Sets zu Datensätzen eines anderen werden: eine Formel je Feld des Ziels, in der [Formelsprache](#formeln), über dem Datensatz der Quelle. Quelle und Ziel sind beliebige Sets, dynamisch oder kompiliert (`Customers` zu einem dynamischen `Leads`, `Moves` zu `Offers`). Administratoren mit `DynamicEntities.Mappings.Manage` pflegen sie unter *Administration → System → Zuordnungen* (nur Host): Titel, *Von*, *Nach*, dann eine Zeile je Feld des Ziels (die Felder, die der Import füllen kann; bei einem dynamischen Ziel die Eigenschaften seiner aktuellen Version ohne Formel, Dateien, Zeitreihen und „gehört zu“). Eine leere Formel lässt das Feld leer; ein Pflichtfeld ohne Formel ist markiert (Pflicht durch den Typ oder, bei einem dynamischen Ziel, durch sein Schema). Die Regeln nutzen den [Formel-Editor](#formeln) mit dem Feld-Explorer daneben. Der Editor rechnet jede Regel beim Tippen an fünf Datensätzen der Quelle, nennt die Regeln, die an allen scheitern, und zeigt unter jeder Regel ihren **Live-Wert** (ein Feld, das einen Datensatz aufnimmt, zeigt dessen Titel) für einen Datensatz der Vorschau (*Live-Werte von* oder ein Klick auf eine Zeile der Vorschau). *Nach Namen zuordnen* füllt die leeren Felder aus Feldern der Quelle mit gleichem oder ähnlichem Namen (`CustomerName` aus `Customer_Name`), ein Feld, das einen Datensatz nimmt, auch aus einer Referenz gleichen Namens (`{Customer}`, ihre Id), ohne KI; *Mit KI vorschlagen* erscheint nur, wenn ein KI-Modell eingerichtet ist, und füllt die leeren Felder (die KI sieht Namen, Beschriftungen und Typen der Felder, keine Werte).
+
+![Der Zuordnungs-Editor, dunkel: die Vervollständigung bietet die Mitglieder des Kunden an, rechts die Felder der Quelle](../assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ .shot loading=lazy }
 
 ```text
 Code      = 'L-' & {Number}
@@ -198,7 +216,7 @@ Customer  = {Customer.Name}
 Contact   = coalesce({Customer.Mail}, 'unknown')
 ```
 
-![Eine Zuordnung von Umzügen zu Angeboten: eine Formel je Feld, der Schlüssel einer wiederholten Übertragung und die Vorschau auf fünf Umzügen](../assets/screenshots/dynamic-entities-mapping-editor-light.webp){ .shot loading=lazy }
+![Eine Zuordnung von Umzügen zu Umzugskunden: Nach Namen zuordnen hat vier Felder gefüllt, unter jeder Regel ihr Live-Wert, der Explorer mit den Mitgliedern des Kunden](../assets/screenshots/dynamic-entities-mapping-editor-light.webp){ .shot loading=lazy }
 
 Formeln lesen die Quelle wie die Formeln einer Eigenschaft: `{Feld}`, Referenzen mit `{Ref.Feld}`, `owner.`, `children("Set")`, Wertelisten und Konstanten. Eine Regel liest nur, was der Nutzer lesen darf: Eigenschaften mit Leserecht, Referenzen auf Sets ohne View-Recht und sensible oder verborgene Member kompilierter Sets lassen das Speichern (und die Ansicht) mit den Namen scheitern, die nicht lesbar sind. Referenzierte, übergeordnete und untergeordnete Datensätze werden durch die Zeilen- und [Datenfilter](../features/data-filters.md) des Nutzers gelesen: ein Datensatz, den er nicht sieht, gibt keinen Wert; eine Eigenschaft mit Leserecht eines anderen Datensatzes wird nie gelesen (ein Fehler der Regel), und `children()` liest höchstens 5000 Datensätze je Set und Datensatz.
 
@@ -240,7 +258,7 @@ Weight  = sum(children("Containers").Weight)
 
 ![Anzeigen als: vier ausgewählte Umzüge als Angebote berechnet, nichts gespeichert](../assets/screenshots/dynamic-entities-view-as-dark.webp){ .shot loading=lazy }
 
-Zuordnungen gehören der Installation (wie Schemas), die Datensätze, die sie lesen und schreiben, dem Mandanten des Nutzers. Änderungen erreichen offene Listen und Editoren live.
+Zuordnungen gehören der Installation (wie Schemas), die Datensätze, die sie lesen und schreiben, dem Mandanten des Nutzers. Sets und Zielfelder tragen die Titel ihres Schemas in der Sprache des Nutzers. Änderungen erreichen offene Listen und Editoren live.
 
 **Aus Code.** Jede Operation ist ein Dispatcher-Request (`ListDynamicMappingsQuery`, `GetDynamicMappingQuery`, `SaveDynamicMappingCommand`, `DeleteDynamicMappingCommand`, `GetDynamicMappingFieldsQuery`, `PreviewDynamicMappingQuery`, `SuggestDynamicMappingRulesQuery`, `ViewDynamicMappingQuery`, `TransferDynamicMappingCommand`), so erreichen [Assistent und MCP](ai.md) Auflisten, Ansehen und Übertragen mit denselben Prüfungen; Verwalten braucht `DynamicEntities.Mappings.Manage`. Dahinter `DynamicMappings` (scoped): `ListAsync`, `SaveAsync`, `PreviewAsync`, `ViewAsync(id, ids)`, `TransferAsync(id, ids)`, `SuggestAsync`. Die Auswertung selbst ist `MappingEvaluator` in `Coworkee.OData` (mit dem Datentransfer registriert) und funktioniert auch ohne dynamische Entitäten: `MappingEvaluator.Evaluate(values, rules, today)` rechnet `MappingRule(Target, Formula)` über einem Dictionary (verschachtelte Objekte und JSON eingeschlossen), `EvaluateAsync(set, records, rules)` über Datensätzen eines registrierten Sets mit den Leserechten des Nutzers.
 

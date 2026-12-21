@@ -78,6 +78,12 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     public Task<DynamicSchemaDto> RestoreAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
         SendAsync<DynamicSchemaDto>(HttpMethod.Post, $"{Schemas}/{Name(key)}/restore{Token(concurrencyToken)}", null, cancellationToken);
 
+    public Task<DynamicSchemaDeletionDto> GetDeletionAsync(string key, CancellationToken cancellationToken = default) =>
+        GetAsync<DynamicSchemaDeletionDto>($"{Schemas}/{Name(key)}/deletion", cancellationToken);
+
+    public Task<Guid> DeleteSchemaAsync(string key, string confirm, CancellationToken cancellationToken = default) =>
+        SendAsync<Guid>(HttpMethod.Delete, $"{Schemas}/{Name(key)}?confirm={Uri.EscapeDataString(confirm)}", null, cancellationToken);
+
     public async Task<IReadOnlyList<UnusedColumnDto>> GetUnusedColumnsAsync(string key, CancellationToken cancellationToken = default) =>
         await GetAsync<UnusedColumnDto[]>($"{Schemas}/{Name(key)}/unused-columns", cancellationToken);
 

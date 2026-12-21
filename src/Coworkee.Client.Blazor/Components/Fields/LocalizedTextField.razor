@@ -1,0 +1,81 @@
+@namespace Coworkee.Client.Blazor.Components.Fields
+<style>
+    .cw-localized-row { display: flex; align-items: flex-start; gap: 4px; }
+    .cw-localized-row > .mud-input-control { flex: 1 1 auto; min-width: 0; }
+    .cw-localized-flag { min-width: 0 !important; height: 40px; padding: 0 6px !important; margin-top: 4px; }
+    .cw-localized-flag .mud-button-label { gap: 4px; }
+    .cw-localized-code { font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
+    .cw-localized-item { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+    .cw-localized-item-name { flex: 1; }
+    .cw-localized-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0 0; }
+    .cw-localized-chips .mud-chip { margin: 0; height: 22px; padding: 0 6px; }
+    .cw-localized-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mud-palette-warning); display: inline-block; margin-left: 2px; }
+</style>
+<div class="cw-localized @Class" data-testid="@TestId" data-culture="@_culture">
+    <div class="cw-localized-row">
+        <MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Dense="true" aria-label="@L["Language of the text"]" data-testid="localized-menu">
+            <ActivatorContent Context="menu">
+                <MudTooltip Text="@L["Language of the text: {0}", LanguageName(_culture)]">
+                    <MudButton Variant="Variant.Text" Class="cw-localized-flag" OnClick="menu.ToggleAsync" aria-label="@L["Language of the text: {0}", LanguageName(_culture)]"
+                               data-testid="localized-flag">
+                        <LanguageFlag Culture="@_culture" Size="16" Alt="" />
+                        <span class="cw-localized-code">@Code(_culture)</span>
+                        <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" />
+                    </MudButton>
+                </MudTooltip>
+            </ActivatorContent>
+            <ChildContent>
+                @foreach (var culture in Cultures)
+                {
+                    <MudMenuItem OnClick="() => Switch(culture)" data-culture="@culture">
+                        <div class="cw-localized-item">
+                            <LanguageFlag Culture="@culture" Size="16" Alt="" />
+                            <span class="cw-localized-item-name">@LanguageName(culture)</span>
+                            @if (Filled(culture))
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" aria-label="@L["Filled"]" data-testid="localized-filled" />
+                            }
+                            else
+                            {
+                                <MudIcon Icon="@Icons.Material.Outlined.Circle" Size="Size.Small" Class="mud-text-disabled" aria-label="@L["Missing"]" data-testid="localized-missing" />
+                            }
+                        </div>
+                    </MudMenuItem>
+                }
+                @if (_canTranslate && !Disabled && Source is not null && Missing.Count > 0)
+                {
+                    <MudDivider />
+                    @* the icon inside the content: an Icon of the item would indent the languages above for an icon they do not have *@
+                    <MudMenuItem OnClick="TranslateMissingAsync" Disabled="_translating" data-testid="localized-translate">
+                        <div class="cw-localized-item">
+                            <MudIcon Icon="@Icons.Material.Outlined.Translate" Size="Size.Small" />
+                            <span class="cw-localized-item-name">@L["Translate the missing ones ({0})", Missing.Count]</span>
+                        </div>
+                    </MudMenuItem>
+                }
+            </ChildContent>
+        </MudMenu>
+        <MudTextField T="string" Value="@Text(_culture)" ValueChanged="SetAsync" Label="@Label" Placeholder="@Placeholder" ShrinkLabel="@(Placeholder is not null)"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="Lines" Sizing="@(Lines > 1 ? InputSizing.Auto : InputSizing.Fixed)" MaxLength="MaxLength" Disabled="Disabled" Immediate="true"
+                      Required="@(Required && !Cultures.Any(Filled))" HelperText="@HelperText" data-testid="localized-text" />
+    </div>
+    @if (Cultures.Count > 1)
+    {
+        <div class="cw-localized-chips" role="group" aria-label="@L["Languages"]">
+            @foreach (var culture in Cultures)
+            {
+                var current = culture == _culture;
+                <MudChip T="string" Size="Size.Small" Variant="@(current ? Variant.Filled : Variant.Outlined)" Color="@(current ? Color.Primary : Color.Default)"
+                         OnClick="() => Switch(culture)" title="@($"{LanguageName(culture)}: {(Filled(culture) ? L["Filled"] : L["Missing"])}")"
+                         data-culture="@culture" data-filled="@(Filled(culture) ? "true" : "false")">
+                    <LanguageFlag Culture="@culture" Size="12" Alt="" />
+                    <span class="cw-localized-code ml-1">@Code(culture)</span>
+                    @if (!Filled(culture))
+                    {
+                        <span class="cw-localized-dot"></span>
+                    }
+                </MudChip>
+            }
+        </div>
+    }
+</div>

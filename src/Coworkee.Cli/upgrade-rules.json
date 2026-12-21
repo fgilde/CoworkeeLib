@@ -1716,7 +1716,7 @@
       ]
     },
     {
-      "version": "0.1.63",
+      "version": "0.1.64",
       "packages": [
         { "id": "Aspire.AppHost.Sdk", "version": "17.0.2" },
         { "id": "Aspire.Hosting.Testing", "version": "17.0.2" },

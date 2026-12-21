@@ -65,8 +65,20 @@ internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IService
             return Denied<TResult>(resource.RequiredPermission);
         }
 
+        // something of the whole installation: the permission alone is not enough, an admin of another tenant holds it too
+        if (Requirements<TRequest>.HostOnly && CurrentUserScope.Current is not SystemActor && !await IsHostAsync(cancellationToken))
+        {
+            return Fail<TResult>(
+                Error.Forbidden("auth.host_only", "This is managed from the system tenant."), () => new ForbiddenException("This is managed from the system tenant."));
+        }
+
         return await next();
     }
+
+    // an app without tenants (no directory) has only the one
+    private async Task<bool> IsHostAsync(CancellationToken cancellationToken) =>
+        services.GetService<ITenantDirectory>() is not { } tenants
+        || (currentUser.TenantId is { } tenantId && await tenants.IsSystemTenantAsync(tenantId, cancellationToken));
 
     private static TResult Denied<TResult>(string permission) =>
         Fail<TResult>(Error.Forbidden("auth.forbidden", $"Permission '{permission}' is required."), () => new ForbiddenException($"Permission '{permission}' is required."));
@@ -82,5 +94,7 @@ internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IService
         public static readonly bool NotWhileImpersonating = typeof(TRequest).IsDefined(typeof(NotWhileImpersonatingAttribute));
 
         public static readonly bool NoPermissionRequired = typeof(TRequest).IsDefined(typeof(NoPermissionRequiredAttribute));
+
+        public static readonly bool HostOnly = typeof(TRequest).IsDefined(typeof(HostOnlyAttribute));
     }
 }

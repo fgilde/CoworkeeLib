@@ -1,5 +1,6 @@
 using Coworkee.Contracts.ExternalApis;
 using Coworkee.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.ExternalApis;
 
@@ -160,4 +161,14 @@ public sealed class ExternalApiCall : Entity, IMultiTenant
     public long DurationMs { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>The bindings of every tenant that send records of a set: such a set is not deleted for good.</summary>
+internal sealed class ExternalApiSetUsage(Infrastructure.Persistence.CoworkeeDbContext db) : OData.IEntitySetUsage
+{
+    public const string Kind = "api-binding";
+
+    public async Task<IReadOnlyList<OData.EntitySetUse>> UsesAsync(string entitySet, CancellationToken cancellationToken) =>
+        [.. (await db.Set<ExternalApiBinding>().IgnoreQueryFilters().Where(b => b.EntitySet == entitySet).OrderBy(b => b.Title).Select(b => b.Title).ToListAsync(cancellationToken))
+            .Select(title => new OData.EntitySetUse(Kind, title))];
 }

@@ -36,4 +36,10 @@ internal sealed class LocalizationApi(HttpClient http) : ApiClientBase(http), IL
 
     public Task<TranslateMissingDto> TranslateMissingAsync(string culture, CancellationToken cancellationToken = default) =>
         SendAsync<TranslateMissingDto>(HttpMethod.Post, $"{Root}/translations/{Uri.EscapeDataString(culture)}/translate", null, cancellationToken);
+
+    public async Task<bool> CanTranslateAsync(CancellationToken cancellationToken = default) =>
+        (await GetAsync<TranslationAvailableDto>($"{Root}/translate", cancellationToken)).Available;
+
+    public async Task<IReadOnlyDictionary<string, string>> TranslateAsync(string text, string from, IReadOnlyList<string> to, CancellationToken cancellationToken = default) =>
+        (await SendAsync<TranslatedTextDto>(HttpMethod.Post, $"{Root}/translate", new TranslateTextRequest(text, from, to), cancellationToken)).Texts;
 }

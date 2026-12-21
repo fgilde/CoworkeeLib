@@ -38,6 +38,9 @@ public partial class ImportMappingStep
     private string CellNames => string.Join(", ", ImportCellNames.Of([.. State.Sheet!.Columns.Select(c => c.Header)]).Where(n => !n.Key.StartsWith("Column", StringComparison.Ordinal))
         .Select(n => $"{{{n.Key}}}"));
 
+    // what a computed field's formula may read: every cell by its header's name and by its number
+    private IReadOnlyList<FormulaFieldDto> CellFields => [.. ImportCellNames.Of([.. State.Sheet!.Columns.Select(c => c.Header)]).OrderBy(n => n.Value).Select(n => new FormulaFieldDto(n.Key, "Text"))];
+
     private Task AddExpression()
     {
         State.SetExpression(-1, new MappingRule(string.Empty, string.Empty));

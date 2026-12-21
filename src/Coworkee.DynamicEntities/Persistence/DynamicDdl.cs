@@ -244,6 +244,20 @@ internal sealed partial class DynamicDdl(IServiceProvider services, CoworkeeDbCo
         return dropped;
     }
 
+    /// <summary>
+    /// Drops the table of a schema's records (of every tenant) with <paramref name="alongside"/> (the rows of the schema going), under the lock and
+    /// in one transaction: a schema deleted for good. A table that is not there is fine; nothing else is dropped.
+    /// </summary>
+    public Task<Result> DropTableAsync(string entitySet, Func<CoworkeeDbContext, Task> alongside, CancellationToken cancellationToken) => ChangeAsync(
+        async () =>
+        {
+            var (table, tableSchema) = DynamicEntitiesDbContext.Table(entitySet, Sqlite);
+            return (await ExistingAsync(cancellationToken)).Contains(DynamicDdlOperations.Key(DynamicDdlOperations.Table, table, table))
+                ? await RunAsync(Plan([new DropTableOperation { Name = table, Schema = tableSchema }], null), cancellationToken)
+                : null;
+        },
+        alongside, cancellationToken);
+
     private enum RemoveStep
     {
         All,

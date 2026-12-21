@@ -24,7 +24,7 @@ public static class ClientEntitiesServiceCollectionExtensions
         services.Remove(odata);
         services.Add(ServiceDescriptor.DescribeKeyed(typeof(IODataClient), ServerKey, (provider, _) => Create(provider, odata), odata.Lifetime));
         services.AddTransient<IODataClient>(provider =>
-            new ClientEntityODataClient(provider.GetRequiredKeyedService<IODataClient>(ServerKey), provider.GetRequiredService<ClientEntities>()));
+            new ClientEntityODataClient(provider.GetRequiredKeyedService<IODataClient>(ServerKey), provider.GetRequiredService<ClientEntities>(), provider.GetService<DataFilterSwitch>()));
         services.AddHttpClient<ClientEntityApi>((provider, client) => client.BaseAddress = new Uri(provider.GetRequiredService<NavigationManager>().BaseUri));
         services.TryAddScoped<IClientEntityStorage, IndexedDbClientEntityStorage>();
         services.AddSingleton<ClientEntitySignal>();

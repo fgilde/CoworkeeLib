@@ -68,7 +68,8 @@ public partial class WebhookDialog : IDisposable
 
     [Parameter] public WebhookInfoDto Info { get; set; } = new(true, false);
 
-    private bool CanSave => Uri.TryCreate(_url, UriKind.Absolute, out _) && (_everything || _selected.Count > 0 || _custom.Count > 0);
+    // http(s) only: in the browser Uri reads "/x" as an absolute file address
+    private bool CanSave => Contracts.WebAddress.IsWeb(_url) && (_everything || _selected.Count > 0 || _custom.Count > 0);
 
     private IEnumerable<EntityEvents> VisibleEntities(bool system) =>
         _entities.Where(g => g.System == system && (Matches(g.EntitySet) || Matches(L[g.Title]) || g.Events.Any(e => Matches(e.Name) || (e.Description is { } text && Matches(L[text])))));

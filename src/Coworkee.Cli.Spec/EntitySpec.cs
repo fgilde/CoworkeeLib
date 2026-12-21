@@ -28,11 +28,6 @@ public sealed class EntitySpec
     [JsonIgnore]
     public string PluralName => Plural ?? Pluralize(Name);
 
-    // ponytail: naive English plural, Plural overrides it
-    public static string Pluralize(string name) => name switch
-    {
-        [.., not ('a' or 'e' or 'i' or 'o' or 'u'), 'y'] => name[..^1] + "ies",
-        [.., 's'] or [.., 'x'] or [.., 'z'] or [.., 'c', 'h'] or [.., 's', 'h'] => name + "es",
-        _ => name + "s",
-    };
+    // ponytail: naive English plural, Plural overrides it; the same rule offers the entity set of a new schema
+    public static string Pluralize(string name) => Coworkee.Contracts.DynamicEntities.DynamicNames.Plural(name);
 }

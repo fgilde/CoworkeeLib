@@ -549,6 +549,9 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
 
     public async Task<IReadOnlyList<string>> GetDataFilterSetsAsync(CancellationToken cancellationToken = default) => await GetAsync<string[]>($"{DataFilters}/sets", cancellationToken);
 
+    public Task<DataFilterExemptionDto> GetDataFilterExemptionAsync(string entitySet, CancellationToken cancellationToken = default) =>
+        GetAsync<DataFilterExemptionDto>($"{DataFilters}/exemption?entitySet={Uri.EscapeDataString(entitySet)}", cancellationToken);
+
     public async Task<IReadOnlyList<DataFilterFieldDto>> GetDataFilterFieldsAsync(string entitySet, IReadOnlyCollection<string>? paths = null,
         CancellationToken cancellationToken = default) =>
         await GetAsync<DataFilterFieldDto[]>($"{DataFilters}/fields/{Uri.EscapeDataString(entitySet)}"

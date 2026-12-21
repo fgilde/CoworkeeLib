@@ -77,6 +77,45 @@ public static partial class DynamicNames
     /// <inheritdoc cref="Columns(string, DynamicPropertyType, bool)"/>
     public static IReadOnlyList<string> Columns(DynamicColumn column) => Columns(column.Name, column.Type, column.BelongsTo);
 
+    /// <summary>
+    /// The plural of a name as the code builder makes it (<c>Order</c> → <c>Orders</c>, <c>Company</c> → <c>Companies</c>, <c>Box</c> → <c>Boxes</c>):
+    /// the entity set a new schema is offered. English only; the administrator changes it where it does not fit.
+    /// </summary>
+    public static string Plural(string name) => name switch
+    {
+        "" => name,
+        [.., not ('a' or 'e' or 'i' or 'o' or 'u'), 'y'] => name[..^1] + "ies",
+        [.., 's'] or [.., 'x'] or [.., 'z'] or [.., 'c', 'h'] or [.., 's', 'h'] => name + "es",
+        _ => name + "s",
+    };
+
+    /// <summary>
+    /// A name from a title: its words in PascalCase, letters and digits only (umlauts as ae/oe/ue, ß as ss, accents dropped), starting with a
+    /// letter, at most 60 characters (<c>Umzugskunde</c>, <c>Moving customer</c> → <c>MovingCustomer</c>). Empty when the title has no letter.
+    /// </summary>
+    public static string FromTitle(string? title)
+    {
+        var text = (title ?? string.Empty).Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("Ä", "Ae").Replace("Ö", "Oe").Replace("Ü", "Ue").Replace("ß", "ss")
+            .Normalize(System.Text.NormalizationForm.FormD);
+        var name = new System.Text.StringBuilder();
+        var upper = true;
+        foreach (var c in text)
+        {
+            if (c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' || (char.IsAsciiDigit(c) && name.Length > 0))
+            {
+                name.Append(upper ? char.ToUpperInvariant(c) : c);
+                upper = false;
+            }
+            else if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                // a space, a hyphen, a digit before the first letter: the next letter starts a word
+                upper = true;
+            }
+        }
+
+        return name.Length > 60 ? name.ToString(0, 60) : name.ToString();
+    }
+
     // \z, not $: a name with a line break behind it is none
     [GeneratedRegex(@"^[A-Z][A-Za-z0-9]{0,59}\z", RegexOptions.CultureInvariant)]
     private static partial Regex Name();

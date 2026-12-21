@@ -80,7 +80,18 @@ public enum DynamicSchemaJobKind
 
     /// <summary>The formulas and displays of every record of the schema are computed again (a value list, a constant changed, or by hand).</summary>
     Recompute,
+
+    /// <summary>An archived schema goes for good: its table with the records of every tenant, their files, its versions.</summary>
+    Delete,
 }
+
+/// <summary>
+/// What deleting an archived schema for good takes with it (of every tenant), and what keeps it: <see cref="Blockers"/> by code
+/// (<c>dynamic.not_archived</c>, <c>dynamic.declared_in_code</c>, <c>dynamic.referenced</c>, <c>dynamic.mapped</c>, <c>dynamic.used</c>,
+/// <c>dynamic.job_running</c>) with the name of what blocks. Empty blockers: it can be deleted.
+/// </summary>
+/// <param name="ChildRecords">Records of schemas that belong to records of this one.</param>
+public sealed record DynamicSchemaDeletionDto(string Key, long Records, long Files, long ChildRecords, IReadOnlyList<DynamicProblemDto> Blockers);
 
 [JsonConverter(typeof(DynamicEnumConverter<DynamicSchemaJobStatus>))]
 public enum DynamicSchemaJobStatus

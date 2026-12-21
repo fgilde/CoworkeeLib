@@ -163,7 +163,7 @@ public static class DataExport
         {
             var registration = services.GetRequiredService<ODataEntityRegistry>().Find(entitySet);
             var values = list.Select(row => columns.Select(c => c.Value(row)).ToList()).ToList();
-            var table = new ExportTable(translate!(registration?.Title ?? EnumLabels.Humanize(entitySet)), [.. columns.Select(c => c.Label)],
+            var table = new ExportTable(registration?.TitleIn(System.Globalization.CultureInfo.CurrentUICulture) ?? translate!(registration?.Title ?? EnumLabels.Humanize(entitySet)), [.. columns.Select(c => c.Label)],
                 [.. values.Select(row => (IReadOnlyList<string?>)[.. row.Select((value, i) => ReadableValues.Text(value, ReadableValues.Culture, translate, columns[i].Money))])],
                 Math.Max(total, list.Count))
             {

@@ -69,6 +69,23 @@ public sealed partial class LiteralKeysTests
         texts.Where(t => !known.ContainsKey(t)).ShouldBeEmpty("add the text to de.json and every language file");
     }
 
+    // the formula editor shows what each function does in the user's language (FormulaFunctions, translated at runtime)
+    [Fact]
+    public void Descriptions_of_the_formula_functions_exist_in_every_language_file()
+    {
+        var source = File.ReadAllText(Path.Combine(Source, "Coworkee.Formulas", "FormulaFunctions.cs"));
+        var descriptions = FormulaFunction().Matches(source).Select(m => Regex.Unescape(m.Groups[1].Value)).ToList();
+        descriptions.Count.ShouldBeGreaterThan(20);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(Source, "Coworkee.Localization", "Localization"), "*.json"))
+        {
+            var known = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file))!;
+            descriptions.Where(d => !known.ContainsKey(d)).ShouldBeEmpty(Path.GetFileName(file));
+        }
+    }
+
+    [GeneratedRegex("""new\("[^"]+", "(?:[^"\\]|\\.)*", "((?:[^"\\]|\\.)*)"\)""")]
+    private static partial Regex FormulaFunction();
+
     [GeneratedRegex("""\.(?:Title|Group|Description)\(\s*"((?:[^"\\]|\\.)*)"\s*\)""")]
     private static partial Regex WidgetText();
 

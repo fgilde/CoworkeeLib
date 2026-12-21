@@ -559,3 +559,45 @@ export function watchHidden(dotnet) {
     document.addEventListener('visibilitychange', changed);
     return { stop: () => document.removeEventListener('visibilitychange', changed) };
 }
+
+// the formula editor: the input inside its element, the cursor in it, and the keys of its open completion list (data-completing="true")
+const formulaInput = element => element?.querySelector('textarea, input');
+
+export function formulaCaret(element) {
+    const input = formulaInput(element);
+    return input ? input.selectionStart ?? input.value.length : -1;
+}
+
+// the text right away (the input keeps what it shows while it has the focus) and the cursor after what was put in
+export function formulaSet(element, text, at) {
+    const input = formulaInput(element);
+    if (!input) {
+        return;
+    }
+
+    input.value = text;
+    input.focus();
+    input.setSelectionRange(at, at);
+}
+
+export function formulaKeys(element, dotnet) {
+    const listed = ['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'];
+    const down = e => {
+        if (e.ctrlKey && e.key === ' ') {
+            e.preventDefault();
+            dotnet.invokeMethodAsync('Key', 'Open');
+        } else if (element.dataset.completing === 'true' && listed.includes(e.key)) {
+            e.preventDefault();
+            e.stopPropagation();
+            dotnet.invokeMethodAsync('Key', e.key);
+        }
+    };
+    const moved = e => {
+        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+            dotnet.invokeMethodAsync('Key', 'Moved');
+        }
+    };
+    element.addEventListener('keydown', down, true);
+    element.addEventListener('keyup', moved);
+    return { stop: () => { element.removeEventListener('keydown', down, true); element.removeEventListener('keyup', moved); } };
+}

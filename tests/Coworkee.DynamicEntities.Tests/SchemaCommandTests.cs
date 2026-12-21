@@ -71,6 +71,8 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
             (HttpMethod.Get, $"{Root}/Move/unused-columns", null),
             (HttpMethod.Post, $"{Root}/Move/unused-columns", $$"""{"columnIds":["{{Guid.NewGuid()}}"]}"""),
             (HttpMethod.Post, $"{Root}/Move/recompute", null),
+            (HttpMethod.Get, $"{Root}/Move/deletion", null),
+            (HttpMethod.Delete, $"{Root}/Move?confirm=Move", null),
             (HttpMethod.Get, $"{Root}/Move/reference-images", null),
             (HttpMethod.Post, $"{Root}/Move/reference-images?propertyId={Number.Id}", File),
             (HttpMethod.Put, $"{Root}/reference-images/{Guid.NewGuid()}", """{"hint":"top right"}"""),
@@ -367,40 +369,23 @@ public sealed class SchemaCommandTests(DynamicApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_administrator_of_another_tenant_works_with_the_same_schemas()
+    public async Task An_administrator_of_another_tenant_uses_the_schemas_but_only_the_system_tenant_changes_them()
     {
         await _host.PublishedAsync("Move", "Moves", Definition(Number));
-        // what creating a tenant with its administrator does (the tenants feature is no part of this app)
-        var tenant = await app.WithDbAsync(async db =>
-        {
-            var added = db.Add(new Coworkee.Identity.Domain.Tenant { Name = "Beta", Identifier = "beta" }).Entity;
-            await db.SaveChangesAsync(Ct);
-            return added.Id;
-        });
-        var admin = await _host.InScopeAsync(tenant, async services =>
-        {
-            var user = new Coworkee.Identity.Domain.User { TenantId = tenant, UserName = "admin@beta.test", Email = "admin@beta.test", EmailConfirmed = true };
-            (await services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Coworkee.Identity.Domain.User>>().CreateAsync(user, "Admin#12345")).Succeeded.ShouldBeTrue();
-            var db = services.GetRequiredService<Coworkee.Infrastructure.Persistence.CoworkeeDbContext>();
-            var role = await db.Set<Coworkee.Identity.Domain.Role>().Where(r => r.IsSystem && r.Name == Coworkee.Identity.Domain.SystemRoles.Admin).Select(r => r.Id).SingleAsync(Ct);
-            db.Add(new Microsoft.AspNetCore.Identity.IdentityUserRole<Guid> { UserId = user.Id, RoleId = role });
-            await db.SaveChangesAsync(Ct);
-            return user.Id;
-        });
-        var beta = _host.As(admin, tenant);
+        var beta = await _host.OtherTenantAsync(app);
 
-        // schemas belong to the installation: the other tenant's administrator sees the schema and the change of it, and changes it too
-        (await _host.SchemaAsync("Move", beta)).Schema.CurrentVersion.ShouldBe(1);
+        // schemas belong to the installation: the other tenant's administrator holds the permission, yet reads and changes none of them
+        (await beta.GetAsync($"{Root}/Move", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await beta.PutAsJsonAsync($"{Root}/Move/draft", Definition(Number, Volume), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         await OkAsync<DynamicSchemaDto>(await _host.DraftAsync("Move", Definition(Number, Volume)));
-        var seen = await _host.SchemaAsync("Move", beta);
-        seen.Schema.Draft!.Properties.Select(p => p.Name).ShouldBe(["Number", "Volume"]);
+        var seen = await _host.SchemaAsync("Move");
+        (await beta.PostAsJsonAsync($"{Root}/Move/publish?concurrencyToken={seen.Schema.ConcurrencyToken}", new PublishSchemaRequest(), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         _host.Realtime.Published.Clear();
-        (await beta.PostAsJsonAsync($"{Root}/Move/publish?concurrencyToken={seen.Schema.ConcurrencyToken}", new PublishSchemaRequest(), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _host.Admin.PostAsJsonAsync($"{Root}/Move/publish?concurrencyToken={seen.Schema.ConcurrencyToken}", new PublishSchemaRequest(), Json, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        (await _host.SchemaAsync("Move")).Versions.Select(v => (v.Number, v.PublishedBy)).ShouldBe([(1, _setup.AdminUserId), (2, admin)]);
-        // told on the topic every signed-in user of every tenant follows; "type:DynamicSchema" alone reaches only the tenant of who published
+        (await _host.SchemaAsync("Move")).Versions.Select(v => (v.Number, v.PublishedBy)).ShouldBe([(1, _setup.AdminUserId), (2, _setup.AdminUserId)]);
+        // told on the topic every signed-in user of every tenant follows, and the other tenant works with the records of the new version
         _host.Realtime.Published.ShouldContain(m => m.Topic == DynamicEntitiesTopics.Schemas);
-        _host.Realtime.Published.Where(m => m.Topic == "type:DynamicSchema").ShouldAllBe(m => m.TenantId == tenant);
         (await AllowedAsync(_host, _setup.AdminUserId, DynamicEntitiesTopics.Schemas)).ShouldBeTrue();
         (await beta.GetAsync("/odata/Moves", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
