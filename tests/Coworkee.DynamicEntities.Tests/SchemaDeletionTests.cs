@@ -44,6 +44,7 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
             db.AddRange(File(_setup.TenantId, mine), File(other, theirs));
             db.Add(new PermissionGrant { TenantId = other, Name = DynamicEntitiesPermissions.View("Move"), ProviderType = PermissionProviderType.Role, ProviderKey = Guid.NewGuid() });
             db.Add(new PermissionGrant { TenantId = other, Name = DynamicEntitiesPermissions.View("Mover"), ProviderType = PermissionProviderType.Role, ProviderKey = Guid.NewGuid() });
+            db.Add(new Coworkee.OData.Transfer.ExportSchedule { TenantId = other, UserId = Guid.NewGuid(), EntitySet = "Moves", Name = "Weekly moves", TimeZone = "UTC" });
             return db.SaveChangesAsync(Ct);
         });
 
@@ -66,9 +67,10 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
         var left = await app.WithDbAsync(async db => (
             Files: await db.Set<RecordAttachment>().IgnoreQueryFilters().CountAsync(a => a.EntityType == "Moves", Ct),
             Grants: await db.Set<PermissionGrant>().IgnoreQueryFilters().Where(g => g.Name.StartsWith("Dynamic.Move")).Select(g => g.Name).ToListAsync(Ct),
-            Versions: await db.Set<DynamicSchemaVersion>().CountAsync(v => v.SchemaId == schemaId, Ct)));
-        // the grant of another schema whose key starts the same stays
-        (left.Files, left.Versions).ShouldBe((0, 0));
+            Versions: await db.Set<DynamicSchemaVersion>().CountAsync(v => v.SchemaId == schemaId, Ct),
+            Schedules: await db.Set<Coworkee.OData.Transfer.ExportSchedule>().IgnoreQueryFilters().CountAsync(e => e.EntitySet == "Moves", Ct)));
+        // the grant of another schema whose key starts the same stays; a scheduled export of the list would fail at every run
+        (left.Files, left.Versions, left.Schedules).ShouldBe((0, 0, 0));
         left.Grants.ShouldBe([DynamicEntitiesPermissions.View("Mover")]);
 
         var trail = await app.AuditAsync(nameof(DynamicSchema));

@@ -17,6 +17,7 @@ using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
 using Coworkee.OData.DataFilters;
+using Coworkee.OData.Transfer;
 using Coworkee.Realtime;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -226,6 +227,12 @@ internal sealed class SchemaDeletion(
 
             context.RemoveRange(await context.Set<DynamicReferenceImage>().IgnoreQueryFilters().Where(i => i.SchemaKey == key).ToListAsync(cancellationToken));
             context.RemoveRange(await context.Set<DataFilter>().IgnoreQueryFilters().Where(f => f.EntitySet == set).ToListAsync(cancellationToken));
+            if (context.Model.FindEntityType(typeof(ExportSchedule)) is not null)
+            {
+                // a scheduled export of the list would fail at every run
+                context.RemoveRange(await context.Set<ExportSchedule>().IgnoreQueryFilters().Where(e => e.EntitySet == set).ToListAsync(cancellationToken));
+            }
+
             context.RemoveRange(await context.Set<DataFilterLink>().IgnoreQueryFilters().Where(l => l.EntitySet == set || l.TargetSet == set).ToListAsync(cancellationToken));
             // a schema made again under the key starts without the grants of this one
             context.RemoveRange(await context.Set<PermissionGrant>().IgnoreQueryFilters().Where(g => g.Name.StartsWith(permissions)).ToListAsync(cancellationToken));
