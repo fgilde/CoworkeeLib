@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "ការងារលើកំណត់ត្រានៃគ្រោងកំពុងរង់ចាំ ឬដំណើរការ។ សូមរង់ចាំរហូតដល់វាបញ្ចប់។",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "ការលុបគ្រោងបានបរាជ័យដោយមិននឹកស្មាន។ គ្មានអ្វីត្រូវបានលុបទេ។",
   "Type the key of the schema to delete it.": "វាយកូនសោនៃគ្រោងដើម្បីលុបវា។",
-  "{0} uses its records.": "{0} ប្រើកំណត់ត្រារបស់វា។"
+  "{0} uses its records.": "{0} ប្រើកំណត់ត្រារបស់វា។",
+  "Data filters do not apply to you (administrator).": "តម្រងទិន្នន័យមិនអនុវត្តចំពោះអ្នកទេ (អ្នកគ្រប់គ្រង)។",
+  "Apply them anyway": "អនុវត្តពួកវាទោះយ៉ាងណា"
 }

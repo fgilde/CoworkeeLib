@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "スキーマのレコードに対するジョブが待機中または実行中です。完了するまでお待ちください。",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "スキーマの削除が予期せず失敗しました。何も削除されていません。",
   "Type the key of the schema to delete it.": "削除するにはスキーマのキーを入力してください。",
-  "{0} uses its records.": "{0} がそのレコードを使用しています。"
+  "{0} uses its records.": "{0} がそのレコードを使用しています。",
+  "Data filters do not apply to you (administrator).": "データフィルターはあなたには適用されません (管理者)。",
+  "Apply them anyway": "それでも適用する"
 }

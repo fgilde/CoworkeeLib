@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Şemanın kayıtları üzerinde bir iş bekliyor veya çalışıyor. Bitene kadar bekleyin.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Şema silme beklenmedik şekilde başarısız oldu. Hiçbir şey silinmedi.",
   "Type the key of the schema to delete it.": "Silmek için şemanın anahtarını yazın.",
-  "{0} uses its records.": "{0} kayıtlarını kullanıyor."
+  "{0} uses its records.": "{0} kayıtlarını kullanıyor.",
+  "Data filters do not apply to you (administrator).": "Veri filtreleri sizin için geçerli değil (yönetici).",
+  "Apply them anyway": "Yine de uygula"
 }

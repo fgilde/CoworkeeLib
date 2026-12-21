@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "هناك مهمة على سجلات المخطط في الانتظار أو قيد التشغيل. انتظر حتى تنتهي.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "فشل حذف المخطط بشكل غير متوقع. لم يُحذف شيء.",
   "Type the key of the schema to delete it.": "اكتب مفتاح المخطط لحذفه.",
-  "{0} uses its records.": "يستخدم {0} سجلاته."
+  "{0} uses its records.": "يستخدم {0} سجلاته.",
+  "Data filters do not apply to you (administrator).": "لا تنطبق عوامل تصفية البيانات عليك (مسؤول).",
+  "Apply them anyway": "تطبيقها على أي حال"
 }

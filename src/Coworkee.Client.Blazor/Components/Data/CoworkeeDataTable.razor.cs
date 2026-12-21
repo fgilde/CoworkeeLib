@@ -232,6 +232,12 @@ public partial class CoworkeeDataTable<T> : IDisposable
             scope.Changed += Reload;
         }
 
+        if (FilterSwitch is { } filters)
+        {
+            filters.Changed += FollowFilterSwitch;
+            await CheckExemptionAsync();
+        }
+
         if (Exportable && DataSource is null && Services.GetService<Pdf.PdfExports>() is { } pdf)
         {
             // warms the cache: the menu asks when it opens
@@ -390,6 +396,11 @@ public partial class CoworkeeDataTable<T> : IDisposable
     {
         _disposed = true;
         Nav.LocationChanged -= FollowAddress;
+        if (FilterSwitch is { } filters)
+        {
+            filters.Changed -= FollowFilterSwitch;
+        }
+
         LeaveSurface();
         _selection.Changed -= Reload;
         DisposeCards();

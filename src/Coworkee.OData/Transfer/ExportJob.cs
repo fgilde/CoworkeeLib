@@ -43,6 +43,7 @@ internal sealed class ExportJob(
             }
 
             using var selection = groups is null ? null : GroupScope.Selection(groups);
+            using var applied = args.ApplyDataFilters ? DataFilters.DataFilterScope.Apply() : null;
             var progress = new SavedProgress(services.GetRequiredService<IServiceScopeFactory>(), job.Id);
             ExportFile file;
             using (var saving = CancellationTokenSource.CreateLinkedTokenSource(watch.Token))

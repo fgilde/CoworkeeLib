@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Задание над записями схемы ожидает или выполняется. Дождитесь его завершения.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Удаление схемы неожиданно завершилось ошибкой. Ничего не удалено.",
   "Type the key of the schema to delete it.": "Введите ключ схемы, чтобы удалить её.",
-  "{0} uses its records.": "{0} использует её записи."
+  "{0} uses its records.": "{0} использует её записи.",
+  "Data filters do not apply to you (administrator).": "Фильтры данных к вам не применяются (администратор).",
+  "Apply them anyway": "Всё равно применить"
 }

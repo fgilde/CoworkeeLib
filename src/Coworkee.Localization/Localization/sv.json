@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Ett jobb på schemats poster väntar eller körs. Vänta tills det är klart.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Raderingen av schemat misslyckades oväntat. Inget raderades.",
   "Type the key of the schema to delete it.": "Skriv schemats nyckel för att radera det.",
-  "{0} uses its records.": "{0} använder dess poster."
+  "{0} uses its records.": "{0} använder dess poster.",
+  "Data filters do not apply to you (administrator).": "Datafilter gäller inte för dig (administratör).",
+  "Apply them anyway": "Tillämpa dem ändå"
 }

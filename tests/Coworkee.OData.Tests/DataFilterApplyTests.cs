@@ -172,6 +172,54 @@ public sealed class DataFilterApplyTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_administrator_gets_the_filters_only_when_he_asks_for_them_and_asking_never_widens_anyone()
+    {
+        await app.InDbAsync(_setup.TenantId, async db =>
+        {
+            db.AddRange(Gadget("Lamp", "Light", 35), Gadget("Lamp shade", "Light", 1), Gadget("Clamp", "Tools", 12), Gadget("Drill", "Tools", 99));
+            return await db.SaveChangesAsync(Ct);
+        });
+        var admin = Client(await UserWithAsync(ODataApp.ViewGadgets, DataFilterPermissions.Bypass));
+        var plain = Client(await UserWithAsync(ODataApp.ViewGadgets));
+        (await ExemptAsync(admin, "Gadgets")).ShouldBeFalse("no filter: nothing to be exempt from");
+        await FilterAsync("Gadgets", DataFilterLayer.Tenant, null, Rule("Price", QueryOperator.GreaterThan, "10"));
+
+        (await ExemptAsync(admin, "Gadgets")).ShouldBeTrue();
+        (await ExemptAsync(plain, "Gadgets")).ShouldBeFalse();
+        (await ExemptAsync(Client(await UserWithAsync()), "Gadgets")).ShouldBeFalse("a set he may not read says nothing");
+        (await CountAsync(admin, applied: false)).ShouldBe("4");
+        (await CountAsync(admin, applied: true)).ShouldBe("3");
+        Names((await admin.GetFromJsonAsync<JsonElement>($"/odata/Gadgets?$orderby=Name&{DataFilterScope.ApplyQuery}=1", Ct)).GetProperty("value")).ShouldBe(["Clamp", "Drill", "Lamp"]);
+        // the export of the table follows the switch, also as a download without headers
+        using (var export = new HttpRequestMessage(HttpMethod.Get, "/api/v1/data/Gadgets/export?format=csv&columns=Name&$orderby=Name"))
+        {
+            export.Headers.Add(DataFilterScope.ApplyHeader, "1");
+            Lines(await (await admin.SendAsync(export, Ct)).Content.ReadAsStringAsync(Ct)).ShouldBe(["Clamp", "Drill", "Lamp"]);
+        }
+
+        Lines(await admin.GetStringAsync($"/api/v1/data/Gadgets/export?format=csv&columns=Name&$orderby=Name&{DataFilterScope.ApplyQuery}=1", Ct)).ShouldBe(["Clamp", "Drill", "Lamp"]);
+        Lines(await admin.GetStringAsync("/api/v1/data/Gadgets/export?format=csv&columns=Name&$orderby=Name", Ct)).Length.ShouldBe(4);
+        // a user the filters apply to sees the same with or without asking
+        (await CountAsync(plain, applied: false, "Price gt 0")).ShouldBe("3");
+        (await CountAsync(plain, applied: true, "Price gt 0")).ShouldBe("3");
+
+        static string[] Lines(string csv) => [.. csv.TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1)];
+        async Task<string> CountAsync(HttpClient client, bool applied, string? filter = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, filter is null ? "/odata/Gadgets/$count" : $"/odata/Gadgets/$count?$filter={filter}");
+            if (applied)
+            {
+                request.Headers.Add(DataFilterScope.ApplyHeader, "1");
+            }
+
+            return await (await client.SendAsync(request, Ct)).Content.ReadAsStringAsync(Ct);
+        }
+
+        static async Task<bool> ExemptAsync(HttpClient client, string set) =>
+            (await client.GetFromJsonAsync<DataFilterExemptionDto>($"/api/v1/data-filters/exemption?entitySet={set}", Ct))!.Exempt;
+    }
+
+    [Fact]
     public async Task Search_reports_exports_and_client_snapshots_see_the_same_rows()
     {
         await app.InDbAsync(_setup.TenantId, async db =>

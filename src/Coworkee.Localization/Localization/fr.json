@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Une tâche sur les enregistrements du schéma attend ou s'exécute. Attendez qu'elle soit terminée.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "La suppression du schéma a échoué de manière inattendue. Rien n'a été supprimé.",
   "Type the key of the schema to delete it.": "Saisissez la clé du schéma pour le supprimer.",
-  "{0} uses its records.": "{0} utilise ses enregistrements."
+  "{0} uses its records.": "{0} utilise ses enregistrements.",
+  "Data filters do not apply to you (administrator).": "Les filtres de données ne s'appliquent pas à vous (administrateur).",
+  "Apply them anyway": "Les appliquer quand même"
 }

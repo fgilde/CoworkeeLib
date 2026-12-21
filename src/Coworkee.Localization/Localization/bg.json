@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Задача върху записите на схемата чака или се изпълнява. Изчакайте да приключи.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Изтриването на схемата се провали неочаквано. Нищо не беше изтрито.",
   "Type the key of the schema to delete it.": "Въведете ключа на схемата, за да я изтриете.",
-  "{0} uses its records.": "{0} използва записите ѝ."
+  "{0} uses its records.": "{0} използва записите ѝ.",
+  "Data filters do not apply to you (administrator).": "Филтрите за данни не важат за вас (администратор).",
+  "Apply them anyway": "Приложи ги въпреки това"
 }

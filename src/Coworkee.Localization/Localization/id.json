@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Pekerjaan pada rekaman skema sedang menunggu atau berjalan. Tunggu hingga selesai.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Penghapusan skema gagal secara tak terduga. Tidak ada yang dihapus.",
   "Type the key of the schema to delete it.": "Ketik kunci skema untuk menghapusnya.",
-  "{0} uses its records.": "{0} menggunakan rekamannya."
+  "{0} uses its records.": "{0} menggunakan rekamannya.",
+  "Data filters do not apply to you (administrator).": "Filter data tidak berlaku untuk Anda (administrator).",
+  "Apply them anyway": "Tetap terapkan"
 }

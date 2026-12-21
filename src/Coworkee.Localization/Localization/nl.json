@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Een taak op de records van het schema wacht of loopt. Wacht tot die klaar is.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Het verwijderen van het schema is onverwacht mislukt. Er is niets verwijderd.",
   "Type the key of the schema to delete it.": "Typ de sleutel van het schema om het te verwijderen.",
-  "{0} uses its records.": "{0} gebruikt de records ervan."
+  "{0} uses its records.": "{0} gebruikt de records ervan.",
+  "Data filters do not apply to you (administrator).": "Gegevensfilters gelden niet voor u (beheerder).",
+  "Apply them anyway": "Toch toepassen"
 }

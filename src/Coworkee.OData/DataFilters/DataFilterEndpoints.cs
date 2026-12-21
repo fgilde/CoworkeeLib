@@ -18,6 +18,7 @@ internal static class DataFilterEndpoints
         api.MapPost("/preview", (PreviewDataFilterRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new PreviewDataFilterQuery(body), ct).ToHttpResult());
         api.MapGet("/overview", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetDataFilterOverviewQuery(), ct).ToHttpResult());
         api.MapDelete("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteDataFilterCommand(id), ct).ToHttpResult());
+        api.MapGet("/exemption", (string entitySet, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetDataFilterExemptionQuery(entitySet), ct).ToHttpResult());
         api.MapGet("/sets", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetDataFilterSetsQuery(), ct).ToHttpResult());
         api.MapGet("/fields/{entitySet}", (string entitySet, string[]? path, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetDataFilterFieldsQuery(entitySet, path), ct).ToHttpResult());

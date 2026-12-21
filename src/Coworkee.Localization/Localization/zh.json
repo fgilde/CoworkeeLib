@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "架构记录上的作业正在等待或运行。请等待其完成。",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "删除架构意外失败。未删除任何内容。",
   "Type the key of the schema to delete it.": "输入架构的键以将其删除。",
-  "{0} uses its records.": "{0} 使用其记录。"
+  "{0} uses its records.": "{0} 使用其记录。",
+  "Data filters do not apply to you (administrator).": "数据筛选器不适用于您（管理员）。",
+  "Apply them anyway": "仍然应用"
 }

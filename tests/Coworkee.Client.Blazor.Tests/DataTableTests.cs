@@ -6,6 +6,7 @@ using Coworkee.Contracts.Data;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
+using NSubstitute;
 
 namespace Coworkee.Client.Blazor.Tests;
 
@@ -68,6 +69,54 @@ public sealed class DataTableTests : ClientTestBase
         clock.Advance(TimeSpan.FromMilliseconds(300));
 
         table.WaitForAssertion(() => _odata.Loads.ShouldBe(2));
+    }
+
+    [Fact]
+    public async Task An_administrator_the_data_filters_skip_sees_a_hint_and_turns_them_on_for_his_requests()
+    {
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        Services.AddSingleton<TimeProvider>(clock);
+        var filters = new DataFilterSwitch();
+        Services.AddSingleton(filters);
+        var exempt = true;
+        Api.GetDataFilterExemptionAsync("Gadgets", Arg.Any<CancellationToken>()).Returns(_ => new Contracts.DataFilters.DataFilterExemptionDto(exempt));
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, Columns()));
+
+        table.WaitForAssertion(() => table.Find("[data-testid='table-data-filters-exempt']").TextContent.ShouldContain("Data filters do not apply to you (administrator)."));
+        table.WaitForAssertion(() => _odata.Loads.ShouldBe(1));
+        await table.InvokeAsync(() => table.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Apply them anyway").Instance.ValueChanged.InvokeAsync(true));
+
+        filters.Apply.ShouldBeTrue();
+        table.WaitForAssertion(() => _odata.Loads.ShouldBe(2));
+        (await SentAsync("odata/Gadgets")).ShouldBe("1");
+        (await SentAsync("api/v1/client-entities/Gadgets/snapshot")).ShouldBeNull("a local copy holds what he sees without them");
+
+        // a filter changed and no longer narrows his rows: the hint goes
+        exempt = false;
+        await table.InvokeAsync(() => realtime.Push(Contracts.DataFilters.DataFilterTopics.TenantChanged, Contracts.Realtime.RealtimeEventTypes.Signal, new { }));
+        clock.Advance(TimeSpan.FromMilliseconds(300));
+        table.WaitForAssertion(() => table.FindAll("[data-testid='table-data-filters-exempt']").ShouldBeEmpty());
+
+        async Task<string?> SentAsync(string path)
+        {
+            string? header = null;
+            using var invoker = new HttpMessageInvoker(new DataFilterSwitchHandler(filters)
+            {
+                InnerHandler = new Answer(request => header = request.Headers.TryGetValues(DataFilterSwitch.Header, out var values) ? values.Single() : null),
+            });
+            using var response = await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"https://app.test/{path}"), Xunit.TestContext.Current.CancellationToken);
+            return header;
+        }
+    }
+
+    private sealed class Answer(Action<HttpRequestMessage> seen) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            seen(request);
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        }
     }
 
     [Fact]

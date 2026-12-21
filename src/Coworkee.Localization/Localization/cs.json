@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Úloha nad záznamy schématu čeká nebo běží. Počkejte, až skončí.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Smazání schématu neočekávaně selhalo. Nic nebylo smazáno.",
   "Type the key of the schema to delete it.": "Pro smazání zadejte klíč schématu.",
-  "{0} uses its records.": "{0} používá jeho záznamy."
+  "{0} uses its records.": "{0} používá jeho záznamy.",
+  "Data filters do not apply to you (administrator).": "Datové filtry se na vás nevztahují (správce).",
+  "Apply them anyway": "Přesto je použít"
 }

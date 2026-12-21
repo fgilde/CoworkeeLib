@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Et job på skemaets poster venter eller kører. Vent, til det er færdigt.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Sletning af skemaet mislykkedes uventet. Intet blev slettet.",
   "Type the key of the schema to delete it.": "Skriv skemaets nøgle for at slette det.",
-  "{0} uses its records.": "{0} bruger dets poster."
+  "{0} uses its records.": "{0} bruger dets poster.",
+  "Data filters do not apply to you (administrator).": "Datafiltre gælder ikke for dig (administrator).",
+  "Apply them anyway": "Anvend dem alligevel"
 }

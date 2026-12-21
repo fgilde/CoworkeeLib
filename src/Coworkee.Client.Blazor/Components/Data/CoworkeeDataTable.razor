@@ -56,6 +56,9 @@
     .cw-pager > .mud-table-pagination-actions { display: flex; padding-inline-end: 2px; }
     .cw-table-total { padding: 10px 16px; text-align: right; color: var(--mud-palette-text-secondary); font-size: .875rem; }
     .cw-table-hint { display: block; padding: 8px 16px 0; color: var(--mud-palette-text-secondary); }
+    .cw-table-exempt { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 4px 12px; margin-bottom: 8px; border-radius: var(--mud-default-borderradius);
+        background: color-mix(in srgb, var(--mud-palette-info) 10%, transparent); color: var(--mud-palette-text-primary); }
+    .cw-table-exempt .mud-switch { margin: 0; }
     .cw-advanced-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
     .cw-table-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cw-card-width, 320px), 1fr)); gap: 16px; }
     .cw-table-cards-end { display: flex; justify-content: center; min-height: 1px; padding: 8px; }
@@ -234,6 +237,15 @@ if (ShowAdvanced && _advancedOpen)
 @if (Toolbar)
 {
     <FacetChips Selection="_selection" Filters="FilterChips" OnRemove="RemoveFilterAsync" OnClear="ClearFilters" />
+}
+@if (_exempt)
+{
+    <div class="cw-table-exempt" data-testid="table-data-filters-exempt">
+        <MudIcon Icon="@Icons.Material.Outlined.FilterAltOff" Size="Size.Small" Color="Color.Info" />
+        <MudText Typo="Typo.body2" Class="flex-grow-1">@L["Data filters do not apply to you (administrator)."]</MudText>
+        <MudSwitch T="bool" Value="@(FilterSwitch?.Apply == true)" ValueChanged="SetFilterSwitch" Color="Color.Primary" Size="Size.Small" Label="@L["Apply them anyway"]"
+                   data-testid="table-apply-data-filters" />
+    </div>
 }
 @if (CardsShown)
 {

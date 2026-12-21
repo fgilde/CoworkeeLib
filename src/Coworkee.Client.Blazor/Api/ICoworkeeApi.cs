@@ -406,6 +406,9 @@ public interface ICoworkeeApi
     /// <summary>The entity sets a filter can be written for.</summary>
     Task<IReadOnlyList<string>> GetDataFilterSetsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Whether data filters of <paramref name="entitySet"/> do not apply to the user (an administrator), who may ask for them anyway (<see cref="Data.DataFilterSwitch"/>).</summary>
+    Task<DataFilterExemptionDto> GetDataFilterExemptionAsync(string entitySet, CancellationToken cancellationToken = default) => Task.FromResult(new DataFilterExemptionDto(false));
+
     /// <summary>The fields a filter on the set may name; <paramref name="paths"/> through more navigations (as a stored filter names them) are added with their types.</summary>
     Task<IReadOnlyList<DataFilterFieldDto>> GetDataFilterFieldsAsync(string entitySet, IReadOnlyCollection<string>? paths = null, CancellationToken cancellationToken = default);
 

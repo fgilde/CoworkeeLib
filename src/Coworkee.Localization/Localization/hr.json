@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Zadatak nad zapisima sheme čeka ili se izvodi. Pričekajte da završi.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Brisanje sheme neočekivano nije uspjelo. Ništa nije izbrisano.",
   "Type the key of the schema to delete it.": "Upišite ključ sheme da biste je izbrisali.",
-  "{0} uses its records.": "{0} koristi njezine zapise."
+  "{0} uses its records.": "{0} koristi njezine zapise.",
+  "Data filters do not apply to you (administrator).": "Filtri podataka ne odnose se na vas (administrator).",
+  "Apply them anyway": "Ipak ih primijeni"
 }

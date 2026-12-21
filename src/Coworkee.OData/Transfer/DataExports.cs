@@ -136,7 +136,7 @@ public sealed partial class DataExports(
             }
 
             var groups = services.GetService<IGroupScope>() is { } scope ? await scope.SelectedAsync(CancellationToken.None) : [];
-            services.GetRequiredService<IBackgroundJobs>().Enqueue<ExportJob, ExportJobArgs>(new ExportJobArgs(job.Id, [.. groups], Mail: !connected));
+            services.GetRequiredService<IBackgroundJobs>().Enqueue<ExportJob, ExportJobArgs>(new ExportJobArgs(job.Id, [.. groups], Mail: !connected, ApplyDataFilters: DataFilters.DataFilterScope.IsApplied(services)));
             if (connected)
             {
                 await FollowAsync(job.Id, http);
@@ -422,7 +422,7 @@ public sealed partial class DataExports(
         }
 
         var groups = services.GetService<IGroupScope>() is { } scope ? await scope.SelectedAsync(cancellationToken) : [];
-        services.GetRequiredService<IBackgroundJobs>().Enqueue<ExportJob, ExportJobArgs>(new ExportJobArgs(job.Id, [.. groups], recipients is not null, recipients));
+        services.GetRequiredService<IBackgroundJobs>().Enqueue<ExportJob, ExportJobArgs>(new ExportJobArgs(job.Id, [.. groups], recipients is not null, recipients, DataFilters.DataFilterScope.IsApplied(services)));
         var dto = await services.GetRequiredService<DataTransferJobs>().GetAsync(job.Id, cancellationToken);
         return Results.Accepted($"/api/v1/data/jobs/{job.Id}", dto.Value);
     }

@@ -4018,5 +4018,7 @@
   "A job on the records of the schema waits or runs. Wait until it is done.": "Μια εργασία στις εγγραφές του σχήματος περιμένει ή εκτελείται. Περιμένετε να ολοκληρωθεί.",
   "Deleting the schema failed unexpectedly. Nothing was deleted.": "Η διαγραφή του σχήματος απέτυχε απροσδόκητα. Δεν διαγράφηκε τίποτα.",
   "Type the key of the schema to delete it.": "Πληκτρολογήστε το κλειδί του σχήματος για να το διαγράψετε.",
-  "{0} uses its records.": "Το {0} χρησιμοποιεί τις εγγραφές του."
+  "{0} uses its records.": "Το {0} χρησιμοποιεί τις εγγραφές του.",
+  "Data filters do not apply to you (administrator).": "Τα φίλτρα δεδομένων δεν ισχύουν για εσάς (διαχειριστής).",
+  "Apply them anyway": "Εφαρμογή τους παρ' όλα αυτά"
 }
