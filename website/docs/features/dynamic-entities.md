@@ -46,6 +46,6 @@ Properties choose from **value lists** (countries, move types) whose values carr
 
 ## From code too
 
-Code reads and writes the same records through `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typed views with LINQ to SQL), and an app can declare schemas in code (`AddDynamicEntities(o => o.Schema("Customer", ...))`), which the migrations publish. The template's demo brings two of them, Customer and Move, with three customers and eight moves, a value list of move types and a computed estimate.
+Code reads and writes the same records through `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typed views with LINQ to SQL), and an app can declare schemas in code (`AddDynamicEntities(o => o.Schema("Customer", ...))`), which the migrations publish. The template's demo brings two of them, DemoCustomer and DemoMove (named so that they never meet an entity of the app), with three customers and eight moves, a value list of move types and a computed estimate.
 
 Everything in detail, with the types, versions, permissions, what works with dynamic sets today, the developer API and the limits: [Dynamic entities](../modules/dynamic-entities.md).

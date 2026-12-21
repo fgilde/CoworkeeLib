@@ -46,6 +46,6 @@ Eigenschaften wählen aus **Wertelisten** (Länder, Umzugsarten), deren Werte At
 
 ## Auch aus dem Code
 
-Code liest und schreibt dieselben Datensätze über `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typisierte Sichten mit LINQ nach SQL), und eine App kann Schemas im Code deklarieren (`AddDynamicEntities(o => o.Schema("Customer", ...))`), die die Migrationen veröffentlichen. Die Demo des Templates bringt zwei davon mit, Customer und Move, mit drei Kunden und acht Umzügen, einer Werteliste der Umzugsarten und einer berechneten Schätzung.
+Code liest und schreibt dieselben Datensätze über `IDynamicEntities` (`Set("Moves").CreateAsync(new { Number = "M-2", Customer = id })`, typisierte Sichten mit LINQ nach SQL), und eine App kann Schemas im Code deklarieren (`AddDynamicEntities(o => o.Schema("Customer", ...))`), die die Migrationen veröffentlichen. Die Demo des Templates bringt zwei davon mit, DemoCustomer und DemoMove (so benannt, dass sie nie auf eine Entität der App treffen), mit drei Kunden und acht Umzügen, einer Werteliste der Umzugsarten und einer berechneten Schätzung.
 
 Alles im Detail, mit den Typen, Versionen, Berechtigungen, was heute mit dynamischen Sets geht, der Entwickler-API und den Grenzen: [Dynamische Entitäten](../modules/dynamic-entities.md).

@@ -32,7 +32,7 @@ internal sealed class DemoRecords(IDynamicEntities dynamicEntities) : ISeedContr
             return;
         }
 
-        var customers = dynamicEntities.Set("Customers");
+        var customers = dynamicEntities.Set("DemoCustomers");
 
         var today = DateOnly.FromDateTime(DateTime.Today);
         foreach (var (name, email, phone, years, status, type, moves) in Customers)
@@ -40,7 +40,7 @@ internal sealed class DemoRecords(IDynamicEntities dynamicEntities) : ISeedContr
             var customer = await customers.CreateAsync(new { Name = name, Email = email, Phone = phone, Since = today.AddYears(-years), Status = status }, cancellationToken);
             foreach (var move in moves)
             {
-                await dynamicEntities.Set("Moves").CreateAsync(new
+                await dynamicEntities.Set("DemoMoves").CreateAsync(new
                 {
                     move.Number, Customer = customer, Date = today.AddDays(move.Days), Type = DynamicValueListBuilder.ValueId("MoveTypes", type), move.Volume, move.Price,
                     PriceCurrency = "EUR", move.Status,

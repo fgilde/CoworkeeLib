@@ -5,7 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace MyApp.Infrastructure;
 
 /// <summary>
-/// Two demo schemas declared in code: customers, and moves that belong to a customer. The seed of the migrations publishes them (administrators
+/// Two demo schemas declared in code: customers, and moves that belong to a customer. Their names start with Demo, so an entity of the app
+/// named Customer or Move (a starter spec's, an own one) never takes them: schema keys and entity sets must not repeat a compiled entity's. The seed of the migrations publishes them (administrators
 /// add properties under Administration > System > Schemas); DemoRecords of the migrations fills them in a new development database.
 /// The value list of the move types has a price per m³ per period: the estimate of a move is computed from it, the revenue of a customer is
 /// planned per month.
@@ -18,9 +19,9 @@ public static class DemoSchemas
             .Attribute("Rate", DynamicAttributeType.Number, perPeriod: true)
             .Value("Private", v => v.Title("en", "Private").Title("de", "Privat").Attribute("Rate", null, new DateOnly(2026, 12, 31), 85).Attribute("Rate", new DateOnly(2027, 1, 1), null, 90))
             .Value("Office", v => v.Title("en", "Office").Title("de", "Büro").Alias("Business").Attribute("Rate", null, null, 110)))
-        .Schema("Customer", s =>
+        .Schema("DemoCustomer", s =>
         {
-            s.EntitySet("Customers").Title("en", "Customer").Title("de", "Kunde").DisplayTemplate("{{Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
+            s.EntitySet("DemoCustomers").Title("en", "Demo customer").Title("de", "Demo-Kunde").DisplayTemplate("{{Name}}").GroupingStyle(DynamicGroupingStyle.Tabs);
             s.Group("Contact", ("en", "Contact"), ("de", "Kontakt")).Group("Contract", ("en", "Contract"), ("de", "Vertrag"));
             s.Text("Name").Required().Unique().MaxLength(100).Searchable().InGroup("Contact").Title("en", "Name").Title("de", "Name");
             s.Email("Email").InGroup("Contact").Title("en", "Email").Title("de", "E-Mail");
@@ -32,12 +33,12 @@ public static class DemoSchemas
             s.Choice("Status", "Active", "Paused").Choice("Active", "de", "Aktiv").Choice("Paused", "de", "Pausiert").Default("Active").Facet(FacetMode.Values).Title("en", "Status").Title("de", "Status")
                 .InGroup("Contract");
         })
-        .Schema("Move", s =>
+        .Schema("DemoMove", s =>
         {
             // the moves follow the permissions of their customer: whoever may see a customer sees its moves
-            s.EntitySet("Moves").Title("en", "Move").Title("de", "Umzug").DisplayTemplate("{{Number}} - {{Customer.Name}}").PermissionMode(DynamicPermissionMode.Owner);
+            s.EntitySet("DemoMoves").Title("en", "Demo move").Title("de", "Demo-Umzug").DisplayTemplate("{{Number}} - {{Customer.Name}}").PermissionMode(DynamicPermissionMode.Owner);
             s.Text("Number").Required().Unique().MaxLength(20).Searchable().FromDocuments(formatHint: "M- and digits", aliases: ["Order no.", "Auftragsnr."]).Title("en", "Number").Title("de", "Nummer");
-            s.Reference("Customer", "Customer").BelongsTo().Required().Title("en", "Customer").Title("de", "Kunde");
+            s.Reference("Customer", "DemoCustomer").BelongsTo().Required().Title("en", "Customer").Title("de", "Kunde");
             s.Date("Date").FromDocuments("the day of the move").Title("en", "Date").Title("de", "Datum");
             s.ValueList("Type", "MoveTypes").FromDocuments().Facet(FacetMode.Values).Title("en", "Type").Title("de", "Art");
             s.Number("Volume").Min(0).FromDocuments(formatHint: "cubic metres", aliases: ["m³"]).Facet(FacetMode.Range).Title("en", "Volume (m³)").Title("de", "Volumen (m³)");
