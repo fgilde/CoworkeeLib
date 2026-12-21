@@ -62,8 +62,8 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
             .MakeGenericMethod(entity.EntityType);
         async Task<string?> DescribeAsync(bool applied)
         {
-            // linked sets follow the switch too
-            using var scope = applied ? DataFilterScope.Apply() : null;
+            // linked sets follow the switch too, also when the request itself asks for the filters (its header must not turn the run without them on)
+            using var scope = applied ? DataFilterScope.Apply() : DataFilterScope.Unapplied();
             var task = (Task)resolve.Invoke(this, [entitySet, false, applied, ct])!;
             await task;
             return task.GetType().GetProperty(nameof(Task<object>.Result))!.GetValue(task) is LambdaExpression lambda ? lambda.ToString() : null;

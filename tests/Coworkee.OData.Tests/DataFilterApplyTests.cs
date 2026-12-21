@@ -172,6 +172,30 @@ public sealed class DataFilterApplyTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_administrator_who_asks_for_the_filters_is_still_told_he_is_exempt_from_those_of_a_linked_set()
+    {
+        await ShelvesAsync();
+        var admin = Client(await UserWithAsync(ODataApp.ViewGadgets, ODataApp.ViewBins, DataFilterPermissions.Bypass));
+        await LinkAsync("Trays", nameof(Tray.BinId), "Bins");
+        await FilterAsync("Bins", DataFilterLayer.Tenant, null, Rule("Size", QueryOperator.GreaterThan, "2"));
+
+        (await ExemptAsync(applied: false)).ShouldBeTrue();
+        // the switch on: the table asks with the header, and the hint with its switch must stay to turn it off again
+        (await ExemptAsync(applied: true)).ShouldBeTrue();
+
+        async Task<bool> ExemptAsync(bool applied)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/data-filters/exemption?entitySet=Trays");
+            if (applied)
+            {
+                request.Headers.Add(DataFilterScope.ApplyHeader, "1");
+            }
+
+            return (await (await admin.SendAsync(request, Ct)).Content.ReadFromJsonAsync<DataFilterExemptionDto>(Ct))!.Exempt;
+        }
+    }
+
+    [Fact]
     public async Task An_administrator_gets_the_filters_only_when_he_asks_for_them_and_asking_never_widens_anyone()
     {
         await app.InDbAsync(_setup.TenantId, async db =>

@@ -9,7 +9,8 @@ public static class DataFilterScope
 
     private static readonly AsyncLocal<Guid?> ExceptValue = new();
 
-    private static readonly AsyncLocal<bool> AppliedValue = new();
+    // null: as the request asks; true: Apply; false: Unapplied
+    private static readonly AsyncLocal<bool?> AppliedValue = new();
 
     /// <summary>The request header by which a user the data filters do not apply to (Bypass, every group) asks for them anyway; <c>1</c> asks.</summary>
     public const string ApplyHeader = "X-Coworkee-Apply-Data-Filters";
@@ -22,7 +23,7 @@ public static class DataFilterScope
     /// the user from data filters (Bypass, every group, a group source that sees all) is ignored. It only ever adds filters.
     /// </summary>
     public static bool IsApplied(IServiceProvider services) =>
-        AppliedValue.Value || (services.GetService(typeof(Microsoft.AspNetCore.Http.IHttpContextAccessor)) as Microsoft.AspNetCore.Http.IHttpContextAccessor)?.HttpContext?.Request is { } request
+        AppliedValue.Value ?? (services.GetService(typeof(Microsoft.AspNetCore.Http.IHttpContextAccessor)) as Microsoft.AspNetCore.Http.IHttpContextAccessor)?.HttpContext?.Request is { } request
             && (request.Headers[ApplyHeader] == "1" || request.Query[ApplyQuery] == "1");
 
     /// <summary>The data filters apply as to any user, e.g. in a job an exempt user started with <see cref="ApplyHeader"/>.</summary>
@@ -30,6 +31,14 @@ public static class DataFilterScope
     {
         var previous = AppliedValue.Value;
         AppliedValue.Value = true;
+        return new RestoreApplied(previous);
+    }
+
+    /// <summary>The exemptions count again, whatever the request asks: to tell what <see cref="Apply"/> changes.</summary>
+    internal static IDisposable Unapplied()
+    {
+        var previous = AppliedValue.Value;
+        AppliedValue.Value = false;
         return new RestoreApplied(previous);
     }
 
@@ -73,7 +82,7 @@ public static class DataFilterScope
         public void Dispose() => ExceptValue.Value = previous;
     }
 
-    private sealed class RestoreApplied(bool previous) : IDisposable
+    private sealed class RestoreApplied(bool? previous) : IDisposable
     {
         public void Dispose() => AppliedValue.Value = previous;
     }
