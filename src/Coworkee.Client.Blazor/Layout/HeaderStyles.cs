@@ -20,6 +20,8 @@ internal static class HeaderStyles
         .cw-bar-spacer { flex: 1 1 auto; }
         /* a flex item shrinks to its longest word: on a phone the sign-in button broke into two lines while the app name, which truncates, kept its room */
         .mud-appbar .cw-sign-in { flex-shrink: 0; white-space: nowrap; }
+        /* MudBlazor puts an overlapping badge 12px past the icon: the unread count of the bell stuck out of the app bar at its top */
+        .cw-notification-badge .mud-badge.mud-badge-top.right { inset: auto auto calc(100% - 18px) calc(100% - 18px); }
         .cw-side-bar .cw-palette-trigger-text, .cw-side-bar .cw-palette-kbd, .cw-side-bar .mud-button-icon-end { display: none; }
         .cw-side-bar .cw-palette-trigger { padding: 8px; }
         /* !important beats the spacing classes (ml-2 of the account button is !important too), which pushed the button past the edge */

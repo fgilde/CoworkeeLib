@@ -14,6 +14,7 @@
 - Aspire 17.0.2 (ein Patch-Release): `Coworkee.Aspire` und das Template nutzen Aspire 17.0.2 und `Aspire.Hosting.Keycloak` 17.0.2-preview.1.26615.6; neue Apps nehmen das AppHost-SDK, `Aspire.Hosting.Testing` und die Aspire-Pakete in 17.0.2, `coworkee update` (Regel 0.1.63) hebt bestehende Apps an. Nextended 10.1.77 (seine Aspire-Hosting-Pakete auf Aspire 17.0.2, `Nextended.Aspire.Hosting.AspireUI` im Template und in der Regel) und MudBlazor.Extensions 9.15.1 (`MudExFileAction`); `System.Security.Cryptography.Pkcs` 11.0.1, das MudBlazor.Extensions verlangt: Eine App, die eine ältere Version festlegt, hebt sie an (NU1605); `coworkee update` hebt eine solche Festlegung an.
 - Fix (CLI): `coworkee update` auf 0.1.62 zeigte auf eigene Seiten, deren Route nur so beginnt wie die Routen der dynamischen Entitäten oder externen APIs (`/data-jobs`, `/database`); jetzt nennt es nur `/data/...`, `/admin/schemas` und `/admin/external-apis`.
 - Fix: Die Befehlspalette zeigte dauerhaft *Suche läuft…*, wenn sie während einer Serversuche geschlossen und wieder geöffnet wurde, bevor diese Suche den Abbruch bemerkte.
+- Fix: Die Zahl ungelesener Benachrichtigungen an der Glocke der App-Leiste ragte oben heraus und wurde abgeschnitten; sie sitzt 6px tiefer (`.cw-notification-badge`).
 
 ## 0.1.62 (2026-12-20)
 

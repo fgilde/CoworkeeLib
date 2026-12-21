@@ -14,6 +14,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 - Aspire 17.0.2 (a patch release): `Coworkee.Aspire` and the template use Aspire 17.0.2 and `Aspire.Hosting.Keycloak` 17.0.2-preview.1.26615.6; new apps take the app host SDK, `Aspire.Hosting.Testing` and the Aspire packages at 17.0.2, `coworkee update` (rule 0.1.63) moves existing apps. Nextended 10.1.77 (its Aspire hosting packages on Aspire 17.0.2, `Nextended.Aspire.Hosting.AspireUI` in the template and the rule) and MudBlazor.Extensions 9.15.1 (`MudExFileAction`); `System.Security.Cryptography.Pkcs` 11.0.1, which MudBlazor.Extensions asks for: an app that pins an older version raises it (NU1605); `coworkee update` raises such a pin.
 - Fix (CLI): `coworkee update` to 0.1.62 pointed at own pages whose route only begins like the routes of dynamic entities or external APIs (`/data-jobs`, `/database`); it now names `/data/...`, `/admin/schemas` and `/admin/external-apis` only.
 - Fix: the command palette showed *Searching…* for good when it was closed during a server search and opened again before that search noticed the cancellation.
+- Fix: the unread count of the notification bell in the app bar stuck out at the top and was cut off; it sits 6px lower (`.cw-notification-badge`).
 
 ## 0.1.62 (2026-12-20)
 
