@@ -44,6 +44,12 @@ public sealed class NavigationEntryTests
     }
 
     [Fact]
+    public void The_pdf_tools_have_no_entry_of_their_own_they_open_from_a_pdf()
+    {
+        new AdminNavigation().Items.ShouldNotContain(i => i.Href.Contains("pdf-tools") || i.Permission == Coworkee.Contracts.Pdf.PdfToolsPermissions.Use);
+    }
+
+    [Fact]
     public void Identity_lists_users_then_roles_then_groups()
     {
         var (_, entries) = NavigationItems.Arrange([.. new AdminNavigation().Items], new NavigationMenuOptions(), []);

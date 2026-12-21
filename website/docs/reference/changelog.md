@@ -4,6 +4,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+- Navigation: the entry *PDF tools* is gone, also while the app host runs Stirling-PDF; users open a PDF of the app in the PDF tools from the file viewer. `/api/v1/pdf-tools` stays: an administrator who wants an entry adds a link to it in the navigation editor.
 - Aspire 17.0.2 (a patch release): `Coworkee.Aspire` and the template use Aspire 17.0.2 and `Aspire.Hosting.Keycloak` 17.0.2-preview.1.26615.6; new apps take the app host SDK, `Aspire.Hosting.Testing` and the Aspire packages at 17.0.2, `coworkee update` (rule 0.1.63) moves existing apps. Nextended's Aspire packages follow with their next release.
 - Fix (CLI): `coworkee update` to 0.1.62 pointed at own pages whose route only begins like the routes of dynamic entities or external APIs (`/data-jobs`, `/database`); it now names `/data/...`, `/admin/schemas` and `/admin/external-apis` only.
 
