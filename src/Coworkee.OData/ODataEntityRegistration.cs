@@ -32,6 +32,15 @@ public sealed record ODataEntityRegistration(Type EntityType, string EntitySet, 
     /// </summary>
     public string Title => DisplayName ?? Contracts.Data.EnumLabels.Humanize(EntitySet);
 
+    /// <summary>Titles of the set per language ("de" or "de-CH"), for sets whose people give them (dynamic schemas); null: <see cref="Title"/> only.</summary>
+    public IReadOnlyDictionary<string, string>? Titles { get; init; }
+
+    /// <summary>
+    /// The title in <paramref name="culture"/> or the language it belongs to, from <see cref="Titles"/>; null when there is none: then
+    /// <see cref="Title"/> is the English text to translate.
+    /// </summary>
+    public string? TitleIn(System.Globalization.CultureInfo culture) => Contracts.Localization.CultureTexts.In(Titles, culture);
+
     internal bool HasGuidId => Key == "Id" && EntityType.GetProperty("Id")?.PropertyType == typeof(Guid);
 
     internal Type KeyType => EntityType.GetProperty(Key)?.PropertyType ?? throw new InvalidOperationException($"{EntityType.Name} needs a {Key} property as the key of its OData set.");

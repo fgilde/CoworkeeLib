@@ -64,6 +64,31 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
     private static string Text(DynamicMappedRecordDto record, string target) => ((JsonElement)record.Values[target]!).ToString();
 
     [Fact]
+    public async Task Sets_and_target_fields_read_in_the_language_of_the_user_where_the_schema_has_titles_in_it()
+    {
+        await _host.PublishedAsync("Move", "Moves", Definition(Property(1, "Number", DynamicPropertyType.Text)));
+        await _host.PublishedAsync("Lead", "Leads", Definition(
+            Property(1, "Code", DynamicPropertyType.Text) with { Titles = new Dictionary<string, string> { ["en"] = "Code", ["de"] = "Kennung" } },
+            Property(2, "Size", DynamicPropertyType.Number)));
+        await _host.ChangeAsync("Lead", s => s.Titles = """{"en":"Lead","de":"Interessent"}""");
+
+        async Task<T> InAsync<T>(string culture, string url)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.AcceptLanguage.ParseAdd(culture);
+            return await OkAsync<T>(await _host.Admin.SendAsync(request, Ct));
+        }
+
+        (await InAsync<List<DataTransferSetDto>>("de-CH", "/api/v1/data/sets")).Single(s => s.EntitySet == "Leads").Title.ShouldBe("Interessent");
+        (await InAsync<List<DataTransferSetDto>>("en", "/api/v1/data/sets")).Single(s => s.EntitySet == "Leads").Title.ShouldBe("Lead");
+        // a language without a title: the English one, which the client translates
+        (await InAsync<List<DataTransferSetDto>>("fr", "/api/v1/data/sets")).Single(s => s.EntitySet == "Leads").Title.ShouldBe("Lead");
+        var fields = await InAsync<DynamicMappingFieldsDto>("de", $"{Root}/fields?source=Moves&target=Leads");
+        fields.Target.Single(f => f.Name == "Code").Label.ShouldBe("Kennung");
+        fields.Target.Single(f => f.Name == "Size").Label.ShouldBe("Size");
+    }
+
+    [Fact]
     public async Task An_administrator_maps_moves_to_leads_previews_views_and_transfers_them()
     {
         var (first, second) = await SetsAsync();

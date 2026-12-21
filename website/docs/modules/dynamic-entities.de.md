@@ -258,7 +258,7 @@ Weight  = sum(children("Containers").Weight)
 
 ![Anzeigen als: vier ausgewählte Umzüge als Angebote berechnet, nichts gespeichert](../assets/screenshots/dynamic-entities-view-as-dark.webp){ .shot loading=lazy }
 
-Zuordnungen gehören der Installation (wie Schemas), die Datensätze, die sie lesen und schreiben, dem Mandanten des Nutzers. Änderungen erreichen offene Listen und Editoren live.
+Zuordnungen gehören der Installation (wie Schemas), die Datensätze, die sie lesen und schreiben, dem Mandanten des Nutzers. Sets und Zielfelder tragen die Titel ihres Schemas in der Sprache des Nutzers. Änderungen erreichen offene Listen und Editoren live.
 
 **Aus Code.** Jede Operation ist ein Dispatcher-Request (`ListDynamicMappingsQuery`, `GetDynamicMappingQuery`, `SaveDynamicMappingCommand`, `DeleteDynamicMappingCommand`, `GetDynamicMappingFieldsQuery`, `PreviewDynamicMappingQuery`, `SuggestDynamicMappingRulesQuery`, `ViewDynamicMappingQuery`, `TransferDynamicMappingCommand`), so erreichen [Assistent und MCP](ai.md) Auflisten, Ansehen und Übertragen mit denselben Prüfungen; Verwalten braucht `DynamicEntities.Mappings.Manage`. Dahinter `DynamicMappings` (scoped): `ListAsync`, `SaveAsync`, `PreviewAsync`, `ViewAsync(id, ids)`, `TransferAsync(id, ids)`, `SuggestAsync`. Die Auswertung selbst ist `MappingEvaluator` in `Coworkee.OData` (mit dem Datentransfer registriert) und funktioniert auch ohne dynamische Entitäten: `MappingEvaluator.Evaluate(values, rules, today)` rechnet `MappingRule(Target, Formula)` über einem Dictionary (verschachtelte Objekte und JSON eingeschlossen), `EvaluateAsync(set, records, rules)` über Datensätzen eines registrierten Sets mit den Leserechten des Nutzers.
 

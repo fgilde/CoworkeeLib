@@ -258,7 +258,7 @@ Weight  = sum(children("Containers").Weight)
 
 ![View as: four selected moves computed as offers, nothing saved](../assets/screenshots/dynamic-entities-view-as-dark.webp){ .shot loading=lazy }
 
-Mappings belong to the installation (like schemas), the records they read and write to the user's tenant. Changes reach open lists and editors live.
+Mappings belong to the installation (like schemas), the records they read and write to the user's tenant. Sets and target fields carry the titles of their schema in the user's language. Changes reach open lists and editors live.
 
 **From code.** Every operation is a dispatcher request (`ListDynamicMappingsQuery`, `GetDynamicMappingQuery`, `SaveDynamicMappingCommand`, `DeleteDynamicMappingCommand`, `GetDynamicMappingFieldsQuery`, `PreviewDynamicMappingQuery`, `SuggestDynamicMappingRulesQuery`, `ViewDynamicMappingQuery`, `TransferDynamicMappingCommand`), so the [assistant and MCP](ai.md) reach listing, viewing and transferring with the same checks; managing needs `DynamicEntities.Mappings.Manage`. Behind them `DynamicMappings` (scoped): `ListAsync`, `SaveAsync`, `PreviewAsync`, `ViewAsync(id, ids)`, `TransferAsync(id, ids)`, `SuggestAsync`. The evaluation itself is `MappingEvaluator` in `Coworkee.OData` (registered with the data transfer), usable without dynamic entities: `MappingEvaluator.Evaluate(values, rules, today)` computes `MappingRule(Target, Formula)` over a dictionary (nested objects and JSON included), `EvaluateAsync(set, records, rules)` over records of a registered set with the user's read rights.
 

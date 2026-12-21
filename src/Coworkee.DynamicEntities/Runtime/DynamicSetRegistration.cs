@@ -90,6 +90,7 @@ internal sealed class DynamicSetRegistration
         {
             ProtectedProperties = guarded,
             DisplayName = Title(schema),
+            Titles = Titles(schema),
             Documents = schema.Documents,
             Webhooks = schema.Webhooks,
         };
@@ -97,7 +98,7 @@ internal sealed class DynamicSetRegistration
         Files = [.. current.Properties.Where(p => p.Type == DynamicPropertyType.Files).Select(p => p.Name)];
         FilePermissions = current.Properties.Where(p => p.Type == DynamicPropertyType.Files && (p.ReadPermission ?? p.WritePermission) is not null)
             .ToDictionary(p => p.Name, p => (p.ReadPermission, p.WritePermission), StringComparer.Ordinal);
-        Signature = string.Join('|', Registration.Permission, Registration.DisplayName, Registration.Documents, string.Join(',', Registration.HiddenProperties),
+        Signature = string.Join('|', Registration.Permission, Registration.DisplayName, schema.Titles, Registration.Documents, string.Join(',', Registration.HiddenProperties),
             string.Join(',', guarded.OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}:{g.Value}")), string.Join(',', _facets), string.Join(',', _search),
             Registration.Webhooks, History, Search, Icon, string.Join(',', Files), string.Join(',', FilePermissions.Select(f => $"{f.Key}:{f.Value.Read}:{f.Value.Write}")));
     }
@@ -140,11 +141,15 @@ internal sealed class DynamicSetRegistration
     }
 
     /// <summary>The English title of a schema, as the library's texts are keyed; null without one.</summary>
-    internal static string? Title(DynamicSchema schema)
+    internal static string? Title(DynamicSchema schema) => Titles(schema)?.GetValueOrDefault("en") is { Length: > 0 } title ? title : null;
+
+    internal static IReadOnlyDictionary<string, string>? Titles(DynamicSchema schema)
     {
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(schema.Titles, DynamicDefinitionJson.Options)?.GetValueOrDefault("en") is { Length: > 0 } title ? title : null;
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(schema.Titles, DynamicDefinitionJson.Options) is { } titles
+                ? new Dictionary<string, string>(titles, StringComparer.OrdinalIgnoreCase)
+                : null;
         }
         catch (JsonException)
         {
