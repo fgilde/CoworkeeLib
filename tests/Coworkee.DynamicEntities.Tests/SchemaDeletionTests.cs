@@ -78,7 +78,8 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
         // each tenant reads in its own trail what it lost
         var deleted = await app.WithDbAsync(db => db.Set<AuditEntry>().IgnoreQueryFilters().AsNoTracking().Include(e => e.Changes)
             .Where(e => e.EntityType == nameof(DynamicSchema) && e.Action == AuditAction.Deleted && e.EntityId == schemaId.ToString()).ToListAsync(Ct));
-        deleted.Select(e => (e.TenantId, e.ActorId, Records: e.Changes.Single(c => c.Property == "Records").OldValue, Files: e.Changes.Single(c => c.Property == "Files").OldValue))
+        // the change tracker writes its own entry of the schema row besides; the ones with the counts are the deletion's
+        deleted.Where(e => e.Changes.Any(c => c.Property == "Records")).Select(e => (e.TenantId, e.ActorId, Records: e.Changes.Single(c => c.Property == "Records").OldValue, Files: e.Changes.Single(c => c.Property == "Files").OldValue))
             .OrderBy(e => e.TenantId == _setup.TenantId).ShouldBe([(other, _setup.AdminUserId, "1", "1"), (_setup.TenantId, _setup.AdminUserId, "1", "1")]);
 
         // the table went with the records of both tenants: a schema made again under the names starts empty
@@ -144,10 +145,11 @@ public sealed class SchemaDeletionTests(DynamicApp app) : IAsyncLifetime
     public async Task Only_who_manages_the_schemas_in_the_system_tenant_previews_or_deletes_a_schema_of_every_tenant()
     {
         await _host.PublishedAsync("Move", "Moves", Definition(Number));
+        // granted while the schema is active: an archived one defines no permissions
+        var plain = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
         await OkAsync<DynamicSchemaDto>(await _host.Admin.PostAsync($"{Root}/Move/archive", null, Ct));
 
         // without the permission
-        var plain = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
         (await plain.GetAsync($"{Root}/Move/deletion", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await plain.DeleteAsync($"{Root}/Move?confirm=Move", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 

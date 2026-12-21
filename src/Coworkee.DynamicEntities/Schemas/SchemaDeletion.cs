@@ -180,6 +180,8 @@ internal sealed class SchemaDeletion(
 
         var (key, set) = (schema.Key, schema.EntitySet);
         var permissions = $"Dynamic.{key}.";
+        // before the transaction: its first statement drops the table
+        var perTenant = await store.CountPerTenantAsync(schema, cancellationToken);
         IReadOnlyList<Error> late = [];
         Result dropped;
         try
@@ -209,7 +211,6 @@ internal sealed class SchemaDeletion(
                 throw new Blocked();
             }
 
-            var perTenant = await store.CountPerTenantAsync(schema, cancellationToken);
             var filesPerTenant = (await context.Set<RecordAttachment>().IgnoreQueryFilters().Where(a => a.EntityType == set)
                 .GroupBy(a => a.TenantId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken)).ToDictionary(g => g.Key, g => g.Count);
             await attachments.DeleteAllOfTypeAsync(set, cancellationToken);
