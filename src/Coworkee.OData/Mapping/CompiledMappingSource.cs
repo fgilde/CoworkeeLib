@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq.Expressions;
 using System.Reflection;
+using Coworkee.Contracts.Data;
 using Coworkee.Domain;
 using Coworkee.Formulas;
 using Coworkee.Infrastructure.Persistence;
@@ -43,6 +44,62 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
 
         return readable;
     }
+
+    /// <summary>The members the user may read, the references to sets he may read with their members (up to <see cref="MostNavigations"/> steps) and the collections.</summary>
+    public async Task<IReadOnlyList<FormulaFieldDto>> FieldsAsync(Type type, CancellationToken cancellationToken)
+    {
+        var fields = new List<FormulaFieldDto>();
+        await AddAsync(Model(type), type, string.Empty, 0);
+        return fields;
+
+        async Task AddAsync(IEntityType? entity, Type clr, string prefix, int depth)
+        {
+            var members = await MembersAsync(clr, cancellationToken);
+            foreach (var property in clr.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => members.Contains(p.Name)).OrderBy(p => p.MetadataToken))
+            {
+                fields.Add(new(prefix + property.Name, TypeOf(property.PropertyType)));
+            }
+
+            foreach (var navigation in (entity?.GetNavigations() ?? []).Where(n => n.PropertyInfo is not null).OrderBy(n => n.Name, StringComparer.Ordinal))
+            {
+                var target = navigation.TargetEntityType;
+                if (Key(target) is null || !await GrantedAsync(target.ClrType, cancellationToken))
+                {
+                    continue;
+                }
+
+                if (navigation.IsCollection)
+                {
+                    // children("Set") reads the records of the record itself, and one member of each
+                    if (depth == 0)
+                    {
+                        fields.Add(new(navigation.Name, target.ClrType.Name, FormulaFieldKind.Collection));
+                        fields.AddRange((await MembersAsync(target.ClrType, cancellationToken)).Order(StringComparer.Ordinal)
+                            .Select(m => new FormulaFieldDto($"{navigation.Name}.{m}", TypeOf(target.ClrType.GetProperty(m)?.PropertyType))));
+                    }
+                }
+                else if (depth < MostNavigations)
+                {
+                    fields.Add(new(prefix + navigation.Name, target.ClrType.Name, FormulaFieldKind.Reference));
+                    await AddAsync(target, target.ClrType, $"{prefix}{navigation.Name}.", depth + 1);
+                }
+            }
+        }
+    }
+
+    /// <summary>The type of a member for people (English, the client translates): Text, Number, Date, Date and time, Yes or no, Id, Choice, or the name of the type.</summary>
+    internal static string TypeOf(Type? type) => (Nullable.GetUnderlyingType(type ?? typeof(object)) ?? type) switch
+    {
+        { } t when t == typeof(string) => "Text",
+        { IsEnum: true } => "Choice",
+        { } t when t == typeof(decimal) || t == typeof(double) || t == typeof(float) || t == typeof(int) || t == typeof(long) || t == typeof(short) || t == typeof(byte) => "Number",
+        { } t when t == typeof(DateOnly) => "Date",
+        { } t when t == typeof(DateTime) || t == typeof(DateTimeOffset) => "Date and time",
+        { } t when t == typeof(bool) => "Yes or no",
+        { } t when t == typeof(Guid) => "Id",
+        { } t => t.Name,
+        _ => "Value",
+    };
 
     public async Task<IReadOnlyList<IFormulaContext>> ContextsAsync(Type type, IReadOnlyList<object> records, IReadOnlyList<Formula> formulas, CancellationToken cancellationToken)
     {

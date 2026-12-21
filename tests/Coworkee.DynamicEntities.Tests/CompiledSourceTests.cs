@@ -129,6 +129,11 @@ public sealed class CompiledSourceTests(DynamicApp app) : IAsyncLifetime
         fields.Source.ShouldContain("PortOfLoading");
         fields.Source.ShouldContain("Containers");
         fields.Source.ShouldContain("Mode");
+        fields.Fields!.ShouldContain(new FormulaFieldDto("PortOfLoading", "Port", FormulaFieldKind.Reference));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("PortOfLoading.UnLoCode", "Text"));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Containers", "ShipmentContainer", FormulaFieldKind.Collection));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Containers.Weight", "Number"));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Mode", "Choice"));
 
         var preview = await OkAsync<List<DynamicMappedRecordDto>>(await _host.Admin.PostAsJsonAsync($"{Mappings}/preview", new DynamicMappingPreviewRequest("Shipments", ToRecords), Json, Ct));
         preview.ShouldAllBe(r => r.Errors.Count == 0);
@@ -193,6 +198,8 @@ public sealed class CompiledSourceTests(DynamicApp app) : IAsyncLifetime
         var fields = await OkAsync<DynamicMappingFieldsDto>(await reader.GetAsync($"{Mappings}/fields?source=Shipments&target=ShipmentRecords", Ct));
         fields.Source.ShouldNotContain("PortOfLoading");
         fields.Source.ShouldContain("Containers");
+        fields.Fields!.ShouldNotContain(f => f.Path == "PortOfLoading" || f.Path.StartsWith("PortOfLoading.", StringComparison.Ordinal));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Containers.Weight", "Number"));
         (await reader.PostAsJsonAsync(Mappings, new DynamicMappingRequest("x", "Shipments", "ShipmentRecords", [new("From", "{PortOfLoading.UnLoCode}")]), Json, Ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 

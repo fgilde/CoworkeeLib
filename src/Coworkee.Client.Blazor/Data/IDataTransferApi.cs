@@ -12,6 +12,9 @@ public interface IDataTransferApi
 
     Task<ImportTargetDto> GetTargetAsync(string entitySet, CancellationToken cancellationToken = default);
 
+    /// <summary>What a formula over the records of the set may name, for formula editors: its members, references with theirs, collections.</summary>
+    Task<IReadOnlyList<FormulaFieldDto>> GetFormulaFieldsAsync(string entitySet, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<FormulaFieldDto>>([]);
+
     Task<ImportSheetDto> UploadAsync(string entitySet, Stream content, string fileName, CancellationToken cancellationToken = default);
 
     Task<ImportSheetDto> ReadAgainAsync(Guid jobId, ImportParseOptions options, CancellationToken cancellationToken = default);

@@ -126,6 +126,15 @@ sum(children("Positions").Amount)                        the records that belong
 on({Date}, const("Rate"))                                the constant valid on the record's date
 ```
 
+**Writing formulas.** Every place that takes a formula (the property dialog, mappings, computed import fields, external API bindings) uses the same editor, `FormulaField`:
+
+- After `{` it lists the names the formula may read with their types; a reference continues with its members (up to three steps, `{Customer.Country.Code}`), a collection puts in `children("Items")`, and the property dialog adds `owner.` and the sets under the schema. A word lists the functions with their signatures and what they do; inside `children("` it lists the sets. ↑↓ choose, Enter or Tab insert, Esc closes, Ctrl+Space opens the list anywhere.
+- The formula is checked while it is typed: a name or function that does not exist is named with the nearest one (`{Volme} does not exist. Did you mean {Volume}?`), a function with the wrong number of values shows its signature.
+- The tree button at the end of the input (and the panel beside the rules of a mapping) opens the **field explorer**: the fields as a searchable tree; a click puts the field in at the cursor of the formula last focused.
+- The names come from the server as the user may read them (`GET /api/v1/data/{set}/formula-fields`): a property with a read permission he lacks, or a set he may not read, is not offered.
+
+![The formula editor: after { the fields of the source with their types, a reference opens to its members](../assets/screenshots/dynamic-entities-formula-editor-light.webp){ .shot loading=lazy }
+
 - **Values:** numbers, texts, dates, yes/no, empty. Arithmetic `+ - * /`, comparisons `= != < <= > >=`, `and`, `or`, `not`, `&` joins texts. An empty value in arithmetic or a comparison of order gives empty; `=` and `!=` treat empty as a value.
 - **Functions:** `if`, `coalesce`, `min`, `max`, `sum`, `avg`, `count`, `abs`, `round`, `floor`, `ceiling`, `today`, `date`, `year`, `month`, `day`, `addDays`, `addMonths`, `days`, `months`, `len`, `upper`, `lower`, `const("Name")`, `on(date, expression)`, `children("Set").Property`.
 - **Paths:** `{Property}`, `{Reference.Property}` (up to four steps), `{ValueList.Attribute}`, `{owner.Property}`. A formula may read other computed properties; the order follows what each reads, and a cycle is refused when the schema is published.
@@ -190,7 +199,9 @@ REST: `GET|POST /api/v1/dynamic/{set}/imports` (the file as form field `file`, o
 
 ## Mappings
 
-A **mapping** says how records of one set become records of another: a formula per field of the target, in the [formula language](#formulas), over the record of the source. Source and target are any sets: dynamic or compiled (`Customers` to a dynamic `Leads`, `Moves` to `Offers`). Administrators with `DynamicEntities.Mappings.Manage` keep them under *Administration → System → Mappings* (host only): title, *From*, *To*, then one row per field of the target (fields the import can fill; for a dynamic target the properties of its current version without formula, files, time series or "belongs to"). An empty formula leaves the field empty. The editor computes every rule on five records of the source as it is typed and names the rules that fail on all of them; *Suggest with AI* fills the empty fields when an AI model is set up (the AI sees the names, labels and types of the fields, no values).
+A **mapping** says how records of one set become records of another: a formula per field of the target, in the [formula language](#formulas), over the record of the source. Source and target are any sets: dynamic or compiled (`Customers` to a dynamic `Leads`, `Moves` to `Offers`). Administrators with `DynamicEntities.Mappings.Manage` keep them under *Administration → System → Mappings* (host only): title, *From*, *To*, then one row per field of the target (fields the import can fill; for a dynamic target the properties of its current version without formula, files, time series or "belongs to"). An empty formula leaves the field empty; a required field without a formula is marked. The rules use the [formula editor](#formulas) with the field explorer beside them. The editor computes every rule on five records of the source as it is typed, names the rules that fail on all of them and shows the **live value** of each rule under it for one record of the preview (*Live values of*, or a click on a row of the preview). *Map by name* fills the empty fields from fields of the source with the same or a similar name (`CustomerName` from `Customer_Name`), without AI; *Suggest with AI* shows only when an AI model is set up and fills the empty fields (the AI sees the names, labels and types of the fields, no values).
+
+![The mapping editor: a formula per field with its live value, required fields marked, the fields of the source on the right](../assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ .shot loading=lazy }
 
 ```text
 Code      = 'L-' & {Number}

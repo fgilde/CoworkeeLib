@@ -71,6 +71,10 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
         var fields = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct));
         fields.Source.ShouldBe(["Customer", "Number", "Secret", "Volume"]);
         fields.Target.Select(f => f.Name).ShouldBe(["Code", "Size", "Note"], ignoreOrder: true);
+        // the formula editor's completion: the reference with the members of the customer, each with its type
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Customer", "Customer", FormulaFieldKind.Reference));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Customer.Name", "Text"));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Volume", "Number"));
 
         var preview = await OkAsync<List<DynamicMappedRecordDto>>(await _host.Admin.PostAsJsonAsync($"{Root}/preview", new DynamicMappingPreviewRequest("Moves", Rules), Json, Ct));
         preview.Count.ShouldBe(2);
@@ -107,6 +111,42 @@ public sealed class MappingTests(DynamicApp app) : IAsyncLifetime
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await _host.Admin.DeleteAsync($"{Root}/{mapping.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await OkAsync<List<DynamicMappingDto>>(await _host.Admin.GetAsync(Root, Ct))).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_editor_names_the_owner_and_the_records_under_a_set_and_only_what_the_user_may_read()
+    {
+        await _host.PublishedAsync("Customer", "Customers", Definition(
+            Property(1, "Name", DynamicPropertyType.Text),
+            Property(2, "Limit", DynamicPropertyType.Number) with { ReadPermission = DynamicEntitiesPermissions.Schemas.Manage }));
+        await _host.PublishedAsync("Move", "Moves", Definition(Property(1, "Number", DynamicPropertyType.Text), Reference(2, "Customer", "Customer")));
+        await _host.PublishedAsync("Item", "Items", Definition(Property(1, "Weight", DynamicPropertyType.Number), Reference(2, "Move", "Move", belongsTo: true)));
+        await _host.PublishedAsync("Lead", "Leads", Definition(Property(1, "Code", DynamicPropertyType.Text)));
+
+        var moves = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Moves&target=Leads", Ct));
+        moves.Fields!.ShouldContain(new FormulaFieldDto("Items", "Item", FormulaFieldKind.Collection));
+        moves.Fields!.ShouldContain(new FormulaFieldDto("Items.Weight", "Number"));
+        moves.Fields!.ShouldContain(new FormulaFieldDto("Customer.Limit", "Number"));
+        var items = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Root}/fields?source=Items&target=Leads", Ct));
+        items.Fields!.ShouldContain(new FormulaFieldDto("owner", "Move", FormulaFieldKind.Reference));
+        items.Fields!.ShouldContain(new FormulaFieldDto("owner.Number", "Text"));
+        items.Fields!.ShouldContain(new FormulaFieldDto("owner.Customer.Name", "Text"));
+        // the same list for every formula editor (external API bindings), from the data API
+        (await OkAsync<List<FormulaFieldDto>>(await _host.Admin.GetAsync("/api/v1/data/Moves/formula-fields", Ct))).ShouldBe(moves.Fields!);
+
+        // a user without the read permission of the limit, and without customers at all, is not offered them
+        var user = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.Mappings.Manage, DynamicEntitiesPermissions.View("Move"), DynamicEntitiesPermissions.View("Item"),
+            DynamicEntitiesPermissions.View("Customer")));
+        var seen = await OkAsync<List<FormulaFieldDto>>(await user.GetAsync("/api/v1/data/Moves/formula-fields", Ct));
+        seen.ShouldContain(new FormulaFieldDto("Customer.Name", "Text"));
+        seen.ShouldNotContain(f => f.Path == "Customer.Limit");
+        var moveOnly = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Move")));
+        var paths = (await OkAsync<List<FormulaFieldDto>>(await moveOnly.GetAsync("/api/v1/data/Moves/formula-fields", Ct))).Select(f => f.Path).ToList();
+        paths.ShouldContain("Number");
+        paths.ShouldNotContain(p => p.StartsWith("Customer", StringComparison.Ordinal) || p.StartsWith("Items", StringComparison.Ordinal));
+        // nobody learns the fields of a set he may not read
+        var nobody = _host.As(await _host.UserAsync(DynamicEntitiesPermissions.View("Lead")));
+        (await nobody.GetAsync("/api/v1/data/Moves/formula-fields", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

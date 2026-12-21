@@ -23,6 +23,7 @@ public partial class BindingDialog
     private string? _extra;
     private string? _problem;
     private bool _busy;
+    private IReadOnlyList<FormulaFieldDto> _fields = [];
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
 
@@ -69,6 +70,27 @@ public partial class BindingDialog
         catch (ApiException exception)
         {
             _problem = L[exception.Message];
+        }
+
+        await FieldsAsync();
+    }
+
+    private async Task SetChangedAsync(string? set)
+    {
+        _set = set;
+        await FieldsAsync();
+    }
+
+    // what the formulas may name on the set's records; without them the formulas are still written, only not completed
+    private async Task FieldsAsync()
+    {
+        try
+        {
+            _fields = _set is null ? [] : await Transfer.GetFormulaFieldsAsync(_set) ?? [];
+        }
+        catch (ApiException)
+        {
+            _fields = [];
         }
     }
 

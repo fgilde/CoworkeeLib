@@ -1,0 +1,40 @@
+@namespace Coworkee.Client.Blazor.Components.Fields
+@using Coworkee.Contracts.Data
+<style>
+    .cw-formula-tree { overflow-y: auto; }
+    .cw-formula-node { display: flex; align-items: center; gap: 4px; min-height: 28px; padding-right: 6px; border-radius: 4px; cursor: pointer; }
+    .cw-formula-node:hover { background: var(--mud-palette-action-default-hover); }
+    .cw-formula-node-name { flex: 1 1 auto; font-family: monospace; font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cw-formula-node-type { font-size: .7rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
+    .cw-formula-node-toggle { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+</style>
+<div class="cw-formula-explorer" data-testid="@TestId">
+    <MudTextField T="string" @bind-Value="_search" Placeholder="@L["Search fields"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Clearable="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" data-testid="formula-explorer-search" />
+    <div class="cw-formula-tree mt-1" style="@($"max-height:{Height}")" role="tree" aria-label="@L["Fields"]">
+        @foreach (var node in Visible)
+        {
+            var field = node.Field;
+            <div class="cw-formula-node" role="treeitem" style="@($"padding-left:{node.Depth * 16}px")" title="@($"{FormulaAssist.Reference(field, Fields)} · {L[field.Type]}")"
+                 aria-expanded="@(node.HasChildren ? (Expanded(field) ? "true" : "false") : null)" data-path="@field.Path" data-testid="formula-explorer-field"
+                 @onclick="() => PickAsync(field)">
+                <span class="cw-formula-node-toggle" @onclick:stopPropagation="true">
+                    @if (node.HasChildren && string.IsNullOrWhiteSpace(_search))
+                    {
+                        <MudIconButton Icon="@(Expanded(field) ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small"
+                                       aria-label="@(Expanded(field) ? L["Collapse"] : L["Expand"])" OnClick="() => Toggle(field)"
+                                       data-testid="formula-explorer-toggle" />
+                    }
+                </span>
+                <MudIcon Icon="@(field.Kind switch { FormulaFieldKind.Reference => Icons.Material.Outlined.Link, FormulaFieldKind.Collection => Icons.Material.Outlined.ViewList, _ => Icons.Material.Outlined.Label })"
+                         Size="Size.Small" Class="mud-text-secondary" Style="font-size:16px" />
+                <span class="cw-formula-node-name">@(string.IsNullOrWhiteSpace(_search) ? Leaf(field.Path) : field.Path)</span>
+                <span class="cw-formula-node-type">@L[field.Type]</span>
+            </div>
+        }
+        @if (!Visible.Any())
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary pa-2" data-testid="formula-explorer-empty">@L["No field matches."]</MudText>
+        }
+    </div>
+</div>

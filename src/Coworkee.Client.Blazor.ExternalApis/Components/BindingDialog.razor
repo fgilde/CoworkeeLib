@@ -4,7 +4,7 @@
             <MudTextField T="string" @bind-Value="_title" Label="@L["Action"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Required="true" Immediate="true"
                           HelperText="@L["The entry of the send menu on the lists and record pages of the set."]" data-testid="binding-title" />
             <MudStack Row="true" Spacing="3" Wrap="Wrap.Wrap">
-                <MudSelect T="string" @bind-Value="_set" Label="@L["Set"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:220px" data-testid="binding-set">
+                <MudSelect T="string" Value="_set" ValueChanged="SetChangedAsync" Label="@L["Set"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:220px" data-testid="binding-set">
                     @foreach (var set in _sets)
                     {
                         <MudSelectItem T="string" Value="@set.EntitySet">@L[set.Title ?? set.EntitySet]</MudSelectItem>
@@ -25,10 +25,19 @@
                     @foreach (var target in _targets)
                     {
                         <tr @key="target">
-                            <td style="white-space:nowrap"><code>@target</code>@(Required(target) ? " *" : string.Empty)</td>
+                            <td style="white-space:nowrap;vertical-align:top;padding-top:14px">
+                                <code>@target</code>@(Required(target) ? " *" : string.Empty)
+                                @if (Required(target) && string.IsNullOrWhiteSpace(_formulas.GetValueOrDefault(target)))
+                                {
+                                    <MudTooltip Text="@L["Required: give it a formula, else the call fails."]">
+                                        <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small" Style="vertical-align:middle;font-size:16px"
+                                                 data-testid="@($"binding-required-{target}")" />
+                                    </MudTooltip>
+                                }
+                            </td>
                             <td style="width:100%">
-                                <MudTextField T="string" Value="@_formulas.GetValueOrDefault(target)" ValueChanged="v => _formulas[target] = v ?? string.Empty" Variant="Variant.Text"
-                                              Margin="Margin.Dense" Placeholder="@L["empty: not filled"]" data-testid="@($"binding-rule-{target}")" />
+                                <Coworkee.Client.Blazor.Components.Fields.FormulaField Value="@_formulas.GetValueOrDefault(target)" ValueChanged="v => _formulas[target] = v ?? string.Empty"
+                                              Fields="_fields" Variant="Variant.Text" Placeholder="@L["empty: not filled"]" Explorer="true" TestId="@($"binding-rule-{target}")" />
                             </td>
                         </tr>
                     }

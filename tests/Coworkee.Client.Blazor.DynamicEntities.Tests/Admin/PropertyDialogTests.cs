@@ -162,7 +162,9 @@ public sealed class PropertyDialogTests : AdminTestBase
 
     [Theory]
     [InlineData("{Volume} *", "The formula cannot be read.")]
-    [InlineData("{Weight} * 2", "There is no property Weight.")]
+    [InlineData("{Weight} * 2", "{Weight} does not exist.")]
+    [InlineData("{Volme} * 2", "{Volme} does not exist. Did you mean {Volume}?")]
+    [InlineData("rond({Volume})", "There is no function rond. Did you mean round?")]
     public async Task A_formula_is_checked_as_it_is_typed(string formula, string error)
     {
         await OpenAsync(Definition().Properties[1]);

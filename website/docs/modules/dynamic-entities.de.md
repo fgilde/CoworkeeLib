@@ -126,6 +126,15 @@ sum(children("Positions").Amount)                        die Datensätze, die zu
 on({Date}, const("Rate"))                                die Konstante, gültig am Datum des Datensatzes
 ```
 
+**Formeln schreiben.** Jede Stelle, die eine Formel nimmt (der Eigenschaften-Dialog, Zuordnungen, berechnete Felder des Imports, Bindungen externer APIs), nutzt denselben Editor, `FormulaField`:
+
+- Nach `{` listet er die Namen, die die Formel lesen darf, mit ihren Typen; eine Referenz geht mit ihren Mitgliedern weiter (bis zu drei Schritte, `{Customer.Country.Code}`), eine Sammlung setzt `children("Items")` ein, und der Eigenschaften-Dialog ergänzt `owner.` und die Sets unter dem Schema. Ein Wort listet die Funktionen mit Signatur und Beschreibung; innerhalb von `children("` die Sets. ↑↓ wählen, Enter oder Tab einfügen, Esc schließt, Strg+Leertaste öffnet die Liste überall.
+- Die Formel wird beim Tippen geprüft: ein Name oder eine Funktion, die es nicht gibt, wird mit dem nächstliegenden genannt (`{Volme} gibt es nicht. Meinten Sie {Volume}?`), eine Funktion mit falscher Zahl von Werten zeigt ihre Signatur.
+- Der Baum-Knopf am Ende der Eingabe (und das Panel neben den Regeln einer Zuordnung) öffnet den **Feld-Explorer**: die Felder als durchsuchbarer Baum; ein Klick setzt das Feld an der Cursorposition der zuletzt fokussierten Formel ein.
+- Die Namen kommen vom Server, so wie der Benutzer sie lesen darf (`GET /api/v1/data/{set}/formula-fields`): eine Eigenschaft mit einer Leseberechtigung, die ihm fehlt, oder ein Set, das er nicht lesen darf, wird nicht angeboten.
+
+![Der Formel-Editor: nach { die Felder der Quelle mit ihren Typen, eine Referenz öffnet sich zu ihren Mitgliedern](../assets/screenshots/dynamic-entities-formula-editor-light.webp){ .shot loading=lazy }
+
 - **Werte:** Zahlen, Texte, Daten, Ja/Nein, leer. Rechnen mit `+ - * /`, Vergleiche `= != < <= > >=`, `and`, `or`, `not`, `&` verbindet Texte. Ein leerer Wert in einer Rechnung oder einem Größenvergleich ergibt leer; `=` und `!=` behandeln leer als Wert.
 - **Funktionen:** `if`, `coalesce`, `min`, `max`, `sum`, `avg`, `count`, `abs`, `round`, `floor`, `ceiling`, `today`, `date`, `year`, `month`, `day`, `addDays`, `addMonths`, `days`, `months`, `len`, `upper`, `lower`, `const("Name")`, `on(date, expression)`, `children("Set").Property`.
 - **Pfade:** `{Property}`, `{Reference.Property}` (bis zu vier Schritte), `{ValueList.Attribute}`, `{owner.Property}`. Eine Formel darf andere berechnete Eigenschaften lesen; die Reihenfolge folgt dem, was jede liest, und ein Zyklus wird beim Veröffentlichen abgelehnt.
@@ -190,7 +199,9 @@ REST: `GET|POST /api/v1/dynamic/{set}/imports` (die Datei als Formularfeld `file
 
 ## Zuordnungen
 
-Eine **Zuordnung** sagt, wie Datensätze eines Sets zu Datensätzen eines anderen werden: eine Formel je Feld des Ziels, in der [Formelsprache](#formeln), über dem Datensatz der Quelle. Quelle und Ziel sind beliebige Sets, dynamisch oder kompiliert (`Customers` zu einem dynamischen `Leads`, `Moves` zu `Offers`). Administratoren mit `DynamicEntities.Mappings.Manage` pflegen sie unter *Administration → System → Zuordnungen* (nur Host): Titel, *Von*, *Nach*, dann eine Zeile je Feld des Ziels (die Felder, die der Import füllen kann; bei einem dynamischen Ziel die Eigenschaften seiner aktuellen Version ohne Formel, Dateien, Zeitreihen und „gehört zu“). Eine leere Formel lässt das Feld leer. Der Editor rechnet jede Regel beim Tippen an fünf Datensätzen der Quelle und nennt die Regeln, die an allen scheitern; *Mit KI vorschlagen* füllt die leeren Felder, wenn ein KI-Modell eingerichtet ist (die KI sieht Namen, Beschriftungen und Typen der Felder, keine Werte).
+Eine **Zuordnung** sagt, wie Datensätze eines Sets zu Datensätzen eines anderen werden: eine Formel je Feld des Ziels, in der [Formelsprache](#formeln), über dem Datensatz der Quelle. Quelle und Ziel sind beliebige Sets, dynamisch oder kompiliert (`Customers` zu einem dynamischen `Leads`, `Moves` zu `Offers`). Administratoren mit `DynamicEntities.Mappings.Manage` pflegen sie unter *Administration → System → Zuordnungen* (nur Host): Titel, *Von*, *Nach*, dann eine Zeile je Feld des Ziels (die Felder, die der Import füllen kann; bei einem dynamischen Ziel die Eigenschaften seiner aktuellen Version ohne Formel, Dateien, Zeitreihen und „gehört zu“). Eine leere Formel lässt das Feld leer; ein Pflichtfeld ohne Formel ist markiert. Die Regeln nutzen den [Formel-Editor](#formeln) mit dem Feld-Explorer daneben. Der Editor rechnet jede Regel beim Tippen an fünf Datensätzen der Quelle, nennt die Regeln, die an allen scheitern, und zeigt unter jeder Regel ihren **Live-Wert** für einen Datensatz der Vorschau (*Live-Werte von* oder ein Klick auf eine Zeile der Vorschau). *Nach Namen zuordnen* füllt die leeren Felder aus Feldern der Quelle mit gleichem oder ähnlichem Namen (`CustomerName` aus `Customer_Name`), ohne KI; *Mit KI vorschlagen* erscheint nur, wenn ein KI-Modell eingerichtet ist, und füllt die leeren Felder (die KI sieht Namen, Beschriftungen und Typen der Felder, keine Werte).
+
+![Der Zuordnungs-Editor: eine Formel je Feld mit ihrem Live-Wert, markierte Pflichtfelder, rechts die Felder der Quelle](../assets/screenshots/dynamic-entities-mapping-editor-dark.webp){ .shot loading=lazy }
 
 ```text
 Code      = 'L-' & {Number}

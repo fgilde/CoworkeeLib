@@ -42,6 +42,9 @@ public abstract class DynamicTestBase : BunitContext
         Services.AddScoped<Navigation.DynamicNavigationTargets>();
         Services.AddSingleton<Data.IODataClient>(OData);
         Services.AddSingleton(Transfer);
+        // an AI answers unless a test says otherwise
+        Assistant.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new Contracts.Ai.AiStatusDto(true));
+        Services.AddSingleton(Assistant);
         // what the library's data table and its side sheets ask for
         var values = Substitute.For<Data.IClientValues>();
         values.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
@@ -73,6 +76,8 @@ public abstract class DynamicTestBase : BunitContext
     protected FakeOData OData { get; } = new();
 
     protected Data.IDataTransferApi Transfer { get; } = Substitute.For<Data.IDataTransferApi>();
+
+    protected Ai.IAssistantApi Assistant { get; } = Substitute.For<Ai.IAssistantApi>();
 
     /// <summary>What the server describes; change it and signal <see cref="DynamicEntitiesTopics.Schemas"/>.</summary>
     protected List<DynamicSchemaDescriptionDto> Described { get; } = [Schemas.Move(), Schemas.CustomerSchema()];

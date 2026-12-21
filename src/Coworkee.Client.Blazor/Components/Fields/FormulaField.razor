@@ -1,0 +1,66 @@
+@namespace Coworkee.Client.Blazor.Components.Fields
+@using Coworkee.Contracts.Data
+<style>
+    .cw-formula-field { position: relative; }
+    .cw-formula-field textarea, .cw-formula-field input { font-family: var(--mud-typography-default-family), monospace; }
+    .cw-formula-list { max-height: 280px; overflow-y: auto; min-width: 320px; max-width: 520px; padding: 4px 0; }
+    .cw-formula-item { display: flex; align-items: baseline; gap: 10px; padding: 4px 12px; cursor: pointer; }
+    .cw-formula-item.selected { background: var(--mud-palette-action-default-hover); }
+    .cw-formula-item-name { font-family: monospace; font-size: .875rem; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cw-formula-item-type { font-size: .75rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
+    .cw-formula-hint { padding: 6px 12px; border-top: 1px solid var(--mud-palette-lines-default); font-size: .75rem; color: var(--mud-palette-text-secondary); }
+    .cw-formula-live { display: flex; align-items: center; gap: 4px; margin: 2px 0 0 2px; font-size: .75rem; color: var(--mud-palette-text-secondary); min-height: 18px; }
+    .cw-formula-live-value { font-family: monospace; color: var(--mud-palette-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+<div class="cw-formula-field @Class" @ref="_element" data-testid="@TestId" data-completing="@(Open ? "true" : "false")" @onfocusin="FocusedAsync">
+    <MudTextField T="string" Value="@Value" ValueChanged="ChangedAsync" Label="@Label" Placeholder="@Placeholder" ShrinkLabel="@(Placeholder is not null)"
+                  Variant="Variant" Margin="Margin.Dense" Lines="Lines" Sizing="@(Lines > 1 ? InputSizing.Auto : InputSizing.Fixed)" MaxLength="MaxLength" Disabled="Disabled"
+                  Immediate="true" Error="@(Problem is not null)" ErrorText="@Problem" HelperText="@HelperText" spellcheck="false" autocomplete="off"
+                  Adornment="@(Explorer && Fields.Count > 0 ? Adornment.End : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.AccountTree"
+                  AdornmentAriaLabel="@L["Fields"]" OnAdornmentClick="() => _explorerOpen = !_explorerOpen" data-testid="@($"{TestId}-input")" />
+    <MudPopover Open="Open" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Paper="true" Elevation="8" Class="cw-formula-popover">
+        <div class="cw-formula-list" role="listbox" aria-label="@L["Suggestions"]" data-testid="formula-suggestions">
+            @for (var i = 0; i < _items.Count; i++)
+            {
+                var index = i;
+                var item = _items[i];
+                <div class="@($"cw-formula-item{(index == _selected ? " selected" : string.Empty)}")" role="option" aria-selected="@(index == _selected ? "true" : "false")"
+                     @onmousedown="() => PickAsync(item)" @onmousedown:preventDefault="true" data-insert="@item.Insert" data-testid="formula-suggestion">
+                    <MudIcon Icon="@IconOf(item)" Size="Size.Small" Class="mud-text-secondary" Style="align-self:center" />
+                    <span class="cw-formula-item-name">@item.Label</span>
+                    <span class="cw-formula-item-type">@(item.Kind is null ? item.Detail : L[item.Detail])</span>
+                </div>
+            }
+        </div>
+        @if (Current?.Description is { } description)
+        {
+            <div class="cw-formula-hint" data-testid="formula-suggestion-description">@description</div>
+        }
+        <div class="cw-formula-hint">@L["↑↓ choose · Enter or Tab insert · Esc close · Ctrl+Space open"]</div>
+    </MudPopover>
+    <MudPopover Open="@(_explorerOpen && Explorer)" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Paper="true" Elevation="8" OverflowBehavior="OverflowBehavior.FlipAlways">
+        <div style="width:340px;padding:8px" data-testid="@($"{TestId}-explorer")">
+            <div class="d-flex align-center">
+                <MudText Typo="Typo.subtitle2" Class="flex-grow-1">@L["Fields"]</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@L["Close"]" OnClick="() => _explorerOpen = false" />
+            </div>
+            <FormulaFieldExplorer Fields="Fields" OnPick="InsertAsync" Height="320px" />
+        </div>
+    </MudPopover>
+    @if (LiveValue is not null || LiveError is not null)
+    {
+        <div class="cw-formula-live" data-testid="@($"{TestId}-live")">
+            @if (LiveError is not null)
+            {
+                <MudIcon Icon="@Icons.Material.Outlined.ErrorOutline" Size="Size.Small" Color="Color.Error" Style="font-size:14px" />
+                <MudText Typo="Typo.caption" Color="Color.Error">@LiveError</MudText>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Outlined.Visibility" Size="Size.Small" Style="font-size:14px" />
+                <span>@(LiveLabel ?? L["Live value"]):</span>
+                <span class="cw-formula-live-value" title="@LiveValue">@LiveValue</span>
+            }
+        </div>
+    }
+</div>

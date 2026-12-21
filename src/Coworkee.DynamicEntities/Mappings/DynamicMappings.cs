@@ -146,8 +146,9 @@ public sealed class DynamicMappings(
         }
 
         var target = await TargetFieldsAsync(targetSet, cancellationToken);
+        var fields = await evaluator.FieldsAsync(sourceSet, cancellationToken);
         return target.IsSuccess
-            ? new DynamicMappingFieldsDto([.. source.Value.Order(StringComparer.OrdinalIgnoreCase)], [.. target.Value.Select(f => f.ToDto())])
+            ? new DynamicMappingFieldsDto([.. source.Value.Order(StringComparer.OrdinalIgnoreCase)], [.. target.Value.Select(f => f.ToDto())], fields.IsSuccess ? fields.Value : null)
             : target.Error!;
     }
 

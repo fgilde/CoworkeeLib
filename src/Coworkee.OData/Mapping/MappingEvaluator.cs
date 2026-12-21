@@ -26,6 +26,9 @@ public interface IMappingSourceContext
     /// <summary>The names a formula may start with, for the current user.</summary>
     Task<IReadOnlyCollection<string>> ReadableAsync(Type entityType, CancellationToken cancellationToken);
 
+    /// <summary>What a formula may name, for an editor (<see cref="FormulaFieldDto"/>), as the current user; null: worked out from the model like a compiled set.</summary>
+    Task<IReadOnlyList<FormulaFieldDto>?> FieldsAsync(Type entityType, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FormulaFieldDto>?>(null);
+
     /// <summary>One context per record, with what the formulas read loaded before.</summary>
     Task<IReadOnlyList<IFormulaContext>> ContextsAsync(IReadOnlyList<object> records, IReadOnlyList<Formula> formulas, CancellationToken cancellationToken);
 }
@@ -91,6 +94,23 @@ public sealed class MappingEvaluator(IServiceProvider services, ODataEntityRegis
         }
 
         return Result<IReadOnlyCollection<string>>.Success(await new CompiledMappingSource(services, registry).ReadableAsync(set.EntityType, cancellationToken));
+    }
+
+    /// <summary>
+    /// What a formula over the set may name, for an editor's completion and field explorer, as the current user: the names of
+    /// <see cref="ReadableAsync"/>, the members of the records they refer to (up to three steps) and the collections for <c>children("Set")</c>.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<FormulaFieldDto>>> FieldsAsync(string sourceSet, CancellationToken cancellationToken)
+    {
+        var readable = await ReadableAsync(sourceSet, cancellationToken);
+        if (!readable.IsSuccess)
+        {
+            return readable.Error!;
+        }
+
+        var entity = registry.Find(sourceSet)!.EntityType;
+        var fields = sources.FirstOrDefault(s => s.Handles(entity)) is { } source ? await source.FieldsAsync(entity, cancellationToken) : null;
+        return Result<IReadOnlyList<FormulaFieldDto>>.Success(fields ?? await new CompiledMappingSource(services, registry).FieldsAsync(entity, cancellationToken));
     }
 
     /// <summary>The simple members of a compiled set the current user may read: not hidden, not sensitive, not denied to him.</summary>

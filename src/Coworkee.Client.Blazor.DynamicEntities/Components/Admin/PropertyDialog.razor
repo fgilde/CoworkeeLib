@@ -96,10 +96,8 @@
                 @if (Computable)
                 {
                     <div data-field="formula">
-                        <MudTextField T="string" Value="_p.Formula" ValueChanged="SetFormula" Label="@L["Formula"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
-                                      Immediate="true" MaxLength="2000" Disabled="Disabled" Error="@(FormulaError is not null)" ErrorText="@FormulaError" Class="cw-formula"
-                                      HelperText="@FormulaHelp"
-                                      data-testid="schema-property-formula" />
+                        <FormulaField Value="@_p.Formula" ValueChanged="SetFormula" Fields="FormulaFields" Label="@L["Formula"]" Lines="2" MaxLength="2000" Disabled="Disabled"
+                                      Error="@Error(Formula)" HelperText="@FormulaHelp" Explorer="true" Class="cw-formula" TestId="schema-property-formula" />
                     </div>
                 }
                 @if (_p.Type == DynamicPropertyType.Choice)

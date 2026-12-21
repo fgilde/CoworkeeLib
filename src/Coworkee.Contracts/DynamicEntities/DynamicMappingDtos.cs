@@ -14,8 +14,11 @@ public sealed record DynamicMappingDto(
 /// <param name="KeyTarget">One of the targets of <paramref name="Rules"/>, or null (see <see cref="DynamicMappingDto.KeyTarget"/>).</param>
 public sealed record DynamicMappingRequest(string Title, string SourceSet, string TargetSet, IReadOnlyList<MappingRule> Rules, string? KeyTarget = null);
 
-/// <summary>What the editor offers: the names a formula over the source may read, and the fields of the target.</summary>
-public sealed record DynamicMappingFieldsDto(IReadOnlyList<string> Source, IReadOnlyList<ImportFieldDto> Target);
+/// <summary>
+/// What the editor offers: the names a formula over the source may start with, the fields of the target, and everything a formula may name
+/// (<paramref name="Fields"/>: references with their members, collections) for the completion and the field explorer.
+/// </summary>
+public sealed record DynamicMappingFieldsDto(IReadOnlyList<string> Source, IReadOnlyList<ImportFieldDto> Target, IReadOnlyList<FormulaFieldDto>? Fields = null);
 
 /// <summary>Rules tried on records of the source: the chosen ones, else the first few.</summary>
 public sealed record DynamicMappingPreviewRequest(string SourceSet, IReadOnlyList<MappingRule> Rules, IReadOnlyList<Guid>? Ids = null);
