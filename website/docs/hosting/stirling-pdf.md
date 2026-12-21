@@ -75,6 +75,8 @@ builder.Services.AddScoped(sp => new MudExFileAction
 
 From own code: `PdfToolsFileAction` (client, scoped) has `AppliesTo(contentType, fileName)`, `FileAction` and `OpenAsync(url, fileName)` for an address the browser may read.
 
+![The menu of a PDF in the file display with Open in PDF tools, dark (Mint)](../assets/screenshots/pdf-tools-file-action-dark.webp){ .shot loading=lazy }
+
 ![A PDF of the app opened in the PDF tools: Stirling with the document in its viewer and its tools beside it](../assets/screenshots/stirling-opened-pdf-light.webp){ .shot loading=lazy }
 
 ## Security

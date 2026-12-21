@@ -61,6 +61,12 @@ The dialog takes the document three ways:
 
 An address of another tool such as `{{WAY2OFD_URL}}/API/swagger.yaml` works as it is when the app has a setting `WAY2OFD_URL`; when the connection's base address is that system already, `/API/swagger.yaml` is enough.
 
+![Import OpenAPI from an address: {{WAY2OFD_URL}}/API/swagger.yaml, signed in with the connection (Mint)](../assets/screenshots/external-apis-import-address-light.webp){ .shot loading=lazy }
+
+![Import OpenAPI from a YAML file: the text stays editable before the import, dark](../assets/screenshots/external-apis-import-file-dark.webp){ .shot loading=lazy }
+
+![Import OpenAPI from pasted YAML](../assets/screenshots/external-apis-import-paste-light.webp){ .shot loading=lazy }
+
 ```csharp
 // from code, as the dialog does
 await dispatcher.SendAsync(new ImportExternalApiOperationsCommand(new ExternalApiImportRequest(connectionId, null, "/API/swagger.yaml", WithAuth: true)), ct);
