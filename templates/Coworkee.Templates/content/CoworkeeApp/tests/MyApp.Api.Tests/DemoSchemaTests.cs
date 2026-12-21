@@ -30,27 +30,27 @@ public sealed class DemoSchemaTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task The_demo_schemas_are_published_and_a_move_belongs_to_its_customer()
     {
-        var customer = await CreateAsync(Admin, "Customers", new() { ["Name"] = "Acme", ["Status"] = "Active" });
-        await CreateAsync(Admin, "Moves", new()
+        var customer = await CreateAsync(Admin, "DemoCustomers", new() { ["Name"] = "Acme", ["Status"] = "Active" });
+        await CreateAsync(Admin, "DemoMoves", new()
         {
             ["Number"] = "M-1", ["Customer"] = customer, ["Type"] = DynamicValueListBuilder.ValueId("MoveTypes", "Office"), ["Volume"] = 12.5m, ["Price"] = 900m,
             ["PriceCurrency"] = "EUR",
         });
 
-        var moves = await RowsAsync(Admin, $"/odata/Moves?$filter=OwnerId eq {customer}");
+        var moves = await RowsAsync(Admin, $"/odata/DemoMoves?$filter=OwnerId eq {customer}");
         moves.Single().GetProperty("Display").GetString().ShouldBe("M-1 - Acme");
         moves.Single().GetProperty("Status").GetString().ShouldBe("Open", "the default of the code");
         // the formula of the estimate reads the rate of the move type: 12.5 m³ at 110 per m³
         moves.Single().GetProperty("Estimate").GetDecimal().ShouldBe(1375m);
 
         // the shared role of the seed: the customers, and through them (permission mode Owner) their moves; nothing to write
-        var viewer = await UserWithPermissionsAsync("viewer@acme.test", DynamicEntitiesPermissions.View("Customer"));
-        (await RowsAsync(viewer, "/odata/Customers")).Count.ShouldBe(1);
-        (await RowsAsync(viewer, "/odata/Moves")).Count.ShouldBe(1);
-        (await PostAsync(viewer, "Customers", new() { ["Name"] = "Nope" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await PostAsync(viewer, "Moves", new() { ["Number"] = "M-2", ["Customer"] = customer })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var viewer = await UserWithPermissionsAsync("viewer@acme.test", DynamicEntitiesPermissions.View("DemoCustomer"));
+        (await RowsAsync(viewer, "/odata/DemoCustomers")).Count.ShouldBe(1);
+        (await RowsAsync(viewer, "/odata/DemoMoves")).Count.ShouldBe(1);
+        (await PostAsync(viewer, "DemoCustomers", new() { ["Name"] = "Nope" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await PostAsync(viewer, "DemoMoves", new() { ["Number"] = "M-2", ["Customer"] = customer })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         var nobody = await UserWithPermissionsAsync("nobody@acme.test");
-        (await nobody.GetAsync("/odata/Moves", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await nobody.GetAsync("/odata/DemoMoves", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private static Task<HttpResponseMessage> PostAsync(HttpClient client, string set, Dictionary<string, object?> values) =>

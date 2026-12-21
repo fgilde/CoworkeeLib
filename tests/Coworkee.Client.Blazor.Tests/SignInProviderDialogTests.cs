@@ -48,14 +48,14 @@ public sealed class SignInProviderDialogTests : ClientTestBase
 
         Field(ExternalProviderFields.TenantId).ShouldNotBeNull();
         Field("scheme").GetAttribute("value").ShouldBe("entraid");
-        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-entraid");
-        var howTo = _dialogs.Find("[data-testid='sign-in-provider-how-to']");
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-entraid");
+        var howTo = _dialogs.WaitForElement("[data-testid='sign-in-provider-how-to']");
         howTo.GetAttribute("href").ShouldBe(ExternalProviderBrands.For(ExternalProviderType.EntraId).HowToUrl);
         howTo.GetAttribute("target").ShouldBe("_blank");
         howTo.GetAttribute("rel")!.ShouldContain("noopener");
         // the callback follows the scheme
         Field("scheme").Input("entra-main");
-        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-entra-main");
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-entra-main");
     }
 
     [Fact]
@@ -204,16 +204,16 @@ public sealed class SignInProviderDialogTests : ClientTestBase
         _ = Show(null, types: Enum.GetValues<ExternalProviderType>());
 
         Tile(nameof(ExternalProviderType.Google)).Click();
-        _dialogs.Find("[data-testid='sign-in-provider-back']").Click();
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-back']").Click();
         Tile(nameof(ExternalProviderType.GitHub)).Click();
         Field("scheme").GetAttribute("value").ShouldBe("github");
-        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.Trim().ShouldEndWith("/signin-github");
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-callback']").TextContent.Trim().ShouldEndWith("/signin-github");
 
         Field("scheme").Input("company-git");
-        _dialogs.Find("[data-testid='sign-in-provider-back']").Click();
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-back']").Click();
         Tile(nameof(ExternalProviderType.Google)).Click();
         Field("scheme").GetAttribute("value").ShouldBe("company-git");
-        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.Trim().ShouldEndWith("/signin-company-git");
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-callback']").TextContent.Trim().ShouldEndWith("/signin-company-git");
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public sealed class SignInProviderDialogTests : ClientTestBase
         _dialogs.FindAll("[data-testid='sign-in-provider-callback']").ShouldBeEmpty();
         Field("scheme").Input("google-work");
         Save().HasAttribute("disabled").ShouldBeFalse();
-        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-google-work");
+        _dialogs.WaitForElement("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-google-work");
     }
 
     [Fact]
@@ -311,14 +311,14 @@ public sealed class SignInProviderDialogTests : ClientTestBase
         return showing;
     }
 
-    private AngleSharp.Dom.IElement Dialog() => _dialogs.Find("[data-testid='sign-in-provider-dialog']");
+    private AngleSharp.Dom.IElement Dialog() => _dialogs.WaitForElement("[data-testid='sign-in-provider-dialog']");
 
-    private AngleSharp.Dom.IElement Save() => _dialogs.Find("[data-testid='sign-in-provider-save']");
+    private AngleSharp.Dom.IElement Save() => _dialogs.WaitForElement("[data-testid='sign-in-provider-save']");
 
-    private AngleSharp.Dom.IElement Tile(string type) => _dialogs.Find($"[data-testid='sign-in-provider-gallery'] [data-type='{type}']");
+    private AngleSharp.Dom.IElement Tile(string type) => _dialogs.WaitForElement($"[data-testid='sign-in-provider-gallery'] [data-type='{type}']");
 
     private AngleSharp.Dom.IElement Field(string name) =>
-        _dialogs.Find($"[data-field='{name}'] input, [data-field='{name}'] textarea");
+        _dialogs.WaitForElement($"[data-field='{name}'] input, [data-field='{name}'] textarea");
 
     private static string ShippedGerman(string key)
     {

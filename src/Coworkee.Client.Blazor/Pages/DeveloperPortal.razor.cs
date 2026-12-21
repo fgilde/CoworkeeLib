@@ -68,8 +68,8 @@ public partial class DeveloperPortal : IDisposable
 
     private string Slug => new string([.. Options.AppTitle.ToLowerInvariant().Where(char.IsLetterOrDigit)]) is { Length: > 0 } slug ? slug : "app";
 
-    // Swagger UI and Redoc follow the app's colour mode (?theme), Scalar has its own switch
-    private string Frame => ReferencePage(DefaultUi) + (DefaultUi != "scalar" && Themes.Mode is "dark" or "light" ? $"?theme={Themes.Mode}" : string.Empty);
+    // the reference follows the app's colour mode (?theme), not the system's
+    private string Frame => ReferencePage(DefaultUi) + (Themes.Mode is "dark" or "light" ? $"?theme={Themes.Mode}" : string.Empty);
 
     protected override void OnInitialized()
     {

@@ -56,8 +56,6 @@ internal sealed class AdminNavigation : INavigationContributor
         new("Retention", "/admin/retention", MudBlazor.Icons.Material.Outlined.AutoDelete, Coworkee.Contracts.Retention.RetentionPermissions.Manage, Group: Monitoring, Order: 2, HostOnly: true, Description: "How long logs and old data are kept."),
         new("Files", "/files", MudBlazor.Icons.Material.Outlined.FolderOpen, Coworkee.Contracts.Files.FilePermissions.View, Order: -8, Description: "Upload, share and organise files and folders."),
         new("Chat", "/chat", MudBlazor.Icons.Material.Outlined.Chat, Coworkee.Contracts.Chat.ChatPermissions.Use, Order: -9, Description: "Chat with colleagues in channels and direct messages."),
-        // Stirling-PDF of the app host behind its sign-in: a site of its own, a new tab by default; the permission exists only while the app host runs it
-        new("PDF tools", "/api/v1/pdf-tools", MudBlazor.Icons.Material.Outlined.PictureAsPdf, Coworkee.Contracts.Pdf.PdfToolsPermissions.Use, ForceLoad: true, Order: -6, Description: "Merge, split, compress, convert, OCR and sign PDF files.", OpenMode: Coworkee.Contracts.Settings.NavOpenMode.Standalone),
         new("Approvals", "/workflows/approvals", MudBlazor.Icons.Material.Outlined.FactCheck, Coworkee.Contracts.Workflows.WorkflowPermissions.View, Order: -7, Description: "Approval requests waiting for you."),
         new("Automated workflows", "/admin/workflows", MudBlazor.Icons.Material.Outlined.PlayCircleOutline, Coworkee.Contracts.Workflows.WorkflowPermissions.Elsa, Group: System, Order: 7, HostOnly: true, Description: "Switch automated workflows on and off; see their running and failed instances."),
         // a full-window designer of its own: a new tab by default, not a frame in the layout

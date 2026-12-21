@@ -14,13 +14,23 @@ public abstract class ApiClientBase(HttpClient http)
     {
         using var response = await http.GetAsync(url, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<T>(CoworkeeJson.Web, cancellationToken))!;
+        return await ReadAsync<T>(response, cancellationToken);
     }
 
     protected async Task<T> SendAsync<T>(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
     {
         using var response = await SendCoreAsync(method, url, body, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<T>(CoworkeeJson.Web, cancellationToken))!;
+        return await ReadAsync<T>(response, cancellationToken);
+    }
+
+    /// <summary>
+    /// The body as <typeparamref name="T"/>, or default for an answer without one: 204, or 200 with an empty body, which is how the API writes a
+    /// result that is null (a query for something that may not be there).
+    /// </summary>
+    protected static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        return body.AsSpan().Trim(" \t\r\n"u8).IsEmpty ? default! : JsonSerializer.Deserialize<T>(body, CoworkeeJson.Web)!;
     }
 
     protected async Task SendAsync(HttpMethod method, string url, object? body, CancellationToken cancellationToken)

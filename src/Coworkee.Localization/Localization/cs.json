@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Uloženo chráněně a už nikdy nezobrazeno.",
   "Name of the header or parameter": "Název hlavičky nebo parametru",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 nebo Swagger 2 v JSON dává operaci pro každou cestu a metodu; ta se stejným klíčem se aktualizuje, její nastavení stavu zůstanou.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 nebo Swagger 2 v JSON nebo YAML dává operaci pro každou cestu a metodu; ta se stejným klíčem se aktualizuje, její nastavení stavu zůstanou.",
   "The file is larger than 5 MB.": "Soubor je větší než 5 MB.",
   "Records: {0}, tries: {1}": "Záznamy: {0}, pokusy: {1}",
   "Result id": "Id výsledku",
@@ -3978,5 +3978,13 @@
   "No body": "Bez těla",
   "The address or sign-in changed: enter the secret again.": "Adresa nebo přihlášení se změnily: zadejte tajný údaj znovu.",
   "Send an idempotency key": "Odesílat klíč idempotence",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key s ID úlohy: API pozná opakované volání, takže se POST nebo PATCH zkusí znovu i po vypršení času nebo chybě serveru."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key s ID úlohy: API pozná opakované volání, takže se POST nebo PATCH zkusí znovu i po vypršení času nebo chybě serveru.",
+  "Open in PDF tools": "Otevřít v nástrojích PDF",
+  "Opening the document…": "Otevírá se dokument…",
+  "Paste": "Vložit",
+  "Address of the document": "Adresa dokumentu",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Server jej stáhne. Cesta jako /swagger.json se bere pod adresou připojení; {{Name}} nebo {setting:Name} vezme hodnotu nastavení.",
+  "Sign in with the connection": "Přihlásit se připojením",
+  "Only for an address on the connection's own host.": "Jen pro adresu na vlastním hostiteli připojení.",
+  "Paste the JSON or YAML of the document here.": "Sem vložte JSON nebo YAML dokumentu."
 }

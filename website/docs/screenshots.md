@@ -620,6 +620,26 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
+![Import OpenAPI from an address with a setting, Mint dark](assets/screenshots/external-apis-import-address-dark.webp){ loading=lazy }
+<figcaption>Import OpenAPI from an address with a setting, Mint dark</figcaption>
+</figure>
+
+<figure markdown>
+![Import OpenAPI from a YAML file](assets/screenshots/external-apis-import-file-light.webp){ loading=lazy }
+<figcaption>Import OpenAPI from a YAML file</figcaption>
+</figure>
+
+<figure markdown>
+![Import OpenAPI from pasted text, Mint dark](assets/screenshots/external-apis-import-paste-dark.webp){ loading=lazy }
+<figcaption>Import OpenAPI from pasted text, Mint dark</figcaption>
+</figure>
+
+<figure markdown>
+![Open in PDF tools in the menu of a PDF](assets/screenshots/pdf-tools-file-action-light.webp){ loading=lazy }
+<figcaption>Open in PDF tools in the menu of a PDF</figcaption>
+</figure>
+
+<figure markdown>
 ![Web components in the developer portal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
 <figcaption>Web components in the developer portal, Ocean</figcaption>
 </figure>

@@ -22,7 +22,8 @@ internal sealed partial class ExternalApiAdmin(
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")]
     internal static partial Regex KeyPattern();
 
-    [GeneratedRegex(@"\{setting:([^}]*)\}")]
+    /// <summary>A setting in an address: <c>{setting:Name}</c>, or <c>{{Name}}</c> as other tools write it.</summary>
+    [GeneratedRegex(@"\{\{\s*(?<name>[^{}\s]+)\s*\}\}|\{setting:(?<name>[^}]*)\}")]
     internal static partial Regex SettingPlaceholder();
 
     [GeneratedRegex(@"\{([^}]+)\}")]
@@ -124,7 +125,7 @@ internal sealed partial class ExternalApiAdmin(
 
         foreach (Match match in SettingPlaceholder().Matches(baseUrl ?? ""))
         {
-            if (Setting(match.Groups[1].Value) is { } problem)
+            if (Setting(match.Groups["name"].Value) is { } problem)
             {
                 return Error.Validation(nameof(request.BaseUrl), problem);
             }
@@ -173,6 +174,29 @@ internal sealed partial class ExternalApiAdmin(
             { IsEncrypted: true } => $"The setting '{name}' is a secret; secrets do not belong in addresses.",
             _ => null,
         };
+
+    /// <summary><paramref name="text"/> with its settings filled in (<see cref="SettingPlaceholder"/>); an error names a setting that is unknown, secret or empty.</summary>
+    internal async Task<(string? Text, string? Error)> SettingsAsync(string text, CancellationToken cancellationToken)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var name in SettingPlaceholder().Matches(text).Select(m => m.Groups["name"].Value).Distinct().ToList())
+        {
+            if (Setting(name) is { } problem)
+            {
+                return (null, problem);
+            }
+
+            var value = services.GetService<ISettingProvider>() is { } settings ? await settings.GetAsync(name, cancellationToken) : null;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return (null, $"The setting '{name}' has no value.");
+            }
+
+            values[name] = value;
+        }
+
+        return (SettingPlaceholder().Replace(text, m => values[m.Groups["name"].Value]), null);
+    }
 
     public async Task<Result> DeleteConnectionAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -337,12 +361,24 @@ internal sealed partial class ExternalApiAdmin(
 
     public async Task<Result<ExternalApiImportResultDto>> ImportAsync(ExternalApiImportRequest request, CancellationToken cancellationToken)
     {
-        if (!await db.Set<ExternalApiConnection>().AnyAsync(c => c.Id == request.ConnectionId, cancellationToken))
+        if (await db.Set<ExternalApiConnection>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.ConnectionId, cancellationToken) is not { } connection)
         {
             return Missing("connection");
         }
 
-        var read = OpenApiImport.Read(request.Document);
+        var document = request.Document;
+        if (Blank(request.Url) is { } url)
+        {
+            var fetched = await FetchAsync(connection, url, request.WithAuth, cancellationToken);
+            if (!fetched.IsSuccess)
+            {
+                return fetched.Error!;
+            }
+
+            document = fetched.Value;
+        }
+
+        var read = OpenApiImport.Read(document ?? "");
         if (!read.IsSuccess)
         {
             return read.Error!;
@@ -383,6 +419,87 @@ internal sealed partial class ExternalApiAdmin(
         }
 
         return new ExternalApiImportResultDto(added, updated, [.. read.Value.Operations.Select(o => o.Key)], warnings);
+    }
+
+    /// <summary>
+    /// The document at <paramref name="url"/> (settings filled in, a path taken below the connection's base address), fetched by the server through
+    /// the URL guard of outgoing calls, read up to <see cref="OpenApiImport.MostCharacters"/>. The connection's sign-in goes only to its own host.
+    /// </summary>
+    private async Task<Result<string>> FetchAsync(ExternalApiConnection connection, string url, bool withAuth, CancellationToken cancellationToken)
+    {
+        if (url.Length > ExternalApiModel.UrlLength)
+        {
+            return Error.Validation("Url", "The address is too long.");
+        }
+
+        var (resolved, settingError) = await SettingsAsync(url, cancellationToken);
+        if (settingError is not null)
+        {
+            return Error.Validation("Url", settingError);
+        }
+
+        var runner = services.GetRequiredService<ExternalApiJobRunner>();
+        string? baseUrl = null;
+        if (withAuth || !Uri.TryCreate(resolved, UriKind.Absolute, out _))
+        {
+            var (address, baseError) = await runner.BaseUrlAsync(connection, cancellationToken);
+            if (baseError is not null)
+            {
+                return Error.Validation("Url", baseError);
+            }
+
+            baseUrl = address;
+        }
+
+        if (!Uri.TryCreate(resolved, UriKind.Absolute, out var target))
+        {
+            if (!Uri.TryCreate($"{baseUrl!.TrimEnd('/')}/{resolved!.TrimStart('/')}", UriKind.Absolute, out target))
+            {
+                return Error.Validation("Url", "The address is no URL.");
+            }
+        }
+
+        if (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps)
+        {
+            return Error.Validation("Url", "The address is no http or https URL.");
+        }
+
+        // the secret goes only where it was entered for: the host (scheme and port) of the connection's base address
+        if (withAuth && !(Uri.TryCreate(baseUrl, UriKind.Absolute, out var own) && Uri.Compare(own, target, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0))
+        {
+            return Error.Validation("Url", "The connection's sign-in goes only to the host of its base address.");
+        }
+
+        var policy = await outgoing.OptionsAsync(cancellationToken);
+        HttpRequestMessage? request;
+        if (withAuth)
+        {
+            var (signed, _, authError) = await runner.RequestAsync(HttpMethod.Get, target.AbsoluteUri, connection, policy, cancellationToken);
+            if (authError is not null)
+            {
+                return Error.Validation("Url", authError);
+            }
+
+            request = signed;
+        }
+        else
+        {
+            request = new HttpRequestMessage(HttpMethod.Get, target);
+        }
+
+        using (request)
+        {
+            request!.Headers.Accept.ParseAdd("application/json, application/yaml;q=0.9, text/yaml;q=0.9, */*;q=0.5");
+            var response = await outgoing.SendAsync(request, policy, OpenApiImport.MostCharacters, cancellationToken);
+            if (response.Error is { } error)
+            {
+                return Error.Validation("Url", $"The document could not be fetched: {error}");
+            }
+
+            return response.Body is { Length: > OpenApiImport.MostCharacters }
+                ? Error.Validation("Url", "The document is larger than 5 million characters.")
+                : response.Body ?? "";
+        }
     }
 
     // ---- bindings

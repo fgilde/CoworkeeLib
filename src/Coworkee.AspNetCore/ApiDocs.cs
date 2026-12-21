@@ -45,6 +45,8 @@ internal static class ApiDocs
           html.dark img { filter: invert(100%) hue-rotate(180deg); }
           #theme-toggle { position: fixed; top: 14px; right: 16px; z-index: 10; width: 32px; height: 32px; border: 0; border-radius: 50%; font-size: 18px; cursor: pointer; background: #fff; }
           #api-version { position: fixed; top: 16px; right: 60px; z-index: 10; height: 28px; }
+          /* Swagger UI 5 has a dark mode of its own (html.dark-mode, on when the system prefers dark): docs.js keeps it off, the toggle above decides */
+          .swagger-ui .topbar .dark-mode-toggle { display: none; }
           html.redoc-dark h5 { color: #a8abb0; }
           /* the chevron of "Authorizations" gets no colour from Redoc: its polygon stayed black */
           html.redoc-dark h5 + svg polygon { fill: #a8abb0; }
@@ -89,6 +91,9 @@ internal static class ApiDocs
           if (data.theme !== undefined) {
             if (data.redoc === undefined) {
               apply();
+              // Swagger UI adds its own dark mode when the system prefers dark; under the filter it turned the page light again
+              // (remove only when present: remove writes the attribute and would wake the observer again)
+              new MutationObserver(() => root.classList.contains('dark-mode') && root.classList.remove('dark-mode')).observe(root, { attributes: true, attributeFilter: ['class'] });
             }
 
             addEventListener('DOMContentLoaded', () => {
@@ -129,9 +134,12 @@ internal static class ApiDocs
         })();
         """;
 
-    // Scalar's fetch: with a signed-in visitor's session and its CSRF header, else without cookies (as RequestInterceptor)
+    // Scalar's fetch: with a signed-in visitor's session and its CSRF header, else without cookies (as RequestInterceptor). ?theme=dark|light
+    // (the developer portal frames the page in its own colour mode) holds Scalar in that mode, whatever the system prefers or Scalar stored
     private const string ScalarScript = """
+        const theme = new URLSearchParams(location.search).get('theme');
         export default {
+          ...(theme === 'dark' || theme === 'light' ? { forceDarkModeState: theme, hideDarkModeToggle: true } : {}),
           async customFetch(input, init) {
             const request = new Request(input, init);
             const headers = new Headers(request.headers);

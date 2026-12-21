@@ -3,11 +3,12 @@ using Coworkee.Contracts.ExternalApis;
 using Coworkee.Core.Results;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
+using Microsoft.OpenApi.YamlReader;
 
 namespace Coworkee.ExternalApis;
 
 /// <summary>
-/// Operations of an OpenAPI 3 or Swagger 2 document (JSON; Microsoft.OpenApi reads both): per path and method the key (operationId, else method and
+/// Operations of an OpenAPI 3 or Swagger 2 document (JSON or YAML; Microsoft.OpenApi and its YAML reader read both): per path and method the key (operationId, else method and
 /// path), the parameters in path, query and header, and the fields of a JSON body (an array body sends the records as an array). References to
 /// other files are not followed.
 /// </summary>
@@ -28,20 +29,26 @@ internal static partial class OpenApiImport
             return Error.Validation("Document", "The document is empty or larger than 5 million characters.");
         }
 
+        // JSON starts with "{" (after a byte order mark or blanks); everything else is read as YAML
+        var json = document.TrimStart('\uFEFF', ' ', '\t', '\r', '\n').StartsWith('{');
+        var format = json ? OpenApiConstants.Json : OpenApiConstants.Yaml;
+        var settings = new OpenApiReaderSettings { LoadExternalRefs = false };
+        settings.TryAddReader(OpenApiConstants.Yaml, new OpenApiYamlReader());
         ReadResult read;
         try
         {
-            read = OpenApiDocument.Parse(document, OpenApiConstants.Json, new OpenApiReaderSettings { LoadExternalRefs = false });
+            read = OpenApiDocument.Parse(document, format, settings);
         }
-        catch (Exception exception) when (exception is OpenApiException or FormatException or System.Text.Json.JsonException or InvalidOperationException)
+        catch (Exception exception) when (exception is OpenApiException or FormatException or System.Text.Json.JsonException or InvalidOperationException
+            or SharpYaml.YamlException)
         {
-            return Error.Validation("Document", $"The document is no OpenAPI or Swagger JSON: {exception.Message}");
+            return Error.Validation("Document", $"The document is no OpenAPI or Swagger document (JSON or YAML): {exception.Message}");
         }
 
         if (read.Document?.Paths is not { Count: > 0 } paths)
         {
             var reason = read.Diagnostic?.Errors.FirstOrDefault()?.Message;
-            return Error.Validation("Document", reason is null ? "The document has no operations." : $"The document is no OpenAPI or Swagger JSON: {reason}");
+            return Error.Validation("Document", reason is null ? "The document has no operations." : $"The document is no OpenAPI or Swagger document (JSON or YAML): {reason}");
         }
 
         var operations = new List<ExternalApiOperationRequest>();

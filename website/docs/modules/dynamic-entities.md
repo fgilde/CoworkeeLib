@@ -202,6 +202,37 @@ Contact   = coalesce({Customer.Mail}, 'unknown')
 
 Formulas read the source like the formulas of a property: `{Field}`, references with `{Ref.Field}`, `owner.`, `children("Set")`, value lists and constants. A rule reads only what the user may read: properties with a read permission, references to sets the user cannot view and sensitive or hidden members of compiled sets refuse the save (and the view) with the names that cannot be read. Referenced, owner and child records are read through the user's row and [data filters](../features/data-filters.md): a record he cannot see gives no value; a property with a read permission of another record is never read (an error of the rule), and `children()` reads at most 5000 records per set and record.
 
+### From a compiled set
+
+A compiled set reads the same way, through the EF model of the app: a plain member (`{Number}`; an enum by its name, `Sea`), a reference followed by its path (`{PortOfLoading.UnLoCode}`, at most three references deep), and a collection through `children("Containers")`, with a member for `sum`, `min`, `max`, `avg` (`sum(children("Containers").Weight)`) or without for `count`. The editor offers the references and collections next to the plain members. Every row a path reaches is read as its own set lists it for the user: a set he may not view refuses the rule, a row its row or data filters hide gives no value (a reference) or is left out (a collection), and only the members he may read of it count. A collection whose type has no set of its own (containers that only exist inside their shipment) offers its plain members that are not sensitive. A path that ends at a record (`{PortOfLoading}`) or reads a collection like a reference (`{Containers.Number}`) is an error of its rule that says what to write instead.
+
+A worked example: shipments of a forwarding app (compiled, `CalculatedShipment` with ports, containers and a transport mode) into a dynamic set `ShipmentRecords`, transferred with `Number` as key, then sent on to a carrier:
+
+```csharp
+public sealed class Shipment : AuditedEntity, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+    public required string Number { get; set; }
+    public ShipmentMode Mode { get; set; }                  // Sea, Air, Road
+    public Guid? PortOfLoadingId { get; set; }
+    public Port? PortOfLoading { get; set; }                // a set of its own ("Ports"), with a permission and row filters
+    public Guid? PortOfDischargeId { get; set; }
+    public Port? PortOfDischarge { get; set; }
+    public List<ShipmentContainer> Containers { get; set; } = [];   // no set of its own
+}
+```
+
+```text
+Number  = {Number}
+From    = {PortOfLoading.UnLoCode}
+To      = {PortOfDischarge.UnLoCode}
+Mode    = {Mode}
+Boxes   = count(children("Containers"))
+Weight  = sum(children("Containers").Weight)
+```
+
+*Transfer* writes the chosen shipments (at most 1000 per transfer) into `ShipmentRecords`; with the key `Number` a second transfer updates them. A [binding](external-apis.md#bindings) on `ShipmentRecords` (`body.route = {From} & '-' & {To}`) then sends them to the API. The same rules also work in a binding on the compiled set itself, without the dynamic set in between: see the example there. The records are loaded with what the rules read (one query per collection) before the rules run.
+
 **Where they are used.** The list of a set and the page of a record have a *Mappings* menu with an entry per mapping from that set:
 
 - **View as: *Target*** shows the records (the list: the selected rows, without a selection all records the user can see, at most 200; the record page: that record) computed as the target, read-only. Nothing is saved, no record is created. Needs read on the source.
@@ -324,10 +355,10 @@ services.AddSingleton<IEntitySetNameReservation, MyNames>();
 With `--samples` (the default) and the option, the template declares a value list and two schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
 
 - **MoveTypes** (value list): *Private* and *Office*, each with a `Rate` per m³ per period (*Private* 85 until the end of 2026, 90 from 2027).
-- **Customer** (`Customers`): `Name` (required, unique), `Email`, `Phone`, `Since`, `Until`, `Revenue` (time series from `Since` to `Until`), `Status` (Active, Paused, values facet); groups *Contact* and *Contract* as tabs; display `{{Name}}`.
-- **Move** (`Moves`): `Number` (required, unique), `Customer` (belongs to), `Date`, `Type` (value list *MoveTypes*, values facet), `Volume` (minimum 0, range facet), `Estimate` (formula `round({Volume} * {Type.Rate}, 2)`), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); `Number`, `Date`, `Type`, `Volume` and `Price` are read from documents by the import; display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
+- **DemoCustomer** (`DemoCustomers`, titled *Demo customer*): `Name` (required, unique), `Email`, `Phone`, `Since`, `Until`, `Revenue` (time series from `Since` to `Until`), `Status` (Active, Paused, values facet); groups *Contact* and *Contract* as tabs; display `{{Name}}`.
+- **DemoMove** (`DemoMoves`, titled *Demo move*): `Number` (required, unique), `Customer` (belongs to), `Date`, `Type` (value list *MoveTypes*, values facet), `Volume` (minimum 0, range facet), `Estimate` (formula `round({Volume} * {Type.Rate}, 2)`), `Price` (money), `Status` (Open, Planned, Done, values facet), `Notes`, `Papers` (files); `Number`, `Date`, `Type`, `Volume` and `Price` are read from documents by the import; display `{{Number}} - {{Customer.Name}}`; permission mode Owner.
 
-`src/MyApp.Migrations/DemoRecords.cs` seeds three customers with eight moves into a new development database; the shared demo roles get `Dynamic.Customer.View` (and through the owner mode the moves). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` checks that the schemas publish, a move belongs to its customer, its estimate is computed from the rate of its type and the view permission reads both without writing. Delete the three files to start without them; the published schemas stay in the database until archived.
+`src/MyApp.Migrations/DemoRecords.cs` seeds three customers with eight moves into a new development database; the shared demo roles get `Dynamic.DemoCustomer.View` (and through the owner mode the moves). The names start with *Demo* because a schema's key and entity set must not repeat an entity of the app (the schema rules refuse a name a compiled entity or its set has: "The name 'Customer' is taken already."): the starter specs *Shop*, *ERP* and *Workshop* have a `Customer` of their own, and so may any app that turns the option on later (`coworkee add dynamicEntities`). `tests/MyApp.Api.Tests/DemoSchemaTests.cs` checks that the schemas publish, a move belongs to its customer, its estimate is computed from the rate of its type and the view permission reads both without writing. Delete the three files to start without them; the published schemas stay in the database until archived.
 
 ## Operations
 

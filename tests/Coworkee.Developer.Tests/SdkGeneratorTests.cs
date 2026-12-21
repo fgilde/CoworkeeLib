@@ -43,6 +43,8 @@ public sealed class SdkGeneratorTests
         orphan.SetResult();
         await WaitUntilAsync(() => generator.Generations == 0);
         Directory.Exists(folders[0]).ShouldBeFalse();
+        // the real package of the next run took longer than 200 ms on a loaded CI runner
+        generator.Timeout = TimeSpan.FromSeconds(30);
         (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
         folders.Count.ShouldBe(2);
     }

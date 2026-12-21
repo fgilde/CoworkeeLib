@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Zapisane w sposób chroniony i nigdy więcej niepokazywane.",
   "Name of the header or parameter": "Nazwa nagłówka lub parametru",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 lub Swagger 2 w JSON daje operację na każdą ścieżkę i metodę; ta o tym samym kluczu jest aktualizowana, jej ustawienia statusu zostają.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Dokument OpenAPI 3 lub Swagger 2 w JSON lub YAML daje operację na każdą ścieżkę i metodę; ta o tym samym kluczu jest aktualizowana, jej ustawienia statusu zostają.",
   "The file is larger than 5 MB.": "Plik jest większy niż 5 MB.",
   "Records: {0}, tries: {1}": "Rekordy: {0}, próby: {1}",
   "Result id": "Id wyniku",
@@ -3978,5 +3978,13 @@
   "No body": "Bez treści",
   "The address or sign-in changed: enter the secret again.": "Adres lub logowanie się zmieniły: wprowadź sekret ponownie.",
   "Send an idempotency key": "Wysyłaj klucz idempotencji",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key z identyfikatorem zadania: API rozpoznaje powtórzone wywołanie, więc POST lub PATCH jest ponawiany także po przekroczeniu czasu lub błędzie serwera."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key z identyfikatorem zadania: API rozpoznaje powtórzone wywołanie, więc POST lub PATCH jest ponawiany także po przekroczeniu czasu lub błędzie serwera.",
+  "Open in PDF tools": "Otwórz w narzędziach PDF",
+  "Opening the document…": "Otwieranie dokumentu…",
+  "Paste": "Wklej",
+  "Address of the document": "Adres dokumentu",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Serwer go pobiera. Ścieżka taka jak /swagger.json jest brana pod adresem połączenia; {{Name}} lub {setting:Name} przyjmuje wartość ustawienia.",
+  "Sign in with the connection": "Zaloguj się przez połączenie",
+  "Only for an address on the connection's own host.": "Tylko dla adresu na własnym hoście połączenia.",
+  "Paste the JSON or YAML of the document here.": "Wklej tutaj JSON lub YAML dokumentu."
 }

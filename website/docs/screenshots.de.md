@@ -620,6 +620,26 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
+![OpenAPI von einer Adresse mit einer Einstellung importieren, Mint dunkel](assets/screenshots/external-apis-import-address-dark.webp){ loading=lazy }
+<figcaption>OpenAPI von einer Adresse mit einer Einstellung importieren, Mint dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![OpenAPI aus einer YAML-Datei importieren](assets/screenshots/external-apis-import-file-light.webp){ loading=lazy }
+<figcaption>OpenAPI aus einer YAML-Datei importieren</figcaption>
+</figure>
+
+<figure markdown>
+![OpenAPI aus eingefügtem Text importieren, Mint dunkel](assets/screenshots/external-apis-import-paste-dark.webp){ loading=lazy }
+<figcaption>OpenAPI aus eingefügtem Text importieren, Mint dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![In PDF-Werkzeugen öffnen im Menü eines PDFs](assets/screenshots/pdf-tools-file-action-light.webp){ loading=lazy }
+<figcaption>In PDF-Werkzeugen öffnen im Menü eines PDFs</figcaption>
+</figure>
+
+<figure markdown>
 ![Web-Komponenten im Entwicklerportal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
 <figcaption>Web-Komponenten im Entwicklerportal, Ocean</figcaption>
 </figure>

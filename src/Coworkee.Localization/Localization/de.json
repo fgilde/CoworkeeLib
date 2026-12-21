@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Geschützt gespeichert und nie wieder angezeigt.",
   "Name of the header or parameter": "Name der Kopfzeile oder des Parameters",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ein OpenAPI-3- oder Swagger-2-Dokument als JSON ergibt eine Operation pro Pfad und Methode; eine mit gleichem Schlüssel wird aktualisiert, ihre Statuseinstellungen bleiben.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ein OpenAPI-3- oder Swagger-2-Dokument als JSON oder YAML ergibt eine Operation pro Pfad und Methode; eine mit gleichem Schlüssel wird aktualisiert, ihre Statuseinstellungen bleiben.",
   "The file is larger than 5 MB.": "Die Datei ist größer als 5 MB.",
   "Records: {0}, tries: {1}": "Datensätze: {0}, Versuche: {1}",
   "Result id": "Ergebnis-ID",
@@ -3978,5 +3978,13 @@
   "No body": "Kein Inhalt",
   "The address or sign-in changed: enter the secret again.": "Adresse oder Anmeldung geändert: Geheimnis erneut eingeben.",
   "Send an idempotency key": "Idempotenzschlüssel senden",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key mit der ID des Jobs: Die API erkennt einen wiederholten Aufruf, daher wird ein POST oder PATCH auch nach Zeitüberschreitung oder Serverfehler erneut versucht."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key mit der ID des Jobs: Die API erkennt einen wiederholten Aufruf, daher wird ein POST oder PATCH auch nach Zeitüberschreitung oder Serverfehler erneut versucht.",
+  "Open in PDF tools": "In PDF-Werkzeugen öffnen",
+  "Opening the document…": "Das Dokument wird geöffnet…",
+  "Paste": "Einfügen",
+  "Address of the document": "Adresse des Dokuments",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Der Server holt es ab. Ein Pfad wie /swagger.json wird unter der Adresse der Verbindung genommen; {{Name}} oder {setting:Name} nimmt den Wert einer Einstellung.",
+  "Sign in with the connection": "Mit der Verbindung anmelden",
+  "Only for an address on the connection's own host.": "Nur für eine Adresse auf dem eigenen Host der Verbindung.",
+  "Paste the JSON or YAML of the document here.": "Füge hier das JSON oder YAML des Dokuments ein."
 }

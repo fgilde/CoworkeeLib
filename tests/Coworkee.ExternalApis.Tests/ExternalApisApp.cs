@@ -76,6 +76,8 @@ public sealed class ExternalApisApp : DatabaseFixture
         builder.Services.AddSingleton<TimeProvider>(Clock);
         builder.Services.AddSingleton(Jobs);
         builder.Services.AddScoped<IBackgroundJobs, RecordingJobs>();
+        // a setting addresses may name ({{Test.ApiUrl}}, {setting:Test.ApiUrl})
+        builder.Services.AddSingleton<Settings.ISettingDefinitionContributor>(new TestSettings(ApiUrl));
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -281,7 +283,7 @@ internal sealed class GadgetRowFilter : IODataEntityFilter<Gadget>
 }
 
 // the features module brings the tenants
-[DependsOn(typeof(CoworkeeExternalApisModule), typeof(CoworkeeIdentityModule), typeof(Features.CoworkeeFeaturesModule))]
+[DependsOn(typeof(CoworkeeExternalApisModule), typeof(CoworkeeIdentityModule), typeof(Features.CoworkeeFeaturesModule), typeof(Settings.CoworkeeSettingsModule))]
 public sealed class TestExternalApisModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
@@ -293,4 +295,12 @@ public sealed class TestExternalApisModule : CoworkeeModule
         context.Services.AddCoworkeeDbContext<ExternalApisTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }
+}
+
+internal sealed class TestSettings(string apiUrl) : Settings.ISettingDefinitionContributor
+{
+    public const string ApiUrl = "Test.ApiUrl";
+
+    public void Define(Settings.SettingDefinitionContext context) =>
+        context.Group("Test", "Test").Add(ApiUrl, "The fake API", Contracts.Settings.SettingType.String, [Contracts.Settings.SettingScope.Global], apiUrl);
 }

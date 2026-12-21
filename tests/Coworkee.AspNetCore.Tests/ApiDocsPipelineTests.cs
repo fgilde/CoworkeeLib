@@ -123,6 +123,21 @@ public sealed class ApiDocsPipelineTests
     }
 
     [Fact]
+    public async Task Only_the_asked_mode_counts_not_the_dark_mode_swagger_ui_and_scalar_take_from_the_system()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis"] = AllUis }, publicDocs: true);
+        var client = app.GetTestClient();
+
+        // Swagger UI 5 adds html.dark-mode when the system prefers dark; under the invert filter that turned the page light again
+        (await client.GetStringAsync("/api-docs/docs.js", Ct)).ShouldContain("new MutationObserver(() => root.classList.contains('dark-mode') && root.classList.remove('dark-mode'))");
+        (await client.GetStringAsync("/swagger/index.html", Ct)).ShouldContain(".swagger-ui .topbar .dark-mode-toggle { display: none; }");
+        // Scalar starts in the system's mode or its stored one: ?theme holds it
+        var scalar = await client.GetStringAsync("/api-docs/scalar.js", Ct);
+        scalar.ShouldContain("const theme = new URLSearchParams(location.search).get('theme');");
+        scalar.ShouldContain("{ forceDarkModeState: theme, hideDarkModeToggle: true }");
+    }
+
+    [Fact]
     public async Task Redoc_changes_its_colour_mode_by_loading_again_and_draws_every_chevron_light_in_the_dark()
     {
         await using var app = await StartAsync("Development", new() { ["Uis"] = "redoc" }, publicDocs: true);

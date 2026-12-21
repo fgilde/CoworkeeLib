@@ -60,7 +60,7 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     {
         using var content = new StringContent(DynamicDefinitionJson.Serialize(draft), Encoding.UTF8, "application/json");
         using var response = await SendContentAsync(HttpMethod.Put, $"{Schemas}/{Name(key)}/draft{Token(concurrencyToken)}", content, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<DynamicSchemaDto>(CoworkeeJson.Web, cancellationToken))!;
+        return await ReadAsync<DynamicSchemaDto>(response, cancellationToken);
     }
 
     public Task<DynamicSchemaDto> DiscardDraftAsync(string key, uint? concurrencyToken = null, CancellationToken cancellationToken = default) =>
@@ -162,7 +162,7 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     {
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
         using var response = await SendContentAsync(HttpMethod.Post, $"{Schemas}/import", content, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<DynamicSchemaImportResult[]>(CoworkeeJson.Web, cancellationToken))!;
+        return await ReadAsync<DynamicSchemaImportResult[]>(response, cancellationToken);
     }
 
     public async Task<IReadOnlyList<DynamicImportDocumentDto>> GetImportDocumentsAsync(string set, CancellationToken cancellationToken = default) =>
@@ -172,7 +172,7 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     {
         using var form = new MultipartFormDataContent { { File(content, contentType), "file", fileName } };
         using var response = await SendContentAsync(HttpMethod.Post, $"{Records}/{Name(set)}/imports{(ownerId is { } owner ? $"?ownerId={owner}" : null)}", form, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<DynamicImportDocumentDto>(CoworkeeJson.Web, cancellationToken))!;
+        return await ReadAsync<DynamicImportDocumentDto>(response, cancellationToken);
     }
 
     public Task DiscardImportDocumentAsync(string set, Guid id, CancellationToken cancellationToken = default) =>
@@ -191,7 +191,7 @@ internal sealed class DynamicEntitiesApi(HttpClient http) : ApiClientBase(http),
     {
         using var form = new MultipartFormDataContent { { File(content, contentType), "file", fileName } };
         using var response = await SendContentAsync(HttpMethod.Post, $"{Schemas}/{Name(key)}/reference-images?propertyId={propertyId}", form, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<DynamicReferenceImageDto>(CoworkeeJson.Web, cancellationToken))!;
+        return await ReadAsync<DynamicReferenceImageDto>(response, cancellationToken);
     }
 
     public Task<DynamicReferenceImageDto> UpdateReferenceImageAsync(Guid id, DynamicReferenceImageRequest request, CancellationToken cancellationToken = default) =>

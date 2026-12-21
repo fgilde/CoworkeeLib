@@ -18,13 +18,20 @@ public abstract class CoworkeeApiClient(HttpClient http)
     {
         using var response = await http.GetAsync(path, cancellationToken);
         await EnsureAsync(response, cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken))!;
+        return await ReadAsync<T>(response, cancellationToken);
     }
 
     public async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken = default)
     {
         using var response = await SendContentAsync(method, path, Content(body), cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken))!;
+        return await ReadAsync<T>(response, cancellationToken);
+    }
+
+    /// <summary>The body as <typeparamref name="T"/>, or default for an answer without one (204, or 200 with an empty body: a result that is null).</summary>
+    protected static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        return body.AsSpan().Trim(" \t\r\n"u8).IsEmpty ? default! : JsonSerializer.Deserialize<T>(body, Json)!;
     }
 
     public async Task SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken = default)

@@ -12,6 +12,9 @@ public sealed class FakeGlobalSearchApi : IGlobalSearchApi
 
     public List<string> Queries { get; } = [];
 
+    /// <summary>On: the stream goes on after its search was cancelled, until <see cref="Complete"/> (a server slow to notice the cancellation).</summary>
+    public bool IgnoresCancellation { get; set; }
+
     public List<GlobalSearchProviderDto> Providers { get; } = [];
 
     public void Push(GlobalSearchHit hit) => _events.Writer.TryWrite(new GlobalSearchEvent(hit.Provider, hit));
@@ -26,7 +29,7 @@ public sealed class FakeGlobalSearchApi : IGlobalSearchApi
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         Queries.Add(text);
-        await foreach (var found in _events.Reader.ReadAllAsync(cancellationToken))
+        await foreach (var found in _events.Reader.ReadAllAsync(IgnoresCancellation ? CancellationToken.None : cancellationToken))
         {
             yield return found;
         }

@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Sparad skyddat och visas aldrig igen.",
   "Name of the header or parameter": "Namn på header eller parameter",
   "Token": "Token",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ett OpenAPI 3- eller Swagger 2-dokument i JSON ger en operation per sökväg och metod; den med samma nyckel uppdateras, dess statusinställningar behålls.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ett OpenAPI 3- eller Swagger 2-dokument i JSON eller YAML ger en operation per sökväg och metod; den med samma nyckel uppdateras, dess statusinställningar behålls.",
   "The file is larger than 5 MB.": "Filen är större än 5 MB.",
   "Records: {0}, tries: {1}": "Poster: {0}, försök: {1}",
   "Result id": "Resultat-id",
@@ -3978,5 +3978,13 @@
   "No body": "Inget innehåll",
   "The address or sign-in changed: enter the secret again.": "Adressen eller inloggningen har ändrats: ange hemligheten igen.",
   "Send an idempotency key": "Skicka en idempotensnyckel",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API:et känner igen ett upprepat anrop, så en POST eller PATCH försöks igen även efter timeout eller serverfel."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key med jobbets id: API:et känner igen ett upprepat anrop, så en POST eller PATCH försöks igen även efter timeout eller serverfel.",
+  "Open in PDF tools": "Öppna i PDF-verktyg",
+  "Opening the document…": "Öppnar dokumentet…",
+  "Paste": "Klistra in",
+  "Address of the document": "Dokumentets adress",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Servern hämtar det. En sökväg som /swagger.json tas under anslutningens adress; {{Name}} eller {setting:Name} tar värdet av en inställning.",
+  "Sign in with the connection": "Logga in med anslutningen",
+  "Only for an address on the connection's own host.": "Endast för en adress på anslutningens egen värd.",
+  "Paste the JSON or YAML of the document here.": "Klistra in dokumentets JSON eller YAML här."
 }

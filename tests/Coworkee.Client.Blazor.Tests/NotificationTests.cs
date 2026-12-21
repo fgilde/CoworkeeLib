@@ -54,6 +54,16 @@ public sealed class NotificationTests : ClientTestBase
         popovers.Markup.ShouldContain("/notifications");
     }
 
+    // MudBlazor's overlapping badge sat 12px past the icon: the count stuck out of the app bar and was cut off at the top
+    [Fact]
+    public void The_unread_count_sits_inside_the_app_bar()
+    {
+        var bell = Render<NotificationBell>();
+
+        bell.WaitForAssertion(() => bell.Find(".cw-notification-badge .mud-badge").TextContent.ShouldBe("1"));
+        Layout.HeaderStyles.Css.ShouldContain(".cw-notification-badge .mud-badge.mud-badge-top.right { inset: auto auto calc(100% - 18px) calc(100% - 18px); }");
+    }
+
     [Fact]
     public async Task The_page_lists_all_filters_unread_and_marks_them_read()
     {

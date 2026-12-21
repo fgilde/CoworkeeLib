@@ -19,6 +19,19 @@ public sealed class CoworkeeApiClientTests
         (failure.Status, failure.Code, failure.Errors["Name"][0]).ShouldBe((HttpStatusCode.BadRequest, "validation", "must not be empty"));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "")]
+    [InlineData(HttpStatusCode.OK, " \r\n")]
+    [InlineData(HttpStatusCode.OK, "null")]
+    [InlineData(HttpStatusCode.NoContent, "")]
+    public async Task An_answer_without_a_body_is_a_null_result(HttpStatusCode status, string body)
+    {
+        var client = new TestClient(_ => Json(status, body));
+
+        (await client.GetAsync<Gadget?>("maybe", TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await client.SendAsync<Gadget?>(HttpMethod.Post, "maybe", new Gadget("x"), TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
     [Fact]
     public async Task Queries_an_entity_set_with_options_and_count()
     {

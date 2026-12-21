@@ -59,6 +59,8 @@ public sealed class CoworkeeExternalApisModule : CoworkeeModule, IWebModule
         services.AddScoped<ExternalApiAdmin>();
         services.AddScoped<ExternalApiSender>();
         services.AddScoped<ExternalApiJobs>();
+        // the import fetches with a connection's address and sign-in; the job system finds it here too
+        services.AddScoped<ExternalApiJobRunner>();
         services.AddScoped<IExternalApis, ExternalApis>();
         services.AddHostedService<ExternalApiJobSweep>();
         services.TryAddSingleton(TimeProvider.System);

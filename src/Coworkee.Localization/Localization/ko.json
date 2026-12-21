@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "보호되어 저장되며 다시 표시되지 않습니다.",
   "Name of the header or parameter": "헤더 또는 매개변수 이름",
   "Token": "토큰",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 형식의 OpenAPI 3 또는 Swagger 2 문서는 경로와 메서드마다 작업 정의를 만듭니다. 같은 키의 작업 정의는 업데이트되고 상태 설정은 유지됩니다.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "JSON 또는 YAML 형식의 OpenAPI 3 또는 Swagger 2 문서는 경로와 메서드마다 작업 정의를 만듭니다. 같은 키의 작업 정의는 업데이트되고 상태 설정은 유지됩니다.",
   "The file is larger than 5 MB.": "파일이 5MB보다 큽니다.",
   "Records: {0}, tries: {1}": "레코드: {0}, 시도: {1}",
   "Result id": "결과 ID",
@@ -3978,5 +3978,13 @@
   "No body": "본문 없음",
   "The address or sign-in changed: enter the secret again.": "주소 또는 로그인이 변경되었습니다: 비밀을 다시 입력하세요.",
   "Send an idempotency key": "멱등성 키 보내기",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "작업 ID를 Idempotency-Key로 보냄: API가 반복 호출을 알아보므로 POST나 PATCH도 시간 초과나 서버 오류 후 다시 시도됩니다."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "작업 ID를 Idempotency-Key로 보냄: API가 반복 호출을 알아보므로 POST나 PATCH도 시간 초과나 서버 오류 후 다시 시도됩니다.",
+  "Open in PDF tools": "PDF 도구에서 열기",
+  "Opening the document…": "문서를 여는 중…",
+  "Paste": "붙여넣기",
+  "Address of the document": "문서 주소",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "서버가 가져옵니다. /swagger.json 같은 경로는 연결 주소 아래로 처리되며, {{Name}} 또는 {setting:Name}은 설정 값을 사용합니다.",
+  "Sign in with the connection": "연결의 인증 사용",
+  "Only for an address on the connection's own host.": "연결 자체 호스트의 주소에만 사용됩니다.",
+  "Paste the JSON or YAML of the document here.": "문서의 JSON 또는 YAML을 여기에 붙여넣으세요."
 }

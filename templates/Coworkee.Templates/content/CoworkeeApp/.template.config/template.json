@@ -655,7 +655,7 @@
       "displayName": "PDF tools (Stirling-PDF)",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Stirling-PDF next to the app: PDF tools for the users in the browser (merge, split, compress, convert, OCR, sign and more). Users with the permission PdfTools.Use sign in at the app's auth server through oauth2-proxy and find the entry PDF tools in the navigation; Stirling's own login, analytics and update check are off. PDF templates keep rendering with Gotenberg."
+      "description": "Stirling-PDF next to the app: PDF tools for the users in the browser (merge, split, compress, convert, OCR, sign and more). Users with the permission PdfTools.Use sign in at the app's auth server through oauth2-proxy and open a PDF of the app in them from its file viewer; Stirling's own login, analytics and update check are off. PDF templates keep rendering with Gotenberg."
     },
     "withN8nSample": {
       "type": "computed",

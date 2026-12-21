@@ -38,20 +38,46 @@ Anders als bei den Administrator-Tools lässt der Client `{app}-stirlingpdf` nic
 | | |
 |---|---|
 | Berechtigung | `PdfTools.Use` (`Coworkee.Contracts.Pdf.PdfToolsPermissions.Use`), Gruppe *PDF-Werkzeuge*. API und Auth-Server definieren sie nur, solange der App-Host Stirling aufführt (`Coworkee:Services:stirlingpdf-signin:Url`), Apps ohne es sehen also keine neue Berechtigung. Die Administratorrolle hat sie wie jede Berechtigung; anderen Rollen gibst du sie unter *Administration > Rollen* |
-| Navigation | der Eintrag *PDF-Werkzeuge* für alle mit der Berechtigung; er öffnet `/api/v1/pdf-tools`, das den Browser zu Stirlings Adresse schickt, in einem neuen Tab |
+| Navigation | kein eigener Eintrag: Benutzer öffnen ein PDF der App aus der Dateiansicht in den PDF-Werkzeugen ([Ein PDF öffnen](#ein-pdf-offnen)). Wer als Administrator einen Eintrag möchte, legt im [Navigationseditor](../ui/client.md#navigationseditor) einen Link auf `/api/v1/pdf-tools` an; die Adresse schickt Benutzer mit der Berechtigung zu Stirling |
 | Seite Dienste | Administratoren finden es unter *Administration > System > Dienste* als *PDF tools*, mit seinem Zustand |
 
 Alle, die hereinkommen, arbeiten als der eine (anonyme) Benutzer von Stirling: Stirlings eigene Einstellungen sind gemeinsam. Ohne Auth-Server (etwa ein lokaler Lauf nur mit Keycloak) ist Stirling unter seiner lokalen Adresse offen; ein Deployment lässt es dann weg.
-
-Der Eintrag *PDF tools* in der Navigation öffnet Stirling in einem neuen Tab, hinter der Anmeldung der App:
-
-![Die Navigation der App mit dem Eintrag PDF tools](../assets/screenshots/stirling-menu-dark.webp){ .shot loading=lazy }
 
 ![Stirling-PDF nach der Anmeldung: seine Startseite, ohne eigene Anmeldung](../assets/screenshots/stirling-home-light.webp){ .shot loading=lazy }
 
 Administratoren sehen den Zustand auf der Seite Dienste:
 
 ![Die Seite Dienste mit dem Eintrag PDF tools](../assets/screenshots/stirling-services.webp){ .shot loading=lazy }
+
+## Ein PDF öffnen
+
+Jede Dateiansicht der App (`MudExFileDisplay`: die Dateivorschau, Anhänge, Dokumente) bietet Benutzern mit `PdfTools.Use` für ein PDF *In PDF-Werkzeugen öffnen* an. Die Aktion öffnet einen neuen Tab, in dem das Dokument schon in Stirling liegt, bereit für seine Werkzeuge; sie ist kein Betrachter der App. Ohne Stirling im App-Host gibt es die Berechtigung nicht, also sieht niemand die Aktion.
+
+Stirling hat keine Adresse, die ein Dokument öffnet, also bringt die App eine mit:
+
+1. Der Klick öffnet sofort einen neuen Tab (kein Popup-Blocker hält ihn auf) und fragt `GET /api/v1/pdf-tools/open` nach der Adresse von Stirlings Seite `coworkee-open.html` (Benutzer ohne die Berechtigung bekommen 403).
+2. Der Tab geht dorthin, durch den Anmelde-Proxy (beim ersten Mal mit seiner Anmeldung am Auth-Server), und die Seite meldet der App, dass sie bereit ist.
+3. Die App liest die Datei mit der Sitzung des Benutzers und schickt sie mit `postMessage` nur an den Ursprung dieser Seite; die Seite nimmt sie nur von dem Fenster, das sie geöffnet hat, und gibt sie Stirlings eigenem Dateifeld in einem Frame desselben Ursprungs. Die Adressleiste zeigt danach Stirling, das Dokument bleibt in Stirlings Dateiliste dieses Browsers.
+
+Der App-Host schreibt die Seite in den Container, bevor Stirling startet (`CoworkeeApp.StirlingPdfOpenPage`, aus der Umgebungsvariable `COWORKEE_PDF_OPEN`, ausgeliefert aus `/customFiles/static`): kein Volume, lokal und in jedem Deployment gleich. Danach startet er das Startskript des Images (`tini -- /scripts/init.sh`); ein eigenes Image oder Tag in `UseStirlingPdf(...)` braucht dasselbe Startskript.
+
+Die Aktion ist eine `MudExFileAction` von MudBlazor.Extensions in den Diensten des Clients, die jede `MudExFileDisplay` in ihrem Menü zeigt (auch in Dialogen, Zip-Archiven und der Dateiverwaltung); für eine Datei, die aus einem Stream angezeigt wird, gibt sie Stirling die Blob-Adresse der Seite. Eigene Dateiaktionen registriert eine App genauso:
+
+```csharp
+builder.Services.AddScoped(sp => new MudExFileAction
+{
+    Label = "An das Archiv senden",
+    Icon = Icons.Material.Outlined.Archive,
+    Condition = MudExFileAction.ForContentTypes("application/pdf"),
+    OnClick = file => sp.GetRequiredService<ArchiveApi>().SendAsync(file.Url, file.FileName),
+});
+```
+
+Aus eigenem Code: `PdfToolsFileAction` (Client, scoped) hat `AppliesTo(contentType, fileName)`, `FileAction` und `OpenAsync(url, fileName)` für eine Adresse, die der Browser lesen darf.
+
+![Das Menü eines PDFs in der Dateianzeige mit In PDF-Werkzeugen öffnen, dunkel (Mint)](../assets/screenshots/pdf-tools-file-action-dark.webp){ .shot loading=lazy }
+
+![Ein PDF der App in den PDF-Werkzeugen geöffnet: Stirling mit dem Dokument in seinem Betrachter und seinen Werkzeugen daneben](../assets/screenshots/stirling-opened-pdf-light.webp){ .shot loading=lazy }
 
 ## Sicherheit
 

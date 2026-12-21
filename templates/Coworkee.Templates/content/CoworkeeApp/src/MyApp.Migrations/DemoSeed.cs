@@ -78,7 +78,7 @@ public static class DemoSeed
 #endif
 #if (withDynamicDemo)
         // the demo customers and, through them, their moves (the administrator has every permission, the schemas' own included)
-        DynamicEntitiesPermissions.View("Customer"),
+        DynamicEntitiesPermissions.View("DemoCustomer"),
 #endif
     ];
 }

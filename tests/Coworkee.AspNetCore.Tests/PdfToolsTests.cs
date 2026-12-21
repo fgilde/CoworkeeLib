@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Coworkee.Application.Authorization;
@@ -39,6 +40,25 @@ public sealed class PdfToolsTests
         allowed.Headers.Location!.ShouldBe(new Uri("https://pdf.example.test"));
         (await Client(app, granted: false).GetAsync("/api/v1/pdf-tools", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await app.GetTestClient().GetAsync("/api/v1/pdf-tools", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Open_names_the_page_of_stirling_that_takes_a_pdf_to_users_with_the_permission_only()
+    {
+        await using var app = await StartAsync("https://pdf.example.test/");
+
+        var allowed = await Client(app, granted: true).GetFromJsonAsync<PdfToolsPage>("/api/v1/pdf-tools/open", Ct);
+        allowed!.Url.ShouldBe("https://pdf.example.test/coworkee-open.html");
+        (await Client(app, granted: false).GetAsync("/api/v1/pdf-tools/open", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await app.GetTestClient().GetAsync("/api/v1/pdf-tools/open", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Without_stirling_there_is_no_open_address_either()
+    {
+        await using var app = await StartAsync(null);
+
+        (await Client(app, granted: true).GetAsync("/api/v1/pdf-tools/open", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     private static HttpClient Client(WebApplication app, bool granted)

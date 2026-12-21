@@ -22,6 +22,12 @@ public sealed partial class CoworkeeApp
     /// </summary>
     public static readonly IReadOnlyList<string> StirlingPdfBlockedPaths = ["/api/v1/policies", "/api/v1/sources", "/api/v1/processing-folders"];
 
+    /// <summary>
+    /// The page of Stirling that takes a PDF from the app (<c>/coworkee-open.html</c>): Stirling has no address that opens a document, so the app opens this
+    /// page, sends the file with <c>postMessage</c> and the page hands it to Stirling's file input. Stirling serves it from <c>/customFiles/static</c>.
+    /// </summary>
+    public const string StirlingPdfOpenPage = "coworkee-open.html";
+
     private void AddStirlingPdf(Action<IResourceBuilder<ContainerResource>> configure)
     {
         // no volume: with its login off Stirling keeps nothing worth keeping, it writes its settings.yml anew on every start
@@ -29,6 +35,11 @@ public sealed partial class CoworkeeApp
             .WithImageRegistry("docker.io")
             .WithHttpEndpoint(targetPort: 8080, name: "http")
             .WithUrlForEndpoint("http", u => u.DisplayText = "PDF tools")
+            // the open page goes in as base64 and is written before Stirling's own start (tini -- /scripts/init.sh of the image): no volume, no file to
+            // copy, the same in every deployment (like the setup of Uptime Kuma); no $ in the command, Docker Compose would read it as its own variable
+            .WithEntrypoint("tini")
+            .WithArgs("--", "sh", "-c", $"mkdir -p /customFiles/static && printenv COWORKEE_PDF_OPEN | base64 -d > /customFiles/static/{StirlingPdfOpenPage} && exec /scripts/init.sh")
+            .WithEnvironment("COWORKEE_PDF_OPEN", Convert.ToBase64String(StirlingPdfOpenPageContent()))
             // the sign-in proxy (or nobody, locally without the auth server) decides who gets in; Stirling's own login would ask a second time
             .WithEnvironment("SECURITY_ENABLELOGIN", "false")
             .WithEnvironment("SYSTEM_ENABLEANALYTICS", "false")
@@ -73,4 +84,12 @@ public sealed partial class CoworkeeApp
                 $"{Http(stirling.GetEndpoint("http"))}{string.Concat(StirlingPdfBlockedPaths.SelectMany(p => new[] { $",file:///nonexistent/#{p}", $",file:///nonexistent/#{p}/" }))}"))
             // PDFs of 100 MB and more pass the proxy
             .WithEnvironment("OAUTH2_PROXY_UPSTREAM_TIMEOUT", "300s");
+
+    private static byte[] StirlingPdfOpenPageContent()
+    {
+        using var stream = typeof(CoworkeeApp).Assembly.GetManifestResourceStream("StirlingPdf.coworkee-open.html")!;
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
 }

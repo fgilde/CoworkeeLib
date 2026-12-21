@@ -2,7 +2,7 @@
 
 <MudMenu AnchorOrigin="@MenuOrigins.Anchor" TransformOrigin="@MenuOrigins.Transform" Dense="Density.Dense" OpenChanged="OpenChangedAsync">
     <ActivatorContent Context="menu">
-        <MudBadge Content="@Center.UnreadCount" Max="99" Visible="@(Center.UnreadCount > 0)" Color="Color.Secondary" Overlap="true">
+        <MudBadge Content="@Center.UnreadCount" Max="99" Visible="@(Center.UnreadCount > 0)" Color="Color.Secondary" Overlap="true" Class="cw-notification-badge">
             <MudIconButton Icon="@(Center.UnreadCount > 0 ? Icons.Material.Filled.NotificationsActive : Icons.Material.Outlined.Notifications)" Color="Color.Inherit"
                            aria-label="@L["Notifications"]" OnClick="@(() => menu.ToggleAsync())" />
         </MudBadge>

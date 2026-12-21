@@ -3916,7 +3916,7 @@
   "Stored protected and never shown again.": "Αποθηκεύτηκε προστατευμένο και δεν εμφανίζεται ξανά.",
   "Name of the header or parameter": "Όνομα κεφαλίδας ή παραμέτρου",
   "Token": "Διακριτικό",
-  "An OpenAPI 3 or Swagger 2 document as JSON gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ένα έγγραφο OpenAPI 3 ή Swagger 2 σε JSON δίνει μία λειτουργία ανά διαδρομή και μέθοδο· αυτή με το ίδιο κλειδί ενημερώνεται και οι ρυθμίσεις κατάστασής της μένουν.",
+  "An OpenAPI 3 or Swagger 2 document as JSON or YAML gives an operation per path and method; one of the same key is updated, its status settings stay.": "Ένα έγγραφο OpenAPI 3 ή Swagger 2 σε JSON ή YAML δίνει μία λειτουργία ανά διαδρομή και μέθοδο· αυτή με το ίδιο κλειδί ενημερώνεται και οι ρυθμίσεις κατάστασής της μένουν.",
   "The file is larger than 5 MB.": "Το αρχείο είναι μεγαλύτερο από 5 MB.",
   "Records: {0}, tries: {1}": "Εγγραφές: {0}, προσπάθειες: {1}",
   "Result id": "Id αποτελέσματος",
@@ -3978,5 +3978,13 @@
   "No body": "Χωρίς σώμα",
   "The address or sign-in changed: enter the secret again.": "Η διεύθυνση ή η σύνδεση άλλαξε: εισαγάγετε ξανά το μυστικό.",
   "Send an idempotency key": "Αποστολή κλειδιού idempotency",
-  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key με το αναγνωριστικό της εργασίας: το API αναγνωρίζει μια επαναλαμβανόμενη κλήση, έτσι ένα POST ή PATCH επαναλαμβάνεται και μετά από λήξη χρόνου ή σφάλμα διακομιστή."
+  "Idempotency-Key with the job's id: the API knows a repeated call, so a POST or PATCH is tried again after a timeout or server error too.": "Idempotency-Key με το αναγνωριστικό της εργασίας: το API αναγνωρίζει μια επαναλαμβανόμενη κλήση, έτσι ένα POST ή PATCH επαναλαμβάνεται και μετά από λήξη χρόνου ή σφάλμα διακομιστή.",
+  "Open in PDF tools": "Άνοιγμα στα εργαλεία PDF",
+  "Opening the document…": "Άνοιγμα του εγγράφου…",
+  "Paste": "Επικόλληση",
+  "Address of the document": "Διεύθυνση του εγγράφου",
+  "The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting.": "Ο διακομιστής το ανακτά. Μια διαδρομή όπως /swagger.json λαμβάνεται κάτω από τη διεύθυνση της σύνδεσης· το {{Name}} ή το {setting:Name} παίρνει την τιμή μιας ρύθμισης.",
+  "Sign in with the connection": "Σύνδεση με τη σύνδεση",
+  "Only for an address on the connection's own host.": "Μόνο για διεύθυνση στον δικό κεντρικό υπολογιστή της σύνδεσης.",
+  "Paste the JSON or YAML of the document here.": "Επικολλήστε εδώ το JSON ή YAML του εγγράφου."
 }
