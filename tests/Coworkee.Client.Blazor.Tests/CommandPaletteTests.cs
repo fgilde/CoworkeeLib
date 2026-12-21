@@ -212,6 +212,24 @@ public sealed class CommandPaletteTests : ClientTestBase
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/view?entry=link%3A1");
     }
 
+    // the stream of the closed search ended only after the palette opened again: "Searching…" showed for good
+    [Fact]
+    public void A_stream_ending_after_the_palette_opened_again_does_not_keep_it_searching()
+    {
+        _search.IgnoresCancellation = true;
+        var palette = Open();
+        palette.Find("[data-testid='palette-input']").Input("flux");
+        palette.WaitForAssertion(() => palette.Find("[data-testid='palette-streaming']"));
+        palette.Find("[data-testid='palette-input']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        palette.Find("[data-testid='palette-button']").Click();
+        palette.WaitForAssertion(() => palette.FindAll("[data-testid='palette-item']").ShouldNotBeEmpty());
+        palette.FindAll("[data-testid='palette-streaming']").ShouldBeEmpty();
+
+        _search.Complete();
+        palette.WaitForAssertion(() => palette.FindAll("[data-testid='palette-streaming']").ShouldBeEmpty());
+    }
+
     [Fact]
     public async Task Enter_runs_the_entry_chosen_with_the_mouse_and_cmd_enter_shows_all_results()
     {

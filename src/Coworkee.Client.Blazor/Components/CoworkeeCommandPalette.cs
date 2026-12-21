@@ -244,6 +244,8 @@ public partial class CoworkeeCommandPalette : IAsyncDisposable
 
             _local = [.. items.Select(i => Score(i, query)).OfType<PaletteHit>()];
             _remote = [];
+            // a stream of the last search that ends only now no longer owns the flag (remote != _remote): it would show "Searching…" for good
+            _streaming = false;
             _hits = [];
             _active = 0;
             Show(query);
