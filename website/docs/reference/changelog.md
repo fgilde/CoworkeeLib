@@ -4,6 +4,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+- Aspire 17.0.2 (a patch release): `Coworkee.Aspire` and the template use Aspire 17.0.2 and `Aspire.Hosting.Keycloak` 17.0.2-preview.1.26615.6; new apps take the app host SDK, `Aspire.Hosting.Testing` and the Aspire packages at 17.0.2, `coworkee update` (rule 0.1.63) moves existing apps. Nextended's Aspire packages follow with their next release.
 - Fix (CLI): `coworkee update` to 0.1.62 pointed at own pages whose route only begins like the routes of dynamic entities or external APIs (`/data-jobs`, `/database`); it now names `/data/...`, `/admin/schemas` and `/admin/external-apis` only.
 
 ## 0.1.62 (2026-12-20)

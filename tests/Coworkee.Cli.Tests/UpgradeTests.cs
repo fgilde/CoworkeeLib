@@ -283,6 +283,37 @@ public sealed class UpgradeTests
     }
 
     [Fact]
+    public void Update_to_0_1_63_moves_the_app_host_sdk_and_the_aspire_packages_to_17_0_2()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("Directory.Packages.props"), """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+                <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
+              </ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(folder.File("src/Shop.AppHost/Shop.AppHost.csproj"), "<Project Sdk=\"Aspire.AppHost.Sdk/17.0.1\">\r\n</Project>\r\n");
+
+        UpgradeRules.Apply(folder.Path, UpgradeRules.Between("0.1.62", "0.1.63"), dryRun: false);
+
+        Read(folder.Path, "src/Shop.AppHost/Shop.AppHost.csproj").ShouldStartWith("<Project Sdk=\"Aspire.AppHost.Sdk/17.0.2\">");
+        Read(folder.Path, "Directory.Packages.props").ShouldContain("""Include="Aspire.Hosting.Testing" Version="17.0.2" """.TrimEnd());
+        Read(folder.Path, "Directory.Packages.props").ShouldContain("""Include="Aspire.Hosting.RabbitMQ" Version="17.0.2" """.TrimEnd());
+    }
+
+    [Fact]
+    public void The_template_uses_the_aspire_version_of_the_newest_upgrade_rule()
+    {
+        var sdk = UpgradeRules.All.OrderBy(r => System.Version.Parse(r.Version)).SelectMany(r => r.Packages ?? []).Last(p => p.Id == "Aspire.AppHost.Sdk").Version;
+        var root = Path.Combine(Dotnet.RepositoryRoot(), "templates", "Coworkee.Templates", "content", "CoworkeeApp");
+
+        File.ReadAllText(Path.Combine(root, "src", "MyApp.AppHost", "MyApp.AppHost.csproj")).ShouldStartWith($"<Project Sdk=\"Aspire.AppHost.Sdk/{sdk}\">");
+        File.ReadAllText(Path.Combine(root, "Directory.Packages.props")).ShouldContain($"""Include="Aspire.Hosting.Testing" Version="{sdk}" """.TrimEnd());
+    }
+
+    [Fact]
     public void Update_to_0_1_20_points_at_the_hand_wired_rabbitmq_and_own_status_sections()
     {
         using var folder = new TempFolder();
