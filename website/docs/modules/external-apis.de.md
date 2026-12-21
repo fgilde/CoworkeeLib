@@ -98,6 +98,24 @@ X-Reference      = 'APP-' & {Number}
 
 Eine Regel liest nur, was der sendende Benutzer lesen darf (Eigenschaften mit Leseberechtigung, Datenfilter, Sets, die er nicht sehen darf), wie die Regeln der [Zuordnungen](dynamic-entities.md#zuordnungen): Eine Regel, die mehr liest, wird beim Speichern abgelehnt, wenn der Speichernde es nicht lesen darf, und ein Senden scheitert mit Datensatz und Grund, wenn der Datensatz nicht gelesen werden kann. Pflicht- und Pfadparameter brauchen eine Regel oder einen festen Wert.
 
+Eine Bindung auf einem kompilierten Set liest dessen Referenzen und Sammlungen genauso ([aus einem kompilierten Set](dynamic-entities.md#aus-einem-kompilierten-set)). Sendungen in einem Aufruf, `items` mit einem Inhalt je Sendung (Operation mit Inhalt *Object*, Elementpfad `items`; höchstens 500 Datensätze je Senden):
+
+```text
+body.number      = {Number}
+body.pol         = {PortOfLoading.UnLoCode}
+body.polName     = {PortOfLoading.Name}
+body.pod         = {PortOfDischarge.UnLoCode}
+body.mode        = {Mode}
+body.containers  = count(children("Containers"))
+body.weight      = sum(children("Containers").Weight)
+```
+
+```json
+{ "items": [ { "number": "S-1", "pol": "DEHAM", "polName": "Hamburg", "pod": "CNSHA", "mode": "Sea", "containers": 2, "weight": 14.5 }, ... ] }
+```
+
+Ein Hafen, den der sendende Nutzer nicht sehen darf, ist im Inhalt `null`; ein Nutzer ohne die Berechtigung für Häfen kann mit diesen Regeln nicht senden (das Senden nennt Datensatz und Regel).
+
 ![Eine Bindung an Umzüge: eine Formel je Kopfzeile und Body-Feld](../assets/screenshots/external-apis-binding-light.webp){ .shot loading=lazy }
 
 ## Senden

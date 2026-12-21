@@ -134,13 +134,14 @@ public sealed class DynamicTestDbContext(DbContextOptions<DynamicTestDbContext> 
 // with the consumers that list the sets by themselves: a save of a record passes their sinks (webhooks, alerts); documents of records (PDF);
 // the extraction behind the import from documents
 [DependsOn(typeof(CoworkeeDynamicEntitiesModule), typeof(CoworkeeIdentityModule), typeof(Webhooks.CoworkeeWebhooksModule), typeof(Alerts.CoworkeeAlertsModule),
-    typeof(Reporting.CoworkeeReportingModule), typeof(Pdf.CoworkeePdfModule), typeof(Extraction.CoworkeeExtractionModule))]
+    typeof(Reporting.CoworkeeReportingModule), typeof(Pdf.CoworkeePdfModule), typeof(Extraction.CoworkeeExtractionModule), typeof(ExternalApis.CoworkeeExternalApisModule))]
 public sealed class TestDynamicModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
         Webhooks.WebhookServiceCollectionExtensions.AddCoworkeeWebhooks(context.Services, webhooks => webhooks.AddAllEntities());
         Alerts.AlertServiceCollectionExtensions.AddCoworkeeAlerts(context.Services, alerts => alerts.AddAllEntities());
+        Shipments.Add(context.Services);
         context.Services.AddCoworkeeDbContext<DynamicTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test")
                 // the tests start many apps in one process (StartAnotherAsync), each with its own EF service provider

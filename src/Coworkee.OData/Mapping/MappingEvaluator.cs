@@ -16,7 +16,8 @@ public sealed record MappedValues(IReadOnlyDictionary<string, object?> Values, I
 
 /// <summary>
 /// Answers the formulas of a mapping for the records of some sets (Coworkee.DynamicEntities for its records: value list labels and attributes,
-/// references, the owner, children and constants). Without one, a record answers the simple members the user may read through its set.
+/// references, the owner, children and constants). Without one, a compiled record answers its members, references and collections the user may
+/// read (<see cref="CompiledMappingSource"/>).
 /// </summary>
 public interface IMappingSourceContext
 {
@@ -66,7 +67,7 @@ public sealed class MappingEvaluator(IServiceProvider services, ODataEntityRegis
         var formulas = parsed.Select(p => p.Formula).OfType<Formula>().ToList();
         var contexts = sources.FirstOrDefault(s => s.Handles(entity)) is { } source
             ? await source.ContextsAsync(records, formulas, cancellationToken)
-            : records.Select(r => (IFormulaContext)new ValuesContext(Members(r, readable.Value))).ToList();
+            : await new CompiledMappingSource(services, registry).ContextsAsync(entity, records, formulas, cancellationToken);
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         return contexts.Select(context => Evaluate(parsed, context, today)).ToList();
     }
@@ -89,7 +90,7 @@ public sealed class MappingEvaluator(IServiceProvider services, ODataEntityRegis
             return Result<IReadOnlyCollection<string>>.Success(await source.ReadableAsync(set.EntityType, cancellationToken));
         }
 
-        return Result<IReadOnlyCollection<string>>.Success(await MembersAsync(services, set, cancellationToken));
+        return Result<IReadOnlyCollection<string>>.Success(await new CompiledMappingSource(services, registry).ReadableAsync(set.EntityType, cancellationToken));
     }
 
     /// <summary>The simple members of a compiled set the current user may read: not hidden, not sensitive, not denied to him.</summary>
@@ -149,10 +150,6 @@ public sealed class MappingEvaluator(IServiceProvider services, ODataEntityRegis
 
         return new MappedValues(values, errors);
     }
-
-    private static Dictionary<string, object?> Members(object record, IReadOnlyCollection<string> readable) =>
-        record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => readable.Contains(p.Name))
-            .ToDictionary(p => p.Name, p => p.GetValue(record) is Enum value ? value.ToString() : p.GetValue(record), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Values by name; a path walks into nested dictionaries and JSON objects. No constants, no children.</summary>
     private sealed class ValuesContext(IReadOnlyDictionary<string, object?> values) : IFormulaContext

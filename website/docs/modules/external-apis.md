@@ -98,6 +98,24 @@ X-Reference      = 'APP-' & {Number}
 
 A rule reads only what the sending user may read (properties with a read permission, data filters, sets the user cannot view), like the rules of [mappings](dynamic-entities.md#mappings): a rule that reads more is refused when the binding is saved by someone who may not read it, and a send fails with the record and the reason when the record cannot be read. Required and path parameters need a rule or a fixed value.
 
+A binding on a compiled set reads its references and collections the same way ([from a compiled set](dynamic-entities.md#from-a-compiled-set)). Shipments sent in one call, `items` holding a body per shipment (operation with body *Object*, items path `items`; at most 500 records per send):
+
+```text
+body.number      = {Number}
+body.pol         = {PortOfLoading.UnLoCode}
+body.polName     = {PortOfLoading.Name}
+body.pod         = {PortOfDischarge.UnLoCode}
+body.mode        = {Mode}
+body.containers  = count(children("Containers"))
+body.weight      = sum(children("Containers").Weight)
+```
+
+```json
+{ "items": [ { "number": "S-1", "pol": "DEHAM", "polName": "Hamburg", "pod": "CNSHA", "mode": "Sea", "containers": 2, "weight": 14.5 }, ... ] }
+```
+
+A port the sending user may not see is `null` in the body; a user without the permission of the ports cannot send with these rules (the send names the record and the rule).
+
 ![A binding on moves: a formula per header and body field](../assets/screenshots/external-apis-binding-light.webp){ .shot loading=lazy }
 
 ## Sending

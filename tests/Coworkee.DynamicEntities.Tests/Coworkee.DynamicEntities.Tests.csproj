@@ -11,6 +11,8 @@
     <ProjectReference Include="..\..\src\Coworkee.Alerts\Coworkee.Alerts.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Reporting\Coworkee.Reporting.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Pdf\Coworkee.Pdf.csproj" />
+    <!-- a compiled shipment mapped to a dynamic set and sent to an API (CompiledSourceTests) -->
+    <ProjectReference Include="..\..\src\Coworkee.ExternalApis\Coworkee.ExternalApis.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Testcontainers" />
   </ItemGroup>

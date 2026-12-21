@@ -202,6 +202,37 @@ Contact   = coalesce({Customer.Mail}, 'unknown')
 
 Formeln lesen die Quelle wie die Formeln einer Eigenschaft: `{Feld}`, Referenzen mit `{Ref.Feld}`, `owner.`, `children("Set")`, Wertelisten und Konstanten. Eine Regel liest nur, was der Nutzer lesen darf: Eigenschaften mit Leserecht, Referenzen auf Sets ohne View-Recht und sensible oder verborgene Member kompilierter Sets lassen das Speichern (und die Ansicht) mit den Namen scheitern, die nicht lesbar sind. Referenzierte, übergeordnete und untergeordnete Datensätze werden durch die Zeilen- und [Datenfilter](../features/data-filters.md) des Nutzers gelesen: ein Datensatz, den er nicht sieht, gibt keinen Wert; eine Eigenschaft mit Leserecht eines anderen Datensatzes wird nie gelesen (ein Fehler der Regel), und `children()` liest höchstens 5000 Datensätze je Set und Datensatz.
 
+### Aus einem kompilierten Set
+
+Ein kompiliertes Set liest sich genauso, über das EF-Modell der App: ein einfacher Member (`{Number}`; ein Enum mit seinem Namen, `Sea`), eine Referenz über ihren Pfad (`{PortOfLoading.UnLoCode}`, höchstens drei Referenzen tief) und eine Sammlung über `children("Containers")`, mit einem Member für `sum`, `min`, `max`, `avg` (`sum(children("Containers").Weight)`) oder ohne für `count`. Der Editor bietet die Referenzen und Sammlungen neben den einfachen Membern an. Jede Zeile, die ein Pfad erreicht, wird so gelesen, wie ihr eigenes Set sie für den Nutzer listet: Ein Set, das er nicht sehen darf, lehnt die Regel ab, eine Zeile, die seine Zeilen- oder Datenfilter verbergen, gibt keinen Wert (eine Referenz) oder fällt weg (eine Sammlung), und es zählen nur die Member, die er lesen darf. Eine Sammlung, deren Typ kein eigenes Set hat (Container, die es nur in ihrer Sendung gibt), bietet ihre einfachen Member an, die nicht sensibel sind. Ein Pfad, der bei einem Datensatz endet (`{PortOfLoading}`) oder eine Sammlung wie eine Referenz liest (`{Containers.Number}`), ist ein Fehler seiner Regel, der sagt, was stattdessen zu schreiben ist.
+
+Ein durchgerechnetes Beispiel: Sendungen einer Speditions-App (kompiliert, `CalculatedShipment` mit Häfen, Containern und Transportart) in ein dynamisches Set `ShipmentRecords`, übertragen mit `Number` als Schlüssel, danach an einen Carrier geschickt:
+
+```csharp
+public sealed class Shipment : AuditedEntity, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+    public required string Number { get; set; }
+    public ShipmentMode Mode { get; set; }                  // Sea, Air, Road
+    public Guid? PortOfLoadingId { get; set; }
+    public Port? PortOfLoading { get; set; }                // ein eigenes Set ("Ports"), mit Berechtigung und Zeilenfiltern
+    public Guid? PortOfDischargeId { get; set; }
+    public Port? PortOfDischarge { get; set; }
+    public List<ShipmentContainer> Containers { get; set; } = [];   // kein eigenes Set
+}
+```
+
+```text
+Number  = {Number}
+From    = {PortOfLoading.UnLoCode}
+To      = {PortOfDischarge.UnLoCode}
+Mode    = {Mode}
+Boxes   = count(children("Containers"))
+Weight  = sum(children("Containers").Weight)
+```
+
+*Übertragen* schreibt die gewählten Sendungen (höchstens 1000 je Übertragung) in `ShipmentRecords`; mit dem Schlüssel `Number` aktualisiert eine zweite Übertragung sie. Eine [Bindung](external-apis.md#bindungen) auf `ShipmentRecords` (`body.route = {From} & '-' & {To}`) schickt sie dann an die API. Dieselben Regeln funktionieren auch in einer Bindung auf dem kompilierten Set selbst, ohne das dynamische Set dazwischen: siehe das Beispiel dort. Die Datensätze werden mit dem geladen, was die Regeln lesen (eine Abfrage je Sammlung), bevor die Regeln laufen.
+
 **Wo sie wirken.** Die Liste eines Sets und die Seite eines Datensatzes haben ein Menü *Zuordnungen* mit einem Eintrag je Zuordnung aus diesem Set:
 
 - **Ansehen als: *Ziel*** zeigt die Datensätze (die Liste: die ausgewählten Zeilen, ohne Auswahl alle, die der Nutzer sieht, höchstens 200; die Datensatzseite: diesen) als Ziel berechnet, nur lesend. Nichts wird gespeichert, kein Datensatz entsteht. Braucht Leserecht auf der Quelle.
