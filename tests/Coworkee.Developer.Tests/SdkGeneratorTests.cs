@@ -72,7 +72,9 @@ public sealed class SdkGeneratorTests
         await Should.ThrowAsync<TimeoutException>(() => PackageAsync(app, Ct));
         await WaitUntilAsync(() => generator.Generations == 0);
 
-        // the next request starts a fresh run instead of getting the stuck one's timeout for good
+        // the next request starts a fresh run instead of getting the stuck one's timeout for good; the real package of that run took longer
+        // than 100 ms on a loaded CI runner
+        generator.Timeout = TimeSpan.FromSeconds(30);
         (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
         runs.ShouldBe(2);
         never.SetResult();
