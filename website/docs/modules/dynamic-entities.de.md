@@ -27,7 +27,7 @@ builder.Services.AddCoworkeeDynamicEntities(baseAddress);
 
 ## Schemas, Eigenschaften und Gruppen
 
-*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, nur Host) listet die Schemas mit Titel, Schlüssel, Entity Set, Version, Anzahl der Datensätze und einem Chip für Entwurf, archiviert oder aus dem Code; dort werden Schemas angelegt, importiert, exportiert, archiviert, wiederhergestellt und archivierte endgültig gelöscht. Schemas gelten einmal pro Installation; ihre Datensätze gehören dem jeweiligen Mandanten. „Nur Host“ gilt auch für die API: jede Anfrage an Schemas, Wertelisten, Konstanten, Referenzbilder und Mappings (`[HostOnly]`) beantwortet einem Benutzer eines anderen Mandanten `403 auth.host_only`, auch seinem Administrator.
+*Administration → System → Schemas* (`DynamicEntities.Schemas.Manage`, nur Host) listet die Schemas mit Titel, Schlüssel, Entity Set, Version, Anzahl der Datensätze und einem Chip für Entwurf, archiviert oder aus dem Code; dort werden Schemas angelegt, importiert, exportiert, archiviert, wiederhergestellt und archivierte endgültig gelöscht. Schemas gelten einmal pro Installation; ihre Datensätze gehören dem jeweiligen Mandanten. „Nur Host“ gilt auch für die API: jede Anfrage an Schemas, Wertelisten, Konstanten, Referenzbilder und Zuordnungen (`[HostOnly]`) beantwortet einem Benutzer eines anderen Mandanten `403 auth.host_only`, auch seinem Administrator.
 
 *Neues Schema* fragt nur nach dem Titel: Der Schlüssel folgt ihm als Name in PascalCase (`Moving customer` → `MovingCustomer`, Umlaute als ae/oe/ue) und das Entity Set als sein Plural (`MovingCustomers`); beide lassen sich im Dialog vor dem Anlegen ändern, das Entity Set bleibt änderbar, solange das Schema ein Entwurf ist.
 
