@@ -4072,5 +4072,6 @@
   "The value as text.": "作为文本的值。",
   "The value of a constant, valid today or on the date.": "常量的值（今天或指定日期有效）。",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "属于此记录的集合记录；children(\"Set\").Member 读取每条记录的一个成员。",
-  "The expression as on that date (constants and time series).": "该日期时的表达式（常量和时间序列）。"
+  "The expression as on that date (constants and time series).": "该日期时的表达式（常量和时间序列）。",
+  "Translate texts with the translation service": "使用翻译服务翻译文本"
 }

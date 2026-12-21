@@ -4072,5 +4072,6 @@
   "The value as text.": "Il valore come testo.",
   "The value of a constant, valid today or on the date.": "Il valore di una costante, valido oggi o alla data.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "I record di un insieme che appartengono a questo; children(\"Set\").Member legge un membro di ciascuno.",
-  "The expression as on that date (constants and time series).": "L'espressione come a quella data (costanti e serie temporali)."
+  "The expression as on that date (constants and time series).": "L'espressione come a quella data (costanti e serie temporali).",
+  "Translate texts with the translation service": "Tradurre testi con il servizio di traduzione"
 }

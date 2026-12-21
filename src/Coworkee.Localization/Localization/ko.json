@@ -4072,5 +4072,6 @@
   "The value as text.": "텍스트로 된 값.",
   "The value of a constant, valid today or on the date.": "오늘 또는 해당 날짜에 유효한 상수 값.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "이 레코드에 속한 집합의 레코드. children(\"Set\").Member는 각각의 멤버 하나를 읽습니다.",
-  "The expression as on that date (constants and time series).": "그 날짜 기준의 식(상수와 시계열)."
+  "The expression as on that date (constants and time series).": "그 날짜 기준의 식(상수와 시계열).",
+  "Translate texts with the translation service": "번역 서비스로 텍스트 번역"
 }

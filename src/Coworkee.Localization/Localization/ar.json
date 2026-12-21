@@ -4072,5 +4072,6 @@
   "The value as text.": "القيمة كنص.",
   "The value of a constant, valid today or on the date.": "قيمة ثابت، سارية اليوم أو في التاريخ.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "سجلات مجموعة تنتمي إلى هذا السجل؛ children(\"Set\").Member تقرأ عضوًا واحدًا من كل منها.",
-  "The expression as on that date (constants and time series).": "التعبير كما في ذلك التاريخ (الثوابت والسلاسل الزمنية)."
+  "The expression as on that date (constants and time series).": "التعبير كما في ذلك التاريخ (الثوابت والسلاسل الزمنية).",
+  "Translate texts with the translation service": "ترجمة النصوص بخدمة الترجمة"
 }

@@ -4072,5 +4072,6 @@
   "The value as text.": "テキストにした値。",
   "The value of a constant, valid today or on the date.": "定数の値（今日または指定日に有効なもの）。",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "このレコードに属するセットのレコード。children(\"Set\").Member で各レコードの1項目を読みます。",
-  "The expression as on that date (constants and time series).": "その日付時点の式（定数と時系列）。"
+  "The expression as on that date (constants and time series).": "その日付時点の式（定数と時系列）。",
+  "Translate texts with the translation service": "翻訳サービスでテキストを翻訳する"
 }

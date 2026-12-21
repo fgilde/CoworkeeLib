@@ -4072,5 +4072,6 @@
   "The value as text.": "Стойността като текст.",
   "The value of a constant, valid today or on the date.": "Стойността на константа, валидна днес или на датата.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Записите на набор, които принадлежат на този; children(\"Set\").Member чете един член от всеки.",
-  "The expression as on that date (constants and time series).": "Изразът както на тази дата (константи и времеви редове)."
+  "The expression as on that date (constants and time series).": "Изразът както на тази дата (константи и времеви редове).",
+  "Translate texts with the translation service": "Превод на текстове с услугата за превод"
 }

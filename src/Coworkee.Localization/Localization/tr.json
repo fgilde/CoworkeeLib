@@ -4072,5 +4072,6 @@
   "The value as text.": "Metin olarak değer.",
   "The value of a constant, valid today or on the date.": "Bugün veya o tarihte geçerli sabit değeri.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Bu kayda ait bir kümenin kayıtları; children(\"Set\").Member her birinden bir üye okur.",
-  "The expression as on that date (constants and time series).": "O tarihteki gibi ifade (sabitler ve zaman serileri)."
+  "The expression as on that date (constants and time series).": "O tarihteki gibi ifade (sabitler ve zaman serileri).",
+  "Translate texts with the translation service": "Metinleri çeviri hizmetiyle çevir"
 }

@@ -4072,5 +4072,6 @@
   "The value as text.": "Значение в виде текста.",
   "The value of a constant, valid today or on the date.": "Значение константы, действующее сегодня или на дату.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Записи набора, принадлежащие этой; children(\"Set\").Member читает одно поле каждой.",
-  "The expression as on that date (constants and time series).": "Выражение на эту дату (константы и временные ряды)."
+  "The expression as on that date (constants and time series).": "Выражение на эту дату (константы и временные ряды).",
+  "Translate texts with the translation service": "Перевод текстов с помощью службы перевода"
 }

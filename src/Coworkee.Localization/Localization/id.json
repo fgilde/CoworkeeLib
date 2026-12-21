@@ -4072,5 +4072,6 @@
   "The value as text.": "Nilai sebagai teks.",
   "The value of a constant, valid today or on the date.": "Nilai konstanta, berlaku hari ini atau pada tanggal.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Rekaman suatu set yang termasuk dalam rekaman ini; children(\"Set\").Member membaca satu anggota dari masing-masing.",
-  "The expression as on that date (constants and time series).": "Ekspresi seperti pada tanggal itu (konstanta dan deret waktu)."
+  "The expression as on that date (constants and time series).": "Ekspresi seperti pada tanggal itu (konstanta dan deret waktu).",
+  "Translate texts with the translation service": "Menerjemahkan teks dengan layanan terjemahan"
 }

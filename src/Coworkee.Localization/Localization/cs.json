@@ -4072,5 +4072,6 @@
   "The value as text.": "Hodnota jako text.",
   "The value of a constant, valid today or on the date.": "Hodnota konstanty platná dnes nebo k datu.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Záznamy množiny, které patří k tomuto; children(\"Set\").Member čte jeden člen z každého.",
-  "The expression as on that date (constants and time series).": "Výraz k danému datu (konstanty a časové řady)."
+  "The expression as on that date (constants and time series).": "Výraz k danému datu (konstanty a časové řady).",
+  "Translate texts with the translation service": "Překládat texty pomocí překladové služby"
 }

@@ -4072,5 +4072,6 @@
   "The value as text.": "តម្លៃជាអត្ថបទ។",
   "The value of a constant, valid today or on the date.": "តម្លៃនៃថេរ ដែលមានសុពលភាពថ្ងៃនេះ ឬនៅកាលបរិច្ឆេទ។",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "កំណត់ត្រានៃសំណុំដែលជាកម្មសិទ្ធិរបស់មួយនេះ; children(\"Set\").Member អានសមាជិកមួយពីនីមួយៗ។",
-  "The expression as on that date (constants and time series).": "កន្សោមដូចនៅកាលបរិច្ឆេទនោះ (ថេរ និងស៊េរីពេលវេលា)។"
+  "The expression as on that date (constants and time series).": "កន្សោមដូចនៅកាលបរិច្ឆេទនោះ (ថេរ និងស៊េរីពេលវេលា)។",
+  "Translate texts with the translation service": "បកប្រែអត្ថបទដោយសេវាបកប្រែ"
 }

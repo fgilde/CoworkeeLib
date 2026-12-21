@@ -4072,5 +4072,6 @@
   "The value as text.": "Vrijednost kao tekst.",
   "The value of a constant, valid today or on the date.": "Vrijednost konstante, važeća danas ili na datum.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Zapisi skupa koji pripadaju ovome; children(\"Set\").Member čita jedan član svakog.",
-  "The expression as on that date (constants and time series).": "Izraz kao na taj datum (konstante i vremenski nizovi)."
+  "The expression as on that date (constants and time series).": "Izraz kao na taj datum (konstante i vremenski nizovi).",
+  "Translate texts with the translation service": "Prevođenje tekstova uslugom prevođenja"
 }

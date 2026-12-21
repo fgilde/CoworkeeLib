@@ -4072,5 +4072,6 @@
   "The value as text.": "Värdet som text.",
   "The value of a constant, valid today or on the date.": "Värdet av en konstant, giltigt i dag eller på datumet.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Posterna i en mängd som hör till denna; children(\"Set\").Member läser ett fält från varje.",
-  "The expression as on that date (constants and time series).": "Uttrycket som på det datumet (konstanter och tidsserier)."
+  "The expression as on that date (constants and time series).": "Uttrycket som på det datumet (konstanter och tidsserier).",
+  "Translate texts with the translation service": "Översätt texter med översättningstjänsten"
 }

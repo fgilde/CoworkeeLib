@@ -1,5 +1,6 @@
 using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore.Http;
+using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Localization;
 using Coworkee.Localization.Features.Languages;
@@ -30,7 +31,8 @@ internal static class LocalizationEndpoints
         managed.MapPost("/translations/{culture}/translate", (string culture, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new TranslateMissingCommand(culture), ct).ToHttpResult());
         managed.MapGet("/translate", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetTranslationAvailableQuery(), ct).ToHttpResult());
-        managed.MapPost("/translate", (TranslateTextRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new TranslateTextQuery(body), ct).ToHttpResult());
+        managed.MapPost("/translate", (TranslateTextRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new TranslateTextQuery(body), ct).ToHttpResult())
+            .RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Ai);
         managed.MapPut("/translations", (SetTranslationRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new SetTranslationCommand(body), ct).ToHttpResult());
     }
 }

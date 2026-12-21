@@ -4072,5 +4072,6 @@
   "The value as text.": "De waarde als tekst.",
   "The value of a constant, valid today or on the date.": "De waarde van een constante, geldig vandaag of op de datum.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "De records van een set die bij deze horen; children(\"Set\").Member leest één veld van elk.",
-  "The expression as on that date (constants and time series).": "De expressie zoals op die datum (constanten en tijdreeksen)."
+  "The expression as on that date (constants and time series).": "De expressie zoals op die datum (constanten en tijdreeksen).",
+  "Translate texts with the translation service": "Teksten vertalen met de vertaaldienst"
 }

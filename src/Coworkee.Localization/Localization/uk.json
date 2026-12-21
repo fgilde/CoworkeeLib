@@ -4072,5 +4072,6 @@
   "The value as text.": "Значення як текст.",
   "The value of a constant, valid today or on the date.": "Значення константи, чинне сьогодні або на дату.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Записи набору, що належать цьому; children(\"Set\").Member читає одне поле кожного.",
-  "The expression as on that date (constants and time series).": "Вираз на цю дату (константи та часові ряди)."
+  "The expression as on that date (constants and time series).": "Вираз на цю дату (константи та часові ряди).",
+  "Translate texts with the translation service": "Переклад текстів за допомогою служби перекладу"
 }

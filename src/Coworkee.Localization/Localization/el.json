@@ -4072,5 +4072,6 @@
   "The value as text.": "Η τιμή ως κείμενο.",
   "The value of a constant, valid today or on the date.": "Η τιμή μιας σταθεράς, ισχύουσα σήμερα ή την ημερομηνία.",
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Οι εγγραφές ενός συνόλου που ανήκουν σε αυτήν· το children(\"Set\").Member διαβάζει ένα μέλος από την καθεμία.",
-  "The expression as on that date (constants and time series).": "Η έκφραση όπως εκείνη την ημερομηνία (σταθερές και χρονοσειρές)."
+  "The expression as on that date (constants and time series).": "Η έκφραση όπως εκείνη την ημερομηνία (σταθερές και χρονοσειρές).",
+  "Translate texts with the translation service": "Μετάφραση κειμένων με την υπηρεσία μετάφρασης"
 }
