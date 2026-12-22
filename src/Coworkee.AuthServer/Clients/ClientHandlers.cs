@@ -5,13 +5,16 @@ using Coworkee.Contracts.Identity;
 using Coworkee.Core.Results;
 using FluentValidation;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Coworkee.AuthServer.Clients;
 
-internal sealed class ClientHandlers(IOpenIddictApplicationManager applications, HostAccess host, ServiceClientRights rights)
+internal sealed class ClientHandlers(
+    IOpenIddictApplicationManager applications, HostAccess host, ServiceClientRights rights, Infrastructure.Persistence.CoworkeeDbContext db)
     : IHandler<GetClients, Result<IReadOnlyList<ClientDto>>>,
+      IHandler<GetClientPage, Result<Contracts.PagedResult<ClientDto>>>,
       IHandler<CreateClient, Result<ClientSecretDto>>,
       IHandler<UpdateClient, Result<ClientSecretDto>>,
       IHandler<RegenerateClientSecret, Result<ClientSecretDto>>,
@@ -37,6 +40,31 @@ internal sealed class ClientHandlers(IOpenIddictApplicationManager applications,
         }
 
         return clients.OrderBy(c => c.ClientId, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public async Task<Result<Contracts.PagedResult<ClientDto>>> HandleAsync(GetClientPage query, CancellationToken cancellationToken)
+    {
+        if (!await host.IsHostAsync(cancellationToken))
+        {
+            return HostAccess.Forbidden;
+        }
+
+        var all = db.Set<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<Guid>>().AsNoTracking();
+        if (query.Page.Search?.Trim().ToLowerInvariant() is { Length: > 0 } search)
+        {
+            all = all.Where(a => a.ClientId!.ToLower().Contains(search) || (a.DisplayName != null && a.DisplayName.ToLower().Contains(search))
+                || (a.RedirectUris != null && a.RedirectUris.ToLower().Contains(search)));
+        }
+
+        var page = query.Page;
+        var rows = await all.OrderBy(a => a.ClientId).Skip((page.Page - 1) * page.PageSize).Take(page.PageSize).ToListAsync(cancellationToken);
+        var clients = new List<ClientDto>(rows.Count);
+        foreach (var application in rows)
+        {
+            clients.Add(await ToDtoAsync(application, cancellationToken));
+        }
+
+        return new Contracts.PagedResult<ClientDto>(clients, await all.CountAsync(cancellationToken), page.Page, page.PageSize);
     }
 
     public async Task<Result<ClientSecretDto>> HandleAsync(CreateClient command, CancellationToken cancellationToken)

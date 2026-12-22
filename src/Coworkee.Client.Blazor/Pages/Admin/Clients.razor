@@ -7,11 +7,11 @@
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy"
                OnClick="CreateAsync" data-testid="create-client">@L["New application"]</MudButton>
 </MudStack>
-<MudDataGrid T="ClientDto" Items="_clients" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" RowsPerPage="50"
-             QuickFilter="Matches" data-testid="clients">
+<MudDataGrid @ref="_grid" T="ClientDto" ServerData="LoadAsync" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" RowsPerPage="50"
+             SortMode="SortMode.None" data-testid="clients">
     <ToolBarContent>
-        <MudTextField @bind-Value="_search" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium"
-                      Immediate="true" Clearable="true" Class="mt-0" data-testid="clients-search" />
+        <MudTextField T="string" Value="_search" ValueChanged="SearchAsync" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Medium" Immediate="true" DebounceInterval="300" Clearable="true" Class="mt-0" data-testid="clients-search" />
     </ToolBarContent>
     <Columns>
         <PropertyColumn Property="c => c.ClientId" Title="@L["Client id"]">

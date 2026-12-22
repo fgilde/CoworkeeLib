@@ -18,14 +18,24 @@ public partial class Clients
     private static readonly string[] StandardScopes = ["openid", "profile", "email", "roles", "offline_access", "phone", "address"];
     private static readonly string[] Required = ["openid"];
 
-    private IReadOnlyList<ClientDto> _clients = [];
+    private MudDataGrid<ClientDto>? _grid;
     private string? _search;
 
-    // the id, the name or the hosts of the redirect addresses; self-registered clients pile up, so the list is paged and searchable
-    private bool Matches(ClientDto client) => string.IsNullOrWhiteSpace(_search)
-        || client.ClientId.Contains(_search, StringComparison.OrdinalIgnoreCase)
-        || client.DisplayName?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true
-        || client.RedirectUris.Any(u => u.Contains(_search, StringComparison.OrdinalIgnoreCase));
+    // self-registered clients pile up: the server pages and searches (the id, the name or a redirect address)
+    private async Task<GridData<ClientDto>> LoadAsync(GridState<ClientDto> state, CancellationToken cancellationToken)
+    {
+        Contracts.PagedResult<ClientDto>? page = null;
+        await Snackbar.RunAsync(async () => page = await Api.GetClientsAsync(new Contracts.PageRequest(state.Page + 1, state.PageSize, _search), cancellationToken));
+        return new GridData<ClientDto> { Items = page?.Items ?? [], TotalItems = page?.TotalCount ?? 0 };
+    }
+
+    private Task SearchAsync(string? search)
+    {
+        _search = search;
+        return ReloadGridAsync();
+    }
+
+    private Task ReloadGridAsync() => _grid?.ReloadServerData() ?? Task.CompletedTask;
     private IReadOnlyList<RoleDto> _roles = [];
     private IReadOnlyList<string> _permissions = [];
     private IReadOnlyList<string> _scopeNames = StandardScopes;
@@ -59,18 +69,21 @@ public partial class Clients
 
     private Task CreateAsync() => CreateAsync(new ClientForm());
 
-    private Task DuplicateAsync(ClientDto client)
+    private async Task DuplicateAsync(ClientDto client)
     {
         var copy = ClientForm.From(client);
-        copy.ClientId = CopyId(client.ClientId);
+        copy.ClientId = await CopyIdAsync(client.ClientId);
         copy.DisplayName = L["{0} (copy)", client.DisplayName ?? client.ClientId];
-        return CreateAsync(copy);
+        await CreateAsync(copy);
     }
 
-    private string CopyId(string clientId)
+    // a free id among the copies made before (the list holds one page only)
+    private async Task<string> CopyIdAsync(string clientId)
     {
+        IReadOnlyList<ClientDto> copies = [];
+        await Snackbar.RunAsync(async () => copies = (await Api.GetClientsAsync(new Contracts.PageRequest(1, 200, $"{clientId}-copy"))).Items);
         var candidate = $"{clientId}-copy";
-        for (var n = 2; _clients.Any(c => c.ClientId == candidate); n++)
+        for (var n = 2; copies.Any(c => c.ClientId == candidate); n++)
         {
             candidate = $"{clientId}-copy-{n}";
         }
@@ -172,8 +185,7 @@ public partial class Clients
     {
         if (!_busy)
         {
-            await Snackbar.RunAsync(async () => _clients = await Api.GetClientsAsync());
-            StateHasChanged();
+            await ReloadGridAsync();
         }
     }
 
@@ -183,12 +195,13 @@ public partial class Clients
         try
         {
             await Snackbar.RunAsync(action, success);
-            await Snackbar.RunAsync(async () => _clients = await Api.GetClientsAsync());
         }
         finally
         {
             _busy = false;
         }
+
+        await ReloadGridAsync();
     }
 
     public enum ClientKind

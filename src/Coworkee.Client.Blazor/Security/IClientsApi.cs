@@ -5,7 +5,8 @@ namespace Coworkee.Client.Blazor.Security;
 /// <summary>OpenID Connect clients and scopes of the auth server, for the system organisation's administrators.</summary>
 public interface IClientsApi
 {
-    Task<IReadOnlyList<ClientDto>> GetClientsAsync(CancellationToken cancellationToken = default);
+    /// <summary>A page of the clients by client id; the search finds the client id, the name or a redirect address.</summary>
+    Task<Contracts.PagedResult<ClientDto>> GetClientsAsync(Contracts.PageRequest page, CancellationToken cancellationToken = default);
 
     Task<ClientSecretDto> CreateClientAsync(ClientRequest client, CancellationToken cancellationToken = default);
 
