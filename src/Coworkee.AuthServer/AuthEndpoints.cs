@@ -242,7 +242,9 @@ internal static class AuthEndpoints
         }
 
         // the MCP server a code or refresh token was issued for stays its only audience; one no longer configured ends it
-        var (resources, refused) = await McpResourcesAsync(context, request, options.Value, [.. result.Principal!.GetResources().Where(Clients.McpClients.IsAddress)]);
+        // the MCP servers of the code or refresh token: what its scopes do not explain (an API scope's resource may be an address too)
+        var ofScopes = (await ResourcesAsync(context.RequestServices, result.Principal!.GetScopes(), options.Value)).ToHashSet(StringComparer.Ordinal);
+        var (resources, refused) = await McpResourcesAsync(context, request, options.Value, [.. result.Principal!.GetResources().Where(r => !ofScopes.Contains(r))]);
         if (refused is not null)
         {
             return refused;
@@ -324,11 +326,11 @@ internal static class AuthEndpoints
         return await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId && u.IsActive);
     }
 
-    /// <summary>The token principal of <paramref name="user"/>; an impersonation of the sign-in or the refreshed token (<paramref name="source"/>) carries over.</summary>
     /// <summary>
     /// The MCP servers (RFC 8707 resources) a token is for: those requested (OpenIddict took only <see cref="AuthServerOptions.McpResources"/>), for an MCP client
-    /// (<see cref="Clients.McpClients"/>) without one every configured MCP server; null for any other client, whose audiences come from its scopes. An MCP client
-    /// never gets the API's audience: without a configured MCP server it gets nothing, and a self-registered one nothing while registration is off.
+    /// (<see cref="Clients.McpClients"/>: the seeded one and every self-registered one) without one every configured MCP server; null for any other client
+    /// that names none, whose audiences come from its scopes (a client made by hand that omits <c>resource</c> gets an API token). An MCP client never gets
+    /// the API's audience: without a configured MCP server it gets nothing, and a self-registered one nothing while registration is off.
     /// </summary>
     private static async Task<(IReadOnlyList<string>? Resources, IResult? Refused)> McpResourcesAsync(
         HttpContext context, OpenIddictRequest request, AuthServerOptions options, IReadOnlyList<string> requested)
@@ -359,6 +361,7 @@ internal static class AuthEndpoints
         return (resources.Count > 0 ? resources : null, null);
     }
 
+    /// <summary>The token principal of <paramref name="user"/>; an impersonation of the sign-in or the refreshed token (<paramref name="source"/>) carries over.</summary>
     private static async Task<ClaimsPrincipal> CreatePrincipalAsync(
         IServiceProvider services, User user, ImmutableArray<string> scopes, AuthServerOptions options, string? sid, ClaimsPrincipal source, string? authTime,
         IReadOnlyList<string>? resources = null)

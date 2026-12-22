@@ -12,8 +12,4 @@ internal static class McpClients
 
     public static bool IsSelfRegistered(System.Collections.Immutable.ImmutableDictionary<string, System.Text.Json.JsonElement> properties) =>
         DynamicRegistration.Read(properties) is not null;
-
-    /// <summary>An audience that names an address (a resource, RFC 8707), not an API scope's resource name.</summary>
-    public static bool IsAddress(string resource) =>
-        Uri.TryCreate(resource, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
 }

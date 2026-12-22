@@ -223,7 +223,7 @@ public class AuthApp : DatabaseFixture
             jwt.MapInboundClaims = false;
             jwt.BackchannelHttpHandler = App.GetTestServer().CreateHandler();
         });
-        builder.Services.PostConfigure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer", jwt => Coworkee.AspNetCore.Authentication.McpTokens.Apply(jwt));
+        builder.Services.PostConfigure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer", jwt => Coworkee.AspNetCore.Authentication.McpTokens.Apply(jwt, [McpResource]));
         builder.Services.AddSingleton<Coworkee.Storage.IVirusScanner, FileNameVirusScanner>();
         builder.Services.RemoveAll<Coworkee.Mailing.IMailSender>();
         builder.Services.AddSingleton<Coworkee.Mailing.IMailSender>(Mails);

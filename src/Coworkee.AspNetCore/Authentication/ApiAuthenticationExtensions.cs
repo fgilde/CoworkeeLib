@@ -27,9 +27,10 @@ public static class ApiAuthenticationExtensions
             });
         // after every Configure, so a handler the app sets there runs first instead of replacing this one
         var mcpPath = configuration["Coworkee:Mcp:Path"] is { Length: > 1 } path && path[0] == '/' ? path.TrimEnd('/') : "/mcp";
+        var mcpResources = McpTokens.Resources(configuration);
         services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
         {
-            McpTokens.Apply(jwt, mcpPath);
+            McpTokens.Apply(jwt, mcpResources, mcpPath);
             var previous = jwt.Events.OnMessageReceived;
             jwt.Events.OnMessageReceived = async context =>
             {

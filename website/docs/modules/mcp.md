@@ -150,11 +150,13 @@ Clients that connect a remote MCP server with OAuth (ChatGPT's apps and connecto
 - The metadata, anonymous at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-protected-resource`, names the server's address (`resource`), the auth server (`authorization_servers`, the issuer the API validates tokens of, `Coworkee:ApiAuth:Authority`), the scopes (`scopes_supported`: the API scope, `{app}_api` from the app host, and `offline_access`) and `bearer_methods_supported: ["header"]`.
 - The auth server answers `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/openid-configuration` with the same endpoints: `/connect/authorize`, `/connect/token`, PKCE with `S256`. It takes the `resource` parameter (RFC 8707) these clients send only for the app's own MCP servers (`Coworkee:Auth:McpResources`, which the app host fills with `https://<web>/mcp` and `https://<api>/mcp`); any other address is refused with `invalid_target`.
 
-A token for the MCP server carries its address as its only audience (`aud: "https://myapp.example/mcp"`) and works **on `/mcp` only**: every other route of the API answers `401`, so a token a connector holds cannot be replayed against the REST API. The `mcp` client and self-registered clients always get such tokens, also when they send no `resource`; other clients get the API's audience as before.
+A token for the MCP server carries its address as its only audience (`aud: "https://myapp.example/mcp"`) and works **on `/mcp` only**: every other route of the API answers `401`, so a token a connector holds cannot be replayed against the REST API. The `mcp` client and self-registered clients always get such tokens, also when they send no `resource`; other clients get the API's audience as before. A client you made by hand for a connector therefore gets a full API token when it omits `resource` (ChatGPT and Claude send it): use the `mcp` client or let the connector register itself.
 
 ```json
 { "Coworkee": { "Auth": { "McpResources": ["https://myapp.example/mcp", "https://api.myapp.example/mcp"] } } }
 ```
+
+The API takes only tokens for its own MCP addresses: `Coworkee:Mcp:Resource` (its own) and `Coworkee:Mcp:Audiences` (the web hosts that forward `/mcp` to it). The app host sets both; without them the API takes no MCP token, and a token for another app's MCP server of the same auth server is refused. An API scope whose resource is an address is no MCP server: its tokens stay API tokens.
 
 The web host answers the metadata for the app's address itself and passes the client's access token on, so the app's address (`https://myapp.example/mcp`) works for OAuth too; the API's own address does as well. Both name the address of `Coworkee:Mcp:Resource` (the app host sets it per host), not the `Host` header of the request, and send the metadata with `Cache-Control: no-store`.
 
