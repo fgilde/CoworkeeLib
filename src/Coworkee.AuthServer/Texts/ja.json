@@ -246,5 +246,7 @@
   "Or sign in with": "または次でログイン",
   "Language": "言語",
   "Use {0} through MCP with your permissions.": "あなたの権限で MCP 経由で {0} を使用します。",
-  "This application registered itself; its name is not verified. After your answer you return to {0}.": "このアプリケーションは自身で登録されました。名前は検証されていません。回答後、{0} に戻ります。"
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "このアプリケーションは自身で登録されました。名前は検証されていません。回答後、{0} に戻ります。",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "このアプリケーションはこのコンピューター上で動作しています。ご自身で今起動した場合のみ許可してください。",
+  "Everything you may do in {0}, with your permissions ({1})": "{0} であなたが行えるすべての操作（あなたの権限で、{1}）"
 }

@@ -21,6 +21,12 @@ public sealed class ConsentModel(
 
     public IReadOnlyList<string> Scopes { get; private set; } = [];
 
+    /// <summary>The API scopes among <see cref="Scopes"/>: the whole API as the user, worded so on the page rather than by their technical name.</summary>
+    public IReadOnlySet<string> ApiScopes { get; private set; } = new HashSet<string>();
+
+    /// <summary>A self-registered client that returns to this computer (a loopback redirect URI): any local program may have registered it.</summary>
+    public bool Local { get; private set; }
+
     /// <summary>
     /// The hosts the answers return to, for a client that registered itself (RFC 7591), from its stored redirect URIs: its name is its own claim, the addresses are not.
     /// </summary>
@@ -28,6 +34,8 @@ public sealed class ConsentModel(
 
     /// <summary>The app's name when the client gets tokens for the MCP server (the seeded MCP client, a self-registered one, or one naming the MCP server).</summary>
     public string? McpOf { get; private set; }
+
+    public string AppName { get; private set; } = string.Empty;
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -39,8 +47,10 @@ public sealed class ConsentModel(
         ApplicationName = await applications.GetLocalizedDisplayNameAsync(request.Application) ?? request.ClientId;
         if (Clients.McpClients.IsSelfRegistered(await applications.GetPropertiesAsync(request.Application)))
         {
-            RegisteredItself = string.Join(", ", (await applications.GetRedirectUrisAsync(request.Application))
+            var redirects = await applications.GetRedirectUrisAsync(request.Application);
+            RegisteredItself = string.Join(", ", redirects
                 .Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.Authority : u).Distinct(StringComparer.OrdinalIgnoreCase));
+            Local = redirects.Any(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) && uri.IsLoopback);
         }
 
         if (request.Resource || await Clients.McpClients.IsMcpAsync(applications, request.Application, options.Value, HttpContext.RequestAborted))
@@ -49,12 +59,19 @@ public sealed class ConsentModel(
         }
 
         var names = new List<string>();
+        var api = new HashSet<string>(StringComparer.Ordinal);
         foreach (var name in request.Scopes)
         {
-            names.Add(await scopes.FindByNameAsync(name) is { } scope ? await scopes.GetLocalizedDisplayNameAsync(scope) ?? name : name);
+            var display = await scopes.FindByNameAsync(name) is { } scope ? await scopes.GetLocalizedDisplayNameAsync(scope) ?? name : name;
+            names.Add(display);
+            if (options.Value.ApiScopes.ContainsKey(name))
+            {
+                api.Add(display);
+            }
         }
 
-        Scopes = names;
+        (Scopes, ApiScopes) = (names, api);
+        AppName = options.Value.DisplayName;
         return Page();
     }
 

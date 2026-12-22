@@ -246,5 +246,7 @@
   "Or sign in with": "或使用以下方式登录",
   "Language": "语言",
   "Use {0} through MCP with your permissions.": "以您的权限通过 MCP 使用 {0}。",
-  "This application registered itself; its name is not verified. After your answer you return to {0}.": "此应用程序为自行注册，其名称未经验证。回答后您将返回 {0}。"
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "此应用程序为自行注册，其名称未经验证。回答后您将返回 {0}。",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "此应用程序在本计算机上运行。仅当您刚刚亲自启动它时才允许。",
+  "Everything you may do in {0}, with your permissions ({1})": "您在 {0} 中可执行的一切操作，按您的权限（{1}）"
 }

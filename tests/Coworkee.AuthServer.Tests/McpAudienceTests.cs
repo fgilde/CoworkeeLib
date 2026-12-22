@@ -86,11 +86,28 @@ public sealed class McpAudienceTests(AuthApp app) : IAsyncLifetime
         hint.ShouldContain("chatgpt.com");
         hint.ShouldNotContain("evil.test");
         html.ShouldContain("data-testid=\"consent-mcp\"");
+        // the API scope is the whole account: said so, not only its technical name
+        html.ShouldContain("Everything you may do in");
+        html.ShouldNotContain("data-testid=\"consent-local\"");
 
         var (allowed, _) = await flow.PostFormAsync(page, [], "Allow");
         var tokens = await flow.RedeemAsync(await flow.FollowAsync(allowed));
 
         await ShouldWorkOnMcpOnlyAsync(Access(tokens));
+    }
+
+    [Fact]
+    public async Task A_self_registered_client_on_this_computer_gets_a_visible_warning()
+    {
+        const string local = "http://127.0.0.1:53123/callback";
+        var registered = await app.Browser().PostAsJsonAsync(DynamicRegistration.Path, new { client_name = "Claude Code", redirect_uris = new[] { local } }, Ct);
+        var clientId = (await registered.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("client_id").GetString()!;
+        var flow = new OidcFlow(app, clientId, local) { Scope = "openid test_api" };
+        await flow.LoginAsync("admin@acme.test", "Admin#12345", flow.AuthorizeUrl);
+
+        var consent = await flow.FollowAsync(await flow.AuthorizeAsync());
+
+        (await consent.Content.ReadAsStringAsync(Ct)).ShouldContain("data-testid=\"consent-local\"");
     }
 
     [Fact]

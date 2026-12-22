@@ -246,5 +246,7 @@
   "Or sign in with": "Lub zaloguj się przez",
   "Language": "Język",
   "Use {0} through MCP with your permissions.": "Korzystanie z {0} przez MCP z Twoimi uprawnieniami.",
-  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Ta aplikacja zarejestrowała się sama; jej nazwa nie jest zweryfikowana. Po Twojej odpowiedzi wrócisz do {0}."
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Ta aplikacja zarejestrowała się sama; jej nazwa nie jest zweryfikowana. Po Twojej odpowiedzi wrócisz do {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Ta aplikacja działa na tym komputerze. Zezwól na nią tylko, jeśli przed chwilą sam ją uruchomiłeś.",
+  "Everything you may do in {0}, with your permissions ({1})": "Wszystko, co możesz robić w {0}, z Twoimi uprawnieniami ({1})"
 }

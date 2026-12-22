@@ -246,5 +246,7 @@
   "Or sign in with": "Veya şununla oturum açın",
   "Language": "Dil",
   "Use {0} through MCP with your permissions.": "{0} uygulamasını yetkilerinizle MCP üzerinden kullanma.",
-  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Bu uygulama kendini kaydetti; adı doğrulanmamıştır. Yanıtınızdan sonra {0} adresine dönersiniz."
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Bu uygulama kendini kaydetti; adı doğrulanmamıştır. Yanıtınızdan sonra {0} adresine dönersiniz.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Bu uygulama bu bilgisayarda çalışıyor. Yalnızca az önce kendiniz başlattıysanız izin verin.",
+  "Everything you may do in {0}, with your permissions ({1})": "{0} içinde yapabileceğiniz her şey, yetkilerinizle ({1})"
 }

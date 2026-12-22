@@ -246,5 +246,7 @@
   "Or sign in with": "Ou entre com",
   "Language": "Idioma",
   "Use {0} through MCP with your permissions.": "Usar {0} através do MCP com as suas permissões.",
-  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Esta aplicação registou-se a si própria; o nome não está verificado. Após a sua resposta, regressa a {0}."
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Esta aplicação registou-se a si própria; o nome não está verificado. Após a sua resposta, regressa a {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Esta aplicação é executada neste computador. Permita-a apenas se a acabou de iniciar.",
+  "Everything you may do in {0}, with your permissions ({1})": "Tudo o que pode fazer em {0}, com as suas permissões ({1})"
 }

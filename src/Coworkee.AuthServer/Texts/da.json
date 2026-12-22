@@ -246,5 +246,7 @@
   "Or sign in with": "Eller log ind med",
   "Language": "Sprog",
   "Use {0} through MCP with your permissions.": "Brug {0} via MCP med dine rettigheder.",
-  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Dette program har registreret sig selv; navnet er ikke bekræftet. Efter dit svar vender du tilbage til {0}."
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Dette program har registreret sig selv; navnet er ikke bekræftet. Efter dit svar vender du tilbage til {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Dette program kører på denne computer. Tillad det kun, hvis du selv lige har startet det.",
+  "Everything you may do in {0}, with your permissions ({1})": "Alt, hvad du må i {0}, med dine rettigheder ({1})"
 }
