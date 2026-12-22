@@ -11,7 +11,7 @@ Users with `ApiKeys.Create` open *My profile › API keys* (`/profile/api-keys`)
 - the permissions of the key, picked from what the user may do right now: with an active role chosen in the app, only that role's permissions. Other permissions are not offered, and the API refuses them (`403 api_keys.scopes`),
 - optionally the groups the key is [restricted to](#restricted-to-groups).
 
-A user has at most 20 keys that are neither revoked nor expired (`Coworkee:ApiKeys:MaxActivePerUser`, `409 api_keys.limit` beyond), and creating keys is rate limited (policy `apiKeys`, 10 per minute and user). Someone signed in as another user ([Log in as](../features/identity.md#log-in-as-another-user)) cannot create, change or delete keys for him (`403 auth.impersonating`).
+A user has at most 20 keys that are neither revoked nor expired (`Coworkee:ApiKeys:MaxActivePerUser`, `409 api_keys.limit` beyond), and creating keys is rate limited (policy `apiKeys`, 10 per minute and user). Someone signed in as another user ([Log in as](../features/identity.md#log-in-as-another-user)) cannot create, change, revoke or delete keys for him (`403 auth.impersonating`).
 
 The key is shown once: `cwk_` and 64 hex characters (256 random bits). The server stores only its SHA-256 hash and compares hashes in fixed time; the first 10 characters stay visible so people can tell their keys apart. A lost key cannot be shown again: revoke it and create a new one.
 

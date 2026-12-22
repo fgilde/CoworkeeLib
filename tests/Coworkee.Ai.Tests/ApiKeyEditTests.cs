@@ -96,6 +96,25 @@ public sealed class ApiKeyEditTests(AiApp app) : IAsyncLifetime
         (await owner.GetFromJsonAsync<ApiKeyDto[]>("/api/v1/identity/api-keys", Ct))!.ShouldBeEmpty();
     }
 
+    // ApiKeys.Manage without ApiKeys.Create is enough for the keys of others (here of a user who lost the right to keys); without either nothing
+    [Fact]
+    public async Task A_manager_without_own_keys_revokes_and_deletes_the_keys_of_others()
+    {
+        var ownerId = await app.UserAsync(Admin, ApiKeyPermissions.Create, AiPermissions.Chat);
+        var owner = app.As(ownerId, _setup.TenantId);
+        var created = await CreateAsync(owner, AiPermissions.Chat);
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/permissions/grants/User/{ownerId}", new NameListRequest([AiPermissions.Chat]), Ct)).EnsureSuccessStatusCode();
+        var manager = app.As(await app.UserAsync(Admin, ApiKeyPermissions.Manage, AiPermissions.Chat), _setup.TenantId);
+        var nobody = app.As(await app.UserAsync(Admin, AiPermissions.Chat), _setup.TenantId);
+
+        (await nobody.PostAsync($"/api/v1/identity/api-keys/{created.Key.Id}/revoke", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await manager.PostAsync($"/api/v1/identity/api-keys/{created.Key.Id}/revoke", null, Ct)).EnsureSuccessStatusCode();
+        (await nobody.DeleteAsync($"/api/v1/identity/api-keys/{created.Key.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await manager.DeleteAsync($"/api/v1/identity/api-keys/{created.Key.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await app.InDbAsync(db => db.Set<Coworkee.Identity.ApiKeys.ApiKey>().IgnoreQueryFilters().AnyAsync(k => k.Id == created.Key.Id, Ct))).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task A_key_restricted_to_groups_sees_only_those_and_can_be_moved_to_others()
     {
