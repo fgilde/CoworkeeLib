@@ -298,7 +298,10 @@ public sealed partial class CoworkeeApp
     private void AddMcpResource(IResourceBuilder<ProjectResource> auth, IResourceBuilder<ProjectResource> host)
     {
         var index = _mcpResources++;
-        auth.WithSetting(s => s.Coworkee.Auth.McpResources[index], ReferenceExpression.Create($"{PublicUrl(host)}/mcp"));
+        var resource = ReferenceExpression.Create($"{PublicUrl(host)}/mcp");
+        auth.WithSetting(s => s.Coworkee.Auth.McpResources[index], resource);
+        // and the host names this address in its protected resource metadata, not the Host header of a request (CoworkeeMcpOptions.Resource)
+        host.WithEnvironment("Coworkee__Mcp__Resource", resource);
     }
 
     // Aspire 17 marks AddProject obsolete; AddDotnetProject returns a DotnetProjectResource (no ProjectResource, no watch yet), which would change every

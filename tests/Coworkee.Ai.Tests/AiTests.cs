@@ -298,5 +298,28 @@ public sealed class AiTests(AiApp app) : IAsyncLifetime
         other.Headers.WwwAuthenticate.ToString().ShouldNotContain("resource_metadata");
     }
 
+    [Fact]
+    public async Task Mcp_metadata_names_the_configured_address_whatever_the_host_header_and_is_not_stored()
+    {
+        var mcp = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.Extensions.Options.IOptions<Coworkee.Ai.Mcp.CoworkeeMcpOptions>>(app.App.Services).Value;
+        mcp.Resource = "https://app.example/mcp";
+        try
+        {
+            var anonymous = app.App.GetTestClient();
+            anonymous.DefaultRequestHeaders.Host = "evil.test";
+
+            var refused = await anonymous.PostAsJsonAsync("/mcp", new { jsonrpc = "2.0", id = 1, method = "tools/list" }, Ct);
+            var metadata = await anonymous.GetAsync("/.well-known/oauth-protected-resource/mcp", Ct);
+
+            refused.Headers.WwwAuthenticate.ToString().ShouldBe("Bearer resource_metadata=\"https://app.example/.well-known/oauth-protected-resource/mcp\"");
+            (await metadata.Content.ReadFromJsonAsync<JsonObject>(Ct))!["resource"]!.GetValue<string>().ShouldBe("https://app.example/mcp");
+            metadata.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        }
+        finally
+        {
+            mcp.Resource = null;
+        }
+    }
+
     private Task<Guid> UserAsync(params string[] permissions) => app.UserAsync(Admin, permissions);
 }

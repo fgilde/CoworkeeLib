@@ -156,7 +156,7 @@ A token for the MCP server carries its address as its only audience (`aud: "http
 { "Coworkee": { "Auth": { "McpResources": ["https://myapp.example/mcp", "https://api.myapp.example/mcp"] } } }
 ```
 
-The web host answers the metadata for the app's address itself and passes the client's access token on, so the app's address (`https://myapp.example/mcp`) works for OAuth too; the API's own address does as well.
+The web host answers the metadata for the app's address itself and passes the client's access token on, so the app's address (`https://myapp.example/mcp`) works for OAuth too; the API's own address does as well. Both name the address of `Coworkee:Mcp:Resource` (the app host sets it per host), not the `Host` header of the request, and send the metadata with `Cache-Control: no-store`.
 
 ```http
 GET /.well-known/oauth-protected-resource/mcp

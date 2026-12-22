@@ -31,14 +31,21 @@ internal static class McpForwarding
         }
 
         var path = app.Configuration["Coworkee:Mcp:Path"] is { Length: > 1 } configured && configured[0] == '/' ? configured.TrimEnd('/') : "/mcp";
+        // the app's address as the app host configured it; the Host header only without one (development)
+        var resource = app.Configuration["Coworkee:Mcp:Resource"];
+        string Absolute(HttpContext context, string at) => McpResourceAddress.Under(resource, path, at) ?? Requested(context, at);
         // the same document as the API's (AiMcpServer), for the app's address: the auth server and the API scope of the web's own sign-in
-        var metadata = (HttpContext context) => Results.Json(new
+        var metadata = (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Json(new
         {
             resource = Absolute(context, path),
             authorization_servers = new[] { new Uri(options.Authority).AbsoluteUri },
             scopes_supported = options.Scopes.Append("offline_access").Distinct(StringComparer.Ordinal).ToArray(),
             bearer_methods_supported = new[] { "header" },
         }, JsonSerializerOptions.Default);
+        };
         app.MapGet(ResourceMetadataPath + path, metadata).AllowAnonymous();
         app.MapGet(ResourceMetadataPath, metadata).AllowAnonymous();
         app.MapForwarder(path + "/{**catch-all}", options.ApiAddress, config, transforms =>
@@ -85,7 +92,7 @@ internal static class McpForwarding
         });
     }
 
-    private static string Absolute(HttpContext context, string path) =>
+    private static string Requested(HttpContext context, string path) =>
         UriHelper.BuildAbsolute(context.Request.Scheme, context.Request.Host, context.Request.PathBase, path);
 
     // dot segments, backslashes and encoded slashes or dots could lead the forwarded path out of the MCP route

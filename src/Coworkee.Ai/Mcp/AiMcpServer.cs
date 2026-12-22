@@ -2,6 +2,7 @@ using System.Text.Json;
 using Coworkee.AspNetCore.Http;
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.Ai;
+using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -72,7 +73,7 @@ internal static class AiMcpServer
                 if (context.Response.StatusCode == StatusCodes.Status401Unauthorized && OAuthOf(context) is not null)
                 {
                     var current = context.Response.Headers.WWWAuthenticate.ToString();
-                    var metadata = $"resource_metadata=\"{PublicUrl(context, ResourceMetadataPath + options.Path)}\"";
+                    var metadata = $"resource_metadata=\"{PublicUrl(context, options, ResourceMetadataPath + options.Path)}\"";
                     context.Response.Headers.WWWAuthenticate = current.StartsWith("Bearer ", StringComparison.Ordinal) ? $"{current}, {metadata}" : $"Bearer {metadata}";
                 }
 
@@ -91,14 +92,21 @@ internal static class AiMcpServer
     }
 
     private static IResult ResourceMetadata(HttpContext context, CoworkeeMcpOptions options) => OAuthOf(context) is { } oauth
-        ? Results.Json(new ProtectedResourceMetadata
+        ? NoStore(context, Results.Json(new ProtectedResourceMetadata
         {
-            Resource = PublicUrl(context, options.Path),
+            Resource = PublicUrl(context, options, options.Path),
             AuthorizationServers = [oauth.Issuer],
             ScopesSupported = oauth.Scopes,
             BearerMethodsSupported = ["header"],
-        }, McpJsonUtilities.DefaultOptions)
+        }, McpJsonUtilities.DefaultOptions))
         : Results.NotFound();
+
+    // the document names the host it was asked for unless the address is configured: no shared cache may keep it for another
+    private static IResult NoStore(HttpContext context, IResult result)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return result;
+    }
 
     /// <summary>
     /// The auth server and scopes the API's token validation names (Coworkee:ApiAuth); null when the API takes no tokens of an auth server (API keys only).
@@ -113,9 +121,11 @@ internal static class AiMcpServer
             : null;
     }
 
-    // the address the client asked for, behind the ingress too (RequestOrigin trusts the forwarded scheme, host and port of the configured proxies only)
-    private static string PublicUrl(HttpContext context, string path) =>
-        new UriBuilder(RequestOrigin.Scheme(context), RequestOrigin.Host(context), RequestOrigin.Port(context), context.Request.PathBase.Value + path).Uri.AbsoluteUri;
+    // the configured address (CoworkeeMcpOptions.Resource), else the one the client asked for, behind the ingress too (RequestOrigin trusts the forwarded
+    // scheme, host and port of the configured proxies only)
+    private static string PublicUrl(HttpContext context, CoworkeeMcpOptions options, string path) =>
+        McpResourceAddress.Under(options.Resource, options.Path, path)
+        ?? new UriBuilder(RequestOrigin.Scheme(context), RequestOrigin.Host(context), RequestOrigin.Port(context), context.Request.PathBase.Value + path).Uri.AbsoluteUri;
 
     /// <summary>
     /// JSON bodies only and no foreign browser origins: a cross site form or text/plain post must not reach the tools with the cookie of a

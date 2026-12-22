@@ -156,7 +156,7 @@ Ein Token für den MCP-Server trägt dessen Adresse als einzige Audience (`aud: 
 { "Coworkee": { "Auth": { "McpResources": ["https://myapp.example/mcp", "https://api.myapp.example/mcp"] } } }
 ```
 
-Der Web-Host beantwortet die Metadaten für die Adresse der App selbst und gibt das Access Token des Clients weiter, die Adresse der App (`https://myapp.example/mcp`) funktioniert also auch mit OAuth; die eigene Adresse der API ebenso.
+Der Web-Host beantwortet die Metadaten für die Adresse der App selbst und gibt das Access Token des Clients weiter, die Adresse der App (`https://myapp.example/mcp`) funktioniert also auch mit OAuth; die eigene Adresse der API ebenso. Beide nennen die Adresse aus `Coworkee:Mcp:Resource` (der App-Host setzt sie je Host), nicht den `Host`-Header der Anfrage, und schicken die Metadaten mit `Cache-Control: no-store`.
 
 ```http
 GET /.well-known/oauth-protected-resource/mcp
