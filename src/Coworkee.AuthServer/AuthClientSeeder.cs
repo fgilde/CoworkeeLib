@@ -201,7 +201,7 @@ public sealed partial class AuthClientSeeder(IServiceScopeFactory scopes, IOptio
         return descriptor;
     }
 
-    /// <summary>The public client of remote MCP clients: PKCE, authorization code and refresh token, the standard scopes and the API scopes.</summary>
+    /// <summary>The public client of remote MCP clients: PKCE, authorization code and refresh token, the standard scopes and the API scopes, explicit consent.</summary>
     internal static OpenIddictApplicationDescriptor DescribeMcp(McpClientOptions mcp, AuthServerOptions options)
     {
         var descriptor = new OpenIddictApplicationDescriptor
@@ -209,7 +209,8 @@ public sealed partial class AuthClientSeeder(IServiceScopeFactory scopes, IOptio
             ClientId = mcp.ClientId,
             DisplayName = mcp.DisplayName,
             ClientType = ClientTypes.Public,
-            ConsentType = ConsentTypes.Implicit,
+            // any MCP server may name this client id: the user confirms each connection, as for a self-registered client
+            ConsentType = ConsentTypes.Explicit,
             Permissions =
             {
                 Permissions.Endpoints.Authorization,

@@ -148,7 +148,13 @@ Clients, die einen entfernten MCP-Server mit OAuth verbinden (Apps und Connector
 
 - Ein `401` von `/mcp` nennt die Protected Resource Metadata (RFC 9728): `WWW-Authenticate: Bearer resource_metadata="https://myapp.example/.well-known/oauth-protected-resource/mcp"`.
 - Die Metadaten, anonym unter `/.well-known/oauth-protected-resource/mcp` und `/.well-known/oauth-protected-resource`, nennen die Adresse des Servers (`resource`), den Auth-Server (`authorization_servers`, der Issuer, dessen Tokens die API prüft, `Coworkee:ApiAuth:Authority`), die Scopes (`scopes_supported`: der API-Scope, `{app}_api` aus dem App-Host, und `offline_access`) und `bearer_methods_supported: ["header"]`.
-- Der Auth-Server beantwortet `/.well-known/oauth-authorization-server` (RFC 8414) und `/.well-known/openid-configuration` mit denselben Endpunkten: `/connect/authorize`, `/connect/token`, PKCE mit `S256`. Er nimmt den Parameter `resource` (RFC 8707), den diese Clients schicken; die Audience des Tokens kommt weiter aus den Scopes.
+- Der Auth-Server beantwortet `/.well-known/oauth-authorization-server` (RFC 8414) und `/.well-known/openid-configuration` mit denselben Endpunkten: `/connect/authorize`, `/connect/token`, PKCE mit `S256`. Den Parameter `resource` (RFC 8707), den diese Clients schicken, nimmt er nur für die eigenen MCP-Server der App (`Coworkee:Auth:McpResources`, vom App-Host mit `https://<web>/mcp` und `https://<api>/mcp` gefüllt); jede andere Adresse lehnt er mit `invalid_target` ab.
+
+Ein Token für den MCP-Server trägt dessen Adresse als einzige Audience (`aud: "https://myapp.example/mcp"`) und gilt **nur auf `/mcp`**: Jede andere Route der API antwortet `401`, ein Token, das ein Connector hält, lässt sich also nicht gegen die REST-API verwenden. Der Client `mcp` und selbst registrierte Clients bekommen immer solche Tokens, auch ohne `resource`; andere Clients bekommen wie bisher die Audience der API.
+
+```json
+{ "Coworkee": { "Auth": { "McpResources": ["https://myapp.example/mcp", "https://api.myapp.example/mcp"] } } }
+```
 
 Der Web-Host beantwortet die Metadaten für die Adresse der App selbst und gibt das Access Token des Clients weiter, die Adresse der App (`https://myapp.example/mcp`) funktioniert also auch mit OAuth; die eigene Adresse der API ebenso.
 
@@ -163,7 +169,7 @@ GET /.well-known/oauth-protected-resource/mcp
 }
 ```
 
-Der Auth-Server legt beim ersten Start den öffentlichen Client **`mcp`** an: PKCE mit `S256`, Authorization Code und Refresh Token, die Scopes `openid profile email offline_access` und den API-Scope, die Redirect-URIs von ChatGPT und Claude. Er entsteht nur, wenn es keinen Client dieser ID gibt, und wird danach nie geändert, Administratoren dürfen ihn also bearbeiten; gelöscht, kommt er beim nächsten Start wieder. Von Hand angelegte Clients (etwa ein `chatgpt-mcp`) bleiben unberührt.
+Der Auth-Server legt beim ersten Start den öffentlichen Client **`mcp`** an: PKCE mit `S256`, Authorization Code und Refresh Token, die Scopes `openid profile email offline_access` und den API-Scope, die Redirect-URIs von ChatGPT und Claude, und ausdrückliche Zustimmung: Jeder MCP-Server kann die Client-ID `mcp` nennen, also bestätigt der Benutzer jede Verbindung (*MyApp über MCP mit Ihren Berechtigungen verwenden*). Er entsteht nur, wenn es keinen Client dieser ID gibt, und wird danach nie geändert, Administratoren dürfen ihn also bearbeiten; gelöscht, kommt er beim nächsten Start wieder. Von Hand angelegte Clients (etwa ein `chatgpt-mcp`) bleiben unberührt.
 
 ```json
 {
@@ -213,7 +219,7 @@ Content-Type: application/json
   "scope": "openid profile email offline_access myapp_api" }
 ```
 
-Ein registrierter Client fragt immer nach der Zustimmung des Benutzers; die Zustimmungsseite sagt dazu, dass er sich selbst registriert hat und wohin die Antwort zurückgeht. Unter *Administration > Identität > Anwendungen* trägt er den Chip *selbst registriert* (wann, für welchen Host) und lässt sich löschen; die Liste folgt jeder Änderung live. Der Aufbewahrungs-Job entfernt selbst registrierte Clients, die 30 Tage kein Token bekamen (*Ungenutzte selbst registrierte Anwendungen*, Tage unter *Aufbewahrung* einstellbar). Die Metadaten des Auth-Servers nennen außerdem `none` unter `token_endpoint_auth_methods_supported`, für öffentliche Clients.
+Ein registrierter Client fragt immer nach der Zustimmung des Benutzers; die Zustimmungsseite sagt dazu, dass er sich selbst registriert hat, dass sein Name nicht geprüft ist und wohin die Antwort zurückgeht (die Hosts seiner registrierten Redirect-URIs). Solange `Clients.DynamicRegistration` aus ist, bekommen auch vorher registrierte Clients keinen Code und kein Token. Unter *Administration > Identität > Anwendungen* trägt er den Chip *selbst registriert* (wann, für welchen Host) und lässt sich löschen; die Liste folgt jeder Änderung live. Der Aufbewahrungs-Job entfernt selbst registrierte Clients, die 30 Tage kein Token bekamen (*Ungenutzte selbst registrierte Anwendungen*, Tage unter *Aufbewahrung* einstellbar). Die Metadaten des Auth-Servers nennen außerdem `none` unter `token_endpoint_auth_methods_supported`, für öffentliche Clients.
 
 ![Die Zustimmungsseite nennt einen Client, der sich selbst registriert hat](../assets/screenshots/mcp-consent-self-registered-dark.png){ .shot }
 

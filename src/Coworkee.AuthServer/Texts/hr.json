@@ -245,5 +245,6 @@
   "Accept and continue": "Prihvati i nastavi",
   "Or sign in with": "Ili se prijavite putem",
   "Language": "Jezik",
-  "This application registered itself. After your answer you return to {0}.": "Ova se aplikacija sama registrirala. Nakon vašeg odgovora vraćate se na {0}."
+  "Use {0} through MCP with your permissions.": "Korištenje aplikacije {0} putem MCP-a s vašim dopuštenjima.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Ova se aplikacija sama registrirala; njezin naziv nije provjeren. Nakon vašeg odgovora vraćate se na {0}."
 }

@@ -3,9 +3,13 @@
 @{ ViewData["Title"] = T("Allow access"); }
 <h1>@T("Allow access")</h1>
 <p>@T("{0} asks for access to your account:", Model.ApplicationName)</p>
+@if (Model.McpOf is { } app)
+{
+  <p data-testid="consent-mcp"><strong>@T("Use {0} through MCP with your permissions.", app)</strong></p>
+}
 @if (Model.RegisteredItself is { } host)
 {
-  <p class="hint" data-testid="consent-self-registered">@T("This application registered itself. After your answer you return to {0}.", host)</p>
+  <p class="hint" data-testid="consent-self-registered">@T("This application registered itself; its name is not verified. After your answer you return to {0}.", host)</p>
 }
 <ul data-testid="consent-scopes">
   @foreach (var scope in Model.Scopes)

@@ -55,20 +55,6 @@ public sealed partial class AuthorizationCodeFlowTests(AuthApp app) : IAsyncLife
         root.GetProperty("code_challenge_methods_supported").EnumerateArray().Select(m => m.GetString()).ShouldBe(["S256"]);
     }
 
-    // the resource (RFC 8707) is the MCP server's address; the token's audience still comes from the scopes
-    [Fact]
-    public async Task Code_flow_takes_the_resource_of_an_mcp_client()
-    {
-        var flow = new OidcFlow(app) { Extra = { ["resource"] = "https://app.test/mcp" } };
-
-        var tokens = await flow.SignInAsync("admin@acme.test", "Admin#12345");
-
-        var access = new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString());
-        access.Audiences.ShouldContain("test_api");
-        access.Audiences.ShouldNotContain("https://app.test/mcp");
-        (await flow.RefreshAsync(tokens)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    }
-
     [Fact]
     public async Task Anonymous_authorize_redirects_to_login()
     {

@@ -61,7 +61,7 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
         html.ShouldContain("chatgpt.com");
         var (allowed, _) = await flow.PostFormAsync(page, [], "Allow");
         var tokens = await flow.RedeemAsync(await flow.FollowAsync(allowed));
-        new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString()).Audiences.ShouldContain("test_api");
+        new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString()).Audiences.ShouldBe([AuthApp.McpResource]);
         tokens.TryGetProperty("refresh_token", out _).ShouldBeTrue();
     }
 

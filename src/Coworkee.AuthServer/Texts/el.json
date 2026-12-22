@@ -245,5 +245,6 @@
   "Accept and continue": "Αποδοχή και συνέχεια",
   "Or sign in with": "Ή συνδεθείτε με",
   "Language": "Γλώσσα",
-  "This application registered itself. After your answer you return to {0}.": "Αυτή η εφαρμογή καταχωρίστηκε μόνη της. Μετά την απάντησή σας επιστρέφετε στο {0}."
+  "Use {0} through MCP with your permissions.": "Χρήση του {0} μέσω MCP με τα δικαιώματά σας.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Αυτή η εφαρμογή καταχωρίστηκε μόνη της· το όνομά της δεν έχει επαληθευτεί. Μετά την απάντησή σας επιστρέφετε στο {0}."
 }

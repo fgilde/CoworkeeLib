@@ -245,5 +245,6 @@
   "Accept and continue": "Zaakceptuj i kontynuuj",
   "Or sign in with": "Lub zaloguj się przez",
   "Language": "Język",
-  "This application registered itself. After your answer you return to {0}.": "Ta aplikacja zarejestrowała się sama. Po Twojej odpowiedzi wrócisz do {0}."
+  "Use {0} through MCP with your permissions.": "Korzystanie z {0} przez MCP z Twoimi uprawnieniami.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Ta aplikacja zarejestrowała się sama; jej nazwa nie jest zweryfikowana. Po Twojej odpowiedzi wrócisz do {0}."
 }

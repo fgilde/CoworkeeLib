@@ -245,5 +245,6 @@
   "Accept and continue": "Terima dan lanjutkan",
   "Or sign in with": "Atau masuk dengan",
   "Language": "Bahasa",
-  "This application registered itself. After your answer you return to {0}.": "Aplikasi ini mendaftar sendiri. Setelah jawaban Anda, Anda kembali ke {0}."
+  "Use {0} through MCP with your permissions.": "Menggunakan {0} melalui MCP dengan izin Anda.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Aplikasi ini mendaftarkan dirinya sendiri; namanya tidak diverifikasi. Setelah jawaban Anda, Anda kembali ke {0}."
 }

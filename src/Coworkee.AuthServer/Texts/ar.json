@@ -245,5 +245,6 @@
   "Accept and continue": "القبول والمتابعة",
   "Or sign in with": "أو سجّل الدخول باستخدام",
   "Language": "اللغة",
-  "This application registered itself. After your answer you return to {0}.": "سجّل هذا التطبيق نفسه. بعد إجابتك تعود إلى {0}."
+  "Use {0} through MCP with your permissions.": "استخدام {0} عبر MCP بصلاحياتك.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "سجّل هذا التطبيق نفسه بنفسه؛ اسمه غير موثَّق. بعد إجابتك ستعود إلى {0}."
 }

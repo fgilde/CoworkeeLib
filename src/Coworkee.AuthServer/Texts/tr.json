@@ -245,5 +245,6 @@
   "Accept and continue": "Kabul et ve devam et",
   "Or sign in with": "Veya şununla oturum açın",
   "Language": "Dil",
-  "This application registered itself. After your answer you return to {0}.": "Bu uygulama kendini kaydetti. Yanıtınızdan sonra {0} adresine dönersiniz."
+  "Use {0} through MCP with your permissions.": "{0} uygulamasını yetkilerinizle MCP üzerinden kullanma.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Bu uygulama kendini kaydetti; adı doğrulanmamıştır. Yanıtınızdan sonra {0} adresine dönersiniz."
 }

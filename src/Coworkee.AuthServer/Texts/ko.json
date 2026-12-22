@@ -245,5 +245,6 @@
   "Accept and continue": "동의하고 계속",
   "Or sign in with": "또는 다음으로 로그인",
   "Language": "언어",
-  "This application registered itself. After your answer you return to {0}.": "이 애플리케이션은 스스로 등록되었습니다. 응답 후 {0}(으)로 돌아갑니다."
+  "Use {0} through MCP with your permissions.": "내 권한으로 MCP를 통해 {0} 사용",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "이 애플리케이션은 스스로 등록되었으며 이름은 확인되지 않았습니다. 응답 후 {0}(으)로 돌아갑니다."
 }

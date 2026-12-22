@@ -27,6 +27,8 @@ namespace Coworkee.AuthServer.Tests;
 public class AuthApp : DatabaseFixture
 {
     public const string ClientId = "test-web";
+    /// <summary>The app's MCP server, the one resource (RFC 8707) the auth server takes.</summary>
+    public const string McpResource = "https://app.test/mcp";
     public const string RedirectUri = "https://client.test/signin-oidc";
     public const string ToolClientId = "test-tool";
     public const string ToolRedirectUri = "https://tool.test/oauth2/callback";
@@ -97,6 +99,7 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Auth:ApiScopes:test_api"] = "test_api",
             // what the template turns on together with the MCP server (Coworkee.Ai)
             ["Coworkee:Auth:DynamicRegistration:Enabled"] = "true",
+            ["Coworkee:Auth:McpResources:0"] = McpResource,
             ["Coworkee:Auth:Clients:0:ClientId"] = ClientId,
             ["Coworkee:Auth:Clients:0:DisplayName"] = "Test",
             ["Coworkee:Auth:Clients:0:RedirectUris:0"] = RedirectUri,
@@ -205,6 +208,7 @@ public class AuthApp : DatabaseFixture
             jwt.MapInboundClaims = false;
             jwt.BackchannelHttpHandler = App.GetTestServer().CreateHandler();
         });
+        builder.Services.PostConfigure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer", jwt => Coworkee.AspNetCore.Authentication.McpTokens.Apply(jwt));
         builder.Services.AddSingleton<Coworkee.Storage.IVirusScanner, FileNameVirusScanner>();
         builder.Services.RemoveAll<Coworkee.Mailing.IMailSender>();
         builder.Services.AddSingleton<Coworkee.Mailing.IMailSender>(Mails);
@@ -226,6 +230,9 @@ public class AuthApp : DatabaseFixture
 
         App.UseCoworkee();
         App.MapGet("/test/api", (System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("sub")?.Value)
+            .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
+        // the MCP route of the API: the one place a token for the MCP server works
+        App.MapGet("/mcp", (System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("sub")?.Value)
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
         App.MapGet("/test/me", (ICurrentUser user) => new { user.UserId, user.ClientId, user.TenantId })
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });

@@ -30,16 +30,23 @@ public sealed class McpClientTests(AuthApp app) : IAsyncLifetime
         // the API scope named like its resource; its alias Shop and the tools' rabbitmq-admin are not the API
         mcp.Scopes.ShouldBe(["email", "profile", "test_api"], ignoreOrder: true);
         mcp.ShowInLauncher.ShouldBeFalse();
+        mcp.ConsentType.ShouldBe("explicit");
     }
 
     [Fact]
     public async Task Chatgpt_signs_a_user_in_with_the_mcp_client_and_the_mcp_servers_resource()
     {
-        var flow = new OidcFlow(app, "mcp", ChatGpt) { Scope = "openid profile email offline_access test_api", Extra = { ["resource"] = "https://app.test/mcp" } };
+        var flow = new OidcFlow(app, "mcp", ChatGpt) { Scope = "openid profile email offline_access test_api", Extra = { ["resource"] = AuthApp.McpResource } };
+        await flow.LoginAsync("admin@acme.test", "Admin#12345", flow.AuthorizeUrl);
+        // any MCP server may name the mcp client: the user confirms each connection
+        var consent = await flow.FollowAsync(await flow.AuthorizeAsync());
+        var page = consent.RequestMessage!.RequestUri!.PathAndQuery;
+        page.ShouldStartWith("/Account/Consent");
+        var (allowed, _) = await flow.PostFormAsync(page, [], "Allow");
 
-        var tokens = await flow.SignInAsync("admin@acme.test", "Admin#12345");
+        var tokens = await flow.RedeemAsync(await flow.FollowAsync(allowed));
 
-        new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString()).Audiences.ShouldContain("test_api");
+        new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString()).Audiences.ShouldBe([AuthApp.McpResource]);
         tokens.TryGetProperty("refresh_token", out _).ShouldBeTrue();
     }
 

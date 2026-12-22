@@ -23,6 +23,13 @@ public sealed class AuthServerOptions
     /// <summary>The client created for remote MCP clients such as ChatGPT and Claude.</summary>
     public McpClientOptions McpClient { get; set; } = new();
 
+    /// <summary>
+    /// The public addresses of the app's MCP servers (<c>https://app.example/mcp</c>, the API's as well; the Aspire app host sets them): the only values of the
+    /// <c>resource</c> parameter (RFC 8707) the auth server takes, anything else is <c>invalid_target</c>. A token for one of them carries it as its audience
+    /// instead of the API's and works only on the MCP route; the <see cref="McpClient"/> and self-registered clients always get such tokens.
+    /// </summary>
+    public List<string> McpResources { get; set; } = [];
+
     /// <summary>Dynamic client registration (RFC 7591) for MCP clients; off by default.</summary>
     public DynamicClientRegistrationOptions DynamicRegistration { get; set; } = new();
 

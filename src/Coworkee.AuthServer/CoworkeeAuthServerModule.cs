@@ -124,9 +124,11 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
                     o.CodeChallengeMethods.Add(CodeChallengeMethods.Sha256);
                 });
                 server.RegisterScopes([Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.Roles, Scopes.OfflineAccess, .. options.ApiScopes.Keys]);
-                // MCP clients (ChatGPT, Claude) send the server's address as resource (RFC 8707). The audiences come from the scopes alone (AuthEndpoints.ResourcesAsync),
-                // so a resource changes nothing in the token: it is taken without a list of addresses or a permission per client
-                server.DisableResourceValidation().IgnoreResourcePermissions();
+                // MCP clients (ChatGPT, Claude) send the server's address as resource (RFC 8707): only the app's own MCP servers, anything else is invalid_target.
+                // A token for one carries it as its only audience (AuthEndpoints), so the API takes it on the MCP route alone. No permission per client and
+                // resource: every resource of the list is the app's own, and clients an administrator made by hand (ChatGPT's own client id) keep working
+                server.RegisterResources([.. options.McpResources]);
+                server.IgnoreResourcePermissions();
                 server.SetAccessTokenLifetime(options.AccessTokenLifetime);
                 AddCertificates(server, options, context.Configuration);
                 server.DisableAccessTokenEncryption();

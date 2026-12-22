@@ -245,5 +245,6 @@
   "Please accept the updated terms": "Bitte akzeptieren Sie die geänderten Bedingungen",
   "We changed what you agreed to. Accept to continue, or sign out.": "Wir haben geändert, wozu Sie Ihre Einwilligung gegeben haben. Akzeptieren Sie, um fortzufahren, oder melden Sie sich ab.",
   "Accept and continue": "Akzeptieren und fortfahren",
-  "This application registered itself. After your answer you return to {0}.": "Diese Anwendung hat sich selbst registriert. Nach Ihrer Antwort kehren Sie zu {0} zurück."
+  "Use {0} through MCP with your permissions.": "{0} über MCP mit Ihren Berechtigungen verwenden.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Diese Anwendung hat sich selbst registriert; ihr Name ist nicht geprüft. Nach Ihrer Antwort kehren Sie zu {0} zurück."
 }

@@ -245,5 +245,6 @@
   "Accept and continue": "Přijmout a pokračovat",
   "Or sign in with": "Nebo se přihlaste pomocí",
   "Language": "Jazyk",
-  "This application registered itself. After your answer you return to {0}.": "Tato aplikace se zaregistrovala sama. Po vaší odpovědi se vrátíte na {0}."
+  "Use {0} through MCP with your permissions.": "Používat {0} přes MCP s vašimi oprávněními.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Tato aplikace se zaregistrovala sama; její název není ověřen. Po vaší odpovědi se vrátíte na {0}."
 }

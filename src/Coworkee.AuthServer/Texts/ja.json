@@ -245,5 +245,6 @@
   "Accept and continue": "同意して続行",
   "Or sign in with": "または次でログイン",
   "Language": "言語",
-  "This application registered itself. After your answer you return to {0}.": "このアプリケーションは自己登録されました。回答後、{0} に戻ります。"
+  "Use {0} through MCP with your permissions.": "あなたの権限で MCP 経由で {0} を使用します。",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "このアプリケーションは自身で登録されました。名前は検証されていません。回答後、{0} に戻ります。"
 }
