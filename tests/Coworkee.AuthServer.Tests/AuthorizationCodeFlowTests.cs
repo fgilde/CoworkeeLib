@@ -42,6 +42,33 @@ public sealed partial class AuthorizationCodeFlowTests(AuthApp app) : IAsyncLife
         root.GetProperty("jwks_uri").GetString().ShouldStartWith("http://auth.dev.internal:7302/");
     }
 
+    // OAuth clients of MCP servers (ChatGPT, Claude) ask for the authorization server metadata of RFC 8414 before OpenID Connect discovery
+    [Fact]
+    public async Task Authorization_server_metadata_is_published()
+    {
+        using var metadata = JsonDocument.Parse(await app.Browser().GetStringAsync("/.well-known/oauth-authorization-server", Ct));
+        var root = metadata.RootElement;
+
+        root.GetProperty("issuer").GetString().ShouldBe("http://localhost/");
+        root.GetProperty("authorization_endpoint").GetString().ShouldBe("http://localhost/connect/authorize");
+        root.GetProperty("token_endpoint").GetString().ShouldBe("http://localhost/connect/token");
+        root.GetProperty("code_challenge_methods_supported").EnumerateArray().Select(m => m.GetString()).ShouldBe(["S256"]);
+    }
+
+    // the resource (RFC 8707) is the MCP server's address; the token's audience still comes from the scopes
+    [Fact]
+    public async Task Code_flow_takes_the_resource_of_an_mcp_client()
+    {
+        var flow = new OidcFlow(app) { Extra = { ["resource"] = "https://app.test/mcp" } };
+
+        var tokens = await flow.SignInAsync("admin@acme.test", "Admin#12345");
+
+        var access = new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString());
+        access.Audiences.ShouldContain("test_api");
+        access.Audiences.ShouldNotContain("https://app.test/mcp");
+        (await flow.RefreshAsync(tokens)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Anonymous_authorize_redirects_to_login()
     {

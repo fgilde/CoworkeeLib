@@ -276,5 +276,27 @@ public sealed class AiTests(AiApp app) : IAsyncLifetime
         (await writer.GetFromJsonAsync<AiToolDto[]>("/api/v1/ai/tools", Ct))!.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task Mcp_names_its_auth_server_to_oauth_clients_and_other_routes_keep_their_challenge()
+    {
+        var anonymous = app.App.GetTestClient();
+
+        var refused = await anonymous.PostAsJsonAsync("/mcp", new { jsonrpc = "2.0", id = 1, method = "tools/list" }, Ct);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        refused.Headers.WwwAuthenticate.ToString().ShouldBe("Bearer resource_metadata=\"http://localhost/.well-known/oauth-protected-resource/mcp\"");
+        foreach (var path in new[] { "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource" })
+        {
+            var metadata = (await anonymous.GetFromJsonAsync<JsonObject>(path, Ct))!;
+            metadata["resource"]!.GetValue<string>().ShouldBe("http://localhost/mcp");
+            metadata["authorization_servers"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["https://auth.test/"]);
+            metadata["scopes_supported"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["test_api", "offline_access"]);
+            metadata["bearer_methods_supported"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["header"]);
+        }
+
+        var other = await anonymous.GetAsync("/api/v1/ai/tools", Ct);
+        other.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        other.Headers.WwwAuthenticate.ToString().ShouldNotContain("resource_metadata");
+    }
+
     private Task<Guid> UserAsync(params string[] permissions) => app.UserAsync(Admin, permissions);
 }

@@ -118,9 +118,11 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         await browser.SendAsync(keyed, TestContext.Current.CancellationToken);
         using var token = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent("{}") };
         token.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "eyJ.some.jwt");
-        await browser.SendAsync(token, TestContext.Current.CancellationToken);
+        var refused = await browser.SendAsync(token, TestContext.Current.CancellationToken);
 
-        api.Authorizations.ShouldBe(["Bearer cwk_key", null]);
+        // the client's own access token goes along (OAuth clients such as ChatGPT), the session's never
+        api.Authorizations.ShouldBe(["Bearer cwk_key", "Bearer eyJ.some.jwt"]);
+        refused.Headers.WwwAuthenticate.ToString().ShouldBe("Bearer resource_metadata=\"http://localhost/.well-known/oauth-protected-resource/mcp\"");
         api.Headers[0].ShouldContain("mcp-protocol-version");
         api.Headers[0].ShouldContain("content-type");
         api.Headers.ShouldAllBe(h => !h.Contains("cookie") && !h.Contains("x-other") && !h.Contains("origin"));

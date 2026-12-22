@@ -1,5 +1,8 @@
+using System.Text.Json;
+using Coworkee.Contracts.Configuration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Configuration;
 using Yarp.ReverseProxy.Forwarder;
@@ -8,14 +11,18 @@ using Yarp.ReverseProxy.Transforms;
 namespace Coworkee.Bff;
 
 /// <summary>
-/// MCP clients reach the API's MCP server under the app's address with their API key. Only the key and the MCP headers go along: never the
-/// browser session, its cookies or its token, and no path that could step out of the MCP route.
+/// MCP clients reach the API's MCP server under the app's address with their API key or an access token of the auth server (OAuth clients such as
+/// ChatGPT and Claude). Only their own credential and the MCP headers go along: never the browser session, its cookies or its token, and no path
+/// that could step out of the MCP route. The protected resource metadata (RFC 9728) is answered here with the app's address, so OAuth clients find
+/// the auth server from the app's MCP address as well.
 /// </summary>
 internal static class McpForwarding
 {
     private static readonly string[] Allowed = ["Accept", "X-Api-Key", "Mcp-Session-Id", "Mcp-Protocol-Version", "Last-Event-ID", "User-Agent"];
 
-    public static void MapMcpForwarder(WebApplication app, string apiAddress, ForwarderRequestConfig config)
+    private const string ResourceMetadataPath = "/.well-known/oauth-protected-resource";
+
+    public static void MapMcpForwarder(WebApplication app, BffOptions options, ForwarderRequestConfig config)
     {
         // the same keys as the API's CoworkeeMcpOptions
         if (!app.Configuration.GetValue("Coworkee:Mcp:Enabled", true))
@@ -24,8 +31,28 @@ internal static class McpForwarding
         }
 
         var path = app.Configuration["Coworkee:Mcp:Path"] is { Length: > 1 } configured && configured[0] == '/' ? configured.TrimEnd('/') : "/mcp";
-        app.MapForwarder(path + "/{**catch-all}", apiAddress, config, transforms =>
+        // the same document as the API's (AiMcpServer), for the app's address: the auth server and the API scope of the web's own sign-in
+        var metadata = (HttpContext context) => Results.Json(new
         {
+            resource = Absolute(context, path),
+            authorization_servers = new[] { new Uri(options.Authority).AbsoluteUri },
+            scopes_supported = options.Scopes.Append("offline_access").Distinct(StringComparer.Ordinal).ToArray(),
+            bearer_methods_supported = new[] { "header" },
+        }, JsonSerializerOptions.Default);
+        app.MapGet(ResourceMetadataPath + path, metadata).AllowAnonymous();
+        app.MapGet(ResourceMetadataPath, metadata).AllowAnonymous();
+        app.MapForwarder(path + "/{**catch-all}", options.ApiAddress, config, transforms =>
+        {
+            // the API's 401 names its own metadata; the client asked the app's address, so it gets the app's
+            transforms.AddResponseTransform(transform =>
+            {
+                if (transform.HttpContext.Response.StatusCode == StatusCodes.Status401Unauthorized)
+                {
+                    transform.HttpContext.Response.Headers.WWWAuthenticate = $"Bearer resource_metadata=\"{Absolute(transform.HttpContext, ResourceMetadataPath + path)}\"";
+                }
+
+                return ValueTask.CompletedTask;
+            });
             transforms.CopyRequestHeaders = false;
             transforms.AddRequestTransform(transform =>
             {
@@ -38,7 +65,8 @@ internal static class McpForwarding
                     }
                 }
 
-                if (request.Headers.Authorization.ToString() is var authorization && authorization.StartsWith("Bearer " + Contracts.Identity.ApiKeyDefaults.Prefix, StringComparison.Ordinal))
+                // the client's own key or access token; the browser session's token lives in the session, never in this header
+                if (request.Headers.Authorization.ToString() is var authorization && authorization.StartsWith("Bearer ", StringComparison.Ordinal))
                 {
                     transform.ProxyRequest.Headers.TryAddWithoutValidation("Authorization", authorization);
                 }
@@ -56,6 +84,9 @@ internal static class McpForwarding
             endpoint.RequestDelegate = context => IsPlainPath(context) ? next(context) : Reject(context);
         });
     }
+
+    private static string Absolute(HttpContext context, string path) =>
+        UriHelper.BuildAbsolute(context.Request.Scheme, context.Request.Host, context.Request.PathBase, path);
 
     // dot segments, backslashes and encoded slashes or dots could lead the forwarded path out of the MCP route
     internal static bool IsPlainPath(HttpContext context)

@@ -33,6 +33,7 @@ public sealed class BffTests : IAsyncLifetime
             ["Coworkee:Bff:ForwardedPrefixes:0"] = "/admin/jobs",
             ["Coworkee:Bff:FrameAncestors:0"] = "https://desk.test/",
             ["Coworkee:Mcp:Path"] = "/ai/mcp",
+            ["Coworkee:Bff:Scopes:0"] = "app_api",
             ["Coworkee:AirWorks:Launcher"] = "overlay",
         });
         builder.AddCoworkeeBff();
@@ -97,6 +98,20 @@ public sealed class BffTests : IAsyncLifetime
     {
         (await _client.PostAsync("/ai/mcp", new StringContent("{}"), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadGateway);
         (await _client.PostAsync("/mcp", new StringContent("{}"), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // OAuth clients given the app's MCP address find the auth server here, under the app's address
+    [Theory]
+    [InlineData("/.well-known/oauth-protected-resource/ai/mcp")]
+    [InlineData("/.well-known/oauth-protected-resource")]
+    public async Task Mcp_resource_metadata_names_the_auth_server(string path)
+    {
+        var metadata = (await _client.GetFromJsonAsync<System.Text.Json.Nodes.JsonObject>(path, TestContext.Current.CancellationToken))!;
+
+        metadata["resource"]!.GetValue<string>().ShouldBe("http://localhost/ai/mcp");
+        metadata["authorization_servers"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["https://auth.test/"]);
+        metadata["scopes_supported"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["app_api", "offline_access"]);
+        metadata["bearer_methods_supported"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["header"]);
     }
 
     [Fact]

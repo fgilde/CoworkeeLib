@@ -68,6 +68,12 @@ public sealed class AiApp : DatabaseFixture
         builder.AddCoworkee<TestAiModule>();
         builder.Services.AddTestAuthentication();
         builder.Services.AddCoworkeeApiKeys();
+        // the API's token validation as the app host sets it (Coworkee:ApiAuth): the MCP server names this auth server to OAuth clients
+        builder.Services.Configure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme, jwt =>
+        {
+            jwt.Authority = "https://auth.test";
+            jwt.Audience = "test_api";
+        });
         builder.Services.AddHttpClient(AiChat.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Claude);
         builder.Services.AddHttpClient(N8nAiCredential.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => N8n);
         App = builder.Build();

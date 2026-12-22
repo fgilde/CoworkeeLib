@@ -3,8 +3,8 @@
 Jede Coworkee-App ist ein [MCP](https://modelcontextprotocol.io)-Server: Claude Desktop, Claude Code, VS Code, Cursor und andere MCP-Clients verbinden sich damit und nutzen die Werkzeuge der App als der Benutzer, dem der API-Schlüssel gehört. Es sind dieselben Werkzeuge wie beim [KI-Assistenten](ai.md); für MCP braucht es kein Modell und keinen KI-Anbieter.
 
 - **Transport**: Streamable HTTP, zustandslos, jede Anfrage wird für sich angemeldet.
-- **Adresse**: die API stellt ihn unter `/mcp` bereit. Der Web-Host leitet ihn ebenfalls weiter, Clients nutzen also die Adresse der App (`https://myapp.example/mcp`). Der Web-Host gibt nur den API-Schlüssel (`Authorization: Bearer cwk_…` oder `X-Api-Key`) und die MCP-Header weiter: nie die Browser-Sitzung, ihre Cookies oder ihr Token, und keinen Pfad mit Punkt-Segmenten oder kodierten Schrägstrichen.
-- **Wer**: Benutzer mit der Berechtigung `Ai.Chat`. Mit einem [API-Schlüssel](../security/api-keys.md) muss `Ai.Chat` unter den Berechtigungen des Schlüssels sein. Über den Web-Host funktionieren nur API-Schlüssel; die API selbst nimmt auch das Access Token einer Anmeldung.
+- **Adresse**: die API stellt ihn unter `/mcp` bereit. Der Web-Host leitet ihn ebenfalls weiter, Clients nutzen also die Adresse der App (`https://myapp.example/mcp`). Der Web-Host gibt nur die eigene Anmeldung des Clients (einen API-Schlüssel als `Authorization: Bearer cwk_…` oder `X-Api-Key`, oder ein Access Token des Auth-Servers) und die MCP-Header weiter: nie die Browser-Sitzung, ihre Cookies oder ihr Token, und keinen Pfad mit Punkt-Segmenten oder kodierten Schrägstrichen.
+- **Wer**: Benutzer mit der Berechtigung `Ai.Chat`. Mit einem [API-Schlüssel](../security/api-keys.md) muss `Ai.Chat` unter den Berechtigungen des Schlüssels sein. OAuth-Clients wie ChatGPT und Claude melden den Benutzer an und schicken stattdessen das Access Token; siehe [unten](#chatgpt-claude-und-andere-oauth-clients).
 - **Ratenlimit**: die Policy `ai` (standardmäßig 30 Anfragen pro Minute und Benutzer, `Coworkee:RateLimiting:Policies:ai`), gemeinsam mit dem Assistenten.
 
 ```json
@@ -141,6 +141,43 @@ var result = await client.CallToolAsync("query_data", new Dictionary<string, obj
 ```
 
 ![Konto > API-Schlüssel zeigt die MCP-Einrichtung mit dem neuen Schlüssel](../assets/screenshots/mcp-api-keys-light.png){ .shot }
+
+## ChatGPT, Claude und andere OAuth-Clients
+
+Clients, die einen entfernten MCP-Server mit OAuth verbinden (Apps und Connectors von ChatGPT, eigene Connectors von Claude, VS Code ohne Schlüssel), melden den Benutzer am Auth-Server der App an und nutzen das Access Token statt eines Schlüssels. Den Auth-Server finden sie selbst (MCP Authorization, 2025-06-18):
+
+- Ein `401` von `/mcp` nennt die Protected Resource Metadata (RFC 9728): `WWW-Authenticate: Bearer resource_metadata="https://myapp.example/.well-known/oauth-protected-resource/mcp"`.
+- Die Metadaten, anonym unter `/.well-known/oauth-protected-resource/mcp` und `/.well-known/oauth-protected-resource`, nennen die Adresse des Servers (`resource`), den Auth-Server (`authorization_servers`, der Issuer, dessen Tokens die API prüft, `Coworkee:ApiAuth:Authority`), die Scopes (`scopes_supported`: der API-Scope, `{app}_api` aus dem App-Host, und `offline_access`) und `bearer_methods_supported: ["header"]`.
+- Der Auth-Server beantwortet `/.well-known/oauth-authorization-server` (RFC 8414) und `/.well-known/openid-configuration` mit denselben Endpunkten: `/connect/authorize`, `/connect/token`, PKCE mit `S256`. Er nimmt den Parameter `resource` (RFC 8707), den diese Clients schicken; die Audience des Tokens kommt weiter aus den Scopes.
+
+Der Web-Host beantwortet die Metadaten für die Adresse der App selbst und gibt das Access Token des Clients weiter, die Adresse der App (`https://myapp.example/mcp`) funktioniert also auch mit OAuth; die eigene Adresse der API ebenso.
+
+```http
+GET /.well-known/oauth-protected-resource/mcp
+
+{
+  "resource": "https://myapp.example/mcp",
+  "authorization_servers": ["https://auth.myapp.example/"],
+  "bearer_methods_supported": ["header"],
+  "scopes_supported": ["myapp_api", "offline_access"]
+}
+```
+
+Der Auth-Server hat keine dynamische Client-Registrierung: den Client einmal unter *Administration > Identität > Anwendungen* (`/cw/admin/clients`) anlegen:
+
+| Feld | Wert |
+|---|---|
+| Client-ID | z. B. `chatgpt-mcp` oder `claude-mcp` |
+| Typ | vertraulich (beide Clients halten das Secret auf ihren Servern); öffentlich geht, wo der Client kein Secret schickt |
+| Grant Types | Authorization Code, Refresh Token (für `offline_access`, damit die Verbindung bleibt) |
+| Scopes | der API-Scope (`myapp_api`) und `offline_access`; `openid`, `profile`, `email`, wenn der Client sie anfragt |
+| Redirect-URIs | ChatGPT: `https://chatgpt.com/connector_platform_oauth_redirect`; Claude: `https://claude.ai/api/mcp/auth_callback` und `https://claude.com/api/mcp/auth_callback` |
+
+**ChatGPT** (Entwicklermodus, *Einstellungen > Apps & Connectors > Erstellen*): MCP-Server-URL `https://myapp.example/mcp`, Authentifizierung *OAuth*, Client-ID und Secret des Clients oben. Wo es die Adressen selbst abfragt: Autorisierungs-URL `https://auth.myapp.example/connect/authorize`, Token-URL `https://auth.myapp.example/connect/token`, Basis-URL des Autorisierungsservers `https://auth.myapp.example/`, Scopes `myapp_api offline_access`, Authentifizierungsmethode am Token-Endpunkt `client_secret_post` (bzw. `none` für einen öffentlichen Client); die Registrierungs-URL bleibt leer. Mit *OIDC* eingeschaltet: Konfigurations-URL `https://auth.myapp.example/.well-known/openid-configuration`, UserInfo `https://auth.myapp.example/connect/userinfo`, Scopes `openid profile email`.
+
+**Claude** (*Einstellungen > Connectors > Eigenen Connector hinzufügen*): URL `https://myapp.example/mcp`, unter *Erweiterte Einstellungen* Client-ID und Secret.
+
+Der Benutzer meldet sich auf der Anmeldeseite der App an, der Client handelt als dieser Benutzer: `Ai.Chat` und die Berechtigungen des Benutzers gelten wie bei einem Schlüssel.
 
 ## Sicherheit
 

@@ -456,7 +456,7 @@ public static class BffExtensions
                 : new Microsoft.AspNetCore.Mvc.DisableRequestSizeLimitAttribute());
         }
 
-        McpForwarding.MapMcpForwarder(app, options.ApiAddress, longRequests);
+        McpForwarding.MapMcpForwarder(app, options, longRequests);
         return app;
     }
 }
