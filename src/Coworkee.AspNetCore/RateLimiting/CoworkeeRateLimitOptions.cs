@@ -16,6 +16,9 @@ public sealed class CoworkeeRateLimitOptions
     /// <summary>Assistant chat, tools and MCP.</summary>
     public const string Ai = "ai";
 
+    /// <summary>Dynamic client registration of the auth server (<c>/connect/register</c>), per client IP address.</summary>
+    public const string ClientRegistration = "clientRegistration";
+
     /// <summary>Creating API keys.</summary>
     public const string ApiKeys = "apiKeys";
 
@@ -60,6 +63,7 @@ public sealed class CoworkeeRateLimitOptions
         [Auth] = new() { PermitLimit = 60 },
         [Ai] = new() { PermitLimit = 30 },
         [ApiKeys] = new() { PermitLimit = 10 },
+        [ClientRegistration] = new() { PermitLimit = 20, Partition = RateLimitPartition.IpAddress },
         [Upload] = new() { PermitLimit = 120 },
         [Tokens] = new() { PermitLimit = 120 },
         [Widgets] = new() { PermitLimit = 60, Partition = RateLimitPartition.IpAddress },

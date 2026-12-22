@@ -124,6 +124,11 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
                     o.CodeChallengeMethods.Add(CodeChallengeMethods.Sha256);
                 });
                 server.RegisterScopes([Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.Roles, Scopes.OfflineAccess, .. options.ApiScopes.Keys]);
+                // MCP clients (ChatGPT, Claude) send the server's address as resource (RFC 8707): only the app's own MCP servers, anything else is invalid_target.
+                // A token for one carries it as its only audience (AuthEndpoints), so the API takes it on the MCP route alone. No permission per client and
+                // resource: every resource of the list is the app's own, and clients an administrator made by hand (ChatGPT's own client id) keep working
+                server.RegisterResources([.. options.McpResources]);
+                server.IgnoreResourcePermissions();
                 server.SetAccessTokenLifetime(options.AccessTokenLifetime);
                 AddCertificates(server, options, context.Configuration);
                 server.DisableAccessTokenEncryption();
@@ -136,6 +141,10 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
                 {
                     aspNetCore.DisableTransportSecurityRequirement();
                 }
+
+                server.AddEventHandler<OpenIddictServerEvents.HandleConfigurationRequestContext>(handler => handler
+                    .UseInlineHandler(Clients.DynamicRegistration.AdvertiseAsync)
+                    .SetOrder(OpenIddictServerHandlers.Discovery.AttachEndpoints.Descriptor.Order + 2_000));
 
                 if (options is { DynamicBackchannel: true, Issuer: not null })
                 {
@@ -348,6 +357,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         }
 
         AuthEndpoints.Map(app);
+        Clients.DynamicRegistration.Map(app);
         app.MapRazorPages().RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Auth);
     }
 }

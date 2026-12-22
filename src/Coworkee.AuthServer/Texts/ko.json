@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "동의하신 내용이 변경되었습니다. 계속하려면 동의하거나 로그아웃하세요.",
   "Accept and continue": "동의하고 계속",
   "Or sign in with": "또는 다음으로 로그인",
-  "Language": "언어"
+  "Language": "언어",
+  "Use {0} through MCP with your permissions.": "내 권한으로 MCP를 통해 {0} 사용",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "이 애플리케이션은 스스로 등록되었으며 이름은 확인되지 않았습니다. 응답 후 {0}(으)로 돌아갑니다.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "이 애플리케이션은 이 컴퓨터에서 실행됩니다. 방금 직접 시작한 경우에만 허용하세요.",
+  "Everything you may do in {0}, with your permissions ({1})": "{0}에서 내 권한으로 할 수 있는 모든 것 ({1})"
 }

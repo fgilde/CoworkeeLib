@@ -77,6 +77,12 @@ internal sealed partial class OidcFlow(AuthApp app, string clientId = AuthApp.Cl
             form["client_secret"] = clientSecret;
         }
 
+        // OAuth clients of MCP servers name the resource in the token request as well (RFC 8707)
+        if (Extra.TryGetValue("resource", out var resource) && resource is not null)
+        {
+            form["resource"] = resource;
+        }
+
         var token = await Browser.PostAsync("/connect/token", new FormUrlEncodedContent(form), Ct);
         token.StatusCode.ShouldBe(HttpStatusCode.OK, await token.Content.ReadAsStringAsync(Ct));
         return JsonDocument.Parse(await token.Content.ReadAsStringAsync(Ct)).RootElement;

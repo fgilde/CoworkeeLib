@@ -42,6 +42,19 @@ public sealed partial class AuthorizationCodeFlowTests(AuthApp app) : IAsyncLife
         root.GetProperty("jwks_uri").GetString().ShouldStartWith("http://auth.dev.internal:7302/");
     }
 
+    // OAuth clients of MCP servers (ChatGPT, Claude) ask for the authorization server metadata of RFC 8414 before OpenID Connect discovery
+    [Fact]
+    public async Task Authorization_server_metadata_is_published()
+    {
+        using var metadata = JsonDocument.Parse(await app.Browser().GetStringAsync("/.well-known/oauth-authorization-server", Ct));
+        var root = metadata.RootElement;
+
+        root.GetProperty("issuer").GetString().ShouldBe("http://localhost/");
+        root.GetProperty("authorization_endpoint").GetString().ShouldBe("http://localhost/connect/authorize");
+        root.GetProperty("token_endpoint").GetString().ShouldBe("http://localhost/connect/token");
+        root.GetProperty("code_challenge_methods_supported").EnumerateArray().Select(m => m.GetString()).ShouldBe(["S256"]);
+    }
+
     [Fact]
     public async Task Anonymous_authorize_redirects_to_login()
     {

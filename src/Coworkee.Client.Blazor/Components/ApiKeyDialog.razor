@@ -1,5 +1,15 @@
+@using Coworkee.Client.Blazor.Components.Groups
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="api-key-dialog">
     <DialogContent>
+        @if (Key is { } existing)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3" data-testid="api-key-editing">
+                <b>@existing.Name</b> <code>@existing.Prefix…</code><br />
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@L["The changes apply to the next request with the key; its secret stays the same."]</MudText>
+            </MudText>
+        }
+        else
+        {
         <PermissionView Permission="@ApiKeyPermissions.CreatePublishable">
             <MudToggleGroup T="ApiKeyKind" Value="_kind" ValueChanged="ChangeKindAsync" Color="Color.Primary" Outlined="true" Delimiters="true" Size="Size.Small"
                             Class="mb-1" data-testid="api-key-kind">
@@ -33,6 +43,15 @@
                       Error="@(InvalidRange is not null)" ErrorText="@(InvalidRange is { } range ? L["{0} is not an IP address or range like 203.0.113.0/24.", range] : null)"
                       HelperText="@L["Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address."]"
                       Class="mb-4" data-testid="api-key-ranges" />
+        }
+        @if (_groupsShown)
+        {
+            <GroupPickerField Value="_groupIds" ValueChanged="ids => _groupIds = [.. ids]" Label="@L["Restrict to groups"]" ShowIncludeSubgroups="true"
+                              Nodes="_groupNodes" KnownNames="_groupNames" TestId="api-key-groups" />
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-4">
+                @L["Optional: the key sees the data of these groups only. Nothing chosen: every group you reach."]
+            </MudText>
+        }
         <MudStack Row="true" AlignItems="AlignItems.Center">
             <MudText Typo="Typo.subtitle2">@L["Permissions"]</MudText>
             <MudSpacer />
@@ -73,6 +92,6 @@
     <DialogActions>
         <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateAsync" Disabled="@(!CanCreate)"
-                   data-testid="api-key-create">@L["Create key"]</MudButton>
+                   data-testid="api-key-create">@(Key is null ? L["Create key"] : L["Save"])</MudButton>
     </DialogActions>
 </MudDialog>

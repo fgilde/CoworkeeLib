@@ -7,13 +7,14 @@ using Microsoft.Extensions.Logging;
 namespace Coworkee.Identity.Users;
 
 internal sealed class StartImpersonationHandler(
-    ICurrentUser currentUser, ImpersonationRules rules, ImpersonationTickets tickets, AdminReach reach, ILogger<StartImpersonationHandler> logger)
+    ICurrentUser currentUser, ImpersonationRules rules, ImpersonationTickets tickets, AdminReach reach, Application.Groups.IGroupScope scope,
+    ILogger<StartImpersonationHandler> logger)
     : IHandler<StartImpersonation, Result<ImpersonationTicketDto>>
 {
     public async Task<Result<ImpersonationTicketDto>> HandleAsync(StartImpersonation command, CancellationToken cancellationToken)
     {
-        // a service client holding the permission has no sign-in to switch
-        if (currentUser.UserId is not { } me)
+        // a service client holding the permission has no sign-in to switch; a key restricted to groups would leave them as the other user
+        if (currentUser.UserId is not { } me || await scope.RestrictionAsync(cancellationToken) is not null)
         {
             return ImpersonationRules.Forbidden;
         }

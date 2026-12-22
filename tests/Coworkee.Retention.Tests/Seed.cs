@@ -75,6 +75,15 @@ public static class Seed
             {
                 CreationDate = now.UtcDateTime, ExpirationDate = now.UtcDateTime.AddHours(1), Status = Statuses.Revoked, Type = "access_token", Subject = userId.ToString(),
             });
+            // a client that registered itself (RFC 7591) and never got a token
+            db.Add(new OpenIddictEntityFrameworkCoreApplication<Guid>
+            {
+                ClientId = $"dcr_{Guid.CreateVersion7(now):N}", ClientType = ClientTypes.Public, DisplayName = tag,
+                Properties = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+                {
+                    ["coworkee_registration"] = new Contracts.Identity.ClientRegistrationDto(now, "127.0.0.1"),
+                }, System.Text.Json.JsonSerializerOptions.Web),
+            });
             return db.SaveChangesAsync();
         });
         return [fileBlob, backupBlob];

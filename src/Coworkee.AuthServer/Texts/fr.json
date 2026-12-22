@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Nous avons modifié ce que vous avez accepté. Acceptez pour continuer ou déconnectez-vous.",
   "Accept and continue": "Accepter et continuer",
   "Or sign in with": "Ou connectez-vous avec",
-  "Language": "Langue"
+  "Language": "Langue",
+  "Use {0} through MCP with your permissions.": "Utiliser {0} via MCP avec vos autorisations.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Cette application s'est enregistrée elle-même ; son nom n'est pas vérifié. Après votre réponse, vous revenez à {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Cette application s'exécute sur cet ordinateur. Ne l'autorisez que si vous venez de la lancer vous-même.",
+  "Everything you may do in {0}, with your permissions ({1})": "Tout ce que vous pouvez faire dans {0}, avec vos autorisations ({1})"
 }

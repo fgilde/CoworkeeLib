@@ -290,6 +290,78 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         await _keys.Received(1).RevokeAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task An_active_key_changes_its_permissions_and_groups_in_the_dialog()
+    {
+        var hamburg = new MyGroupDto(Guid.CreateVersion7(), null, "0001", "Hamburg", true, false);
+        var bremen = new MyGroupDto(Guid.CreateVersion7(), null, "0002", "Bremen", true, false);
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns([hamburg, bremen]);
+        var key = Key("Script") with { GroupIds = [hamburg.Id] };
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
+        _keys.GetScopesAsync(Arg.Any<ApiKeyKind>(), Arg.Any<CancellationToken>()).Returns([new PermissionGroupDto("Ai", "AI", [new PermissionDto(AiPermissions.Chat, "Use the assistant", [])]),
+            Notes(new PermissionDto("Notes.Write", "Write notes", []))]);
+        _keys.UpdateAsync(key.Id, Arg.Any<UpdateApiKeyRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call => key with { Scopes = call.Arg<UpdateApiKeyRequest>().Scopes, GroupIds = call.Arg<UpdateApiKeyRequest>().GroupIds });
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<ProfileApiKeys>();
+        page.WaitForAssertion(() => page.Find("[data-testid='api-key-groups']").InnerHtml.ShouldContain(">1<"));
+
+        var editing = page.Find("[data-testid='api-key-edit']").ClickAsync(new());
+
+        // the dialog starts from the key: its permissions checked, its group chosen, no name or expiry to set again
+        dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(2));
+        dialogs.Find("[data-testid='api-key-editing']").TextContent.ShouldContain("Script");
+        dialogs.FindAll("[data-testid='api-key-name']").ShouldBeEmpty();
+        dialogs.Find($"[data-permission='{AiPermissions.Chat}'] input").HasAttribute("checked").ShouldBeTrue();
+        dialogs.Find("[data-testid='api-key-groups-groups']").TextContent.ShouldContain("Hamburg");
+        await dialogs.Find("[data-permission='Notes.Write'] input").ChangeAsync(new() { Value = true });
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key with { Scopes = [AiPermissions.Chat, "Notes.Write"] }]);
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='api-key-create']").ClickAsync(new()));
+        await editing;
+
+        await _keys.Received(1).UpdateAsync(key.Id, Arg.Is<UpdateApiKeyRequest>(r => r.Scopes.SequenceEqual(new[] { AiPermissions.Chat, "Notes.Write" })
+            && r.GroupIds!.SequenceEqual(new[] { hamburg.Id })), Arg.Any<CancellationToken>());
+        await _keys.DidNotReceive().CreateAsync(Arg.Any<CreateApiKeyRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_revoked_key_is_deleted_after_asking_and_cannot_be_edited()
+    {
+        var key = Key("Old script") with { RevokedAt = DateTimeOffset.UtcNow };
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<ProfileApiKeys>();
+        page.WaitForAssertion(() => page.Find("[data-testid='api-key-delete']"));
+        page.FindAll("[data-testid='api-key-edit']").ShouldBeEmpty();
+
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        var deleting = page.Find("[data-testid='api-key-delete']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("for good"));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
+        await deleting;
+
+        await _keys.Received(1).DeleteAsync(key.Id, Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
+    }
+
+    [Fact]
+    public async Task Administrators_delete_revoked_keys_of_everyone()
+    {
+        _odata.With("ApiKeys", Key("Claude Desktop"), Key("Nightly import") with { RevokedAt = DateTimeOffset.UtcNow });
+        Api.GetUserNamesAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, string> { [AdaId] = "Ada Lovelace" });
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Pages.Admin.ApiKeys>();
+        page.WaitForAssertion(() => page.Find("[data-testid='delete-Nightly import']"));
+        page.FindAll("[data-testid='delete-Claude Desktop']").ShouldBeEmpty();
+
+        var deleting = page.Find("[data-testid='delete-Nightly import']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Ada Lovelace"));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
+        await deleting;
+
+        await _keys.Received(1).DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
     private static PermissionGroupDto Notes(params PermissionDto[] permissions) => new("Notes", "Notes", permissions);
 
     // the textareas check while typing: a pause re-renders them, and an input found just before refers to the former render
@@ -330,6 +402,56 @@ public sealed class ApiKeyPagesTests : ClientTestBase
             new EntityChangedPayload("AiChatSession", Guid.NewGuid().ToString(), EntityChangedPayload.Created, [])));
         await _keys.DidNotReceive().GetMineAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task The_mcp_block_lists_what_chatgpt_and_claude_ask_for_and_follows_changes()
+    {
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns(OAuth("mcp", null));
+        var page = Render<ProfileApiKeys>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='mcp-oauth']").ShouldNotBeNull());
+        page.Find("[data-testid='mcp-oauth-url']").TextContent.ShouldEndWith("/mcp");
+        page.Find("[data-testid='mcp-oauth-client-id']").TextContent.ShouldBe("mcp");
+        page.Find("[data-testid='mcp-oauth-auth-method']").TextContent.ShouldBe("none");
+        page.Find("[data-testid='mcp-oauth-authorization']").TextContent.ShouldBe("https://auth.test/connect/authorize");
+        page.Find("[data-testid='mcp-oauth-token']").TextContent.ShouldBe("https://auth.test/connect/token");
+        page.Find("[data-testid='mcp-oauth-issuer']").TextContent.ShouldBe("https://auth.test/");
+        page.Find("[data-testid='mcp-oauth-scopes']").TextContent.ShouldBe("app_api offline_access");
+        page.Find("[data-testid='mcp-oauth-discovery']").TextContent.ShouldBe("https://auth.test/.well-known/openid-configuration");
+        page.Find("[data-testid='mcp-oauth-userinfo']").TextContent.ShouldBe("https://auth.test/connect/userinfo");
+        page.Find("[data-testid='mcp-oauth-oidc-scopes']").TextContent.ShouldBe("openid profile email");
+        // no secret, no registration while self-registration is off: the fields stay empty
+        page.FindAll("[data-testid='mcp-oauth-client-secret'], [data-testid='mcp-oauth-registration']").ShouldBeEmpty();
+        page.Find("[data-field='registration']").TextContent.ShouldContain("leave empty");
+
+        // an administrator switches self-registration on (a global setting): the registration URL shows at once
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        page.WaitForAssertion(() => realtime.Invocations.ShouldContain((RealtimeHubMethods.Subscribe, Coworkee.Contracts.Settings.SettingTopics.Global)));
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns(OAuth("mcp", "https://auth.test/connect/register"));
+        await page.InvokeAsync(() => realtime.Push(Coworkee.Contracts.Settings.SettingTopics.Global, RealtimeEventTypes.Signal, new { }));
+        page.WaitForAssertion(() => page.Find("[data-testid='mcp-oauth-registration']").TextContent.ShouldBe("https://auth.test/connect/register"));
+
+        // the client mcp deleted and registration off: nothing to connect with, the section goes
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns(OAuth(null, null));
+        await page.InvokeAsync(() => realtime.Push(ClientEvents.Topic, RealtimeEventTypes.Signal, new { }));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='mcp-oauth']").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void Without_an_auth_server_or_its_administration_the_oauth_section_is_left_out()
+    {
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns<McpOAuthDto?>(_ => throw new Coworkee.Client.Blazor.Api.ApiException(404, null, null));
+
+        var page = Render<ProfileApiKeys>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='mcp-config']").ShouldNotBeNull());
+        page.FindAll("[data-testid='mcp-oauth']").ShouldBeEmpty();
+    }
+
+    private static McpOAuthDto OAuth(string? clientId, string? registration) => new("https://auth.test/", "https://auth.test/connect/authorize", "https://auth.test/connect/token",
+        "https://auth.test/connect/userinfo", "https://auth.test/.well-known/openid-configuration", ["app_api", "offline_access"], ["openid", "profile", "email"], clientId, registration);
 
     private static AngleSharp.Dom.IElement Origins(IRenderedComponent<MudDialogProvider> dialogs) =>
         dialogs.Find("textarea[data-testid='api-key-origins'], [data-testid='api-key-origins'] textarea");

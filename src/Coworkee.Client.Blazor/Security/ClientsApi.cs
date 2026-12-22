@@ -8,8 +8,8 @@ internal sealed class ClientsApi(HttpClient http) : ApiClientBase(http), IClient
     private const string Clients = "api/v1/identity/clients";
     private const string Scopes = "api/v1/identity/scopes";
 
-    public async Task<IReadOnlyList<ClientDto>> GetClientsAsync(CancellationToken cancellationToken = default) =>
-        await GetAsync<ClientDto[]>(Clients, cancellationToken);
+    public Task<Contracts.PagedResult<ClientDto>> GetClientsAsync(Contracts.PageRequest page, CancellationToken cancellationToken = default) =>
+        GetAsync<Contracts.PagedResult<ClientDto>>($"{Clients}?page={page.Page}&pageSize={page.PageSize}&search={Uri.EscapeDataString(page.Search ?? string.Empty)}", cancellationToken);
 
     public Task<ClientSecretDto> CreateClientAsync(ClientRequest client, CancellationToken cancellationToken = default) =>
         SendAsync<ClientSecretDto>(HttpMethod.Post, Clients, client, cancellationToken);

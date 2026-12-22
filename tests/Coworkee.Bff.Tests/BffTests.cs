@@ -1,3 +1,4 @@
+using Coworkee.Contracts.Configuration;
 using System.Net;
 using System.Net.Http.Json;
 using Coworkee.Contracts.Identity;
@@ -33,6 +34,7 @@ public sealed class BffTests : IAsyncLifetime
             ["Coworkee:Bff:ForwardedPrefixes:0"] = "/admin/jobs",
             ["Coworkee:Bff:FrameAncestors:0"] = "https://desk.test/",
             ["Coworkee:Mcp:Path"] = "/ai/mcp",
+            ["Coworkee:Bff:Scopes:0"] = "app_api",
             ["Coworkee:AirWorks:Launcher"] = "overlay",
         });
         builder.AddCoworkeeBff();
@@ -97,6 +99,51 @@ public sealed class BffTests : IAsyncLifetime
     {
         (await _client.PostAsync("/ai/mcp", new StringContent("{}"), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadGateway);
         (await _client.PostAsync("/mcp", new StringContent("{}"), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // OAuth clients given the app's MCP address find the auth server here, under the app's address
+    [Theory]
+    [InlineData("/.well-known/oauth-protected-resource/ai/mcp")]
+    [InlineData("/.well-known/oauth-protected-resource")]
+    public async Task Mcp_resource_metadata_names_the_auth_server(string path)
+    {
+        var metadata = (await _client.GetFromJsonAsync<System.Text.Json.Nodes.JsonObject>(path, TestContext.Current.CancellationToken))!;
+
+        metadata["resource"]!.GetValue<string>().ShouldBe("http://localhost/ai/mcp");
+        metadata["authorization_servers"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["https://auth.test/"]);
+        metadata["scopes_supported"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["app_api", "offline_access"]);
+        metadata["bearer_methods_supported"]!.AsArray().Select(s => s!.GetValue<string>()).ShouldBe(["header"]);
+    }
+
+    [Fact]
+    public async Task Mcp_resource_metadata_names_the_configured_address_not_the_host_header_and_is_not_stored()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Coworkee:Bff:Authority"] = "https://auth.test",
+            ["Coworkee:Bff:ClientId"] = "web",
+            ["Coworkee:Bff:ApiAddress"] = "http://api.test",
+            ["Coworkee:Bff:Scopes:0"] = "app_api",
+            ["Coworkee:Mcp:Resource"] = "https://app.example/mcp",
+        });
+        builder.AddCoworkeeBff();
+        await using var app = builder.Build();
+        app.MapCoworkeeBff();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        var client = app.GetTestClient();
+        var request = new HttpRequestMessage(HttpMethod.Get, "/.well-known/oauth-protected-resource/mcp");
+        request.Headers.Host = "evil.test";
+
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        (await response.Content.ReadFromJsonAsync<System.Text.Json.Nodes.JsonObject>(TestContext.Current.CancellationToken))!["resource"]!.GetValue<string>()
+            .ShouldBe("https://app.example/mcp");
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        McpResourceAddress.Under("https://app.example/base/mcp", "/mcp", "/.well-known/oauth-protected-resource/mcp")
+            .ShouldBe("https://app.example/base/.well-known/oauth-protected-resource/mcp");
+        McpResourceAddress.Under("https://app.example/other", "/mcp", "/x").ShouldBeNull();
     }
 
     [Fact]

@@ -36,6 +36,11 @@
                 {
                     <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => RevokeAsync(context.Item)" data-testid="@($"revoke-{context.Item.Name}")">@L["Revoke"]</MudButton>
                 }
+                else
+                {
+                    <MudIconButton Icon="@Icons.Material.Outlined.DeleteForever" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]"
+                                   OnClick="() => DeleteAsync(context.Item)" data-testid="@($"delete-{context.Item.Name}")" />
+                }
             </CellTemplate>
         </TemplateColumn>
     </Columns>

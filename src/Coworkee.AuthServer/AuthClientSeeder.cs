@@ -34,6 +34,12 @@ public sealed partial class AuthClientSeeder(IServiceScopeFactory scopes, IOptio
             }
         }
 
+        // created once, never updated: an administrator may change it; not managed, so the cleanup below leaves it as it leaves clients made by hand
+        if (options.Value.McpClient is { Enabled: true } mcp && await manager.FindByClientIdAsync(mcp.ClientId, cancellationToken) is null)
+        {
+            await manager.CreateAsync(DescribeMcp(mcp, options.Value), cancellationToken);
+        }
+
         var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
         foreach (var (name, resource) in options.Value.ApiScopes)
         {
@@ -194,6 +200,47 @@ public sealed partial class AuthClientSeeder(IServiceScopeFactory scopes, IOptio
 
         return descriptor;
     }
+
+    /// <summary>The public client of remote MCP clients: PKCE, authorization code and refresh token, the standard scopes and the API scopes, explicit consent.</summary>
+    internal static OpenIddictApplicationDescriptor DescribeMcp(McpClientOptions mcp, AuthServerOptions options)
+    {
+        var descriptor = new OpenIddictApplicationDescriptor
+        {
+            ClientId = mcp.ClientId,
+            DisplayName = mcp.DisplayName,
+            ClientType = ClientTypes.Public,
+            // any MCP server may name this client id: the user confirms each connection, as for a self-registered client
+            ConsentType = ConsentTypes.Explicit,
+            Permissions =
+            {
+                Permissions.Endpoints.Authorization,
+                Permissions.Endpoints.Token,
+                Permissions.Endpoints.EndSession,
+                Permissions.GrantTypes.AuthorizationCode,
+                Permissions.GrantTypes.RefreshToken,
+                Permissions.ResponseTypes.Code,
+                Permissions.Scopes.Email,
+                Permissions.Scopes.Profile,
+            },
+            Requirements = { Requirements.Features.ProofKeyForCodeExchange },
+        };
+        foreach (var scope in McpScopes(mcp, options))
+        {
+            descriptor.Permissions.Add(Permissions.Prefixes.Scope + scope);
+        }
+
+        foreach (var uri in mcp.RedirectUris is { Count: > 0 } configured ? configured : [.. McpClientOptions.DefaultRedirectUris])
+        {
+            descriptor.RedirectUris.Add(new Uri(uri));
+        }
+
+        Clients.ClientApp.Of(null, null, null, showInLauncher: false).Write(descriptor);
+        return descriptor;
+    }
+
+    /// <summary>The API scopes of the MCP client: the configured ones, else those named like their resource (<c>{app}_api</c>, not aliases or tools' scopes).</summary>
+    internal static IReadOnlyList<string> McpScopes(McpClientOptions mcp, AuthServerOptions options) =>
+        mcp.Scopes is { Count: > 0 } configured ? configured : [.. options.ApiScopes.Where(s => s.Key == s.Value).Select(s => s.Key)];
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Seeding OpenID Connect clients failed; trying again shortly")]
     private partial void LogSeedFailed(Exception exception);

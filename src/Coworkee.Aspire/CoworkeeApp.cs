@@ -16,6 +16,7 @@ public sealed partial class CoworkeeApp
     private readonly List<IResourceBuilder<ProjectResource>> _apis = [];
     private readonly HashSet<Type> _added = [];
     private int _bffClients;
+    private int _mcpResources;
 
     internal CoworkeeApp(IDistributedApplicationBuilder builder, string name, CoworkeeAppOptions options)
     {
@@ -145,6 +146,7 @@ public sealed partial class CoworkeeApp
         AddKeycloakSignInSettings(api);
         WithSignInDesign(api);
         auth.WithSetting(s => s.Coworkee.Auth.ApiScopes[ApiAudience], ApiAudience);
+        AddMcpResource(auth, api);
         AddEnvironmentReader(api);
         _apis.Add(api);
         return Added<TProject>(api, suffix);
@@ -276,6 +278,8 @@ public sealed partial class CoworkeeApp
         }
 
         var redirect = PublicUrl(host);
+        // the API takes the tokens for this host's address, which forwards /mcp to it
+        api.WithEnvironment($"Coworkee__Mcp__Audiences__{_mcpResources}", AddMcpResource(auth, host));
         var index = _bffClients++;
         auth.WithSetting(s => s.Coworkee.Auth.Clients[index].ClientId, clientId)
             .WithSetting(s => s.Coworkee.Auth.Clients[index].DisplayName, displayName)
@@ -289,6 +293,17 @@ public sealed partial class CoworkeeApp
         }
 
         return host;
+    }
+
+    // the host's MCP server (its own or the API's through the BFF): the auth server issues tokens for this address (resource, RFC 8707) and no other
+    private ReferenceExpression AddMcpResource(IResourceBuilder<ProjectResource> auth, IResourceBuilder<ProjectResource> host)
+    {
+        var index = _mcpResources++;
+        var resource = ReferenceExpression.Create($"{PublicUrl(host)}/mcp");
+        auth.WithSetting(s => s.Coworkee.Auth.McpResources[index], resource);
+        // and the host names this address in its protected resource metadata, not the Host header of a request (CoworkeeMcpOptions.Resource)
+        host.WithEnvironment("Coworkee__Mcp__Resource", resource);
+        return resource;
     }
 
     // Aspire 17 marks AddProject obsolete; AddDotnetProject returns a DotnetProjectResource (no ProjectResource, no watch yet), which would change every

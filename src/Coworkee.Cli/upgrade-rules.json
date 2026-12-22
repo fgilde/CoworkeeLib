@@ -1746,7 +1746,22 @@
         { "id": "YamlDotNet", "version": "18.1.2" }
       ],
       "breaking": [
-        "Nextended 10.1.78 brings YamlDotNet 18.1.2 (GHSA-r5w3-c3gf-w53h), also where Aspire.Hosting brings 18.1.0, and MudBlazor.Extensions 9.15.2 takes it along: an app's own Nextended and MudBlazor.Extensions pins move up, an app's own YamlDotNet pin below 18.1.2 too, and the Nextended assemblies state their version (About)"
+        "Nextended 10.1.78 brings YamlDotNet 18.1.2 (GHSA-r5w3-c3gf-w53h), also where Aspire.Hosting brings 18.1.0, and MudBlazor.Extensions 9.15.2 takes it along: an app's own Nextended and MudBlazor.Extensions pins move up, an app's own YamlDotNet pin below 18.1.2 too, and the Nextended assemblies state their version (About)",
+        "API keys: ApiKey.GroupIds (column cw.ApiKeys.GroupIds) restricts a key to groups; add a migration.",
+        "Auth server: GET /api/v1/identity/clients answers a page (PagedResult<ClientDto>: items, totalCount; query page, pageSize up to 200, search) instead of every client; IClientsApi.GetClientsAsync takes a PageRequest. Code in the auth server keeps the whole list with GetClients.",
+        "API keys: creating a key with permissions its user does not have answers 403 (api_keys.scopes) instead of 400.",
+        "ApiKeyDto, CreateApiKeyRequest and ClientDto gained optional positional parameters (GroupIds, Registration with Adopted); regenerate OpenAPI snapshots and SDKs.",
+        "Auth server: the resource parameter (RFC 8707) is taken only for Coworkee:Auth:McpResources (the Aspire app host sets the web and api /mcp addresses); a token for one has it as its only audience and works on /mcp only. Apps without the app host configure McpResources, and on the API Coworkee:Mcp:Resource (its /mcp address) plus Coworkee:Mcp:Audiences (the web hosts forwarding /mcp): the API takes MCP tokens for those addresses only.",
+        "Auth server: the seeded mcp client asks the user's consent (explicit); an existing mcp client keeps its consent type, set it to explicit under Identity > Applications."
+      ],
+      "needsMigration": true,
+      "manual": [
+        {
+          "text": "MCP clients with OAuth (ChatGPT, Claude) may register themselves when the auth server turns it on, as the template does with ai: .WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true).",
+          "find": "AddAuthServer<",
+          "files": ["src/*.AppHost/*.cs"],
+          "unless": "DynamicRegistration"
+        }
       ]
     }
   ]

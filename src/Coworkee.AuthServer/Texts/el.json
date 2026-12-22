@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Αλλάξαμε αυτό που αποδεχτήκατε. Αποδεχτείτε για να συνεχίσετε ή αποσυνδεθείτε.",
   "Accept and continue": "Αποδοχή και συνέχεια",
   "Or sign in with": "Ή συνδεθείτε με",
-  "Language": "Γλώσσα"
+  "Language": "Γλώσσα",
+  "Use {0} through MCP with your permissions.": "Χρήση του {0} μέσω MCP με τα δικαιώματά σας.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Αυτή η εφαρμογή καταχωρίστηκε μόνη της· το όνομά της δεν έχει επαληθευτεί. Μετά την απάντησή σας επιστρέφετε στο {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Αυτή η εφαρμογή εκτελείται σε αυτόν τον υπολογιστή. Επιτρέψτε την μόνο αν την ξεκινήσατε εσείς μόλις τώρα.",
+  "Everything you may do in {0}, with your permissions ({1})": "Ό,τι επιτρέπεται να κάνετε στο {0}, με τα δικαιώματά σας ({1})"
 }

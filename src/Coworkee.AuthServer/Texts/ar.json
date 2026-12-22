@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "لقد غيّرنا ما وافقت عليه. اقبل للمتابعة أو سجّل الخروج.",
   "Accept and continue": "القبول والمتابعة",
   "Or sign in with": "أو سجّل الدخول باستخدام",
-  "Language": "اللغة"
+  "Language": "اللغة",
+  "Use {0} through MCP with your permissions.": "استخدام {0} عبر MCP بصلاحياتك.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "سجّل هذا التطبيق نفسه بنفسه؛ اسمه غير موثَّق. بعد إجابتك ستعود إلى {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "يعمل هذا التطبيق على هذا الحاسوب. اسمح به فقط إذا كنت قد شغّلته بنفسك للتو.",
+  "Everything you may do in {0}, with your permissions ({1})": "كل ما يُسمح لك به في {0}، بصلاحياتك ({1})"
 }

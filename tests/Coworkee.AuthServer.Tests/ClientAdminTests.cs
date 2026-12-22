@@ -47,6 +47,25 @@ public sealed class ClientAdminTests(AuthApp app) : IAsyncLifetime
         (await SendAsync(new CreateClient(Request("partner", "public", "implicit")))).Error!.Code.ShouldBe("auth.client_exists");
     }
 
+    // self-registered clients pile up: the Applications page reads a page from the database, searched by id, name or redirect address
+    [Fact]
+    public async Task The_clients_are_paged_and_searched_by_the_server()
+    {
+        foreach (var id in new[] { "paged-c", "paged-a", "paged-b" })
+        {
+            (await SendAsync(new CreateClient(Request(id, "public", "implicit")))).IsSuccess.ShouldBeTrue();
+        }
+
+        var first = (await SendAsync(new GetClientPage(new Contracts.PageRequest(1, 2, "PAGED-")))).Value;
+        var second = (await SendAsync(new GetClientPage(new Contracts.PageRequest(2, 2, "paged-")))).Value;
+
+        first.Items.Select(c => c.ClientId).ShouldBe(["paged-a", "paged-b"]);
+        first.TotalCount.ShouldBe(3);
+        second.Items.Select(c => c.ClientId).ShouldBe(["paged-c"]);
+        (await SendAsync(new GetClientPage(new Contracts.PageRequest(1, 50, "other.test")))).Value.TotalCount.ShouldBe(3);
+        (await SendAsync(new GetClientPage(new Contracts.PageRequest(1, 500)))).Error!.Kind.ShouldBe(ErrorKind.Validation);
+    }
+
     [Fact]
     public async Task Invalid_clients_are_refused()
     {
@@ -177,7 +196,7 @@ public sealed class ClientAdminTests(AuthApp app) : IAsyncLifetime
 
         await app.App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(Ct);
 
-        (await SendAsync(new GetClients())).Value.Select(c => c.ClientId).ShouldBe([AuthApp.ClientId, AuthApp.ToolClientId, AuthApp.SpaClientId, AuthApp.RabbitMqClientId, AuthApp.PdfToolsClientId, AuthApp.AdminPdfToolsClientId, "partner"], ignoreOrder: true);
+        (await SendAsync(new GetClients())).Value.Select(c => c.ClientId).ShouldBe([AuthApp.ClientId, AuthApp.ToolClientId, AuthApp.SpaClientId, AuthApp.RabbitMqClientId, AuthApp.PdfToolsClientId, AuthApp.AdminPdfToolsClientId, "mcp", "partner"], ignoreOrder: true);
         (await SendAsync(new GetScopes())).Value.Select(s => s.Name).ShouldBe(["rabbitmq-admin", "reports", "Shop", "test_api"], ignoreOrder: true);
     }
 

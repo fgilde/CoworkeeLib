@@ -1,16 +1,20 @@
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Results;
 using FluentValidation;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Coworkee.AuthServer.Clients;
 
-internal sealed class ClientHandlers(IOpenIddictApplicationManager applications, HostAccess host, ServiceClientRights rights)
+internal sealed class ClientHandlers(
+    IOpenIddictApplicationManager applications, HostAccess host, ServiceClientRights rights, Infrastructure.Persistence.CoworkeeDbContext db)
     : IHandler<GetClients, Result<IReadOnlyList<ClientDto>>>,
+      IHandler<GetClientPage, Result<Contracts.PagedResult<ClientDto>>>,
       IHandler<CreateClient, Result<ClientSecretDto>>,
       IHandler<UpdateClient, Result<ClientSecretDto>>,
       IHandler<RegenerateClientSecret, Result<ClientSecretDto>>,
@@ -36,6 +40,31 @@ internal sealed class ClientHandlers(IOpenIddictApplicationManager applications,
         }
 
         return clients.OrderBy(c => c.ClientId, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public async Task<Result<Contracts.PagedResult<ClientDto>>> HandleAsync(GetClientPage query, CancellationToken cancellationToken)
+    {
+        if (!await host.IsHostAsync(cancellationToken))
+        {
+            return HostAccess.Forbidden;
+        }
+
+        var all = db.Set<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<Guid>>().AsNoTracking();
+        if (query.Page.Search?.Trim().ToLowerInvariant() is { Length: > 0 } search)
+        {
+            all = all.Where(a => a.ClientId!.ToLower().Contains(search) || (a.DisplayName != null && a.DisplayName.ToLower().Contains(search))
+                || (a.RedirectUris != null && a.RedirectUris.ToLower().Contains(search)));
+        }
+
+        var page = query.Page;
+        var rows = await all.OrderBy(a => a.ClientId).Skip((page.Page - 1) * page.PageSize).Take(page.PageSize).ToListAsync(cancellationToken);
+        var clients = new List<ClientDto>(rows.Count);
+        foreach (var application in rows)
+        {
+            clients.Add(await ToDtoAsync(application, cancellationToken));
+        }
+
+        return new Contracts.PagedResult<ClientDto>(clients, await all.CountAsync(cancellationToken), page.Page, page.PageSize);
     }
 
     public async Task<Result<ClientSecretDto>> HandleAsync(CreateClient command, CancellationToken cancellationToken)
@@ -83,6 +112,13 @@ internal sealed class ClientHandlers(IOpenIddictApplicationManager applications,
         var descriptor = new OpenIddictApplicationDescriptor();
         await applications.PopulateAsync(descriptor, application!, cancellationToken);
         var secret = Apply(descriptor, command.Client);
+        // a self-registered client an administrator changed is his now: the retention keeps it
+        if (DynamicRegistration.Read(descriptor.Properties.ToImmutableDictionary()) is { Adopted: false } registration)
+        {
+            descriptor.Properties[DynamicRegistration.Property] = System.Text.Json.JsonSerializer.SerializeToElement(
+                registration with { Adopted = true }, System.Text.Json.JsonSerializerOptions.Web);
+        }
+
         await applications.UpdateAsync(application!, descriptor, cancellationToken);
         return new ClientSecretDto(command.Id, secret);
     }
@@ -201,7 +237,8 @@ internal sealed class ClientHandlers(IOpenIddictApplicationManager applications,
             app.ClientUri,
             app.LogoUrl,
             app.Description,
-            app.ShowInLauncher);
+            app.ShowInLauncher,
+            DynamicRegistration.Read(properties));
     }
 
     private static IEnumerable<string> Unprefixed(IEnumerable<string> permissions, string prefix) =>

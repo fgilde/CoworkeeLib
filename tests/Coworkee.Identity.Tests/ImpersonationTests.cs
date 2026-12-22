@@ -190,6 +190,9 @@ public sealed class ImpersonationTests(IdentityApp app) : IAsyncLifetime
         (await AsBobFromAdminAsync(bob, new DeleteMyAccount("bob@acme.test"))).Error!.Code.ShouldBe("auth.impersonating");
         (await AsBobFromAdminAsync(bob, new SetActiveRole(null))).Error!.Code.ShouldBe("auth.impersonating");
         (await AsBobFromAdminAsync(bob, new CreateApiKey(new CreateApiKeyRequest("key", null, DateTimeOffset.UtcNow.AddDays(1), [IdentityPermissions.Users.View])))).Error!.Code.ShouldBe("auth.impersonating");
+        (await AsBobFromAdminAsync(bob, new Coworkee.Identity.ApiKeys.UpdateApiKey(Guid.CreateVersion7(), new UpdateApiKeyRequest([IdentityPermissions.Users.View])))).Error!.Code.ShouldBe("auth.impersonating");
+        (await AsBobFromAdminAsync(bob, new Coworkee.Identity.ApiKeys.DeleteApiKey(Guid.CreateVersion7()))).Error!.Code.ShouldBe("auth.impersonating");
+        (await AsBobFromAdminAsync(bob, new Coworkee.Identity.ApiKeys.RevokeApiKey(Guid.CreateVersion7()))).Error!.Code.ShouldBe("auth.impersonating");
     }
 
     private async Task<TResult> AsBobFromAdminAsync<TResult>(Guid bob, IRequest<TResult> request)

@@ -27,6 +27,22 @@ namespace Coworkee.AuthServer.Tests;
 public class AuthApp : DatabaseFixture
 {
     public const string ClientId = "test-web";
+
+    private int _metadataReads;
+
+    /// <summary>Requests of the API keys page's handler for the auth server's metadata.</summary>
+    public int MetadataReads => Volatile.Read(ref _metadataReads);
+
+    private sealed class CountingHandler(Action counted) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            counted();
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
+    /// <summary>The app's MCP server, the one resource (RFC 8707) the auth server takes.</summary>
+    public const string McpResource = "https://app.test/mcp";
     public const string RedirectUri = "https://client.test/signin-oidc";
     public const string ToolClientId = "test-tool";
     public const string ToolRedirectUri = "https://tool.test/oauth2/callback";
@@ -89,12 +105,16 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Database:Provider"] = Provider,
             ["Coworkee:SetupToken"] = "token",
             ["Coworkee:RateLimiting:Policies:auth:PermitLimit"] = "100000",
+            ["Coworkee:RateLimiting:Policies:clientRegistration:PermitLimit"] = "100000",
             ["Coworkee:Auth:AllowHttp"] = "true",
             ["Coworkee:Auth:Issuer"] = "http://localhost/",
             ["Coworkee:Auth:DynamicBackchannel"] = "true",
             ["Coworkee:Auth:SigningCertificate:Path"] = TestCertificates.Write("signing", System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.DigitalSignature),
             ["Coworkee:Auth:EncryptionCertificate:Path"] = TestCertificates.Write("encryption", System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.KeyEncipherment),
             ["Coworkee:Auth:ApiScopes:test_api"] = "test_api",
+            // what the template turns on together with the MCP server (Coworkee.Ai)
+            ["Coworkee:Auth:DynamicRegistration:Enabled"] = "true",
+            ["Coworkee:Auth:McpResources:0"] = McpResource,
             ["Coworkee:Auth:Clients:0:ClientId"] = ClientId,
             ["Coworkee:Auth:Clients:0:DisplayName"] = "Test",
             ["Coworkee:Auth:Clients:0:RedirectUris:0"] = RedirectUri,
@@ -203,6 +223,7 @@ public class AuthApp : DatabaseFixture
             jwt.MapInboundClaims = false;
             jwt.BackchannelHttpHandler = App.GetTestServer().CreateHandler();
         });
+        builder.Services.PostConfigure<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer", jwt => Coworkee.AspNetCore.Authentication.McpTokens.Apply(jwt, [McpResource]));
         builder.Services.AddSingleton<Coworkee.Storage.IVirusScanner, FileNameVirusScanner>();
         builder.Services.RemoveAll<Coworkee.Mailing.IMailSender>();
         builder.Services.AddSingleton<Coworkee.Mailing.IMailSender>(Mails);
@@ -212,6 +233,9 @@ public class AuthApp : DatabaseFixture
         }
         builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
         builder.Services.AddHttpClient(SignInOwnFont.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => FontHttp);
+        // the metadata of the auth server the API reads for the MCP page: this test server
+        builder.Services.AddHttpClient(Clients.GetMcpOAuthHandler.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new CountingHandler(() => Interlocked.Increment(ref _metadataReads)) { InnerHandler = App.GetTestServer().CreateHandler() });
         // the sign-in providers' discovery documents come from here: a challenge redirects without the network
         builder.Services.ConfigureAll<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(oidc => oidc.BackchannelHttpHandler = new DiscoveryStub());
         App = builder.Build();
@@ -222,6 +246,9 @@ public class AuthApp : DatabaseFixture
 
         App.UseCoworkee();
         App.MapGet("/test/api", (System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("sub")?.Value)
+            .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
+        // the MCP route of the API: the one place a token for the MCP server works
+        App.MapGet("/mcp", (System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("sub")?.Value)
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
         App.MapGet("/test/me", (ICurrentUser user) => new { user.UserId, user.ClientId, user.TenantId })
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
@@ -275,6 +302,8 @@ public class AuthApp : DatabaseFixture
     {
         await ResetAsync();
         Clock.Shift = TimeSpan.Zero;
+        App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Coworkee.Contracts.Configuration.AuthServerOptions>>().Value.DynamicRegistration.MaxClients = 500;
+        App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Coworkee.Contracts.Configuration.AuthServerOptions>>().Value.DynamicRegistration.UnusedFor = TimeSpan.FromHours(24);
         Mails.Sent.Clear();
         Documents.Saved.Clear();
         CaptchaHttp.Reset();

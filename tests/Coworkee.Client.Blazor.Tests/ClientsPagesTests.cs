@@ -24,12 +24,14 @@ public sealed class ClientsPagesTests : ClientTestBase
         AddAuthorization().SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(IdentityPermissions.Clients.Manage));
         Api.GetRolesAsync(default).ReturnsForAnyArgs([]);
         Api.GetPermissionDefinitionsAsync(default).ReturnsForAnyArgs([]);
-        _clients.GetClientsAsync(default).ReturnsForAnyArgs([App(["profile"])]);
+        _clients.GetClientsAsync(default!, default).ReturnsForAnyArgs(Page(App(["profile"])));
         _clients.GetScopesAsync(default).ReturnsForAnyArgs([new ScopeDto(ScopeId, "orders:read", null, null, ["https://orders.test"])]);
         _clients.UpdateClientAsync(default, default!, default).ReturnsForAnyArgs(new ClientSecretDto(AppId, null));
         Render<MudPopoverProvider>();
         _dialogs = Render<MudDialogProvider>();
     }
+
+    private static Contracts.PagedResult<ClientDto> Page(params ClientDto[] clients) => new(clients, clients.Length, 1, 50);
 
     private static ClientDto App(string[] scopes) =>
         new(AppId, "app", "App", "public", "implicit", ["https://app.test/cb"], [], [ClientGrantTypes.AuthorizationCode], scopes, false, [], []);
@@ -47,6 +49,18 @@ public sealed class ClientsPagesTests : ClientTestBase
         var editing = edit.ClickAsync(new());
         _dialogs.WaitForAssertion(() => _dialogs.FindComponents<MudExTagField<string>>().Count.ShouldBe(3));
         return (editing, _dialogs.FindComponents<MudExTagField<string>>());
+    }
+
+    [Fact]
+    public async Task The_list_asks_the_server_for_a_page_and_for_the_search()
+    {
+        var page = Render<Clients>();
+        page.WaitForElement("[data-testid='edit-client-app']");
+
+        await page.Find("input[data-testid='clients-search']").InputAsync(new ChangeEventArgs { Value = "dcr_" });
+
+        page.WaitForAssertion(() => _clients.Received().GetClientsAsync(Arg.Is<Contracts.PageRequest>(r => r.Page == 1 && r.PageSize == 50 && r.Search == "dcr_"),
+            Arg.Any<CancellationToken>()), TimeSpan.FromSeconds(5));
     }
 
     [Fact]
@@ -76,7 +90,7 @@ public sealed class ClientsPagesTests : ClientTestBase
     [Fact]
     public async Task Duplicating_an_application_creates_a_copy_with_a_free_id_and_the_settings_of_the_original()
     {
-        _clients.GetClientsAsync(default).ReturnsForAnyArgs([App(["profile"]), App(["profile"]) with { Id = Guid.CreateVersion7(), ClientId = "app-copy" }]);
+        _clients.GetClientsAsync(default!, default).ReturnsForAnyArgs(Page(App(["profile"]), App(["profile"]) with { Id = Guid.CreateVersion7(), ClientId = "app-copy" }));
         _clients.CreateClientAsync(default!, default).ReturnsForAnyArgs(new ClientSecretDto(Guid.CreateVersion7(), null));
 
         var duplicating = Duplicate("app");
@@ -91,7 +105,7 @@ public sealed class ClientsPagesTests : ClientTestBase
     [Fact]
     public async Task Duplicating_a_configured_confidential_application_shows_the_new_secret()
     {
-        _clients.GetClientsAsync(default).ReturnsForAnyArgs([App(["profile"]) with { ClientId = "svc", ClientType = "confidential", Managed = true }]);
+        _clients.GetClientsAsync(default!, default).ReturnsForAnyArgs(Page(App(["profile"]) with { ClientId = "svc", ClientType = "confidential", Managed = true }));
         _clients.CreateClientAsync(default!, default).ReturnsForAnyArgs(new ClientSecretDto(Guid.CreateVersion7(), "s3cret"));
 
         var duplicating = Duplicate("svc");

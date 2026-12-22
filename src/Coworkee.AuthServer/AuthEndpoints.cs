@@ -110,6 +110,12 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.AccessDenied, "This account may not use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
+        var (resources, refused) = await McpResourcesAsync(context, request, options.Value, [.. request.GetResources()]);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
         var consent = await ConsentAsync(context, request, user, impersonating);
         if (consent.Result is { } result)
         {
@@ -118,7 +124,7 @@ internal static class AuthEndpoints
 
         var sid = SessionOf(cookie);
         var principal = await CreatePrincipalAsync(context.RequestServices, user, request.GetScopes(), options.Value, sid, cookie.Principal,
-            AuthSessions.AuthTimeOf(cookie)?.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+            AuthSessions.AuthTimeOf(cookie)?.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), resources);
         // a permanent consent is shared by every session of the user; otherwise the tokens hang on an authorization of this session
         principal.SetAuthorizationId(!impersonating && consent.AuthorizationId is { } granted ? granted
             : await AuthSessions.CreateAuthorizationAsync(context.RequestServices, request, principal, sid, clock.GetUtcNow(), impersonating));
@@ -235,9 +241,18 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to sign in."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
+        // the MCP server a code or refresh token was issued for stays its only audience; one no longer configured ends it
+        // the MCP servers of the code or refresh token: what its scopes do not explain (an API scope's resource may be an address too)
+        var ofScopes = (await ResourcesAsync(context.RequestServices, result.Principal!.GetScopes(), options.Value)).ToHashSet(StringComparer.Ordinal);
+        var (resources, refused) = await McpResourcesAsync(context, request, options.Value, [.. result.Principal!.GetResources().Where(r => !ofScopes.Contains(r))]);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
         await AuthSessions.TouchAsync(context.RequestServices, sid, null, context.RequestAborted);
         var principal = await CreatePrincipalAsync(context.RequestServices, user, result.Principal!.GetScopes(), options.Value, sid, result.Principal!,
-            result.Principal!.GetClaim(Claims.AuthenticationTime));
+            result.Principal!.GetClaim(Claims.AuthenticationTime), resources);
         if (result.Principal!.GetAuthorizationId() is { } authorizationId)
         {
             principal.SetAuthorizationId(authorizationId);
@@ -311,9 +326,45 @@ internal static class AuthEndpoints
         return await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId && u.IsActive);
     }
 
+    /// <summary>
+    /// The MCP servers (RFC 8707 resources) a token is for: those requested (OpenIddict took only <see cref="AuthServerOptions.McpResources"/>), for an MCP client
+    /// (<see cref="Clients.McpClients"/>: the seeded one and every self-registered one) without one every configured MCP server; null for any other client
+    /// that names none, whose audiences come from its scopes (a client made by hand that omits <c>resource</c> gets an API token). An MCP client never gets
+    /// the API's audience: without a configured MCP server it gets nothing, and a self-registered one nothing while registration is off.
+    /// </summary>
+    private static async Task<(IReadOnlyList<string>? Resources, IResult? Refused)> McpResourcesAsync(
+        HttpContext context, OpenIddictRequest request, AuthServerOptions options, IReadOnlyList<string> requested)
+    {
+        var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+        var application = await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted);
+        var mcp = application is not null && await Clients.McpClients.IsMcpAsync(applications, application, options, context.RequestAborted);
+        if (application is not null && Clients.McpClients.IsSelfRegistered(await applications.GetPropertiesAsync(application, context.RequestAborted))
+            && !await Clients.DynamicRegistration.IsOnAsync(context.RequestServices, context.RequestAborted))
+        {
+            return (null, Results.Forbid(Error(request.GrantType is not null ? Errors.InvalidGrant : Errors.AccessDenied, "Self-registered applications are switched off."),
+                [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]));
+        }
+
+        var resources = requested.Where(options.McpResources.Contains).Distinct(StringComparer.Ordinal).ToList();
+        // an MCP client asking without a resource gets every MCP server of the app (at the authorization; a code or refresh token of it always has one)
+        if (resources.Count == 0 && requested.Count == 0 && mcp && request.GrantType is null)
+        {
+            resources = [.. options.McpResources];
+        }
+
+        if (resources.Count == 0 && (mcp || requested.Count > 0))
+        {
+            return (null, Results.Forbid(Error(request.GrantType is not null ? Errors.InvalidGrant : Errors.InvalidTarget, "No MCP server of this app is configured for the token."),
+                [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]));
+        }
+
+        return (resources.Count > 0 ? resources : null, null);
+    }
+
     /// <summary>The token principal of <paramref name="user"/>; an impersonation of the sign-in or the refreshed token (<paramref name="source"/>) carries over.</summary>
     private static async Task<ClaimsPrincipal> CreatePrincipalAsync(
-        IServiceProvider services, User user, ImmutableArray<string> scopes, AuthServerOptions options, string? sid, ClaimsPrincipal source, string? authTime)
+        IServiceProvider services, User user, ImmutableArray<string> scopes, AuthServerOptions options, string? sid, ClaimsPrincipal source, string? authTime,
+        IReadOnlyList<string>? resources = null)
     {
         var db = services.GetRequiredService<CoworkeeDbContext>();
         List<string> roles;
@@ -350,7 +401,8 @@ internal static class AuthEndpoints
         }
 
         identity.SetScopes(scopes);
-        identity.SetResources(await ResourcesAsync(services, scopes, options));
+        // a token for an MCP server is for it alone: the API takes such a token on the MCP route only
+        identity.SetResources(resources ?? await ResourcesAsync(services, scopes, options));
         // the session id goes into the ID token as well: clients follow their own session's realtime topic with it
         identity.SetDestinations(claim => claim.Type is SessionStamp.ClaimType or ImpersonationClaims.ImpersonatorStamp or ImpersonationClaims.Started
             ? [Destinations.AccessToken]

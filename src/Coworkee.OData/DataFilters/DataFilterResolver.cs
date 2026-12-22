@@ -23,7 +23,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
     private readonly DataFilterCache _cache = services.GetRequiredService<DataFilterCache>();
 
     // once per user, set and group scope switch in a request: a request reads a set several times (list, count, facets)
-    private readonly Dictionary<(Guid?, Guid?, string, Type, bool, bool, IReadOnlyList<Guid>?, Guid?, bool), LambdaExpression?> _resolved = [];
+    private readonly Dictionary<(Guid?, Guid?, Guid?, string, Type, bool, bool, IReadOnlyList<Guid>?, Guid?, bool), LambdaExpression?> _resolved = [];
 
     // once per organisation in a scope: inside a transaction the cache does not keep them, and every set would read them again
     private readonly Dictionary<Guid, DataFilterRows> _rows = [];
@@ -38,7 +38,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
     public async Task<Expression<Func<TEntity, bool>>?> PredicateAsync<TEntity>(string entitySet, bool byKey, CancellationToken ct)
     {
         var applied = DataFilterScope.IsApplied(services);
-        var key = (user.UserId, user.TenantId, entitySet, typeof(TEntity), byKey, GroupScope.IsUnnarrowed, GroupScope.SelectionOverride, DataFilterScope.Excepted, applied);
+        var key = (user.UserId, user.TenantId, user.ApiKeyId, entitySet, typeof(TEntity), byKey, GroupScope.IsUnnarrowed, GroupScope.SelectionOverride, DataFilterScope.Excepted, applied);
         if (!_resolved.TryGetValue(key, out var predicate))
         {
             _resolved[key] = predicate = await ResolveAsync<TEntity>(entitySet, byKey, applied, ct);
@@ -212,9 +212,16 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
         List<DataFilterRow> groupFilters, Func<DataFilterRow, Expression<Func<TEntity, bool>>?> of, bool applied, CancellationToken ct)
     {
         var source = services.GetService<IGroupRowSource<TEntity>>();
-        if (services.GetService<IGroupScope>() is not { } scope
-            || (!applied && await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct))
-            || (!applied && source is not null && await source.SeesAllAsync(ct)))
+        if (services.GetService<IGroupScope>() is not { } scope)
+        {
+            return null;
+        }
+
+        // an API key restricted to groups is no exemption: its groups' filters apply also for holders of ScopeAll and sources that see all
+        var restricted = await scope.RestrictionAsync(ct) is not null;
+        if (!restricted
+            && ((!applied && await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct))
+                || (!applied && source is not null && await source.SeesAllAsync(ct))))
         {
             return null;
         }
@@ -223,7 +230,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
         var active = (await scope.ActiveAsync(ct)).Distinct().ToList();
         if (active.Count == 0)
         {
-            return null;
+            return restricted ? _ => false : null;
         }
 
         var codes = (await scope.NodesAsync(active.Concat(groupFilters.Select(f => f.LayerKey!.Value)), ct)).ToDictionary(n => n.Id, n => n.Code);

@@ -24,7 +24,7 @@ Ein vertraulicher Client bekommt ein erzeugtes Geheimnis. Es erscheint genau ein
 Clients und API-Scopes aus `Coworkee:Auth` werden bei jedem Start in die OpenIddict-Tabellen geschrieben und als aus der Konfiguration stammend markiert. Die Seiten zeigen sie mit einem Schloss und ändern sie nicht; geändert werden sie in der Konfiguration. Markierte Clients und Scopes, die die Konfiguration nicht mehr nennt, werden beim Start entfernt; in den Seiten angelegte bleiben. Die Ressourcen eines Scopes werden zu Audiences des Access-Tokens: Ein Scope `reports` mit der Ressource `reports_api` liefert Tokens, die eine API mit der Audience `reports_api` annimmt.
 
 ```http
-GET    /api/v1/identity/clients
+GET    /api/v1/identity/clients?page=1&pageSize=50&search=   → { items, totalCount, page, pageSize }
 POST   /api/v1/identity/clients          → { id, clientSecret }
 PUT    /api/v1/identity/clients/{id}     → { id, clientSecret }, wenn er vertraulich wurde
 POST   /api/v1/identity/clients/{id}/secret

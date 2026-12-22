@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Ми змінили те, з чим ви погодилися. Прийміть, щоб продовжити, або вийдіть.",
   "Accept and continue": "Прийняти й продовжити",
   "Or sign in with": "Або увійдіть через",
-  "Language": "Мова"
+  "Language": "Мова",
+  "Use {0} through MCP with your permissions.": "Використовувати {0} через MCP з вашими правами.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Ця програма зареєструвалася сама; її назву не перевірено. Після відповіді ви повернетеся на {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Ця програма працює на цьому комп'ютері. Дозволяйте її, лише якщо ви щойно самі її запустили.",
+  "Everything you may do in {0}, with your permissions ({1})": "Усе, що вам дозволено в {0}, з вашими правами ({1})"
 }

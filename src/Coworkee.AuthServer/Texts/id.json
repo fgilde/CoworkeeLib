@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Kami mengubah hal yang Anda setujui. Terima untuk melanjutkan, atau keluar.",
   "Accept and continue": "Terima dan lanjutkan",
   "Or sign in with": "Atau masuk dengan",
-  "Language": "Bahasa"
+  "Language": "Bahasa",
+  "Use {0} through MCP with your permissions.": "Menggunakan {0} melalui MCP dengan izin Anda.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Aplikasi ini mendaftarkan dirinya sendiri; namanya tidak diverifikasi. Setelah jawaban Anda, Anda kembali ke {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Aplikasi ini berjalan di komputer ini. Izinkan hanya jika Anda sendiri baru saja menjalankannya.",
+  "Everything you may do in {0}, with your permissions ({1})": "Semua yang boleh Anda lakukan di {0}, dengan izin Anda ({1})"
 }

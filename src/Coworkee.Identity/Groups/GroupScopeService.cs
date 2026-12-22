@@ -10,18 +10,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Identity.Groups;
 
-// ponytail: memberships, access and the stored selection are read once per scope (request), no cross-request cache;
+// ponytail: memberships, access, the stored selection and the groups of an API key are read once per scope (request), no cross-request cache;
 // add one with the permission cache's invalidation pattern if it shows up in profiles
 internal sealed class GroupScopeService(
     CoworkeeDbContext db, ICurrentUser user, IPermissionChecker permissions, IHttpContextAccessor http, ISubgroupMembershipSwitch? subgroups = null) : IGroupScope
 {
+    internal const string NoReach = "The user no longer reaches the groups this API key is restricted to.";
+
     internal static readonly Expression<Func<UserGroup, GroupNode>> Node = g => new GroupNode(g.Id, g.ParentId, g.Code ?? "", g.Name);
 
-    // keyed by the acting user: a CurrentUserScope inside the same DI scope must not reuse another user's groups
-    private readonly Dictionary<(Guid?, Guid?), Access> _access = [];
-    private readonly Dictionary<(Guid?, Guid?), IReadOnlyList<Guid>> _stored = [];
+    // keyed by the acting user and key: a CurrentUserScope inside the same DI scope must not reuse another user's groups or another key's restriction
+    private readonly Dictionary<(Guid?, Guid?, Guid?), Access> _access = [];
+    private readonly Dictionary<(Guid?, Guid?, Guid?), IReadOnlyList<Guid>> _stored = [];
 
-    private (Guid?, Guid?) Actor => (user.UserId, user.TenantId);
+    private (Guid?, Guid?, Guid?) Actor => (user.UserId, user.TenantId, user.ApiKeyId);
 
     private IQueryable<UserGroup> Groups => db.Set<UserGroup>().AsNoTracking();
 
@@ -35,8 +37,11 @@ internal sealed class GroupScopeService(
     public async Task<IReadOnlyList<Guid>> SelectedAsync(CancellationToken ct)
     {
         var access = await AccessAsync(ct);
-        var wanted = GroupScope.SelectionOverride ?? (SelectionApplies && access.Ids.Count > 0 ? await StoredAsync(ct) : []);
-        return access.Ids.Intersect(wanted).ToList();
+        // a key restricted to groups is a fixed selection: admins whose listings an empty selection leaves wide see only its groups too
+        var wanted = GroupScope.SelectionOverride ?? access.Restriction ?? (SelectionApplies && access.Ids.Count > 0 ? await StoredAsync(ct) : []);
+        var selected = access.Ids.Intersect(wanted).ToList();
+        // and never widens: an empty or foreign selection under it (an override, a job's saved selection) is its groups, never "no selection"
+        return selected.Count == 0 && access.Restriction is { } only ? [.. only] : selected;
     }
 
     public async Task<IReadOnlyList<Guid>> ActiveAsync(CancellationToken ct)
@@ -50,6 +55,8 @@ internal sealed class GroupScopeService(
 
         return selected;
     }
+
+    public async Task<IReadOnlyList<Guid>?> RestrictionAsync(CancellationToken ct) => (await AccessAsync(ct)).Restriction;
 
     public async Task<IReadOnlyList<GroupNode>> NodesAsync(IEnumerable<Guid> ids, CancellationToken ct)
     {
@@ -89,7 +96,7 @@ internal sealed class GroupScopeService(
 
         if (user.UserId is not { } me)
         {
-            return _access[Actor] = new Access([], []);
+            return _access[Actor] = new Access([], [], null);
         }
 
         var memberships = await Groups.Where(g => g.Members.Any(m => m.UserId == me)).Select(g => new GroupRef(g.Id, g.Code)).ToListAsync(ct);
@@ -107,7 +114,23 @@ internal sealed class GroupScopeService(
             accessible = memberships;
         }
 
-        return _access[Actor] = new Access(memberships.Select(g => g.Id).ToList(), accessible.OrderBy(g => g.Code, StringComparer.Ordinal).ToList());
+        // a key restricted to groups reaches those exactly, never more than its user; the memberships stay facts (rate limits, administration).
+        // Only for the key's own user: code acting as another user inside the request (fan-out, notifications) gets that user's groups, not the key's
+        List<Guid>? restriction = null;
+        if (user.ApiKeyId is { } keyId
+            && await db.Set<ApiKeys.ApiKey>().AsNoTracking().Where(k => k.Id == keyId && k.UserId == me).Select(k => k.GroupIds).FirstOrDefaultAsync(ct) is { Count: > 0 } only)
+        {
+            accessible = [.. accessible.Where(g => only.Contains(g.Id))];
+            restriction = [.. accessible.Select(g => g.Id)];
+            // the user reaches none of the key's groups (any more): no groups would read as "all" where an empty selection widens a list. The key handler
+            // refuses such a key (401) before a request gets here; this stops work that outlives the request (a job with the key captured)
+            if (restriction.Count == 0)
+            {
+                throw new UnauthorizedAccessException(NoReach);
+            }
+        }
+
+        return _access[Actor] = new Access(memberships.Select(g => g.Id).ToList(), accessible.OrderBy(g => g.Code, StringComparer.Ordinal).ToList(), restriction);
     }
 
     private async Task<IReadOnlyList<Guid>> StoredAsync(CancellationToken ct)
@@ -154,7 +177,8 @@ internal sealed class GroupScopeService(
 
     private sealed record GroupRef(Guid Id, string? Code);
 
-    private sealed record Access(IReadOnlyList<Guid> Memberships, IReadOnlyList<GroupRef> Groups)
+    /// <param name="Restriction">The groups of a restricted API key the user still reaches (never empty); null without a restriction.</param>
+    private sealed record Access(IReadOnlyList<Guid> Memberships, IReadOnlyList<GroupRef> Groups, IReadOnlyList<Guid>? Restriction)
     {
         public IReadOnlyList<Guid> Ids { get; } = Groups.Select(g => g.Id).ToList();
     }

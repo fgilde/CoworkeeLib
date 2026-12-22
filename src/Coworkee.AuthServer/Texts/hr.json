@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Promijenili smo ono na što ste pristali. Prihvatite za nastavak ili se odjavite.",
   "Accept and continue": "Prihvati i nastavi",
   "Or sign in with": "Ili se prijavite putem",
-  "Language": "Jezik"
+  "Language": "Jezik",
+  "Use {0} through MCP with your permissions.": "Korištenje aplikacije {0} putem MCP-a s vašim dopuštenjima.",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "Ova se aplikacija sama registrirala; njezin naziv nije provjeren. Nakon vašeg odgovora vraćate se na {0}.",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "Ova aplikacija radi na ovom računalu. Dopustite je samo ako ste je upravo sami pokrenuli.",
+  "Everything you may do in {0}, with your permissions ({1})": "Sve što smijete u aplikaciji {0}, s vašim dopuštenjima ({1})"
 }

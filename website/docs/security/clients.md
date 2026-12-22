@@ -24,7 +24,7 @@ A confidential client gets a generated secret. It is shown once, right after cre
 Clients and API scopes from `Coworkee:Auth` are written to the OpenIddict tables on every start and marked as coming from the configuration. The pages show them with a lock and do not change them; change them in the configuration. Marked clients and scopes the configuration no longer names are removed at the start; those created in the pages stay. A scope's resources become the audiences of the access token, so a scope `reports` with the resource `reports_api` gives tokens an API with the audience `reports_api` accepts.
 
 ```http
-GET    /api/v1/identity/clients
+GET    /api/v1/identity/clients?page=1&pageSize=50&search=   → { items, totalCount, page, pageSize }
 POST   /api/v1/identity/clients          → { id, clientSecret }
 PUT    /api/v1/identity/clients/{id}     → { id, clientSecret } when it turned confidential
 POST   /api/v1/identity/clients/{id}/secret

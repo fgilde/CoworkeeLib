@@ -8,9 +8,10 @@ Users with `ApiKeys.Create` open *My profile › API keys* (`/profile/api-keys`)
 
 - a name and an optional description, e.g. *Claude Desktop on my laptop*,
 - an expiry of 7 to 365 days (the API accepts at most 366),
-- the permissions of the key, picked from what the user may do right now: with an active role chosen in the app, only that role's permissions. Other permissions are not offered, and the API refuses them.
+- the permissions of the key, picked from what the user may do right now: with an active role chosen in the app, only that role's permissions. Other permissions are not offered, and the API refuses them (`403 api_keys.scopes`),
+- optionally the groups the key is [restricted to](#restricted-to-groups).
 
-A user has at most 20 keys that are neither revoked nor expired (`Coworkee:ApiKeys:MaxActivePerUser`, `409 api_keys.limit` beyond), and creating keys is rate limited (policy `apiKeys`, 10 per minute and user). Someone signed in as another user ([Log in as](../features/identity.md#log-in-as-another-user)) cannot create keys for him (`403 auth.impersonating`).
+A user has at most 20 keys that are neither revoked nor expired (`Coworkee:ApiKeys:MaxActivePerUser`, `409 api_keys.limit` beyond), and creating keys is rate limited (policy `apiKeys`, 10 per minute and user). Someone signed in as another user ([Log in as](../features/identity.md#log-in-as-another-user)) cannot create, change, revoke or delete keys for him (`403 auth.impersonating`).
 
 The key is shown once: `cwk_` and 64 hex characters (256 random bits). The server stores only its SHA-256 hash and compares hashes in fixed time; the first 10 characters stay visible so people can tell their keys apart. A lost key cannot be shown again: revoke it and create a new one.
 
@@ -19,9 +20,33 @@ The page uses these endpoints; all need `ApiKeys.Create`:
 ```http
 GET  /api/v1/identity/api-keys                → [ApiKeyDto]  own keys
 GET  /api/v1/identity/api-keys/scopes?kind=Personal|Publishable  → [PermissionGroupDto]  what a new key may get
-POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes, kind, origins, allowedIpRanges } → { key, secret }
+POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes, kind, origins, allowedIpRanges, groupIds } → { key, secret }
+PUT  /api/v1/identity/api-keys/{id}           { scopes, groupIds } → ApiKeyDto   change an active key of your own
 POST /api/v1/identity/api-keys/{id}/revoke
+DELETE /api/v1/identity/api-keys/{id}         delete a revoked key
 ```
+
+## Changing and deleting a key
+
+*Edit* on an active key of your own opens the dialog with its permissions and groups: change them and save. The next request with the key has the new ones; its secret, name and expiry stay. The same rule as on creating holds: only permissions you have right now (`403 api_keys.scopes`) and only groups you reach (`403 api_keys.groups`). A revoked or expired key cannot be changed (`409 api_keys.inactive`), keys of others are not found (`404`), and a key cannot change keys.
+
+A revoked key can be deleted for good: *Delete* (after a question) on your page, or on the administration page for the keys of the tenant (`ApiKeys.Manage`). An active key is revoked first (`409 api_keys.active`). The audit trail keeps the key's creation, changes, revocation and deletion.
+
+## Restricted to groups
+
+A key can be restricted to [groups](../features/identity.md#group-tree-and-scope) (organisations, branches, teams; at most 100): requests with it see the data of those groups only, as if the user had selected exactly them in the group picker, and the picker cannot widen it. Without groups the key reaches every group its user reaches. The dialog offers the groups you reach; an administrator who may see every group (`Identity.Groups.ScopeAll`) can restrict a key to any group of the tenant. Groups of another tenant, or ones you do not reach, are refused (`403 api_keys.groups`).
+
+The restriction narrows the group scope (`IGroupScope.AccessibleAsync`, `SelectedAsync`, `ActiveAsync`) and is a fixed selection also for users whose lists show all records while nothing is selected; an empty or foreign selection under it (a job's saved selection, `GroupScope.Selection`) is its groups, never all. It never widens: a group the user leaves drops out of the key, and a key whose user reaches none of its groups any more, or whose groups were all deleted, is refused (`401`).
+
+What would otherwise widen a view follows it too: `Identity.Groups.ScopeAll` and group row sources that see all do not skip the group data filters of its groups, administration (users, groups, their data filters) reaches its groups and their sub-groups only, also for an administrator and whether or not group-scoped administration is on, the group picker lists its groups, the chat lists the chats of its groups only, and a restricted key cannot start an impersonation (`403`). Code of your own that checks `Identity.Groups.ScopeAll` or widens a view on its own checks `IGroupScope.RestrictionAsync` first. The restriction belongs to the key's user: code that acts as another user inside the request (notifications, fan-out) gets that user's groups. Memberships (rate limits) stay those of the user.
+
+The restriction is for API keys only: OAuth tokens (the BFF, MCP clients such as ChatGPT and Claude) carry no group restriction and reach what their user reaches.
+
+![Changing the permissions and groups of a key](../assets/screenshots/api-key-edit-light.png){ .shot }
+
+![Groups to restrict a key to, from the group tree](../assets/screenshots/api-key-groups-picker-light.png){ .shot }
+
+![Keys with their groups: edit active ones, delete revoked ones](../assets/screenshots/api-keys-groups-light.png){ .shot }
 
 ![New API key with permissions picked from your own](../assets/screenshots/mcp-api-key-dialog-light.png){ .shot }
 
@@ -56,9 +81,9 @@ Keys cannot create or revoke keys, also not with `ApiKeys.Create` among their pe
 
 ## Overview and audit
 
-The list shows when and from which IP address each key was last used (updated at most once a minute). Creating and revoking keys is recorded in the audit trail; the hash of the secret never is. MCP tool calls record the key in the AI tool call audit. Rate limits count calls with a key per key, so each key has a budget of its own (see [Rate limiting](rate-limiting.md#partitions-and-algorithms)).
+The list shows when and from which IP address each key was last used (updated at most once a minute) and the groups a key is restricted to. Creating, changing, revoking and deleting keys is recorded in the audit trail; the hash of the secret never is. MCP tool calls record the key in the AI tool call audit. Rate limits count calls with a key per key, so each key has a budget of its own (see [Rate limiting](rate-limiting.md#partitions-and-algorithms)).
 
-Administrators with `ApiKeys.Manage` (which includes `ApiKeys.Create`) see the keys of all users of their tenant under *Administration › Identity › API keys* (`/cw/admin/api-keys`, the OData set `ApiKeys` without the hash): owner, permissions, created, expiry, last use and status, with search, filters, export and live updates, and revoke them. Keys of other tenants stay invisible.
+Administrators with `ApiKeys.Manage` (which includes `ApiKeys.Create`) see the keys of all users of their tenant under *Administration › Identity › API keys* (`/cw/admin/api-keys`, the OData set `ApiKeys` without the hash): owner, permissions, created, expiry, last use and status, with search, filters, export and live updates, revoke them and delete revoked ones. Keys of other tenants stay invisible.
 
 The personal data export of a user contains the user's keys in the section `apiKeys` (name, prefix, permissions, dates, last address), without secrets; deleting the account deletes them.
 

@@ -1,12 +1,18 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + IdentityPermissions.Clients.Manage)]
 
 <PageHeader Title="Applications" Description="OpenID Connect clients that sign users in with this installation. Clients from the configuration change only there." />
+<RealtimeSubscription Topic="@ClientEvents.Topic" OnEvent="_ => ReloadAsync()" />
 <MudStack Row="true" Class="mb-2">
     <MudSpacer />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy"
                OnClick="CreateAsync" data-testid="create-client">@L["New application"]</MudButton>
 </MudStack>
-<MudDataGrid T="ClientDto" Items="_clients" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" data-testid="clients">
+<MudDataGrid @ref="_grid" T="ClientDto" ServerData="LoadAsync" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" RowsPerPage="50"
+             SortMode="SortMode.None" data-testid="clients">
+    <ToolBarContent>
+        <MudTextField T="string" Value="_search" ValueChanged="SearchAsync" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Medium" Immediate="true" DebounceInterval="300" Clearable="true" Class="mt-0" data-testid="clients-search" />
+    </ToolBarContent>
     <Columns>
         <PropertyColumn Property="c => c.ClientId" Title="@L["Client id"]">
             <CellTemplate>
@@ -14,6 +20,14 @@
                 @if (context.Item.Managed)
                 {
                     <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.Lock" data-testid="managed">@L["configuration"]</MudChip>
+                }
+                @if (context.Item.Registration is { } registration)
+                {
+                    <MudTooltip Text="@(registration.Adopted
+                                          ? L["Registered itself on {0} for {1}; kept, an administrator changed it.", registration.RegisteredAt.ToLocalTime().ToString("g"), registration.Origin]
+                                          : L["Registered itself on {0} for {1}; removed when unused (Retention).", registration.RegisteredAt.ToLocalTime().ToString("g"), registration.Origin])">
+                        <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.AppRegistration" data-testid="self-registered">@L["self-registered"]</MudChip>
+                    </MudTooltip>
                 }
             </CellTemplate>
         </PropertyColumn>
@@ -66,4 +80,7 @@
     <NoRecordsContent>
         <MudText Class="mud-text-secondary pa-4">@L["No applications yet."]</MudText>
     </NoRecordsContent>
+    <PagerContent>
+        <MudDataGridPager T="ClientDto" PageSizeOptions="[25, 50, 100]" />
+    </PagerContent>
 </MudDataGrid>

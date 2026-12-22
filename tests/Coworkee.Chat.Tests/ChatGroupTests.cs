@@ -233,6 +233,45 @@ public sealed class ChatGroupTests(ChatApp app) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task An_api_key_restricted_to_groups_is_in_the_chats_of_those_groups_only()
+    {
+        // a key works while its user may create keys
+        var dave = await app.CreateUserAsync(_setup, "dave@acme.test", ChatPermissions.Use, ApiKeyPermissions.Create);
+        var sales = await CreateGroupAsync("Sales", null, dave.Id);
+        await CreateGroupAsync("Support", null, dave.Id);
+        (await app.As(dave.Id, _setup.TenantId).GetFromJsonAsync<List<ChatGroupDto>>("/api/v1/chat/groups", Ct))!.Count.ShouldBe(2);
+        var key = await KeyAsync(dave.Id, sales);
+
+        await using var scope = app.App.Services.CreateAsyncScope();
+        using var actor = CurrentUserScope.Begin(new KeyActor(dave.Id, _setup.TenantId, key, [ChatPermissions.Use]));
+        var groups = await scope.ServiceProvider.GetRequiredService<Coworkee.Application.Messaging.IDispatcher>().SendAsync(new GetChatGroupsQuery(), Ct);
+
+        groups.Value!.Select(g => g.GroupId).ShouldBe([sales]);
+    }
+
+    private async Task<Guid> KeyAsync(Guid userId, params Guid[] groups)
+    {
+        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Coworkee.Infrastructure.Persistence.CoworkeeDbContext>();
+        var key = new Coworkee.Identity.ApiKeys.ApiKey
+        {
+            TenantId = _setup.TenantId, UserId = userId, Name = "key", Prefix = "cwk_test", SecretHash = Guid.NewGuid().ToString("N"), Scopes = [ChatPermissions.Use],
+            GroupIds = [.. groups],
+        };
+        db.Add(key);
+        await db.SaveChangesAsync(Ct);
+        return key.Id;
+    }
+
+    private sealed record KeyActor(Guid? UserId, Guid? TenantId, Guid? ApiKeyId, IReadOnlyCollection<string>? PermissionScopes) : ICurrentUser
+    {
+        public bool IsAuthenticated => true;
+
+        public IReadOnlyCollection<string> Roles => [];
+    }
+
     private async Task<Guid> CreateGroupAsync(string name, Guid? parentId, params Guid[] members)
     {
         var id = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest(name, null, parentId), Ct));

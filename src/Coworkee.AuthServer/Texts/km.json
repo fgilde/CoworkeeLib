@@ -244,5 +244,9 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "យើងបានប្តូរអ្វីដែលអ្នកបានយល់ព្រម។ ទទួលយកដើម្បីបន្ត ឬចាកចេញ។",
   "Accept and continue": "ទទួលយក ហើយបន្ត",
   "Or sign in with": "ឬចូលគណនីជាមួយ",
-  "Language": "ភាសា"
+  "Language": "ភាសា",
+  "Use {0} through MCP with your permissions.": "ប្រើ {0} តាមរយៈ MCP ជាមួយសិទ្ធិរបស់អ្នក។",
+  "This application registered itself; its name is not verified. After your answer you return to {0}.": "កម្មវិធីនេះបានចុះឈ្មោះដោយខ្លួនឯង ឈ្មោះរបស់វាមិនត្រូវបានផ្ទៀងផ្ទាត់ទេ។ បន្ទាប់ពីចម្លើយរបស់អ្នក អ្នកនឹងត្រឡប់ទៅ {0}។",
+  "This application runs on this computer. Allow it only if you started it yourself just now.": "កម្មវិធីនេះដំណើរការលើកុំព្យូទ័រនេះ។ អនុញ្ញាតតែប្រសិនបើអ្នកទើបតែចាប់ផ្ដើមវាដោយខ្លួនឯង។",
+  "Everything you may do in {0}, with your permissions ({1})": "អ្វីៗទាំងអស់ដែលអ្នកអាចធ្វើក្នុង {0} ជាមួយសិទ្ធិរបស់អ្នក ({1})"
 }
