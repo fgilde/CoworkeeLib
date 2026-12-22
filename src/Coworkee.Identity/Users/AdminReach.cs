@@ -216,8 +216,9 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
 
     private async Task<(List<Guid>? Scoped, List<Guid>? Listed, Guid? DefaultId)> ReachAsync(CancellationToken ct)
     {
-        // the system (ISystemDispatcher, CurrentUserScope.BeginSystem) acts for app code that decided the caller may cause the change
-        if (!options.Value.GroupScopedAdministration || CurrentUserScope.Current is SystemActor)
+        // the system (ISystemDispatcher, CurrentUserScope.BeginSystem) acts for app code that decided the caller may cause the change; without group-scoped
+        // administration only an API key (which may be restricted to groups) is looked at
+        if (CurrentUserScope.Current is SystemActor || (!options.Value.GroupScopedAdministration && currentUser.ApiKeyId is null))
         {
             return (null, null, null);
         }
@@ -233,15 +234,18 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
 
     private async Task<(List<Guid>? Scoped, List<Guid>? Listed, Guid? DefaultId)> LoadAsync(CancellationToken ct)
     {
-        // an API key restricted to groups administers within them (and their sub-groups) only, also for an administrator: never tenant-wide
+        // an API key restricted to groups administers within them (and their sub-groups) only, also for an administrator and without group-scoped
+        // administration: never tenant-wide
         var restriction = await scope.RestrictionAsync(ct);
-        if (restriction is null && (await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct) || await AdminGuard.IsAdminAsync(db, currentUser.UserId, ct)))
+        var wide = !options.Value.GroupScopedAdministration
+            || await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct) || await AdminGuard.IsAdminAsync(db, currentUser.UserId, ct);
+        if (restriction is null && wide)
         {
             return (null, null, null);
         }
 
         var defaultId = await scope.DefaultGroupIdAsync(ct);
-        if (restriction is not null && (await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct) || await AdminGuard.IsAdminAsync(db, currentUser.UserId, ct)))
+        if (restriction is not null && wide)
         {
             var within = await GroupScopeService.SubtreeAsync(db, restriction, ct);
             within.Remove(defaultId ?? Guid.Empty);

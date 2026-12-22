@@ -92,10 +92,13 @@ public sealed class RestrictedKeyTests(IdentityApp app) : IAsyncLifetime
         }
     }
 
-    [Fact]
-    public async Task A_restricted_administrator_key_administers_within_its_groups_only()
+    // also without group-scoped administration (the default), where an administrator otherwise reaches the whole organisation
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_restricted_administrator_key_administers_within_its_groups_only(bool groupScoped)
     {
-        Scoped(true);
+        Scoped(groupScoped);
         var key = await KeyAsync([_a]);
         await using var scope = app.App.Services.CreateAsyncScope();
         var reach = scope.ServiceProvider.GetRequiredService<AdminReach>();
