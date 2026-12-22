@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Osnovni URL poslužitelja autorizacije",
   "OIDC configuration URL": "URL OIDC konfiguracije",
   "OIDC user info endpoint": "OIDC krajnja točka korisničkih podataka",
-  "OIDC scopes": "OIDC opsezi"
+  "OIDC scopes": "OIDC opsezi",
+  "The changes apply to the next request with the key; its secret stays the same.": "Promjene vrijede od sljedećeg zahtjeva s ključem; njegova tajna ostaje ista.",
+  "Restrict to groups": "Ograniči na grupe",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Neobavezno: ključ vidi samo podatke ovih grupa. Bez odabira: svaku grupu do koje imate pristup.",
+  "Delete API key": "Izbriši API ključ",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Trajno izbrisati opozvani ključ {0} korisnika {1}? Revizijski zapisnik čuva da je postojao.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Trajno izbrisati opozvani ključ {0}? Revizijski zapisnik čuva da je postojao.",
+  "Change permissions and groups": "Promijeni dopuštenja i grupe",
+  "Edit API key": "Uredi API ključ",
+  "{0} saved": "{0} spremljeno",
+  "unknown group": "nepoznata grupa"
 }

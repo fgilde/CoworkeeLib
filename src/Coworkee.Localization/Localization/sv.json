@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Bas-URL för auktoriseringsservern",
   "OIDC configuration URL": "OIDC-konfigurations-URL",
   "OIDC user info endpoint": "OIDC-slutpunkt för användarinformation",
-  "OIDC scopes": "OIDC-omfång"
+  "OIDC scopes": "OIDC-omfång",
+  "The changes apply to the next request with the key; its secret stays the same.": "Ändringarna gäller från nästa begäran med nyckeln; dess hemlighet förblir densamma.",
+  "Restrict to groups": "Begränsa till grupper",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Valfritt: nyckeln ser bara data från dessa grupper. Inget valt: alla grupper du når.",
+  "Delete API key": "Ta bort API-nyckel",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Ta bort den återkallade nyckeln {0} för {1} permanent? Granskningsloggen behåller att den fanns.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Ta bort den återkallade nyckeln {0} permanent? Granskningsloggen behåller att den fanns.",
+  "Change permissions and groups": "Ändra behörigheter och grupper",
+  "Edit API key": "Redigera API-nyckel",
+  "{0} saved": "{0} sparad",
+  "unknown group": "okänd grupp"
 }

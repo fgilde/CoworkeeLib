@@ -60,6 +60,10 @@
                     {
                         <th>@L["Allowed IP ranges"]</th>
                     }
+                    @if (HasGroups)
+                    {
+                        <th>@L["Groups"]</th>
+                    }
                     <th>@L["Created"]</th>
                     <th>@L["Expires"]</th>
                     <th>@L["Last used"]</th>
@@ -94,13 +98,38 @@
                         {
                             <td style="white-space:pre-line" data-testid="api-key-ranges">@Listed(key.AllowedIpRanges, L["Any address"])</td>
                         }
+                        @if (HasGroups)
+                        {
+                            <td data-testid="api-key-groups">
+                                @if (key.GroupIds is { Count: > 0 } groupIds)
+                                {
+                                    <MudTooltip Text="@string.Join(", ", groupIds.Select(GroupName))"><MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.AccountTree">@groupIds.Count</MudChip></MudTooltip>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">@L["All my groups"]</MudText>
+                                }
+                            </td>
+                        }
                         <td>@key.CreatedAt.ToLocalTime().ToString("d")</td>
                         <td>@key.ExpiresAt.ToLocalTime().ToString("d")</td>
                         <td>@(key.LastUsedAt?.ToLocalTime().ToString("g") ?? "–") <MudText Typo="Typo.caption" Color="Color.Secondary">@key.LastUsedIp</MudText></td>
                         <td><ApiKeyStatus Key="key" /></td>
-                        <td>
-                            @if (key.RevokedAt is null)
+                        <td style="white-space:nowrap">
+                            @if (key.RevokedAt is not null)
                             {
+                                <MudTooltip Text="@L["Delete"]">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.DeleteForever" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]" OnClick="() => DeleteAsync(key)" data-testid="api-key-delete" />
+                                </MudTooltip>
+                            }
+                            else
+                            {
+                                @if (key.ExpiresAt > DateTimeOffset.UtcNow)
+                                {
+                                    <MudTooltip Text="@L["Change permissions and groups"]">
+                                        <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit"]" OnClick="() => EditAsync(key)" data-testid="api-key-edit" />
+                                    </MudTooltip>
+                                }
                                 <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text" OnClick="() => RevokeAsync(key)" data-testid="api-key-revoke">@L["Revoke"]</MudButton>
                             }
                         </td>

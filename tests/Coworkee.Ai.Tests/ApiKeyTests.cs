@@ -48,7 +48,7 @@ public sealed class ApiKeyTests(AiApp app) : IAsyncLifetime
         (await PermissionsAsync(header)).ShouldBe([AiPermissions.Chat, IdentityPermissions.Users.View], ignoreOrder: true);
         (await KeyAsync(created.Key.Id)).LastUsedAt.ShouldNotBeNull();
 
-        (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(30), IdentityPermissions.Roles.Manage)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(30), IdentityPermissions.Roles.Manage)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(400), AiPermissions.Chat)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(-1), AiPermissions.Chat)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(30))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -72,7 +72,7 @@ public sealed class ApiKeyTests(AiApp app) : IAsyncLifetime
 
         (await user.GetFromJsonAsync<PermissionGroupDto[]>("/api/v1/identity/api-keys/scopes", Ct))!.SelectMany(g => g.Permissions).Select(p => p.Name)
             .ShouldNotContain(NotePermissions.Write);
-        (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(30), NotePermissions.Write)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(30), NotePermissions.Write)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await TryCreateAsync(user, DateTimeOffset.UtcNow.AddDays(30), AiPermissions.Chat)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 

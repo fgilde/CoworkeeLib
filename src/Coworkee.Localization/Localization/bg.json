@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Базов URL на сървъра за упълномощаване",
   "OIDC configuration URL": "URL на OIDC конфигурацията",
   "OIDC user info endpoint": "OIDC крайна точка за потребителска информация",
-  "OIDC scopes": "OIDC обхвати"
+  "OIDC scopes": "OIDC обхвати",
+  "The changes apply to the next request with the key; its secret stays the same.": "Промените важат от следващата заявка с ключа; тайната му остава същата.",
+  "Restrict to groups": "Ограничаване до групи",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "По избор: ключът вижда само данните на тези групи. Без избор: всяка група, до която имате достъп.",
+  "Delete API key": "Изтриване на API ключ",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Да се изтрие ли окончателно отмененият ключ {0} на {1}? Одитният журнал запазва, че е съществувал.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Да се изтрие ли окончателно отмененият ключ {0}? Одитният журнал запазва, че е съществувал.",
+  "Change permissions and groups": "Промяна на разрешенията и групите",
+  "Edit API key": "Редактиране на API ключ",
+  "{0} saved": "{0} е запазен",
+  "unknown group": "неизвестна група"
 }

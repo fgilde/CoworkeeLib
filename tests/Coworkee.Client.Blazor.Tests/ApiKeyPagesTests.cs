@@ -290,6 +290,78 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         await _keys.Received(1).RevokeAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task An_active_key_changes_its_permissions_and_groups_in_the_dialog()
+    {
+        var hamburg = new MyGroupDto(Guid.CreateVersion7(), null, "0001", "Hamburg", true, false);
+        var bremen = new MyGroupDto(Guid.CreateVersion7(), null, "0002", "Bremen", true, false);
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns([hamburg, bremen]);
+        var key = Key("Script") with { GroupIds = [hamburg.Id] };
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
+        _keys.GetScopesAsync(Arg.Any<ApiKeyKind>(), Arg.Any<CancellationToken>()).Returns([new PermissionGroupDto("Ai", "AI", [new PermissionDto(AiPermissions.Chat, "Use the assistant", [])]),
+            Notes(new PermissionDto("Notes.Write", "Write notes", []))]);
+        _keys.UpdateAsync(key.Id, Arg.Any<UpdateApiKeyRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call => key with { Scopes = call.Arg<UpdateApiKeyRequest>().Scopes, GroupIds = call.Arg<UpdateApiKeyRequest>().GroupIds });
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<ProfileApiKeys>();
+        page.WaitForAssertion(() => page.Find("[data-testid='api-key-groups']").InnerHtml.ShouldContain(">1<"));
+
+        var editing = page.Find("[data-testid='api-key-edit']").ClickAsync(new());
+
+        // the dialog starts from the key: its permissions checked, its group chosen, no name or expiry to set again
+        dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(2));
+        dialogs.Find("[data-testid='api-key-editing']").TextContent.ShouldContain("Script");
+        dialogs.FindAll("[data-testid='api-key-name']").ShouldBeEmpty();
+        dialogs.Find($"[data-permission='{AiPermissions.Chat}'] input").HasAttribute("checked").ShouldBeTrue();
+        dialogs.Find("[data-testid='api-key-groups-groups']").TextContent.ShouldContain("Hamburg");
+        await dialogs.Find("[data-permission='Notes.Write'] input").ChangeAsync(new() { Value = true });
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key with { Scopes = [AiPermissions.Chat, "Notes.Write"] }]);
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='api-key-create']").ClickAsync(new()));
+        await editing;
+
+        await _keys.Received(1).UpdateAsync(key.Id, Arg.Is<UpdateApiKeyRequest>(r => r.Scopes.SequenceEqual(new[] { AiPermissions.Chat, "Notes.Write" })
+            && r.GroupIds!.SequenceEqual(new[] { hamburg.Id })), Arg.Any<CancellationToken>());
+        await _keys.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task A_revoked_key_is_deleted_after_asking_and_cannot_be_edited()
+    {
+        var key = Key("Old script") with { RevokedAt = DateTimeOffset.UtcNow };
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<ProfileApiKeys>();
+        page.WaitForAssertion(() => page.Find("[data-testid='api-key-delete']"));
+        page.FindAll("[data-testid='api-key-edit']").ShouldBeEmpty();
+
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        var deleting = page.Find("[data-testid='api-key-delete']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("for good"));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
+        await deleting;
+
+        await _keys.Received(1).DeleteAsync(key.Id, Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
+    }
+
+    [Fact]
+    public async Task Administrators_delete_revoked_keys_of_everyone()
+    {
+        _odata.With("ApiKeys", Key("Claude Desktop"), Key("Nightly import") with { RevokedAt = DateTimeOffset.UtcNow });
+        Api.GetUserNamesAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, string> { [AdaId] = "Ada Lovelace" });
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Pages.Admin.ApiKeys>();
+        page.WaitForAssertion(() => page.Find("[data-testid='delete-Nightly import']"));
+        page.FindAll("[data-testid='delete-Claude Desktop']").ShouldBeEmpty();
+
+        var deleting = page.Find("[data-testid='delete-Nightly import']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Ada Lovelace"));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
+        await deleting;
+
+        await _keys.Received(1).DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
     private static PermissionGroupDto Notes(params PermissionDto[] permissions) => new("Notes", "Notes", permissions);
 
     // the textareas check while typing: a pause re-renders them, and an input found just before refers to the former render

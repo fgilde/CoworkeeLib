@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "授权服务器基础 URL",
   "OIDC configuration URL": "OIDC 配置 URL",
   "OIDC user info endpoint": "OIDC 用户信息端点",
-  "OIDC scopes": "OIDC 范围"
+  "OIDC scopes": "OIDC 范围",
+  "The changes apply to the next request with the key; its secret stays the same.": "更改从使用该密钥的下一个请求起生效；其密钥值保持不变。",
+  "Restrict to groups": "限制到组",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "可选：该密钥只能看到这些组的数据。未选择：您可访问的所有组。",
+  "Delete API key": "删除 API 密钥",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "永久删除 {1} 的已吊销密钥 {0}？审计日志会保留其曾存在的记录。",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "永久删除已吊销的密钥 {0}？审计日志会保留其曾存在的记录。",
+  "Change permissions and groups": "更改权限和组",
+  "Edit API key": "编辑 API 密钥",
+  "{0} saved": "已保存 {0}",
+  "unknown group": "未知组"
 }

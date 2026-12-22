@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "URL dasar server otorisasi",
   "OIDC configuration URL": "URL konfigurasi OIDC",
   "OIDC user info endpoint": "Endpoint info pengguna OIDC",
-  "OIDC scopes": "Cakupan OIDC"
+  "OIDC scopes": "Cakupan OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "Perubahan berlaku pada permintaan berikutnya dengan kunci ini; rahasianya tetap sama.",
+  "Restrict to groups": "Batasi ke grup",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Opsional: kunci hanya melihat data grup ini. Tidak ada yang dipilih: setiap grup yang Anda jangkau.",
+  "Delete API key": "Hapus kunci API",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Hapus permanen kunci yang dicabut {0} milik {1}? Log audit tetap mencatat bahwa kunci itu pernah ada.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Hapus permanen kunci yang dicabut {0}? Log audit tetap mencatat bahwa kunci itu pernah ada.",
+  "Change permissions and groups": "Ubah izin dan grup",
+  "Edit API key": "Edit kunci API",
+  "{0} saved": "{0} disimpan",
+  "unknown group": "grup tidak dikenal"
 }

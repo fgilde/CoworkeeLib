@@ -1743,6 +1743,18 @@
       "breaking": [
         "YamlDotNet 18.1.2 (GHSA-r5w3-c3gf-w53h): the Coworkee packages reference it now; an app that pins YamlDotNet itself moves its pin to 18.1.2"
       ]
+    },
+    {
+      "version": "0.1.68",
+      "breaking": [
+        "API keys: ApiKey.GroupIds (column cw.ApiKeys.GroupIds) restricts a key to groups; add a migration.",
+        "API keys: creating a key with permissions its user does not have answers 403 (api_keys.scopes) instead of 400.",
+        "ApiKeyDto, CreateApiKeyRequest and ClientDto gained optional positional parameters (GroupIds, Registration); regenerate OpenAPI snapshots and SDKs."
+      ],
+      "needsMigration": true,
+      "manual": [
+        { "text": "MCP clients with OAuth (ChatGPT, Claude) may register themselves when the auth server turns it on, as the template does with ai: .WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true).", "find": "AddAuthServer<", "files": [ "src/*.AppHost/*.cs" ], "unless": "DynamicRegistration" }
+      ]
     }
   ]
 }

@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Yetkilendirme sunucusu temel URL'si",
   "OIDC configuration URL": "OIDC yapılandırma URL'si",
   "OIDC user info endpoint": "OIDC kullanıcı bilgisi uç noktası",
-  "OIDC scopes": "OIDC kapsamları"
+  "OIDC scopes": "OIDC kapsamları",
+  "The changes apply to the next request with the key; its secret stays the same.": "Değişiklikler anahtarla yapılan bir sonraki istekten itibaren geçerlidir; gizli değeri aynı kalır.",
+  "Restrict to groups": "Gruplarla sınırla",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "İsteğe bağlı: anahtar yalnızca bu grupların verilerini görür. Seçim yoksa: eriştiğiniz her grup.",
+  "Delete API key": "API anahtarını sil",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "{1} kullanıcısının iptal edilmiş {0} anahtarı kalıcı olarak silinsin mi? Denetim günlüğü var olduğunu saklar.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "İptal edilmiş {0} anahtarı kalıcı olarak silinsin mi? Denetim günlüğü var olduğunu saklar.",
+  "Change permissions and groups": "İzinleri ve grupları değiştir",
+  "Edit API key": "API anahtarını düzenle",
+  "{0} saved": "{0} kaydedildi",
+  "unknown group": "bilinmeyen grup"
 }

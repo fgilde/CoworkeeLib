@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Basis-URL for autorisationsserveren",
   "OIDC configuration URL": "OIDC-konfigurations-URL",
   "OIDC user info endpoint": "OIDC-brugerinfo-endpoint",
-  "OIDC scopes": "OIDC-scopes"
+  "OIDC scopes": "OIDC-scopes",
+  "The changes apply to the next request with the key; its secret stays the same.": "Ændringerne gælder fra næste anmodning med nøglen; dens hemmelighed forbliver den samme.",
+  "Restrict to groups": "Begræns til grupper",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Valgfrit: nøglen ser kun data fra disse grupper. Intet valgt: alle grupper, du har adgang til.",
+  "Delete API key": "Slet API-nøgle",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Slet den tilbagekaldte nøgle {0} tilhørende {1} for altid? Revisionsloggen bevarer, at den fandtes.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Slet den tilbagekaldte nøgle {0} for altid? Revisionsloggen bevarer, at den fandtes.",
+  "Change permissions and groups": "Skift tilladelser og grupper",
+  "Edit API key": "Rediger API-nøgle",
+  "{0} saved": "{0} gemt",
+  "unknown group": "ukendt gruppe"
 }

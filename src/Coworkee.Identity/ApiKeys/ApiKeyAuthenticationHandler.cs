@@ -46,7 +46,7 @@ internal sealed class ApiKeyAuthenticationHandler(
                            select new
                            {
                                key.Id, key.SecretHash, key.TenantId, key.UserId, key.Scopes, key.ExpiresAt, key.RevokedAt, key.LastUsedAt, key.Kind, key.Origins,
-                               key.AllowedIpRanges,
+                               key.AllowedIpRanges, key.GroupIds,
                                user.UserName, user.Email, user.IsActive, user.LockoutEnd, UserTenantId = user.TenantId, TenantActive = tenant.IsActive,
                            }).SingleOrDefaultAsync(Context.RequestAborted);
         if (found is null
@@ -68,6 +68,14 @@ internal sealed class ApiKeyAuthenticationHandler(
         {
             Logger.LogInformation("Refused API key {KeyId} from {Address}", found.Id, client);
             return AuthenticateResult.Fail("This key is not allowed from this address.");
+        }
+
+        // restricted to groups that are all gone: it would reach nothing, and an empty restriction must never read as none
+        if (found.GroupIds.Count > 0 && !await db.Set<UserGroup>().IgnoreQueryFilters([CoworkeeDbContext.TenantFilter])
+                .AnyAsync(g => g.TenantId == found.TenantId && EF.Parameter(found.GroupIds).Contains(g.Id), Context.RequestAborted))
+        {
+            Logger.LogInformation("Refused API key {KeyId}: its groups are gone", found.Id);
+            return AuthenticateResult.Fail("The groups this key is restricted to no longer exist.");
         }
 
         if (found.Kind == ApiKeyKind.Publishable && !FromAllowedOrigin(found.Origins))

@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Базовый URL сервера авторизации",
   "OIDC configuration URL": "URL конфигурации OIDC",
   "OIDC user info endpoint": "Конечная точка сведений о пользователе OIDC",
-  "OIDC scopes": "Области OIDC"
+  "OIDC scopes": "Области OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "Изменения действуют со следующего запроса с ключом; его секрет остаётся прежним.",
+  "Restrict to groups": "Ограничить группами",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Необязательно: ключ видит данные только этих групп. Ничего не выбрано: все доступные вам группы.",
+  "Delete API key": "Удалить API-ключ",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Окончательно удалить отозванный ключ {0} пользователя {1}? Журнал аудита сохранит, что он существовал.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Окончательно удалить отозванный ключ {0}? Журнал аудита сохранит, что он существовал.",
+  "Change permissions and groups": "Изменить разрешения и группы",
+  "Edit API key": "Изменить API-ключ",
+  "{0} saved": "{0} сохранён",
+  "unknown group": "неизвестная группа"
 }

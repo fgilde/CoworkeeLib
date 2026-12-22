@@ -8,7 +8,8 @@ Benutzer mit `ApiKeys.Create` öffnen *Mein Profil › API-Schlüssel* (`/profil
 
 - einem Namen und optional einer Beschreibung, z. B. *Claude Desktop auf meinem Laptop*,
 - einer Laufzeit von 7 bis 365 Tagen (die API nimmt höchstens 366),
-- den Berechtigungen des Schlüssels, ausgewählt aus dem, was der Benutzer gerade darf: mit einer in der App gewählten aktiven Rolle nur aus deren Berechtigungen. Andere Berechtigungen werden nicht angeboten, und die API lehnt sie ab.
+- den Berechtigungen des Schlüssels, ausgewählt aus dem, was der Benutzer gerade darf: mit einer in der App gewählten aktiven Rolle nur aus deren Berechtigungen. Andere Berechtigungen werden nicht angeboten, und die API lehnt sie ab (`403 api_keys.scopes`),
+- optional den Gruppen, auf die der Schlüssel [beschränkt](#auf-gruppen-beschrankt) ist.
 
 Ein Benutzer hat höchstens 20 Schlüssel, die weder widerrufen noch abgelaufen sind (`Coworkee:ApiKeys:MaxActivePerUser`, darüber `409 api_keys.limit`), und das Anlegen ist in der Rate begrenzt (Policy `apiKeys`, 10 pro Minute und Benutzer). Wer als anderer Benutzer angemeldet ist ([Anmelden als](../features/identity.md#als-anderer-benutzer-anmelden)), legt für ihn keine Schlüssel an (`403 auth.impersonating`).
 
@@ -19,9 +20,23 @@ Die Seite nutzt diese Endpunkte; alle brauchen `ApiKeys.Create`:
 ```http
 GET  /api/v1/identity/api-keys                → [ApiKeyDto]  eigene Schlüssel
 GET  /api/v1/identity/api-keys/scopes?kind=Personal|Publishable  → [PermissionGroupDto]  was ein neuer Schlüssel bekommen darf
-POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes, kind, origins, allowedIpRanges } → { key, secret }
+POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes, kind, origins, allowedIpRanges, groupIds } → { key, secret }
+PUT  /api/v1/identity/api-keys/{id}           { scopes, groupIds } → ApiKeyDto   einen eigenen aktiven Schlüssel ändern
 POST /api/v1/identity/api-keys/{id}/revoke
+DELETE /api/v1/identity/api-keys/{id}         einen widerrufenen Schlüssel löschen
 ```
+
+## Einen Schlüssel ändern und löschen
+
+*Bearbeiten* an einem eigenen aktiven Schlüssel öffnet den Dialog mit seinen Berechtigungen und Gruppen: ändern und speichern. Die nächste Anfrage mit dem Schlüssel hat die neuen; Geheimnis, Name und Ablauf bleiben. Es gilt dieselbe Regel wie beim Anlegen: nur Berechtigungen, die Sie gerade haben (`403 api_keys.scopes`), und nur Gruppen, die Sie erreichen (`403 api_keys.groups`). Ein widerrufener oder abgelaufener Schlüssel lässt sich nicht ändern (`409 api_keys.inactive`), Schlüssel anderer werden nicht gefunden (`404`), und ein Schlüssel kann keine Schlüssel ändern.
+
+Ein widerrufener Schlüssel lässt sich endgültig löschen: *Löschen* (nach einer Rückfrage) auf Ihrer Seite oder auf der Administrationsseite für die Schlüssel des Mandanten (`ApiKeys.Manage`). Ein aktiver Schlüssel wird zuerst widerrufen (`409 api_keys.active`). Der Audit-Trail behält Anlegen, Änderungen, Widerruf und Löschen des Schlüssels.
+
+## Auf Gruppen beschränkt
+
+Ein Schlüssel lässt sich auf [Gruppen](../features/identity.md#gruppenbaum-und-geltungsbereich) beschränken (Organisationen, Niederlassungen, Teams; höchstens 100): Anfragen mit ihm sehen nur die Daten dieser Gruppen, als hätte der Benutzer genau sie in der Gruppenauswahl gewählt, und die Auswahl kann das nicht erweitern. Ohne Gruppen erreicht der Schlüssel jede Gruppe, die sein Benutzer erreicht. Der Dialog bietet die Gruppen an, die Sie erreichen; ein Administrator, der jede Gruppe sehen darf (`Identity.Groups.ScopeAll`), kann einen Schlüssel auf jede Gruppe des Mandanten beschränken. Gruppen eines anderen Mandanten oder solche, die Sie nicht erreichen, werden abgelehnt (`403 api_keys.groups`).
+
+Die Beschränkung verengt den Gruppen-Geltungsbereich (`IGroupScope.AccessibleAsync`, `SelectedAsync`, `ActiveAsync`) und ist eine feste Auswahl, auch für Benutzer, deren Listen ohne Auswahl alle Datensätze zeigen. Code, der eine Ansicht selbst erweitert, prüft vorher `IGroupScope.RestrictionAsync`. Sie erweitert nie: Eine Gruppe, die der Benutzer verlässt, fällt aus dem Schlüssel heraus, und ein Schlüssel, dessen Benutzer keine seiner Gruppen mehr erreicht oder dessen Gruppen alle gelöscht wurden, wird abgewiesen (`401`). Mitgliedschaften (Ratenlimits, Reichweite der Administration) bleiben die des Benutzers.
 
 ![Neuer API-Schlüssel mit Berechtigungen aus den eigenen](../assets/screenshots/mcp-api-key-dialog-light.png){ .shot }
 
@@ -56,9 +71,9 @@ Schlüssel können keine Schlüssel anlegen oder widerrufen, auch nicht mit `Api
 
 ## Übersicht und Audit
 
-Die Liste zeigt, wann und von welcher IP-Adresse jeder Schlüssel zuletzt genutzt wurde (höchstens einmal pro Minute aktualisiert). Anlegen und Widerrufen landen im Audit-Trail, der Hash des Geheimnisses nie. MCP-Werkzeugaufrufe halten den Schlüssel im Audit der KI-Werkzeugaufrufe fest. Ratenlimits zählen Aufrufe mit einem Schlüssel pro Schlüssel, jeder Schlüssel hat also ein eigenes Budget (siehe [Rate Limiting](rate-limiting.md#partitionen-und-algorithmen)).
+Die Liste zeigt, wann und von welcher IP-Adresse jeder Schlüssel zuletzt genutzt wurde (höchstens einmal pro Minute aktualisiert) und die Gruppen, auf die ein Schlüssel beschränkt ist. Anlegen, Ändern, Widerrufen und Löschen landen im Audit-Trail, der Hash des Geheimnisses nie. MCP-Werkzeugaufrufe halten den Schlüssel im Audit der KI-Werkzeugaufrufe fest. Ratenlimits zählen Aufrufe mit einem Schlüssel pro Schlüssel, jeder Schlüssel hat also ein eigenes Budget (siehe [Rate Limiting](rate-limiting.md#partitionen-und-algorithmen)).
 
-Administratoren mit `ApiKeys.Manage` (enthält `ApiKeys.Create`) sehen die Schlüssel aller Benutzer ihres Mandanten unter *Administration › Identität › API-Schlüssel* (`/cw/admin/api-keys`, das OData-Set `ApiKeys` ohne den Hash): Besitzer, Berechtigungen, angelegt, Ablauf, letzte Nutzung und Status, mit Suche, Filtern, Export und Live-Aktualisierung, und widerrufen sie. Schlüssel anderer Mandanten bleiben unsichtbar.
+Administratoren mit `ApiKeys.Manage` (enthält `ApiKeys.Create`) sehen die Schlüssel aller Benutzer ihres Mandanten unter *Administration › Identität › API-Schlüssel* (`/cw/admin/api-keys`, das OData-Set `ApiKeys` ohne den Hash): Besitzer, Berechtigungen, angelegt, Ablauf, letzte Nutzung und Status, mit Suche, Filtern, Export und Live-Aktualisierung, widerrufen sie und löschen widerrufene. Schlüssel anderer Mandanten bleiben unsichtbar.
 
 Der Export der personenbezogenen Daten enthält die Schlüssel des Benutzers im Abschnitt `apiKeys` (Name, Präfix, Berechtigungen, Daten, letzte Adresse), ohne Geheimnisse; das Löschen des Kontos löscht sie.
 

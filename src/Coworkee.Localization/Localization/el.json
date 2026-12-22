@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Βασικό URL διακομιστή εξουσιοδότησης",
   "OIDC configuration URL": "URL ρύθμισης OIDC",
   "OIDC user info endpoint": "Τελικό σημείο πληροφοριών χρήστη OIDC",
-  "OIDC scopes": "Εύρη OIDC"
+  "OIDC scopes": "Εύρη OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "Οι αλλαγές ισχύουν από το επόμενο αίτημα με το κλειδί· το μυστικό του παραμένει ίδιο.",
+  "Restrict to groups": "Περιορισμός σε ομάδες",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Προαιρετικό: το κλειδί βλέπει μόνο τα δεδομένα αυτών των ομάδων. Χωρίς επιλογή: κάθε ομάδα στην οποία έχετε πρόσβαση.",
+  "Delete API key": "Διαγραφή κλειδιού API",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Οριστική διαγραφή του ανακληθέντος κλειδιού {0} του {1}; Το αρχείο ελέγχου διατηρεί ότι υπήρξε.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Οριστική διαγραφή του ανακληθέντος κλειδιού {0}; Το αρχείο ελέγχου διατηρεί ότι υπήρξε.",
+  "Change permissions and groups": "Αλλαγή δικαιωμάτων και ομάδων",
+  "Edit API key": "Επεξεργασία κλειδιού API",
+  "{0} saved": "Το {0} αποθηκεύτηκε",
+  "unknown group": "άγνωστη ομάδα"
 }

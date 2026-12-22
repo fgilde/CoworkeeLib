@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "Základní URL autorizačního serveru",
   "OIDC configuration URL": "URL konfigurace OIDC",
   "OIDC user info endpoint": "Koncový bod OIDC pro informace o uživateli",
-  "OIDC scopes": "Obory OIDC"
+  "OIDC scopes": "Obory OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "Změny platí od dalšího požadavku s klíčem; jeho tajemství zůstává stejné.",
+  "Restrict to groups": "Omezit na skupiny",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Volitelné: klíč vidí jen data těchto skupin. Bez výběru: každou skupinu, ke které máte přístup.",
+  "Delete API key": "Smazat klíč API",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Trvale smazat odvolaný klíč {0} uživatele {1}? Auditní protokol uchová, že existoval.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Trvale smazat odvolaný klíč {0}? Auditní protokol uchová, že existoval.",
+  "Change permissions and groups": "Změnit oprávnění a skupiny",
+  "Edit API key": "Upravit klíč API",
+  "{0} saved": "{0} uloženo",
+  "unknown group": "neznámá skupina"
 }

@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "認可サーバーのベース URL",
   "OIDC configuration URL": "OIDC 構成 URL",
   "OIDC user info endpoint": "OIDC ユーザー情報エンドポイント",
-  "OIDC scopes": "OIDC スコープ"
+  "OIDC scopes": "OIDC スコープ",
+  "The changes apply to the next request with the key; its secret stays the same.": "変更はこのキーでの次のリクエストから有効になります。シークレットは変わりません。",
+  "Restrict to groups": "グループに制限",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "任意：キーはこれらのグループのデータのみ参照します。未選択の場合：アクセスできるすべてのグループ。",
+  "Delete API key": "API キーを削除",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "{1} の失効済みキー {0} を完全に削除しますか？監査ログには存在した記録が残ります。",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "失効済みキー {0} を完全に削除しますか？監査ログには存在した記録が残ります。",
+  "Change permissions and groups": "権限とグループを変更",
+  "Edit API key": "API キーを編集",
+  "{0} saved": "{0} を保存しました",
+  "unknown group": "不明なグループ"
 }

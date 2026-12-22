@@ -14,6 +14,12 @@ public interface IApiKeysApi
 
     Task RevokeAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Changes the permissions and groups of the user's own active key; the next request with it has them.</summary>
+    Task<ApiKeyDto> UpdateAsync(Guid id, UpdateApiKeyRequest key, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes a revoked key for good.</summary>
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>What OAuth MCP clients (ChatGPT, Claude) are set up with; null where the API validates no tokens of an auth server.</summary>
     Task<McpOAuthDto?> GetMcpOAuthAsync(CancellationToken cancellationToken = default);
 }

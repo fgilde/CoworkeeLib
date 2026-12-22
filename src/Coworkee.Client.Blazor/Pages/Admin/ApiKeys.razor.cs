@@ -44,4 +44,16 @@ public partial class ApiKeys
             await _table.ReloadAsync();
         }
     }
+
+    private async Task DeleteAsync(ApiKeyDto key)
+    {
+        var owner = _names.GetValueOrDefault(key.UserId, key.UserId.ToString());
+        if (await Dialogs.ConfirmAsync(L["Delete API key"], L["Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.", key.Name, owner], L["Delete"], L["Cancel"],
+                Icons.Material.Outlined.DeleteForever)
+            && await Snackbar.RunAsync(() => Keys.DeleteAsync(key.Id), L["{0} deleted", key.Name])
+            && _table is not null)
+        {
+            await _table.ReloadAsync();
+        }
+    }
 }

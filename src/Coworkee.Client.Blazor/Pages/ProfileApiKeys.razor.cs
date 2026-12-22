@@ -71,6 +71,15 @@ public partial class ProfileApiKeys
 
     private bool HasRanges => _keys?.Any(k => k.AllowedIpRanges is { Count: > 0 }) == true;
 
+    private bool HasGroups => _keys?.Any(k => k.GroupIds is { Count: > 0 }) == true;
+
+    private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
+
+    [Inject] private ICoworkeeApi Identity { get; set; } = null!;
+
+    // a group the user no longer sees (or, with ScopeAll, one away from the memberships) keeps its id
+    private string GroupName(Guid id) => _groupNames.GetValueOrDefault(id) ?? L["unknown group"];
+
     private static string Listed(IReadOnlyList<string>? values, string none) => values is { Count: > 0 } ? string.Join('\n', values) : none;
 
     protected override async Task OnInitializedAsync()
@@ -91,7 +100,21 @@ public partial class ProfileApiKeys
         }
     }
 
-    private Task LoadAsync() => Snackbar.RunAsync(async () => _keys = await Api.GetMineAsync());
+    private async Task LoadAsync()
+    {
+        await Snackbar.RunAsync(async () => _keys = await Api.GetMineAsync());
+        if (HasGroups)
+        {
+            try
+            {
+                _groupNames = (await Identity.GetMyGroupsAsync()).ToDictionary(g => g.Id, g => g.Name);
+            }
+            catch (ApiException)
+            {
+                // the ids stay unnamed
+            }
+        }
+    }
 
     // an API without the auth server's administration (no endpoint) or without an auth server (null) shows no OAuth section
     private async Task LoadOAuthAsync()
@@ -144,6 +167,26 @@ public partial class ProfileApiKeys
         if (await dialog.Result is { Canceled: false, Data: CreatedApiKeyDto created })
         {
             _created = created;
+            await LoadAsync();
+        }
+    }
+
+    private async Task EditAsync(ApiKeyDto key)
+    {
+        var dialog = await Dialogs.ShowExAsync<ApiKeyDialog>(L["Edit API key"], new DialogParameters<ApiKeyDialog> { { d => d.Key, key } }, EditDialogExtensions.Small());
+        if (await dialog.Result is { Canceled: false, Data: ApiKeyDto changed })
+        {
+            Snackbar.Add(L["{0} saved", changed.Name], Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(ApiKeyDto key)
+    {
+        if (await Dialogs.ConfirmAsync(L["Delete API key"], L["Delete the revoked key {0} for good? The audit log keeps that it existed.", key.Name], L["Delete"], L["Cancel"],
+                Icons.Material.Outlined.DeleteForever)
+            && await Snackbar.RunAsync(() => Api.DeleteAsync(key.Id), L["{0} deleted", key.Name]))
+        {
             await LoadAsync();
         }
     }

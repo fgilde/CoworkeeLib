@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "URL មូលដ្ឋាននៃម៉ាស៊ីនមេអនុញ្ញាត",
   "OIDC configuration URL": "URL ការកំណត់ OIDC",
   "OIDC user info endpoint": "ចំណុចបញ្ចប់ព័ត៌មានអ្នកប្រើ OIDC",
-  "OIDC scopes": "វិសាលភាព OIDC"
+  "OIDC scopes": "វិសាលភាព OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "ការផ្លាស់ប្តូរមានសុពលភាពចាប់ពីសំណើបន្ទាប់ដែលប្រើកូនសោ; អាថ៌កំបាំងរបស់វានៅដដែល។",
+  "Restrict to groups": "កំណត់ត្រឹមក្រុម",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "ជាជម្រើស៖ កូនសោមើលឃើញតែទិន្នន័យនៃក្រុមទាំងនេះ។ មិនបានជ្រើស៖ គ្រប់ក្រុមដែលអ្នកចូលដំណើរការបាន។",
+  "Delete API key": "លុបកូនសោ API",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "លុបកូនសោដែលបានដកហូត {0} របស់ {1} ជាអចិន្ត្រៃយ៍? កំណត់ហេតុសវនកម្មរក្សាថាវាធ្លាប់មាន។",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "លុបកូនសោដែលបានដកហូត {0} ជាអចិន្ត្រៃយ៍? កំណត់ហេតុសវនកម្មរក្សាថាវាធ្លាប់មាន។",
+  "Change permissions and groups": "ផ្លាស់ប្តូរសិទ្ធិ និងក្រុម",
+  "Edit API key": "កែសម្រួលកូនសោ API",
+  "{0} saved": "បានរក្សាទុក {0}",
+  "unknown group": "ក្រុមមិនស្គាល់"
 }

@@ -11,4 +11,6 @@ internal static class ApiKeyLimits
     public const int Origin = 200;
 
     public const int IpRanges = 50;
+
+    public const int Groups = 100;
 }

@@ -25,6 +25,7 @@ internal sealed class CreateApiKeyValidator : AbstractValidator<CreateApiKey>
             .When(c => c.Key.Origins is not { Count: > ApiKeyLimits.Origins })
             .WithMessage("'{PropertyValue}' is no site address like https://shop.example.com.");
 
+        RuleFor(c => c.Key.GroupIds).Must(g => g is not { Count: > ApiKeyLimits.Groups }).WithMessage($"Pick at most {ApiKeyLimits.Groups} groups.");
         RuleFor(c => c.Key.AllowedIpRanges).Must(r => r is not { Count: > ApiKeyLimits.IpRanges })
             .WithMessage($"Name at most {ApiKeyLimits.IpRanges} addresses or ranges.");
         RuleForEach(c => c.Key.AllowedIpRanges).Must(r => IpRange.TryParse(r, out _))

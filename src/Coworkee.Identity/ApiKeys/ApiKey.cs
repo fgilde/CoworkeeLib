@@ -36,6 +36,12 @@ public sealed class ApiKey : AuditedAggregateRoot, IMultiTenant, IHasRealtimeTop
     /// <summary>Canonical <see cref="Contracts.Net.IpRange"/> texts the key works from; empty: any address.</summary>
     public List<string> AllowedIpRanges { get; set; } = [];
 
+    /// <summary>
+    /// The groups the key is restricted to, exactly: its requests see the data of these groups only (<see cref="Application.Groups.IGroupScope"/>);
+    /// empty: every group its user reaches.
+    /// </summary>
+    public List<Guid> GroupIds { get; set; } = [];
+
     public DateTimeOffset ExpiresAt { get; set; }
 
     public DateTimeOffset? LastUsedAt { get; set; }
@@ -50,5 +56,5 @@ public sealed class ApiKey : AuditedAggregateRoot, IMultiTenant, IHasRealtimeTop
 
     /// <param name="owner">For the key's owner: with the secret of a publishable key.</param>
     public ApiKeyDto ToDto(bool owner = false) =>
-        new(Id, UserId, Name, Description, Prefix, Scopes, CreatedAt, ExpiresAt, LastUsedAt, LastUsedIp, RevokedAt, Kind, Origins, AllowedIpRanges, owner ? PublishableSecret : null);
+        new(Id, UserId, Name, Description, Prefix, Scopes, CreatedAt, ExpiresAt, LastUsedAt, LastUsedIp, RevokedAt, Kind, Origins, AllowedIpRanges, owner ? PublishableSecret : null, GroupIds);
 }

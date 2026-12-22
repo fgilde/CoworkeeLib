@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "URL de base du serveur d'autorisation",
   "OIDC configuration URL": "URL de configuration OIDC",
   "OIDC user info endpoint": "Point de terminaison d'informations utilisateur OIDC",
-  "OIDC scopes": "Portées OIDC"
+  "OIDC scopes": "Portées OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "Les modifications s'appliquent à la prochaine requête avec la clé ; son secret reste le même.",
+  "Restrict to groups": "Limiter à des groupes",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "Facultatif : la clé ne voit que les données de ces groupes. Aucun choix : tous les groupes auxquels vous avez accès.",
+  "Delete API key": "Supprimer la clé d'API",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "Supprimer définitivement la clé révoquée {0} de {1} ? Le journal d'audit garde trace de son existence.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "Supprimer définitivement la clé révoquée {0} ? Le journal d'audit garde trace de son existence.",
+  "Change permissions and groups": "Modifier les autorisations et les groupes",
+  "Edit API key": "Modifier la clé d'API",
+  "{0} saved": "{0} enregistré",
+  "unknown group": "groupe inconnu"
 }

@@ -4094,5 +4094,15 @@
   "Authorization server base URL": "عنوان URL الأساسي لخادم التفويض",
   "OIDC configuration URL": "عنوان URL لإعدادات OIDC",
   "OIDC user info endpoint": "نقطة معلومات المستخدم في OIDC",
-  "OIDC scopes": "نطاقات OIDC"
+  "OIDC scopes": "نطاقات OIDC",
+  "The changes apply to the next request with the key; its secret stays the same.": "تسري التغييرات على الطلب التالي بالمفتاح؛ يبقى سرّه كما هو.",
+  "Restrict to groups": "التقييد بمجموعات",
+  "Optional: the key sees the data of these groups only. Nothing chosen: every group you reach.": "اختياري: يرى المفتاح بيانات هذه المجموعات فقط. دون اختيار: كل مجموعة تصل إليها.",
+  "Delete API key": "حذف مفتاح API",
+  "Delete the revoked key {0} of {1} for good? The audit log keeps that it existed.": "حذف المفتاح الملغى {0} الخاص بـ {1} نهائيًا؟ يحتفظ سجل التدقيق بأنه كان موجودًا.",
+  "Delete the revoked key {0} for good? The audit log keeps that it existed.": "حذف المفتاح الملغى {0} نهائيًا؟ يحتفظ سجل التدقيق بأنه كان موجودًا.",
+  "Change permissions and groups": "تغيير الأذونات والمجموعات",
+  "Edit API key": "تعديل مفتاح API",
+  "{0} saved": "تم حفظ {0}",
+  "unknown group": "مجموعة غير معروفة"
 }
