@@ -15,6 +15,7 @@ public sealed record UpdateApiKey(Guid Id, UpdateApiKeyRequest Key) : ICommand<R
 /// <summary>Deletes a revoked key for good (the user's own, or any with <see cref="ApiKeyPermissions.Manage"/>); the audit trail keeps the deletion.</summary>
 [AiTool(Exclude = true)]
 [RequiresPermission(ApiKeyPermissions.Create)]
+[NotWhileImpersonating]
 public sealed record DeleteApiKey(Guid Id) : ICommand<Result>;
 
 internal sealed class UpdateApiKeyValidator : AbstractValidator<UpdateApiKey>
