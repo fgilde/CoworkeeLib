@@ -1734,6 +1734,15 @@
       "breaking": [
         "Aspire 17.0.2: the app host SDK, Aspire.Hosting.Testing and the Aspire packages of the app move to 17.0.2 (a patch release)"
       ]
+    },
+    {
+      "version": "0.1.67",
+      "packages": [
+        { "id": "YamlDotNet", "version": "18.1.2" }
+      ],
+      "breaking": [
+        "YamlDotNet 18.1.2 (GHSA-r5w3-c3gf-w53h): the Coworkee packages reference it now; an app that pins YamlDotNet itself moves its pin to 18.1.2"
+      ]
     }
   ]
 }

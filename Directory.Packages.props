@@ -3,6 +3,8 @@
     <!-- advisories of 2026-10-13: transitive System.Security.Cryptography packages up to 10.0.12; Pkcs 11.0.1 as MudBlazor.Extensions 9.15.1 (MsgReader) asks -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <!-- GHSA-r5w3-c3gf-w53h (YamlDotNet below 18.1.2, through Nextended.Core) -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="MessagePack" Version="2.5.307" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
