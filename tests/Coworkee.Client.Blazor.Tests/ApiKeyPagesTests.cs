@@ -321,7 +321,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
 
         await _keys.Received(1).UpdateAsync(key.Id, Arg.Is<UpdateApiKeyRequest>(r => r.Scopes.SequenceEqual(new[] { AiPermissions.Chat, "Notes.Write" })
             && r.GroupIds!.SequenceEqual(new[] { hamburg.Id })), Arg.Any<CancellationToken>());
-        await _keys.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
+        await _keys.DidNotReceive().CreateAsync(Arg.Any<CreateApiKeyRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
