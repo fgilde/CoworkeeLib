@@ -163,11 +163,30 @@ GET /.well-known/oauth-protected-resource/mcp
 }
 ```
 
-Der Auth-Server hat keine dynamische Client-Registrierung: den Client einmal unter *Administration > Identität > Anwendungen* (`/cw/admin/clients`) anlegen:
+Der Auth-Server legt beim ersten Start den öffentlichen Client **`mcp`** an: PKCE mit `S256`, Authorization Code und Refresh Token, die Scopes `openid profile email offline_access` und den API-Scope, die Redirect-URIs von ChatGPT und Claude. Er entsteht nur, wenn es keinen Client dieser ID gibt, und wird danach nie geändert, Administratoren dürfen ihn also bearbeiten; gelöscht, kommt er beim nächsten Start wieder. Von Hand angelegte Clients (etwa ein `chatgpt-mcp`) bleiben unberührt.
+
+```json
+{
+  "Coworkee": {
+    "Auth": {
+      "McpClient": {
+        "Enabled": true,
+        "ClientId": "mcp",
+        "RedirectUris": [],
+        "Scopes": []
+      }
+    }
+  }
+}
+```
+
+Leere `RedirectUris` nehmen ChatGPTs `https://chatgpt.com/connector_platform_oauth_redirect` (die stabile, für Auth-Server, die `iss` zurückgeben, RFC 9207, wie dieser) und Claudes `https://claude.ai/api/mcp/auth_callback` und `https://claude.com/api/mcp/auth_callback`; leere `Scopes` die API-Scopes, die wie ihre Ressource heißen (`myapp_api`, keine Aliase). `Enabled: false` legt keinen an.
+
+Ein eigener Client gehört unter *Administration > Identität > Anwendungen* (`/cw/admin/clients`):
 
 | Feld | Wert |
 |---|---|
-| Client-ID | z. B. `chatgpt-mcp` oder `claude-mcp` |
+| Client-ID | z. B. `chatgpt-mcp` oder `claude-mcp` (oder `mcp` nutzen) |
 | Typ | vertraulich (beide Clients halten das Secret auf ihren Servern); öffentlich geht, wo der Client kein Secret schickt |
 | Grant Types | Authorization Code, Refresh Token (für `offline_access`, damit die Verbindung bleibt) |
 | Scopes | der API-Scope (`myapp_api`) und `offline_access`; `openid`, `profile`, `email`, wenn der Client sie anfragt |

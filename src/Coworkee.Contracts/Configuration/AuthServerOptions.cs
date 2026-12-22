@@ -20,6 +20,9 @@ public sealed class AuthServerOptions
 
     public List<AuthClientOptions> Clients { get; set; } = [];
 
+    /// <summary>The client created for remote MCP clients such as ChatGPT and Claude.</summary>
+    public McpClientOptions McpClient { get; set; } = new();
+
     public ExternalLoginOptions External { get; set; } = new();
 
     public LoginOptions Login { get; set; } = new();
