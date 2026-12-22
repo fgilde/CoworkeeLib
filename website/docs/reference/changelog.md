@@ -2,6 +2,11 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Fix (outbox): a round now **claims** its messages in a short transaction (the attempt counts at once, `NextAttemptAt` holds a lease of `OutboxProcessor<T>.Lease`, 5 minutes) and saves each message's outcome right after its handlers. Before, one transaction spanned the whole batch: a process stopped inside it (scale-in, redeploy) ran the handled messages again and never counted the attempt of the one it was on, so a message whose handler waited for timeouts (a job storage that timed out) was retried forever and every message behind it waited; webhook deliveries stayed *Pending*. A batch that runs past half its lease gives back what it did not reach. A message that succeeds now shows `Attempts` 1.
+- `coworkee deploy azure`: after the deployment, a one-replica app with a volume (Loki, SigNoz, the SQL Server container) whose old revision is still active gets its old revisions deactivated and its newest one deactivated and activated again. Container Apps keeps the old revision until the new one is ready, and Loki's new revision never got ready while the old one still wrote its WAL on the share; this was a manual step after every deployment.
+
 ## 0.1.65 (2026-12-22)
 
 - Mappings and external API bindings from a compiled set read **many-to-many collections** with `children("X")` as well (EF skip navigations, read through their join table: `count(children("Tags"))`, `sum(children("Tags").Priority)`); before, such a rule failed with *There are no records of Tags here.* and the editors did not offer the collection. The rows go through the target set's permission, row and data filters like those of a one-to-many collection.

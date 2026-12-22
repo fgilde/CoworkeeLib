@@ -67,6 +67,7 @@ internal static partial class AzureDeploy
             return 1;
         }
 
+        await HandOverAsync(target, account);
         if (!await MigrateAsync(solution, target, account, cancellationToken))
         {
             return 1;
@@ -257,6 +258,43 @@ internal static partial class AzureDeploy
         {
             await File.AppendAllTextAsync(gitignore, $"{(text.Length == 0 || text.EndsWith('\n') ? string.Empty : "\n")}{Line}\n", cancellationToken);
         }
+    }
+
+    // Container Apps keeps an app's old revision until its new one is ready. A one-replica app with files on a share (Loki, SigNoz) never gets ready
+    // while the old revision still writes them (Loki fails removing the WAL the old one holds), so the old revisions stop and the newest starts again
+    private static async Task HandOverAsync(Target target, Account account)
+    {
+        var (_, apps) = await Shell.CaptureAsync(Az, "containerapp", "list", "-g", target.ResourceGroup, "--subscription", account.SubscriptionId,
+            "--query", "[?properties.template.scale.maxReplicas==`1` && properties.template.volumes].name", "-o", "tsv");
+        foreach (var app in apps.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var (_, revisions) = await Shell.CaptureAsync(Az, "containerapp", "revision", "list", "-n", app, "-g", target.ResourceGroup, "--subscription", account.SubscriptionId,
+                "--query", "[?properties.active].{name:name, created:properties.createdTime}", "-o", "json");
+            if (Superseded(revisions) is not { Old.Length: > 0, Newest: { } newest } superseded)
+            {
+                continue;
+            }
+
+            Console.WriteLine($"{app}: stopping {string.Join(", ", superseded.Old)}, then starting {newest} again");
+            foreach (var revision in superseded.Old.Append(newest))
+            {
+                await Revision("deactivate", revision);
+            }
+
+            await Revision("activate", newest);
+
+            Task Revision(string action, string revision) => Shell.CaptureAsync(Az, "containerapp", "revision", action, "-n", app, "--revision", revision,
+                "-g", target.ResourceGroup, "--subscription", account.SubscriptionId);
+        }
+    }
+
+    /// <summary>The active revisions (az's name and created) other than the newest, and the newest.</summary>
+    internal static (string[] Old, string? Newest) Superseded(string activeRevisions)
+    {
+        var revisions = (JsonNode.Parse(activeRevisions.Length == 0 ? "[]" : activeRevisions)?.AsArray() ?? [])
+            .Select(r => (Name: r!["name"]!.GetValue<string>(), Created: DateTimeOffset.Parse(r["created"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture)))
+            .OrderByDescending(r => r.Created).ToList();
+        return revisions.Count == 0 ? ([], null) : ([.. revisions.Skip(1).Select(r => r.Name)], revisions[0].Name);
     }
 
     // the migrations are a Container Apps job; the services wait for the schema (the auth server keeps trying to seed its clients)
