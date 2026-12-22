@@ -91,6 +91,7 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Database:Provider"] = Provider,
             ["Coworkee:SetupToken"] = "token",
             ["Coworkee:RateLimiting:Policies:auth:PermitLimit"] = "100000",
+            ["Coworkee:RateLimiting:Policies:clientRegistration:PermitLimit"] = "100000",
             ["Coworkee:Auth:AllowHttp"] = "true",
             ["Coworkee:Auth:Issuer"] = "http://localhost/",
             ["Coworkee:Auth:DynamicBackchannel"] = "true",
@@ -286,6 +287,7 @@ public class AuthApp : DatabaseFixture
     {
         await ResetAsync();
         Clock.Shift = TimeSpan.Zero;
+        App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Coworkee.Contracts.Configuration.AuthServerOptions>>().Value.DynamicRegistration.MaxClients = 500;
         Mails.Sent.Clear();
         Documents.Saved.Clear();
         CaptchaHttp.Reset();

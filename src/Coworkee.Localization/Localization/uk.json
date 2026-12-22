@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Змінити дозволи та групи",
   "Edit API key": "Редагувати API-ключ",
   "{0} saved": "{0} збережено",
-  "unknown group": "невідома група"
+  "unknown group": "невідома група",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Зареєструвалася сама {0} для {1}; зберігається, адміністратор її змінив."
 }

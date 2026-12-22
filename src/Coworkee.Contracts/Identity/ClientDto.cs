@@ -13,4 +13,5 @@ public sealed record ClientDto(
     bool ShowInLauncher = false, ClientRegistrationDto? Registration = null);
 
 /// <param name="Origin">The hosts of its redirect URIs, e.g. <c>chatgpt.com</c>.</param>
-public sealed record ClientRegistrationDto(DateTimeOffset RegisteredAt, string Origin);
+/// <param name="Adopted">An administrator changed it: the retention keeps it.</param>
+public sealed record ClientRegistrationDto(DateTimeOffset RegisteredAt, string Origin, bool Adopted = false);

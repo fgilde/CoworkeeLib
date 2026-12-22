@@ -170,12 +170,12 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public void The_endpoint_is_rate_limited_with_the_sign_in_policy_and_takes_small_requests_only()
+    public void The_endpoint_is_rate_limited_with_its_own_policy_not_the_sign_in_pages_and_takes_small_requests_only()
     {
         var endpoint = app.App.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Single(e => e.RoutePattern.RawText == DynamicRegistration.Path);
 
-        endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()!.PolicyName.ShouldBe(Coworkee.AspNetCore.RateLimiting.CoworkeeRateLimitOptions.Auth);
+        endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()!.PolicyName.ShouldBe(Coworkee.AspNetCore.RateLimiting.CoworkeeRateLimitOptions.ClientRegistration);
         endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()!.MaxRequestBodySize.ShouldBe(DynamicRegistration.MaxBodyBytes);
     }
 
@@ -196,7 +196,12 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
         app.Clock.Shift = TimeSpan.FromDays(-40);
         var unused = await RegisteredAsync(ChatGpt);
         var used = await RegisteredAsync(ChatGpt);
+        var adopted = await RegisteredAsync(ChatGpt);
         app.Clock.Shift = TimeSpan.Zero;
+        // an administrator renames one: it is his now
+        var mine = (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new GetClients())).Value.Single(c => c.ClientId == adopted);
+        (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new UpdateClient(mine.Id, new ClientRequest(
+            mine.ClientId, "Our ChatGPT", mine.ClientType, mine.ConsentType, mine.RedirectUris, mine.PostLogoutRedirectUris, mine.GrantTypes, mine.Scopes)))).IsSuccess.ShouldBeTrue();
         var recent = await RegisteredAsync(ChatGpt);
         var flow = new OidcFlow(app, used, ChatGpt) { Scope = "openid test_api" };
         await flow.LoginAsync("admin@acme.test", "Admin#12345", flow.AuthorizeUrl);
@@ -216,7 +221,26 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
         left.ShouldContain(recent);
         left.ShouldContain("mcp");
         left.ShouldContain(AuthApp.ClientId);
+        left.ShouldContain(adopted);
+        (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new GetClients())).Value.Single(c => c.ClientId == adopted).Registration!.Adopted.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task At_the_limit_registration_answers_503_until_clients_go()
+    {
+        var options = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AuthServerOptions>>().Value.DynamicRegistration;
+        options.MaxClients = 1;
+        var first = await RegisteredAsync(ChatGpt);
+
+        var refused = await RegisterAsync(new { client_name = "ChatGPT", redirect_uris = new[] { ChatGpt } });
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        (await refused.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("error").GetString().ShouldBe("temporarily_unavailable");
+        var client = (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new GetClients())).Value.Single(c => c.ClientId == first);
+        (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new DeleteClient(client.Id))).IsSuccess.ShouldBeTrue();
+        await RegisteredAsync(ChatGpt);
+    }
+
 
     [Fact]
     public async Task Administrators_delete_a_self_registered_client()

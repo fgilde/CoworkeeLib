@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "ផ្លាស់ប្តូរសិទ្ធិ និងក្រុម",
   "Edit API key": "កែសម្រួលកូនសោ API",
   "{0} saved": "បានរក្សាទុក {0}",
-  "unknown group": "ក្រុមមិនស្គាល់"
+  "unknown group": "ក្រុមមិនស្គាល់",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "បានចុះឈ្មោះដោយខ្លួនឯងនៅ {0} សម្រាប់ {1}; រក្សាទុក ដោយសារអ្នកគ្រប់គ្រងបានផ្លាស់ប្ដូរវា។"
 }

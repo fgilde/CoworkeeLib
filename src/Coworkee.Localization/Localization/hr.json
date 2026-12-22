@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Promijeni dopuštenja i grupe",
   "Edit API key": "Uredi API ključ",
   "{0} saved": "{0} spremljeno",
-  "unknown group": "nepoznata grupa"
+  "unknown group": "nepoznata grupa",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Sama se registrirala {0} za {1}; zadržava se, administrator ju je promijenio."
 }

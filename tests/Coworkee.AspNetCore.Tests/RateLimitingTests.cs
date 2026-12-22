@@ -86,6 +86,7 @@ public sealed class RateLimitingTests
             ("auth", RateLimitRuleSource.BuiltIn, 60, TimeSpan.FromMinutes(1)),
             ("ai", RateLimitRuleSource.Configured, 2, TimeSpan.FromMinutes(1)),
             ("apiKeys", RateLimitRuleSource.BuiltIn, 10, TimeSpan.FromMinutes(1)),
+            ("clientRegistration", RateLimitRuleSource.BuiltIn, 20, TimeSpan.FromMinutes(1)),
             ("upload", RateLimitRuleSource.BuiltIn, 120, TimeSpan.FromMinutes(1)),
             ("tokens", RateLimitRuleSource.BuiltIn, 120, TimeSpan.FromMinutes(1)),
             ("widgets", RateLimitRuleSource.BuiltIn, 60, TimeSpan.FromMinutes(1)),

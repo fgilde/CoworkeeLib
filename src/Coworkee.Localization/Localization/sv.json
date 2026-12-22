@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Ändra behörigheter och grupper",
   "Edit API key": "Redigera API-nyckel",
   "{0} saved": "{0} sparad",
-  "unknown group": "okänd grupp"
+  "unknown group": "okänd grupp",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Registrerade sig själv {0} för {1}; behålls, en administratör har ändrat den."
 }

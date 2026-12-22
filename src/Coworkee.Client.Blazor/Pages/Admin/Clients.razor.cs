@@ -19,6 +19,13 @@ public partial class Clients
     private static readonly string[] Required = ["openid"];
 
     private IReadOnlyList<ClientDto> _clients = [];
+    private string? _search;
+
+    // the id, the name or the hosts of the redirect addresses; self-registered clients pile up, so the list is paged and searchable
+    private bool Matches(ClientDto client) => string.IsNullOrWhiteSpace(_search)
+        || client.ClientId.Contains(_search, StringComparison.OrdinalIgnoreCase)
+        || client.DisplayName?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true
+        || client.RedirectUris.Any(u => u.Contains(_search, StringComparison.OrdinalIgnoreCase));
     private IReadOnlyList<RoleDto> _roles = [];
     private IReadOnlyList<string> _permissions = [];
     private IReadOnlyList<string> _scopeNames = StandardScopes;

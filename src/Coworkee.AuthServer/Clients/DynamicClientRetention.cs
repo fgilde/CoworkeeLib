@@ -8,7 +8,9 @@ namespace Coworkee.AuthServer.Clients;
 
 /// <summary>
 /// Clients that registered themselves (<see cref="DynamicRegistration"/>) before the day and got no token since: a connection given up in ChatGPT or Claude
-/// leaves its client behind, and every new connection registers another one.
+/// leaves its client behind, and every new connection registers another one. Clients an administrator changed (adopted) stay. Runs with the retention
+/// module (Coworkee.Retention); without it they stay until deleted by hand, <see cref="Contracts.Configuration.DynamicClientRegistrationOptions.MaxClients"/>
+/// bounds them either way.
 /// </summary>
 internal sealed class DynamicClientRetention(CoworkeeDbContext db, IOpenIddictApplicationManager applications) : IRetentionTarget
 {
@@ -37,15 +39,16 @@ internal sealed class DynamicClientRetention(CoworkeeDbContext db, IOpenIddictAp
         return deleted;
     }
 
-    // ponytail: reads the marked clients' properties in memory; fine for the thousands a busy server collects, a column if it ever gets more
+    // the self-registered clients (dcr_, at most MaxClients) without a token since the day, their properties read in memory; deleted through the manager,
+    // which takes their authorizations and tokens along and tells the Applications page
     private async Task<List<Guid>> UnusedAsync(DateTimeOffset before, CancellationToken cancellationToken)
     {
         var date = before.UtcDateTime;
         var marked = await db.Set<OpenIddictEntityFrameworkCoreApplication<Guid>>().AsNoTracking()
-            .Where(a => a.Properties != null && a.Properties.Contains(DynamicRegistration.Property))
+            .Where(a => a.ClientId!.StartsWith(DynamicRegistration.ClientIdPrefix) && a.Properties != null)
             .Where(a => !a.Tokens.Any(t => t.CreationDate >= date))
             .Select(a => new { a.Id, a.Properties })
             .ToListAsync(cancellationToken);
-        return [.. marked.Where(a => DynamicRegistration.Read(a.Properties) is { } registration && registration.RegisteredAt < before).Select(a => a.Id)];
+        return [.. marked.Where(a => DynamicRegistration.Read(a.Properties) is { Adopted: false } registration && registration.RegisteredAt < before).Select(a => a.Id)];
     }
 }

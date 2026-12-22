@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Ubah izin dan grup",
   "Edit API key": "Edit kunci API",
   "{0} saved": "{0} disimpan",
-  "unknown group": "grup tidak dikenal"
+  "unknown group": "grup tidak dikenal",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Mendaftarkan diri pada {0} untuk {1}; disimpan, administrator telah mengubahnya."
 }

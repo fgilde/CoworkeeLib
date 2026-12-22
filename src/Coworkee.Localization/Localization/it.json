@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Modifica autorizzazioni e gruppi",
   "Edit API key": "Modifica chiave API",
   "{0} saved": "{0} salvato",
-  "unknown group": "gruppo sconosciuto"
+  "unknown group": "gruppo sconosciuto",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Si è registrata da sola il {0} per {1}; viene mantenuta, un amministratore l'ha modificata."
 }

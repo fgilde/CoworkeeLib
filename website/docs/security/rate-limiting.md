@@ -72,6 +72,7 @@ The named policies of earlier versions are **built-in rules**. Without changes a
 | `auth` | 60 per minute | sign-in, registration and password pages of the auth server, `POST /api/v1/identity/me/email`, `PUT /api/v1/identity/me/password` |
 | `ai` | 30 per minute | assistant sessions (`/api/v1/ai/sessions`), listing models and testing an AI connection, `/mcp`, and every [`@AI` in a chat](../modules/chat.md#the-assistant-in-a-chat) |
 | `apiKeys` | 10 per minute | creating API keys (`POST /api/v1/identity/api-keys`) |
+| `clientRegistration` | 20 per minute, per IP address | dynamic client registration of MCP clients (`POST /connect/register`) |
 | `upload` | 120 per minute | nothing built in; for your upload endpoints |
 | `tokens` | 120 per minute | anonymous token links: temporary file and attachment links, export downloads |
 | `widgets` | 60 per minute, per IP address | endpoints opened with `AllowWidgetAnonymous()`: the boot call, the captcha and origin checks of the web components, and your anonymous endpoints |

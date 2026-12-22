@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Αλλαγή δικαιωμάτων και ομάδων",
   "Edit API key": "Επεξεργασία κλειδιού API",
   "{0} saved": "Το {0} αποθηκεύτηκε",
-  "unknown group": "άγνωστη ομάδα"
+  "unknown group": "άγνωστη ομάδα",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Καταχωρίστηκε μόνη της στις {0} για {1}· διατηρείται, ένας διαχειριστής την άλλαξε."
 }

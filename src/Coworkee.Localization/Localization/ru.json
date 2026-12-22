@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Изменить разрешения и группы",
   "Edit API key": "Изменить API-ключ",
   "{0} saved": "{0} сохранён",
-  "unknown group": "неизвестная группа"
+  "unknown group": "неизвестная группа",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Зарегистрировалось само {0} для {1}; сохраняется, администратор его изменил."
 }

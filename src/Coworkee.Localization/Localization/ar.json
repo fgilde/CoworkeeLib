@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "تغيير الأذونات والمجموعات",
   "Edit API key": "تعديل مفتاح API",
   "{0} saved": "تم حفظ {0}",
-  "unknown group": "مجموعة غير معروفة"
+  "unknown group": "مجموعة غير معروفة",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "سجّل نفسه في {0} لـ {1}؛ يُحتفظ به، لأن مسؤولاً غيّره."
 }

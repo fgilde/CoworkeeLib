@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "権限とグループを変更",
   "Edit API key": "API キーを編集",
   "{0} saved": "{0} を保存しました",
-  "unknown group": "不明なグループ"
+  "unknown group": "不明なグループ",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0} に {1} 向けに自身で登録されました。管理者が変更したため保持されます。"
 }

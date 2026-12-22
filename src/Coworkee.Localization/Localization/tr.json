@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "İzinleri ve grupları değiştir",
   "Edit API key": "API anahtarını düzenle",
   "{0} saved": "{0} kaydedildi",
-  "unknown group": "bilinmeyen grup"
+  "unknown group": "bilinmeyen grup",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0} tarihinde {1} için kendini kaydetti; bir yönetici değiştirdiği için korunur."
 }

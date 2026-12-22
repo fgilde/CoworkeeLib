@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "更改权限和组",
   "Edit API key": "编辑 API 密钥",
   "{0} saved": "已保存 {0}",
-  "unknown group": "未知组"
+  "unknown group": "未知组",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "已于 {0} 为 {1} 自行注册；管理员更改过，因此保留。"
 }

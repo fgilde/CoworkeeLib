@@ -197,7 +197,7 @@ app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.Dynami
 ```
 
 ```json
-{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true } } } }
+{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true, "MaxClients": 500 } } } }
 ```
 
 Administrators switch it off again with the global setting `Clients.DynamicRegistration` (*Settings > System > Applications*, on by default): the endpoint then answers `404` and the metadata no longer names it. What a client may register is fixed:
@@ -205,7 +205,8 @@ Administrators switch it off again with the global setting `Clients.DynamicRegis
 - only public clients (`token_endpoint_auth_method` `none` or left out; a secret method is refused) with PKCE (`S256`),
 - only the grants `authorization_code` and `refresh_token`, the response type `code`, the scopes `openid profile email offline_access` and the API scope,
 - only redirect URIs of the allowlist, exactly: empty `RedirectUris` take those of ChatGPT and Claude (as for the `mcp` client), and with `AllowLoopback` `http://localhost`, `127.0.0.1` and `[::1]` on any port (RFC 8252, for local clients such as Claude Code). Anything else is refused with `invalid_redirect_uri`, other metadata with `invalid_client_metadata`,
-- at most 16 KB per request and 10 redirect URIs; the `client_name` keeps printable characters only (100 at most), `logo_uri` and `client_uri` are ignored; requests count against the `auth` rate limit of the sign-in pages.
+- at most 16 KB per request and 10 redirect URIs; the `client_name` keeps printable characters only (100 at most), `logo_uri` and `client_uri` are ignored; requests count against a rate limit of their own (`clientRegistration`, 20 per minute and IP address),
+- at most `MaxClients` (500) self-registered clients at once; at the limit the endpoint answers `503` with `temporarily_unavailable` until the retention or an administrator removes some.
 
 ```http
 POST /connect/register
@@ -219,7 +220,7 @@ Content-Type: application/json
   "scope": "openid profile email offline_access myapp_api" }
 ```
 
-A registered client always asks the user's consent; the consent page adds that it registered itself, that its name is not verified, and where the answer returns to (the hosts of its registered redirect URIs). While `Clients.DynamicRegistration` is off, clients registered before get no code and no token either. On *Administration > Identity > Applications* it carries the chip *self-registered* (when, for which host) and can be deleted; the list follows every change live. The retention job removes self-registered clients that got no token for 30 days (*Unused self-registered applications*, days adjustable under *Retention*). The metadata of the auth server also lists `none` among `token_endpoint_auth_methods_supported`, for public clients.
+A registered client always asks the user's consent; the consent page adds that it registered itself, that its name is not verified, and where the answer returns to (the hosts of its registered redirect URIs). While `Clients.DynamicRegistration` is off, clients registered before get no code and no token either. On *Administration > Identity > Applications* it carries the chip *self-registered* (when, for which host) and can be deleted; the list follows every change live. The retention job of the retention module removes self-registered clients that got no token for 30 days (*Unused self-registered applications*, days adjustable under *Retention*); one an administrator changed is his and stays (*kept* in the chip's tooltip). Without the retention module they stay until deleted; `MaxClients` bounds them either way. The list is paged and searchable. The metadata of the auth server also lists `none` among `token_endpoint_auth_methods_supported`, for public clients.
 
 ![The consent page names a client that registered itself](../assets/screenshots/mcp-consent-self-registered-dark.png){ .shot }
 

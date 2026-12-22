@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Změnit oprávnění a skupiny",
   "Edit API key": "Upravit klíč API",
   "{0} saved": "{0} uloženo",
-  "unknown group": "neznámá skupina"
+  "unknown group": "neznámá skupina",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Zaregistrovala se sama {0} pro {1}; zůstává, správce ji změnil."
 }

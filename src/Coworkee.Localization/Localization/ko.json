@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "권한 및 그룹 변경",
   "Edit API key": "API 키 편집",
   "{0} saved": "{0} 저장됨",
-  "unknown group": "알 수 없는 그룹"
+  "unknown group": "알 수 없는 그룹",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0}에 {1}용으로 스스로 등록됨. 관리자가 변경했으므로 유지됩니다."
 }

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
@@ -47,7 +48,7 @@ internal static class DynamicRegistration
 
     public static void Map(WebApplication app) =>
         app.MapPost(Path, RegisterAsync).AllowAnonymous().ExcludeFromDescription()
-            .RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Auth)
+            .RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.ClientRegistration)
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxBodyBytes));
 
     public static async Task<bool> IsOnAsync(IServiceProvider services, CancellationToken cancellationToken) =>
@@ -73,6 +74,9 @@ internal static class DynamicRegistration
         properties is null ? null
             : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(properties) is { } all && all.TryGetValue(Property, out var value)
                 ? value.Deserialize<ClientRegistrationDto>(JsonSerializerOptions.Web) : null;
+
+    /// <summary>Self-registered clients are named <c>dcr_…</c>; the prefix is the cheap count of <see cref="DynamicClientRegistrationOptions.MaxClients"/>.</summary>
+    internal const string ClientIdPrefix = "dcr_";
 
     private static async Task<IResult> RegisterAsync(HttpContext context, IOpenIddictApplicationManager applications, IOptions<AuthServerOptions> options, TimeProvider clock)
     {
@@ -130,10 +134,19 @@ internal static class DynamicRegistration
             return Refuse(InvalidClientMetadata, $"The scope '{Clip(unknown)}' is not allowed here.");
         }
 
+        // ponytail: count then create, not atomic; parallel registrations at the limit may pass it by a few
+        var db = context.RequestServices.GetRequiredService<Infrastructure.Persistence.CoworkeeDbContext>();
+        if (await db.Set<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<Guid>>()
+                .CountAsync(a => a.ClientId!.StartsWith(ClientIdPrefix), cancellationToken) >= registration.MaxClients)
+        {
+            return Results.Json(new RegistrationError("temporarily_unavailable", "This server holds as many self-registered applications as it allows; try again later."),
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
         var now = clock.GetUtcNow();
         var descriptor = new OpenIddictApplicationDescriptor
         {
-            ClientId = "dcr_" + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16)),
+            ClientId = ClientIdPrefix + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16)),
             DisplayName = Name(request.ClientName),
             ClientType = ClientTypes.Public,
             // anyone may register: the user confirms the client by name and address before it acts as him

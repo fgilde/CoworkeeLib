@@ -197,7 +197,7 @@ app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.Dynami
 ```
 
 ```json
-{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true } } } }
+{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true, "MaxClients": 500 } } } }
 ```
 
 Administratoren schalten sie mit der globalen Einstellung `Clients.DynamicRegistration` wieder aus (*Einstellungen > System > Anwendungen*, standardmäßig an): der Endpunkt antwortet dann `404`, die Metadaten nennen ihn nicht mehr. Was ein Client registrieren darf, steht fest:
@@ -205,7 +205,8 @@ Administratoren schalten sie mit der globalen Einstellung `Clients.DynamicRegist
 - nur öffentliche Clients (`token_endpoint_auth_method` `none` oder weggelassen; eine Methode mit Secret wird abgelehnt) mit PKCE (`S256`),
 - nur die Grants `authorization_code` und `refresh_token`, der Response-Type `code`, die Scopes `openid profile email offline_access` und der API-Scope,
 - nur Redirect-URIs der Erlaubnisliste, exakt: leere `RedirectUris` nehmen die von ChatGPT und Claude (wie beim Client `mcp`), mit `AllowLoopback` dazu `http://localhost`, `127.0.0.1` und `[::1]` auf jedem Port (RFC 8252, für lokale Clients wie Claude Code). Alles andere wird mit `invalid_redirect_uri` abgelehnt, andere Metadaten mit `invalid_client_metadata`,
-- höchstens 16 KB je Anfrage und 10 Redirect-URIs; `client_name` behält nur druckbare Zeichen (höchstens 100), `logo_uri` und `client_uri` werden ignoriert; Anfragen zählen gegen das Rate-Limit `auth` der Anmeldeseiten.
+- höchstens 16 KB je Anfrage und 10 Redirect-URIs; `client_name` behält nur druckbare Zeichen (höchstens 100), `logo_uri` und `client_uri` werden ignoriert; Anfragen zählen gegen ein eigenes Rate-Limit (`clientRegistration`, 20 pro Minute und IP-Adresse),
+- höchstens `MaxClients` (500) selbst registrierte Clients zugleich; an der Grenze antwortet der Endpunkt `503` mit `temporarily_unavailable`, bis die Aufbewahrung oder ein Administrator welche entfernt.
 
 ```http
 POST /connect/register
@@ -219,7 +220,7 @@ Content-Type: application/json
   "scope": "openid profile email offline_access myapp_api" }
 ```
 
-Ein registrierter Client fragt immer nach der Zustimmung des Benutzers; die Zustimmungsseite sagt dazu, dass er sich selbst registriert hat, dass sein Name nicht geprüft ist und wohin die Antwort zurückgeht (die Hosts seiner registrierten Redirect-URIs). Solange `Clients.DynamicRegistration` aus ist, bekommen auch vorher registrierte Clients keinen Code und kein Token. Unter *Administration > Identität > Anwendungen* trägt er den Chip *selbst registriert* (wann, für welchen Host) und lässt sich löschen; die Liste folgt jeder Änderung live. Der Aufbewahrungs-Job entfernt selbst registrierte Clients, die 30 Tage kein Token bekamen (*Ungenutzte selbst registrierte Anwendungen*, Tage unter *Aufbewahrung* einstellbar). Die Metadaten des Auth-Servers nennen außerdem `none` unter `token_endpoint_auth_methods_supported`, für öffentliche Clients.
+Ein registrierter Client fragt immer nach der Zustimmung des Benutzers; die Zustimmungsseite sagt dazu, dass er sich selbst registriert hat, dass sein Name nicht geprüft ist und wohin die Antwort zurückgeht (die Hosts seiner registrierten Redirect-URIs). Solange `Clients.DynamicRegistration` aus ist, bekommen auch vorher registrierte Clients keinen Code und kein Token. Unter *Administration > Identität > Anwendungen* trägt er den Chip *selbst registriert* (wann, für welchen Host) und lässt sich löschen; die Liste folgt jeder Änderung live. Der Aufbewahrungs-Job des Aufbewahrungsmoduls entfernt selbst registrierte Clients, die 30 Tage kein Token bekamen (*Ungenutzte selbst registrierte Anwendungen*, Tage unter *Aufbewahrung* einstellbar); einer, den ein Administrator geändert hat, gehört ihm und bleibt (*bleibt erhalten* im Tooltip des Chips). Ohne das Aufbewahrungsmodul bleiben sie, bis jemand sie löscht; `MaxClients` begrenzt sie so oder so. Die Liste ist seitenweise und durchsuchbar. Die Metadaten des Auth-Servers nennen außerdem `none` unter `token_endpoint_auth_methods_supported`, für öffentliche Clients.
 
 ![Die Zustimmungsseite nennt einen Client, der sich selbst registriert hat](../assets/screenshots/mcp-consent-self-registered-dark.png){ .shot }
 

@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Rechten en groepen wijzigen",
   "Edit API key": "API-sleutel bewerken",
   "{0} saved": "{0} opgeslagen",
-  "unknown group": "onbekende groep"
+  "unknown group": "onbekende groep",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Heeft zich op {0} zelf geregistreerd voor {1}; blijft bewaard, een beheerder heeft het gewijzigd."
 }

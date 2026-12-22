@@ -4104,5 +4104,6 @@
   "Change permissions and groups": "Skift tilladelser og grupper",
   "Edit API key": "Rediger API-nøgle",
   "{0} saved": "{0} gemt",
-  "unknown group": "ukendt gruppe"
+  "unknown group": "ukendt gruppe",
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Registrerede sig selv den {0} for {1}; beholdes, en administrator har ændret det."
 }

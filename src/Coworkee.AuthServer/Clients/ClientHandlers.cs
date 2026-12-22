@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Identity;
@@ -83,6 +84,13 @@ internal sealed class ClientHandlers(IOpenIddictApplicationManager applications,
         var descriptor = new OpenIddictApplicationDescriptor();
         await applications.PopulateAsync(descriptor, application!, cancellationToken);
         var secret = Apply(descriptor, command.Client);
+        // a self-registered client an administrator changed is his now: the retention keeps it
+        if (DynamicRegistration.Read(descriptor.Properties.ToImmutableDictionary()) is { Adopted: false } registration)
+        {
+            descriptor.Properties[DynamicRegistration.Property] = System.Text.Json.JsonSerializer.SerializeToElement(
+                registration with { Adopted = true }, System.Text.Json.JsonSerializerOptions.Web);
+        }
+
         await applications.UpdateAsync(application!, descriptor, cancellationToken);
         return new ClientSecretDto(command.Id, secret);
     }
