@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "属于此记录的集合记录；children(\"Set\").Member 读取每条记录的一个成员。",
   "The expression as on that date (constants and time series).": "该日期时的表达式（常量和时间序列）。",
   "Translate texts with the translation service": "使用翻译服务翻译文本",
-  "Export definition": "导出定义"
+  "Export definition": "导出定义",
+  "self-registered": "自行注册",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "于 {0} 为 {1} 自行注册；未使用时将被删除（保留）。",
+  "MCP clients may register themselves": "允许 MCP 客户端自行注册",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "为 ChatGPT、Claude 和其他 MCP 客户端提供动态客户端注册 (RFC 7591)，前提是应用允许 (Coworkee:Auth:DynamicRegistration)。已注册的客户端会征求每位用户的同意。",
+  "Unused self-registered applications": "未使用的自行注册应用",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP 客户端自行注册且此后未让任何人登录的应用；配置中的应用和手动创建的应用保留。"
 }

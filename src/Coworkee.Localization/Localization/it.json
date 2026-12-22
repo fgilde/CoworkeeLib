@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "I record di un insieme che appartengono a questo; children(\"Set\").Member legge un membro di ciascuno.",
   "The expression as on that date (constants and time series).": "L'espressione come a quella data (costanti e serie temporali).",
   "Translate texts with the translation service": "Tradurre testi con il servizio di traduzione",
-  "Export definition": "Esporta definizione"
+  "Export definition": "Esporta definizione",
+  "self-registered": "auto-registrata",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "Si è registrata da sola il {0} per {1}; rimossa se inutilizzata (Conservazione).",
+  "MCP clients may register themselves": "I client MCP possono registrarsi da soli",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Registrazione dinamica dei client (RFC 7591) per ChatGPT, Claude e altri client MCP, dove l'app lo consente (Coworkee:Auth:DynamicRegistration). I client registrati chiedono il consenso di ogni utente.",
+  "Unused self-registered applications": "Applicazioni auto-registrate inutilizzate",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Applicazioni che i client MCP hanno registrato da soli e che da allora non hanno fatto accedere nessuno; quelle della configurazione e quelle create a mano restano."
 }

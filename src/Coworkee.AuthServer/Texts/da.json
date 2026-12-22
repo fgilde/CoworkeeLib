@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Vi har ændret det, du accepterede. Accepter for at fortsætte, eller log ud.",
   "Accept and continue": "Accepter og fortsæt",
   "Or sign in with": "Eller log ind med",
-  "Language": "Sprog"
+  "Language": "Sprog",
+  "This application registered itself. After your answer you return to {0}.": "Denne applikation har registreret sig selv. Efter dit svar vender du tilbage til {0}."
 }

@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Записи набору, що належать цьому; children(\"Set\").Member читає одне поле кожного.",
   "The expression as on that date (constants and time series).": "Вираз на цю дату (константи та часові ряди).",
   "Translate texts with the translation service": "Переклад текстів за допомогою служби перекладу",
-  "Export definition": "Експортувати визначення"
+  "Export definition": "Експортувати визначення",
+  "self-registered": "самостійно зареєстровано",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "Зареєструвалося самостійно {0} для {1}; видаляється, якщо не використовується (Зберігання).",
+  "MCP clients may register themselves": "Клієнти MCP можуть реєструватися самостійно",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Динамічна реєстрація клієнтів (RFC 7591) для ChatGPT, Claude та інших клієнтів MCP, де застосунок це дозволяє (Coworkee:Auth:DynamicRegistration). Зареєстровані клієнти просять згоди кожного користувача.",
+  "Unused self-registered applications": "Невикористані самостійно зареєстровані застосунки",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Застосунки, які клієнти MCP зареєстрували самі й які відтоді нікого не впустили; застосунки з конфігурації та створені вручну залишаються."
 }

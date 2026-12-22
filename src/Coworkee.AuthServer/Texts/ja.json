@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "同意いただいた内容を変更しました。同意して続行するか、サインアウトしてください。",
   "Accept and continue": "同意して続行",
   "Or sign in with": "または次でログイン",
-  "Language": "言語"
+  "Language": "言語",
+  "This application registered itself. After your answer you return to {0}.": "このアプリケーションは自己登録されました。回答後、{0} に戻ります。"
 }

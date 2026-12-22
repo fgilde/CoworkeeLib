@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Změnili jsme to, s čím jste souhlasili. Pro pokračování přijměte, nebo se odhlaste.",
   "Accept and continue": "Přijmout a pokračovat",
   "Or sign in with": "Nebo se přihlaste pomocí",
-  "Language": "Jazyk"
+  "Language": "Jazyk",
+  "This application registered itself. After your answer you return to {0}.": "Tato aplikace se zaregistrovala sama. Po vaší odpovědi se vrátíte na {0}."
 }

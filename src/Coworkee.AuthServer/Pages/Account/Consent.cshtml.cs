@@ -19,6 +19,9 @@ public sealed class ConsentModel(IOpenIddictApplicationManager applications, IOp
 
     public IReadOnlyList<string> Scopes { get; private set; } = [];
 
+    /// <summary>The host the answer returns to, for a client that registered itself (RFC 7591): its name is its own claim, the address is not.</summary>
+    public string? RegisteredItself { get; private set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (await RequestAsync() is not { } request)
@@ -27,6 +30,13 @@ public sealed class ConsentModel(IOpenIddictApplicationManager applications, IOp
         }
 
         ApplicationName = await applications.GetLocalizedDisplayNameAsync(request.Application) ?? request.ClientId;
+        var returnUrl = ReturnUrl!;
+        if (Clients.DynamicRegistration.Read(await applications.GetPropertiesAsync(request.Application)) is not null
+            && Uri.TryCreate(QueryHelpers.ParseQuery(returnUrl[returnUrl.IndexOf('?', StringComparison.Ordinal)..])[Parameters.RedirectUri].ToString(), UriKind.Absolute, out var back))
+        {
+            RegisteredItself = back.Authority;
+        }
+
         var names = new List<string>();
         foreach (var name in request.Scopes)
         {

@@ -23,6 +23,9 @@ public sealed class AuthServerOptions
     /// <summary>The client created for remote MCP clients such as ChatGPT and Claude.</summary>
     public McpClientOptions McpClient { get; set; } = new();
 
+    /// <summary>Dynamic client registration (RFC 7591) for MCP clients; off by default.</summary>
+    public DynamicClientRegistrationOptions DynamicRegistration { get; set; } = new();
+
     public ExternalLoginOptions External { get; set; } = new();
 
     public LoginOptions Login { get; set; } = new();

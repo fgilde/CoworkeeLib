@@ -160,6 +160,16 @@ public partial class Clients
     }
 #pragma warning restore BL0005
 
+    // another administrator, a self-registration or the retention changed the applications
+    private async Task ReloadAsync()
+    {
+        if (!_busy)
+        {
+            await Snackbar.RunAsync(async () => _clients = await Api.GetClientsAsync());
+            StateHasChanged();
+        }
+    }
+
     private async Task RunAsync(Func<Task> action, string? success = null)
     {
         _busy = true;

@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Kabul ettiğiniz şeyi değiştirdik. Devam etmek için kabul edin veya oturumu kapatın.",
   "Accept and continue": "Kabul et ve devam et",
   "Or sign in with": "Veya şununla oturum açın",
-  "Language": "Dil"
+  "Language": "Dil",
+  "This application registered itself. After your answer you return to {0}.": "Bu uygulama kendini kaydetti. Yanıtınızdan sonra {0} adresine dönersiniz."
 }

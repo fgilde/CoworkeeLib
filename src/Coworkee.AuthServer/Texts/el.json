@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Αλλάξαμε αυτό που αποδεχτήκατε. Αποδεχτείτε για να συνεχίσετε ή αποσυνδεθείτε.",
   "Accept and continue": "Αποδοχή και συνέχεια",
   "Or sign in with": "Ή συνδεθείτε με",
-  "Language": "Γλώσσα"
+  "Language": "Γλώσσα",
+  "This application registered itself. After your answer you return to {0}.": "Αυτή η εφαρμογή καταχωρίστηκε μόνη της. Μετά την απάντησή σας επιστρέφετε στο {0}."
 }

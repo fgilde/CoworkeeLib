@@ -1,6 +1,7 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + IdentityPermissions.Clients.Manage)]
 
 <PageHeader Title="Applications" Description="OpenID Connect clients that sign users in with this installation. Clients from the configuration change only there." />
+<RealtimeSubscription Topic="@ClientEvents.Topic" OnEvent="_ => ReloadAsync()" />
 <MudStack Row="true" Class="mb-2">
     <MudSpacer />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy"
@@ -14,6 +15,12 @@
                 @if (context.Item.Managed)
                 {
                     <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.Lock" data-testid="managed">@L["configuration"]</MudChip>
+                }
+                @if (context.Item.Registration is { } registration)
+                {
+                    <MudTooltip Text="@L["Registered itself on {0} for {1}; removed when unused (Retention).", registration.RegisteredAt.ToLocalTime().ToString("g"), registration.Origin]">
+                        <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.AppRegistration" data-testid="self-registered">@L["self-registered"]</MudChip>
+                    </MudTooltip>
                 }
             </CellTemplate>
         </PropertyColumn>

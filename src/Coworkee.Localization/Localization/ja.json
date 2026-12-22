@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "このレコードに属するセットのレコード。children(\"Set\").Member で各レコードの1項目を読みます。",
   "The expression as on that date (constants and time series).": "その日付時点の式（定数と時系列）。",
   "Translate texts with the translation service": "翻訳サービスでテキストを翻訳する",
-  "Export definition": "定義をエクスポート"
+  "Export definition": "定義をエクスポート",
+  "self-registered": "自己登録",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "{0} に {1} 向けに自己登録しました。未使用の場合は削除されます（保持期間）。",
+  "MCP clients may register themselves": "MCP クライアントの自己登録を許可",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ChatGPT、Claude などの MCP クライアント向けの動的クライアント登録 (RFC 7591)。アプリが許可している場合に有効です (Coworkee:Auth:DynamicRegistration)。登録されたクライアントは各ユーザーに同意を求めます。",
+  "Unused self-registered applications": "未使用の自己登録アプリケーション",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP クライアントが自己登録し、その後誰もサインインさせていないアプリケーション。構成のアプリケーションと手動で作成したものは残ります。"
 }

@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Kami mengubah hal yang Anda setujui. Terima untuk melanjutkan, atau keluar.",
   "Accept and continue": "Terima dan lanjutkan",
   "Or sign in with": "Atau masuk dengan",
-  "Language": "Bahasa"
+  "Language": "Bahasa",
+  "This application registered itself. After your answer you return to {0}.": "Aplikasi ini mendaftar sendiri. Setelah jawaban Anda, Anda kembali ke {0}."
 }

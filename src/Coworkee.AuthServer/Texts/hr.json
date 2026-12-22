@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Promijenili smo ono na što ste pristali. Prihvatite za nastavak ili se odjavite.",
   "Accept and continue": "Prihvati i nastavi",
   "Or sign in with": "Ili se prijavite putem",
-  "Language": "Jezik"
+  "Language": "Jezik",
+  "This application registered itself. After your answer you return to {0}.": "Ova se aplikacija sama registrirala. Nakon vašeg odgovora vraćate se na {0}."
 }

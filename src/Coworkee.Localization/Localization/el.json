@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Οι εγγραφές ενός συνόλου που ανήκουν σε αυτήν· το children(\"Set\").Member διαβάζει ένα μέλος από την καθεμία.",
   "The expression as on that date (constants and time series).": "Η έκφραση όπως εκείνη την ημερομηνία (σταθερές και χρονοσειρές).",
   "Translate texts with the translation service": "Μετάφραση κειμένων με την υπηρεσία μετάφρασης",
-  "Export definition": "Εξαγωγή ορισμού"
+  "Export definition": "Εξαγωγή ορισμού",
+  "self-registered": "αυτοκαταχωρισμένο",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "Καταχωρίστηκε μόνο του στις {0} για {1}· αφαιρείται όταν δεν χρησιμοποιείται (Διατήρηση).",
+  "MCP clients may register themselves": "Οι πελάτες MCP μπορούν να καταχωρίζονται μόνοι τους",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Δυναμική καταχώριση πελατών (RFC 7591) για ChatGPT, Claude και άλλους πελάτες MCP, όπου το επιτρέπει η εφαρμογή (Coworkee:Auth:DynamicRegistration). Οι καταχωρισμένοι πελάτες ζητούν τη συγκατάθεση κάθε χρήστη.",
+  "Unused self-registered applications": "Αχρησιμοποίητες αυτοκαταχωρισμένες εφαρμογές",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Εφαρμογές που καταχώρισαν μόνοι τους πελάτες MCP και δεν έχουν συνδέσει κανέναν από τότε· οι εφαρμογές της διαμόρφωσης και όσες δημιουργήθηκαν χειροκίνητα παραμένουν."
 }

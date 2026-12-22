@@ -201,7 +201,8 @@ internal sealed class ClientHandlers(IOpenIddictApplicationManager applications,
             app.ClientUri,
             app.LogoUrl,
             app.Description,
-            app.ShowInLauncher);
+            app.ShowInLauncher,
+            DynamicRegistration.Read(properties));
     }
 
     private static IEnumerable<string> Unprefixed(IEnumerable<string> permissions, string prefix) =>

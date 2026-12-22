@@ -95,6 +95,8 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Auth:SigningCertificate:Path"] = TestCertificates.Write("signing", System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.DigitalSignature),
             ["Coworkee:Auth:EncryptionCertificate:Path"] = TestCertificates.Write("encryption", System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.KeyEncipherment),
             ["Coworkee:Auth:ApiScopes:test_api"] = "test_api",
+            // what the template turns on together with the MCP server (Coworkee.Ai)
+            ["Coworkee:Auth:DynamicRegistration:Enabled"] = "true",
             ["Coworkee:Auth:Clients:0:ClientId"] = ClientId,
             ["Coworkee:Auth:Clients:0:DisplayName"] = "Test",
             ["Coworkee:Auth:Clients:0:RedirectUris:0"] = RedirectUri,

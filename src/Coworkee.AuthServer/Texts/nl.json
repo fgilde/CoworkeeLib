@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "We hebben gewijzigd waarmee u akkoord ging. Accepteer om verder te gaan of meld u af.",
   "Accept and continue": "Accepteren en doorgaan",
   "Or sign in with": "Of log in met",
-  "Language": "Taal"
+  "Language": "Taal",
+  "This application registered itself. After your answer you return to {0}.": "Deze applicatie heeft zichzelf geregistreerd. Na uw antwoord keert u terug naar {0}."
 }

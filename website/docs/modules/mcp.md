@@ -182,6 +182,41 @@ The auth server creates the public client **`mcp`** at its first start: PKCE wit
 
 Empty `RedirectUris` take ChatGPT's `https://chatgpt.com/connector_platform_oauth_redirect` (the stable one, for auth servers that return `iss`, RFC 9207, which this one does) and Claude's `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`; empty `Scopes` the API scopes named like their resource (`myapp_api`, not aliases). `Enabled: false` creates none.
 
+### Clients that register themselves
+
+With dynamic client registration (RFC 7591) ChatGPT and Claude need no client id at all: they read `registration_endpoint` from the auth server's metadata, register a client of their own at `/connect/register` and sign the user in with it. It is off unless the app turns it on; the template does so together with the assistant (`ai`, which brings the MCP server):
+
+```csharp
+app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true);
+```
+
+```json
+{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true } } } }
+```
+
+Administrators switch it off again with the global setting `Clients.DynamicRegistration` (*Settings > System > Applications*, on by default): the endpoint then answers `404` and the metadata no longer names it. What a client may register is fixed:
+
+- only public clients (`token_endpoint_auth_method` `none` or left out; a secret method is refused) with PKCE (`S256`),
+- only the grants `authorization_code` and `refresh_token`, the response type `code`, the scopes `openid profile email offline_access` and the API scope,
+- only redirect URIs of the allowlist, exactly: empty `RedirectUris` take those of ChatGPT and Claude (as for the `mcp` client), and with `AllowLoopback` `http://localhost`, `127.0.0.1` and `[::1]` on any port (RFC 8252, for local clients such as Claude Code). Anything else is refused with `invalid_redirect_uri`, other metadata with `invalid_client_metadata`,
+- at most 16 KB per request and 10 redirect URIs; the `client_name` keeps printable characters only (100 at most), `logo_uri` and `client_uri` are ignored; requests count against the `auth` rate limit of the sign-in pages.
+
+```http
+POST /connect/register
+Content-Type: application/json
+
+{ "client_name": "ChatGPT", "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"], "token_endpoint_auth_method": "none" }
+
+201 Created
+{ "client_id": "dcr_…", "client_id_issued_at": 1798000000, "client_name": "ChatGPT", "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
+  "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "token_endpoint_auth_method": "none",
+  "scope": "openid profile email offline_access myapp_api" }
+```
+
+A registered client always asks the user's consent; the consent page adds that it registered itself and where the answer returns to. On *Administration > Identity > Applications* it carries the chip *self-registered* (when, for which host) and can be deleted; the list follows every change live. The retention job removes self-registered clients that got no token for 30 days (*Unused self-registered applications*, days adjustable under *Retention*). The metadata of the auth server also lists `none` among `token_endpoint_auth_methods_supported`, for public clients.
+
+### A client of your own
+
 A client of your own goes under *Administration > Identity > Applications* (`/cw/admin/clients`):
 
 | Field | Value |
@@ -192,9 +227,9 @@ A client of your own goes under *Administration > Identity > Applications* (`/cw
 | Scopes | the API scope (`myapp_api`) and `offline_access`; `openid`, `profile`, `email` if the client asks for them |
 | Redirect URIs | ChatGPT: `https://chatgpt.com/connector_platform_oauth_redirect`; Claude: `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback` |
 
-**ChatGPT** (developer mode, *Settings > Apps & Connectors > Create*): MCP server URL `https://myapp.example/mcp`, authentication *OAuth*, client ID and secret of the client above. Where it asks for the addresses itself: authorization URL `https://auth.myapp.example/connect/authorize`, token URL `https://auth.myapp.example/connect/token`, base URL of the authorization server `https://auth.myapp.example/`, scopes `myapp_api offline_access`, token endpoint auth method `client_secret_post` (or `none` for a public client); registration URL stays empty. With *OIDC* switched on: configuration URL `https://auth.myapp.example/.well-known/openid-configuration`, user info `https://auth.myapp.example/connect/userinfo`, scopes `openid profile email`.
+**ChatGPT** (developer mode, *Settings > Apps & Connectors > Create*): MCP server URL `https://myapp.example/mcp`, authentication *OAuth*, client ID and secret of the client above. Where it asks for the addresses itself: authorization URL `https://auth.myapp.example/connect/authorize`, token URL `https://auth.myapp.example/connect/token`, base URL of the authorization server `https://auth.myapp.example/`, scopes `myapp_api offline_access`, token endpoint auth method `client_secret_post` (or `none` for a public client); registration URL stays empty (with dynamic registration ChatGPT finds it itself: leave client ID and secret empty). With *OIDC* switched on: configuration URL `https://auth.myapp.example/.well-known/openid-configuration`, user info `https://auth.myapp.example/connect/userinfo`, scopes `openid profile email`.
 
-**Claude** (*Settings > Connectors > Add custom connector*): URL `https://myapp.example/mcp`, under *Advanced settings* the client ID and secret.
+**Claude** (*Settings > Connectors > Add custom connector*): URL `https://myapp.example/mcp`, under *Advanced settings* the client ID (`mcp`) and, for a confidential client, the secret; with dynamic registration nothing else.
 
 The user signs in on the app's sign-in page, the client acts as that user: `Ai.Chat` and the user's permissions apply as for a key.
 

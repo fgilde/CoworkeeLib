@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Zmieniliśmy to, na co się zgodzono. Zaakceptuj, aby kontynuować, albo się wyloguj.",
   "Accept and continue": "Zaakceptuj i kontynuuj",
   "Or sign in with": "Lub zaloguj się przez",
-  "Language": "Język"
+  "Language": "Język",
+  "This application registered itself. After your answer you return to {0}.": "Ta aplikacja zarejestrowała się sama. Po Twojej odpowiedzi wrócisz do {0}."
 }

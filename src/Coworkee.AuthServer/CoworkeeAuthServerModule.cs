@@ -140,6 +140,10 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
                     aspNetCore.DisableTransportSecurityRequirement();
                 }
 
+                server.AddEventHandler<OpenIddictServerEvents.HandleConfigurationRequestContext>(handler => handler
+                    .UseInlineHandler(Clients.DynamicRegistration.AdvertiseAsync)
+                    .SetOrder(OpenIddictServerHandlers.Discovery.AttachEndpoints.Descriptor.Order + 2_000));
+
                 if (options is { DynamicBackchannel: true, Issuer: not null })
                 {
                     server.AddEventHandler<OpenIddictServerEvents.HandleConfigurationRequestContext>(handler => handler
@@ -351,6 +355,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         }
 
         AuthEndpoints.Map(app);
+        Clients.DynamicRegistration.Map(app);
         app.MapRazorPages().RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Auth);
     }
 }

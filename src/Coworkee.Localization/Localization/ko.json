@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "이 레코드에 속한 집합의 레코드. children(\"Set\").Member는 각각의 멤버 하나를 읽습니다.",
   "The expression as on that date (constants and time series).": "그 날짜 기준의 식(상수와 시계열).",
   "Translate texts with the translation service": "번역 서비스로 텍스트 번역",
-  "Export definition": "정의 내보내기"
+  "Export definition": "정의 내보내기",
+  "self-registered": "자체 등록",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "{0}에 {1}용으로 자체 등록됨; 사용하지 않으면 제거됨 (보존).",
+  "MCP clients may register themselves": "MCP 클라이언트 자체 등록 허용",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ChatGPT, Claude 및 기타 MCP 클라이언트를 위한 동적 클라이언트 등록(RFC 7591), 앱이 허용하는 경우(Coworkee:Auth:DynamicRegistration). 등록된 클라이언트는 각 사용자에게 동의를 요청합니다.",
+  "Unused self-registered applications": "사용되지 않은 자체 등록 애플리케이션",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP 클라이언트가 자체 등록했고 그 이후 아무도 로그인시키지 않은 애플리케이션; 구성의 애플리케이션과 직접 만든 애플리케이션은 유지됩니다."
 }

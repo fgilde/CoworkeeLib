@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "سجلات مجموعة تنتمي إلى هذا السجل؛ children(\"Set\").Member تقرأ عضوًا واحدًا من كل منها.",
   "The expression as on that date (constants and time series).": "التعبير كما في ذلك التاريخ (الثوابت والسلاسل الزمنية).",
   "Translate texts with the translation service": "ترجمة النصوص بخدمة الترجمة",
-  "Export definition": "تصدير التعريف"
+  "Export definition": "تصدير التعريف",
+  "self-registered": "مسجل ذاتيًا",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "سجّل نفسه في {0} لـ {1}؛ يُزال عند عدم استخدامه (الاحتفاظ).",
+  "MCP clients may register themselves": "يمكن لعملاء MCP تسجيل أنفسهم",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "تسجيل العملاء الديناميكي (RFC 7591) لـ ChatGPT وClaude وعملاء MCP الآخرين، حيث يسمح التطبيق بذلك (Coworkee:Auth:DynamicRegistration). تطلب العملاء المسجلة موافقة كل مستخدم.",
+  "Unused self-registered applications": "تطبيقات مسجلة ذاتيًا غير مستخدمة",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "تطبيقات سجلتها عملاء MCP بنفسها ولم تُسجّل دخول أحد منذ ذلك الحين؛ تبقى تطبيقات الإعدادات والتطبيقات المنشأة يدويًا."
 }

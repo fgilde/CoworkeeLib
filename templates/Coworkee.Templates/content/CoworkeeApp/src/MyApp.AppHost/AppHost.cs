@@ -248,7 +248,13 @@ app.Modules.Add("Coworkee.Ai", (_, service) =>
 #endif
 
 app.AddMigrations<Projects.MyApp_Migrations>();
+#if (ai)
+// the MCP server (/mcp) comes with the assistant: ChatGPT, Claude and other MCP clients may register themselves at the auth server (RFC 7591);
+// administrators switch it off in the settings (Clients.DynamicRegistration)
+app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true);
+#else
 app.AddAuthServer<Projects.MyApp_Auth>();
+#endif
 #if (widgets)
 var api = app.AddApi<Projects.MyApp_Api>();
 #else

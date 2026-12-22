@@ -3,6 +3,10 @@
 @{ ViewData["Title"] = T("Allow access"); }
 <h1>@T("Allow access")</h1>
 <p>@T("{0} asks for access to your account:", Model.ApplicationName)</p>
+@if (Model.RegisteredItself is { } host)
+{
+  <p class="hint" data-testid="consent-self-registered">@T("This application registered itself. After your answer you return to {0}.", host)</p>
+}
 <ul data-testid="consent-scopes">
   @foreach (var scope in Model.Scopes)
   {

@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "我们更改了您同意的内容。接受以继续，或退出登录。",
   "Accept and continue": "接受并继续",
   "Or sign in with": "或使用以下方式登录",
-  "Language": "语言"
+  "Language": "语言",
+  "This application registered itself. After your answer you return to {0}.": "此应用是自行注册的。回答后您将返回 {0}。"
 }

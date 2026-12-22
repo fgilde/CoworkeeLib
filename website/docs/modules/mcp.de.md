@@ -182,6 +182,41 @@ Der Auth-Server legt beim ersten Start den öffentlichen Client **`mcp`** an: PK
 
 Leere `RedirectUris` nehmen ChatGPTs `https://chatgpt.com/connector_platform_oauth_redirect` (die stabile, für Auth-Server, die `iss` zurückgeben, RFC 9207, wie dieser) und Claudes `https://claude.ai/api/mcp/auth_callback` und `https://claude.com/api/mcp/auth_callback`; leere `Scopes` die API-Scopes, die wie ihre Ressource heißen (`myapp_api`, keine Aliase). `Enabled: false` legt keinen an.
 
+### Clients, die sich selbst registrieren
+
+Mit dynamischer Client-Registrierung (RFC 7591) brauchen ChatGPT und Claude gar keine Client-ID: sie lesen `registration_endpoint` aus den Metadaten des Auth-Servers, registrieren unter `/connect/register` einen eigenen Client und melden den Benutzer damit an. Sie ist aus, solange die App sie nicht einschaltet; das Template tut das zusammen mit dem Assistenten (`ai`, der den MCP-Server mitbringt):
+
+```csharp
+app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true);
+```
+
+```json
+{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true } } } }
+```
+
+Administratoren schalten sie mit der globalen Einstellung `Clients.DynamicRegistration` wieder aus (*Einstellungen > System > Anwendungen*, standardmäßig an): der Endpunkt antwortet dann `404`, die Metadaten nennen ihn nicht mehr. Was ein Client registrieren darf, steht fest:
+
+- nur öffentliche Clients (`token_endpoint_auth_method` `none` oder weggelassen; eine Methode mit Secret wird abgelehnt) mit PKCE (`S256`),
+- nur die Grants `authorization_code` und `refresh_token`, der Response-Type `code`, die Scopes `openid profile email offline_access` und der API-Scope,
+- nur Redirect-URIs der Erlaubnisliste, exakt: leere `RedirectUris` nehmen die von ChatGPT und Claude (wie beim Client `mcp`), mit `AllowLoopback` dazu `http://localhost`, `127.0.0.1` und `[::1]` auf jedem Port (RFC 8252, für lokale Clients wie Claude Code). Alles andere wird mit `invalid_redirect_uri` abgelehnt, andere Metadaten mit `invalid_client_metadata`,
+- höchstens 16 KB je Anfrage und 10 Redirect-URIs; `client_name` behält nur druckbare Zeichen (höchstens 100), `logo_uri` und `client_uri` werden ignoriert; Anfragen zählen gegen das Rate-Limit `auth` der Anmeldeseiten.
+
+```http
+POST /connect/register
+Content-Type: application/json
+
+{ "client_name": "ChatGPT", "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"], "token_endpoint_auth_method": "none" }
+
+201 Created
+{ "client_id": "dcr_…", "client_id_issued_at": 1798000000, "client_name": "ChatGPT", "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
+  "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "token_endpoint_auth_method": "none",
+  "scope": "openid profile email offline_access myapp_api" }
+```
+
+Ein registrierter Client fragt immer nach der Zustimmung des Benutzers; die Zustimmungsseite sagt dazu, dass er sich selbst registriert hat und wohin die Antwort zurückgeht. Unter *Administration > Identität > Anwendungen* trägt er den Chip *selbst registriert* (wann, für welchen Host) und lässt sich löschen; die Liste folgt jeder Änderung live. Der Aufbewahrungs-Job entfernt selbst registrierte Clients, die 30 Tage kein Token bekamen (*Ungenutzte selbst registrierte Anwendungen*, Tage unter *Aufbewahrung* einstellbar). Die Metadaten des Auth-Servers nennen außerdem `none` unter `token_endpoint_auth_methods_supported`, für öffentliche Clients.
+
+### Ein eigener Client
+
 Ein eigener Client gehört unter *Administration > Identität > Anwendungen* (`/cw/admin/clients`):
 
 | Feld | Wert |
@@ -192,9 +227,9 @@ Ein eigener Client gehört unter *Administration > Identität > Anwendungen* (`/
 | Scopes | der API-Scope (`myapp_api`) und `offline_access`; `openid`, `profile`, `email`, wenn der Client sie anfragt |
 | Redirect-URIs | ChatGPT: `https://chatgpt.com/connector_platform_oauth_redirect`; Claude: `https://claude.ai/api/mcp/auth_callback` und `https://claude.com/api/mcp/auth_callback` |
 
-**ChatGPT** (Entwicklermodus, *Einstellungen > Apps & Connectors > Erstellen*): MCP-Server-URL `https://myapp.example/mcp`, Authentifizierung *OAuth*, Client-ID und Secret des Clients oben. Wo es die Adressen selbst abfragt: Autorisierungs-URL `https://auth.myapp.example/connect/authorize`, Token-URL `https://auth.myapp.example/connect/token`, Basis-URL des Autorisierungsservers `https://auth.myapp.example/`, Scopes `myapp_api offline_access`, Authentifizierungsmethode am Token-Endpunkt `client_secret_post` (bzw. `none` für einen öffentlichen Client); die Registrierungs-URL bleibt leer. Mit *OIDC* eingeschaltet: Konfigurations-URL `https://auth.myapp.example/.well-known/openid-configuration`, UserInfo `https://auth.myapp.example/connect/userinfo`, Scopes `openid profile email`.
+**ChatGPT** (Entwicklermodus, *Einstellungen > Apps & Connectors > Erstellen*): MCP-Server-URL `https://myapp.example/mcp`, Authentifizierung *OAuth*, Client-ID und Secret des Clients oben. Wo es die Adressen selbst abfragt: Autorisierungs-URL `https://auth.myapp.example/connect/authorize`, Token-URL `https://auth.myapp.example/connect/token`, Basis-URL des Autorisierungsservers `https://auth.myapp.example/`, Scopes `myapp_api offline_access`, Authentifizierungsmethode am Token-Endpunkt `client_secret_post` (bzw. `none` für einen öffentlichen Client); die Registrierungs-URL bleibt leer (mit dynamischer Registrierung findet ChatGPT sie selbst: Client-ID und Secret leer lassen). Mit *OIDC* eingeschaltet: Konfigurations-URL `https://auth.myapp.example/.well-known/openid-configuration`, UserInfo `https://auth.myapp.example/connect/userinfo`, Scopes `openid profile email`.
 
-**Claude** (*Einstellungen > Connectors > Eigenen Connector hinzufügen*): URL `https://myapp.example/mcp`, unter *Erweiterte Einstellungen* Client-ID und Secret.
+**Claude** (*Einstellungen > Connectors > Eigenen Connector hinzufügen*): URL `https://myapp.example/mcp`, unter *Erweiterte Einstellungen* die Client-ID (`mcp`) und, für einen vertraulichen Client, das Secret; mit dynamischer Registrierung sonst nichts.
 
 Der Benutzer meldet sich auf der Anmeldeseite der App an, der Client handelt als dieser Benutzer: `Ai.Chat` und die Berechtigungen des Benutzers gelten wie bei einem Schlüssel.
 

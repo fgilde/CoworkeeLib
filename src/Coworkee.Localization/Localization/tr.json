@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Bu kayda ait bir kümenin kayıtları; children(\"Set\").Member her birinden bir üye okur.",
   "The expression as on that date (constants and time series).": "O tarihteki gibi ifade (sabitler ve zaman serileri).",
   "Translate texts with the translation service": "Metinleri çeviri hizmetiyle çevir",
-  "Export definition": "Tanımı dışa aktar"
+  "Export definition": "Tanımı dışa aktar",
+  "self-registered": "kendini kaydetti",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "{0} tarihinde {1} için kendini kaydetti; kullanılmazsa kaldırılır (Saklama).",
+  "MCP clients may register themselves": "MCP istemcileri kendilerini kaydedebilir",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ChatGPT, Claude ve diğer MCP istemcileri için dinamik istemci kaydı (RFC 7591), uygulamanın izin verdiği yerde (Coworkee:Auth:DynamicRegistration). Kayıtlı istemciler her kullanıcıdan onay ister.",
+  "Unused self-registered applications": "Kullanılmayan kendini kaydeden uygulamalar",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP istemcilerinin kendileri kaydettiği ve o zamandan beri kimseyi oturum açtırmayan uygulamalar; yapılandırmadaki ve elle oluşturulanlar kalır."
 }

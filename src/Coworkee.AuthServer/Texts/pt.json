@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Alteramos o que você aceitou. Aceite para continuar ou saia.",
   "Accept and continue": "Aceitar e continuar",
   "Or sign in with": "Ou entre com",
-  "Language": "Idioma"
+  "Language": "Idioma",
+  "This application registered itself. After your answer you return to {0}.": "Esta aplicação registou-se sozinha. Depois da sua resposta volta para {0}."
 }

@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Мы изменили то, с чем вы согласились. Примите, чтобы продолжить, или выйдите.",
   "Accept and continue": "Принять и продолжить",
   "Or sign in with": "Или войдите с помощью",
-  "Language": "Язык"
+  "Language": "Язык",
+  "This application registered itself. After your answer you return to {0}.": "Это приложение зарегистрировалось само. После ответа вы вернётесь на {0}."
 }

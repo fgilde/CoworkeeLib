@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Posterna i en mängd som hör till denna; children(\"Set\").Member läser ett fält från varje.",
   "The expression as on that date (constants and time series).": "Uttrycket som på det datumet (konstanter och tidsserier).",
   "Translate texts with the translation service": "Översätt texter med översättningstjänsten",
-  "Export definition": "Exportera definition"
+  "Export definition": "Exportera definition",
+  "self-registered": "självregistrerad",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "Registrerade sig själv {0} för {1}; tas bort när den inte används (Lagring).",
+  "MCP clients may register themselves": "MCP-klienter får registrera sig själva",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Dynamisk klientregistrering (RFC 7591) för ChatGPT, Claude och andra MCP-klienter, där appen tillåter det (Coworkee:Auth:DynamicRegistration). Registrerade klienter ber varje användare om samtycke.",
+  "Unused self-registered applications": "Oanvända självregistrerade applikationer",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Applikationer som MCP-klienter registrerat själva och som inte har loggat in någon sedan dess; konfigurationens och de som skapats för hand blir kvar."
 }

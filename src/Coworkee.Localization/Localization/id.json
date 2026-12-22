@@ -4075,5 +4075,11 @@
   "The records of a set that belong to this one; children(\"Set\").Member reads one member of each.": "Rekaman suatu set yang termasuk dalam rekaman ini; children(\"Set\").Member membaca satu anggota dari masing-masing.",
   "The expression as on that date (constants and time series).": "Ekspresi seperti pada tanggal itu (konstanta dan deret waktu).",
   "Translate texts with the translation service": "Menerjemahkan teks dengan layanan terjemahan",
-  "Export definition": "Ekspor definisi"
+  "Export definition": "Ekspor definisi",
+  "self-registered": "terdaftar sendiri",
+  "Registered itself on {0} for {1}; removed when unused (Retention).": "Mendaftar sendiri pada {0} untuk {1}; dihapus bila tidak dipakai (Retensi).",
+  "MCP clients may register themselves": "Klien MCP boleh mendaftar sendiri",
+  "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Pendaftaran klien dinamis (RFC 7591) untuk ChatGPT, Claude, dan klien MCP lain, bila aplikasi mengizinkannya (Coworkee:Auth:DynamicRegistration). Klien terdaftar meminta persetujuan setiap pengguna.",
+  "Unused self-registered applications": "Aplikasi terdaftar sendiri yang tidak dipakai",
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikasi yang didaftarkan sendiri oleh klien MCP dan sejak itu tidak memasukkan siapa pun; aplikasi dari konfigurasi dan yang dibuat manual tetap ada."
 }

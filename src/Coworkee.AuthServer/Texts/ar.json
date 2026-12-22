@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "لقد غيّرنا ما وافقت عليه. اقبل للمتابعة أو سجّل الخروج.",
   "Accept and continue": "القبول والمتابعة",
   "Or sign in with": "أو سجّل الدخول باستخدام",
-  "Language": "اللغة"
+  "Language": "اللغة",
+  "This application registered itself. After your answer you return to {0}.": "سجّل هذا التطبيق نفسه. بعد إجابتك تعود إلى {0}."
 }

@@ -244,5 +244,6 @@
   "We changed what you agreed to. Accept to continue, or sign out.": "Vi har ändrat det du godkände. Godkänn för att fortsätta eller logga ut.",
   "Accept and continue": "Godkänn och fortsätt",
   "Or sign in with": "Eller logga in med",
-  "Language": "Språk"
+  "Language": "Språk",
+  "This application registered itself. After your answer you return to {0}.": "Den här applikationen registrerade sig själv. Efter ditt svar återvänder du till {0}."
 }
