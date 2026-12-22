@@ -45,12 +45,13 @@ public sealed class SignInLivePreviewTests : ClientTestBase
     [Fact]
     public async Task A_closed_editor_drops_the_pending_change()
     {
-        var preview = Render<SignInLivePreview>(p => p.Add(c => c.Design, new SignInDesign { Layout = SignInLayouts.Card }).Add(c => c.Pause, TimeSpan.FromMilliseconds(100)));
+        // a pause long enough that a slow machine closes the editor before it runs out
+        var preview = Render<SignInLivePreview>(p => p.Add(c => c.Design, new SignInDesign { Layout = SignInLayouts.Card }).Add(c => c.Pause, TimeSpan.FromSeconds(1)));
         var first = Src(preview);
         await preview.InvokeAsync(() => preview.Instance.SetParametersAsync(Parameters(new SignInDesign { Layout = SignInLayouts.Card, Accent = "#002c61" })));
 
         preview.Instance.Dispose();
-        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+        await Task.Delay(1500, Xunit.TestContext.Current.CancellationToken);
 
         Src(preview).ShouldBe(first);
     }

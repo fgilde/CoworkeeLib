@@ -1736,12 +1736,17 @@
       ]
     },
     {
-      "version": "0.1.67",
+      "version": "0.1.68",
       "packages": [
+        { "id": "Nextended.Aspire.Hosting.AspireUI", "version": "10.1.78" },
+        { "id": "Nextended.Core", "version": "10.1.78" },
+        { "id": "Nextended.CodeGen", "version": "10.1.78" },
+        { "id": "Nextended.Web", "version": "10.1.78" },
+        { "id": "MudBlazor.Extensions", "version": "9.15.2" },
         { "id": "YamlDotNet", "version": "18.1.2" }
       ],
       "breaking": [
-        "YamlDotNet 18.1.2 (GHSA-r5w3-c3gf-w53h): the Coworkee packages reference it now; an app that pins YamlDotNet itself moves its pin to 18.1.2"
+        "Nextended 10.1.78 brings YamlDotNet 18.1.2 (GHSA-r5w3-c3gf-w53h), also where Aspire.Hosting brings 18.1.0, and MudBlazor.Extensions 9.15.2 takes it along: an app's own Nextended and MudBlazor.Extensions pins move up, an app's own YamlDotNet pin below 18.1.2 too, and the Nextended assemblies state their version (About)"
       ]
     }
   ]
