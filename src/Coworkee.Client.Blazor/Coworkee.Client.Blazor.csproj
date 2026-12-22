@@ -9,6 +9,9 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="MudBlazor" />
     <PackageReference Include="MudBlazor.Extensions" />
+    <!-- MudBlazor.Extensions brings an older Nextended: the client (and the About dialog) use the one the library is built with -->
+    <PackageReference Include="Nextended.Core" />
+    <PackageReference Include="Nextended.Blazor" />
     <PackageReference Include="MudExRichTextEditor" />
     <PackageReference Include="BlazorMonaco" />
     <None Include="build\Coworkee.Client.Blazor.targets" Pack="true" PackagePath="build;buildTransitive" />

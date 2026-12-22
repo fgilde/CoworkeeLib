@@ -30,7 +30,5 @@
     <!-- advisories of 2026-10-13: lifts the transitive System.Security.Cryptography packages to the fixed version, also for the apps -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="System.Security.Cryptography.Xml" />
-    <!-- GHSA-r5w3-c3gf-w53h: Nextended.Core brings YamlDotNet 18.1.0; lifts it for the apps too -->
-    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 </Project>

@@ -74,10 +74,16 @@ public sealed class DynamicContextTests(DynamicApp app)
         var second = DynamicTypeBuilder.Build([published], first, 2);
         second.Find("Move")!.ClrType.ShouldBeSameAs(first.Find("Move")!.ClrType);
 
+        // the host's schema follower empties the cache when it takes a snapshot (DynamicContexts.Use) and may do so between two reads: a pair
+        // read without that in between shares its model
         var models = new List<IModel>();
-        foreach (var snapshot in new[] { first, first, second })
+        for (var attempt = 0; attempt < 5 && (models.Count == 0 || !ReferenceEquals(models[0], models[1])); attempt++)
         {
-            models.Add(await WithAsync(snapshot, Acme, context => Task.FromResult(context.Model)));
+            models.Clear();
+            foreach (var snapshot in new[] { first, first, second })
+            {
+                models.Add(await WithAsync(snapshot, Acme, context => Task.FromResult(context.Model)));
+            }
         }
 
         models[1].ShouldBeSameAs(models[0]);
