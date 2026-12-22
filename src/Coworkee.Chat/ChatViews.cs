@@ -16,6 +16,7 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
 {
     private bool? _subgroups;
     private IQueryable<User>? _people;
+    private (bool Read, IReadOnlyList<Guid>? Ids) _restriction;
 
     public Guid Me => currentUser.UserId ?? throw new InvalidOperationException("Chat needs a signed-in user.");
 
@@ -33,11 +34,18 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
         }
 
         var people = db.Set<User>().Where(u => u.TenantId == currentUser.TenantId && u.IsActive);
+        var restriction = await RestrictionAsync(cancellationToken);
         if (services.GetService<ISettingProvider>() is { } settings && await settings.GetAsync<bool>(ChatSettings.PeopleOfMyGroupsOnly, cancellationToken)
-            && !await services.GetRequiredService<IPermissionChecker>().IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, cancellationToken))
+            && (restriction is not null || !await services.GetRequiredService<IPermissionChecker>().IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, cancellationToken)))
         {
             var me = Me;
             var related = RelatedGroups(await SubgroupsAsync(cancellationToken));
+            if (restriction is not null)
+            {
+                var only = restriction.ToList();
+                related = related.Where(g => only.Contains(g.Id));
+            }
+
             people = people.Where(u => u.Id == me || u.Groups.Any(m => related.Any(g => g.Id == m.GroupId)));
         }
 
@@ -67,9 +75,21 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
         var me = Me;
         var groups = db.Set<UserGroup>().Where(g => !g.IsDefault);
         var direct = groups.Where(g => g.Members.Any(m => m.UserId == me));
-        return await SubgroupsAsync(cancellationToken)
+        var chats = await SubgroupsAsync(cancellationToken)
             ? groups.Where(g => direct.Any(d => d.Id == g.Id || (g.Code != null && d.Code != null && g.Code.StartsWith(d.Code + "."))))
             : direct;
+        // an API key restricted to groups is in the chats of those groups only
+        return await RestrictionAsync(cancellationToken) is { } restriction && restriction.ToList() is var only ? chats.Where(g => only.Contains(g.Id)) : chats;
+    }
+
+    private async Task<IReadOnlyList<Guid>?> RestrictionAsync(CancellationToken cancellationToken)
+    {
+        if (!_restriction.Read)
+        {
+            _restriction = (true, services.GetService<Application.Groups.IGroupScope>() is { } scope ? await scope.RestrictionAsync(cancellationToken) : null);
+        }
+
+        return _restriction.Ids;
     }
 
     /// <summary>The groups of people who share a group chat with the current user: his groups and, with sub-groups included, those above and below them.</summary>

@@ -41,9 +41,11 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
     public static readonly Error RootGroupLocked = Error.Forbidden("identity.root_group_locked",
         "Your own top groups are set up by an administrator above you: they cannot be moved, deleted or given other roles, and groups stay below the top group they belong to.");
 
-    // keyed by the acting user: a CurrentUserScope inside the same DI scope must not reuse another user's reach
-    private readonly Dictionary<(Guid?, Guid?), (List<Guid>? Scoped, List<Guid>? Listed, Guid? DefaultId)> _groups = [];
-    private readonly Dictionary<(Guid?, Guid?), List<GroupNode>> _roots = [];
+    // keyed by the acting user and key: a CurrentUserScope inside the same DI scope must not reuse another user's reach
+    private readonly Dictionary<(Guid?, Guid?, Guid?), (List<Guid>? Scoped, List<Guid>? Listed, Guid? DefaultId)> _groups = [];
+    private readonly Dictionary<(Guid?, Guid?, Guid?), List<GroupNode>> _roots = [];
+
+    private (Guid?, Guid?, Guid?) Actor => (currentUser.UserId, currentUser.TenantId, currentUser.ApiKeyId);
 
     /// <summary>The groups the caller administers; null for every group and user of the organisation.</summary>
     public async Task<IReadOnlyList<Guid>?> GroupIdsAsync(CancellationToken ct) => await ListAsync(ct);
@@ -161,10 +163,12 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
             return null;
         }
 
-        var actor = (currentUser.UserId, currentUser.TenantId);
+        var actor = Actor;
         if (!_roots.TryGetValue(actor, out var roots))
         {
-            var nodes = await scope.NodesAsync((await scope.MembershipsAsync(ct)).Where(id => id != defaultId), ct);
+            // a key restricted to groups: its groups are the top of what it administers
+            var tops = await scope.RestrictionAsync(ct) ?? await scope.MembershipsAsync(ct);
+            var nodes = await scope.NodesAsync(tops.Where(id => id != defaultId), ct);
             _roots[actor] = roots = [.. nodes.Where(n => !nodes.Any(a => a.Code.Length > 0 && GroupCodes.IsDescendant(n.Code, a.Code)))];
         }
 
@@ -218,7 +222,7 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
             return (null, null, null);
         }
 
-        var actor = (currentUser.UserId, currentUser.TenantId);
+        var actor = Actor;
         if (!_groups.TryGetValue(actor, out var reach))
         {
             _groups[actor] = reach = await LoadAsync(ct);
@@ -229,12 +233,21 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
 
     private async Task<(List<Guid>? Scoped, List<Guid>? Listed, Guid? DefaultId)> LoadAsync(CancellationToken ct)
     {
-        if (await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct) || await AdminGuard.IsAdminAsync(db, currentUser.UserId, ct))
+        // an API key restricted to groups administers within them (and their sub-groups) only, also for an administrator: never tenant-wide
+        var restriction = await scope.RestrictionAsync(ct);
+        if (restriction is null && (await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct) || await AdminGuard.IsAdminAsync(db, currentUser.UserId, ct)))
         {
             return (null, null, null);
         }
 
         var defaultId = await scope.DefaultGroupIdAsync(ct);
+        if (restriction is not null && (await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, ct) || await AdminGuard.IsAdminAsync(db, currentUser.UserId, ct)))
+        {
+            var within = await GroupScopeService.SubtreeAsync(db, restriction, ct);
+            within.Remove(defaultId ?? Guid.Empty);
+            return (within, within, defaultId);
+        }
+
         var memberships = await scope.MembershipsAsync(ct);
         // management is not data access: the subtree of the memberships, whether or not they reach the sub-groups' data (ISubgroupMembershipSwitch)
         var subtree = await GroupScopeService.SubtreeAsync(db, memberships, ct);
@@ -252,6 +265,12 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
         }
 
         groups.Remove(defaultId ?? Guid.Empty);
+        if (restriction is not null)
+        {
+            var within = (await GroupScopeService.SubtreeAsync(db, restriction, ct)).ToHashSet();
+            groups.RemoveAll(id => !within.Contains(id));
+            return (groups, groups, defaultId);
+        }
 
         // an administrator of every group (also of an organisation without groups) is one of the whole organisation
         var listed = groups.Count == await db.Set<UserGroup>().CountAsync(g => g.Id != defaultId, ct) ? null : groups;

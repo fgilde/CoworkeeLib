@@ -196,6 +196,31 @@ public sealed class DataFilterResolverTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_api_key_restricted_to_groups_gets_their_filters_also_with_ScopeAll_or_a_source_that_sees_all()
+    {
+        var user = await UserAsync();
+        await GrantAsync(user, IdentityPermissions.Groups.ScopeAll);
+        CrateUnits.SeesAll = true;
+        (Groups.Accessible, Groups.Restriction) = ([A], [A]);
+        await FilterAsync("Crates", DataFilterLayer.Group, A, Rule("Quantity", QueryOperator.GreaterThan, "5"));
+
+        // A's row that fails A's filter goes: the key's groups are no exemption
+        (await CratesAsync(user)).ShouldNotContain("a-small");
+        (await CratesAsync(user)).ShouldContain("a-big");
+    }
+
+    [Fact]
+    public async Task An_api_key_restricted_to_no_group_it_reaches_sees_no_row_where_a_group_filter_exists()
+    {
+        var user = await UserAsync();
+        await GrantAsync(user, IdentityPermissions.Groups.ScopeAll);
+        (Groups.Accessible, Groups.Restriction) = ([], []);
+        await FilterAsync("Crates", DataFilterLayer.Group, A, Rule("Quantity", QueryOperator.GreaterThan, "5"));
+
+        (await CratesAsync(user)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Bypass_skips_every_layer()
     {
         var role = await RoleAsync("Buyer");

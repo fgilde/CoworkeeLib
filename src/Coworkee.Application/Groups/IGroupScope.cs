@@ -21,7 +21,8 @@ public interface IGroupScope
     /// <summary>
     /// The groups the caller is restricted to, a personal or publishable API key restricted to groups (<c>ApiKeyDto.GroupIds</c>): those the user still reaches
     /// (never empty: a key whose user reaches none of them is refused); null when nothing restricts the caller. <see cref="AccessibleAsync"/> and <see cref="SelectedAsync"/> already apply it; code that
-    /// widens a view on its own (an "all records" permission while nothing is selected) checks it first.
+    /// widens a view on its own (an "all records" permission while nothing is selected, <c>Identity.Groups.ScopeAll</c>) checks it first. Only for the key's own
+    /// user: code acting as another user inside the request gets null. An empty or foreign selection under it (<see cref="GroupScope.Selection"/>) selects its groups.
     /// </summary>
     Task<IReadOnlyList<Guid>?> RestrictionAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Guid>?>(null);
 

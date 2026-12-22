@@ -70,12 +70,11 @@ internal sealed class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("This key is not allowed from this address.");
         }
 
-        // restricted to groups that are all gone: it would reach nothing, and an empty restriction must never read as none
-        if (found.GroupIds.Count > 0 && !await db.Set<UserGroup>().IgnoreQueryFilters([CoworkeeDbContext.TenantFilter])
-                .AnyAsync(g => g.TenantId == found.TenantId && EF.Parameter(found.GroupIds).Contains(g.Id), Context.RequestAborted))
+        // restricted to groups its user reaches none of (gone, or he left them): it would reach nothing, and an empty restriction must never read as none
+        if (found.GroupIds.Count > 0 && !await ReachesGroupsAsync(found.UserId, found.TenantId, found.Id, found.Scopes))
         {
-            Logger.LogInformation("Refused API key {KeyId}: its groups are gone", found.Id);
-            return AuthenticateResult.Fail("The groups this key is restricted to no longer exist.");
+            Logger.LogInformation("Refused API key {KeyId}: its user reaches none of its groups", found.Id);
+            return AuthenticateResult.Fail("The user of this key reaches none of the groups it is restricted to.");
         }
 
         if (found.Kind == ApiKeyKind.Publishable && !FromAllowedOrigin(found.Origins))
@@ -121,6 +120,28 @@ internal sealed class ApiKeyAuthenticationHandler(
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, ApiKeyDefaults.Scheme, "name", "role"));
         return AuthenticateResult.Success(new AuthenticationTicket(principal, ApiKeyDefaults.Scheme));
+    }
+
+    // the restriction as the request will see it (IGroupScope as the key's user, with the key's scopes); read once, the request reuses it
+    private async Task<bool> ReachesGroupsAsync(Guid userId, Guid tenantId, Guid keyId, List<string> scopes)
+    {
+        using var acting = Core.Security.CurrentUserScope.Begin(new KeyUser(userId, tenantId, keyId, scopes));
+        try
+        {
+            return Context.RequestServices.GetService<Application.Groups.IGroupScope>() is not { } scope
+                || await scope.RestrictionAsync(Context.RequestAborted) is { Count: > 0 };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private sealed record KeyUser(Guid? UserId, Guid? TenantId, Guid? ApiKeyId, IReadOnlyCollection<string>? PermissionScopes) : Core.Security.ICurrentUser
+    {
+        public bool IsAuthenticated => true;
+
+        public IReadOnlyCollection<string> Roles => [];
     }
 
     // the page's origin: Origin, else the origin of Referer (same-origin GETs send no Origin); none fails. Pages of the API's own origin (scheme, host and port as the

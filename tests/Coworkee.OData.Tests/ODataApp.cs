@@ -115,7 +115,7 @@ public sealed class ODataApp : DatabaseFixture
     {
         await ResetAsync();
         var groups = App.Services.GetRequiredService<FakeGroupScope>();
-        (groups.Stored, groups.Accessible, groups.Nodes) = ([], [FakeGroupScope.A, FakeGroupScope.B], []);
+        (groups.Stored, groups.Accessible, groups.Nodes, groups.Restriction) = ([], [FakeGroupScope.A, FakeGroupScope.B], [], null);
         CrateUnits.SeesAll = false;
         Mails.Sent.Clear();
         Mails.Fail = false;

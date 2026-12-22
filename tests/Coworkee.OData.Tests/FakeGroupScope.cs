@@ -19,6 +19,11 @@ public sealed class FakeGroupScope(IHttpContextAccessor http) : IGroupScope
 
     public IReadOnlyList<Guid> Stored { get; set; } = [];
 
+    /// <summary>The groups of an API key restricted to groups (set <see cref="Accessible"/> to them too); null for none.</summary>
+    public IReadOnlyList<Guid>? Restriction { get; set; }
+
+    public Task<IReadOnlyList<Guid>?> RestrictionAsync(CancellationToken ct) => Task.FromResult(Restriction);
+
     public Task<IReadOnlyList<Guid>> MembershipsAsync(CancellationToken ct) => Task.FromResult(Accessible);
 
     public Task<IReadOnlyList<Guid>> AccessibleAsync(CancellationToken ct) => Task.FromResult(Accessible);

@@ -174,7 +174,7 @@ public sealed class ApiKeyEditTests(AiApp app) : IAsyncLifetime
     public async Task A_key_whose_groups_are_all_gone_is_refused()
     {
         var group = await GroupAsync("Hamburg");
-        var key = await CreateAsync(Admin, [group], AiPermissions.Chat);
+        var key = await CreateAsync(Admin, [group], AiPermissions.Chat, IdentityPermissions.Groups.ScopeAll);
         (await KeyClient(key.Secret).GetAsync("/api/v1/identity/permissions/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         (await Admin.DeleteAsync($"/api/v1/identity/groups/{group}", Ct)).EnsureSuccessStatusCode();
