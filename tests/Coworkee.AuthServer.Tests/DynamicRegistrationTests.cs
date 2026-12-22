@@ -98,6 +98,13 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
     [InlineData("http://192.168.1.10:8080/cb")]
     [InlineData("http://user@localhost:8080/cb")]
     [InlineData("http://localhost:8080/cb#fragment")]
+    // the allowlist compares exact strings: no case, default port or escape the Uri class would forgive
+    [InlineData("https://CHATGPT.com/connector_platform_oauth_redirect")]
+    [InlineData("https://chatgpt.com:443/connector_platform_oauth_redirect")]
+    [InlineData("https://chatgpt.com/connector_platform_oauth_%72edirect")]
+    [InlineData("http://localhost:8080/a/../cb")]
+    [InlineData("http://localhost:8080/a/%2e%2e/cb")]
+    [InlineData("http://localhost:8080/a\\cb")]
     [InlineData("not an address")]
     public async Task Other_redirect_uris_are_refused(string redirectUri)
     {

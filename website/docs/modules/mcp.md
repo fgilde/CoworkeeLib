@@ -204,7 +204,7 @@ Administrators switch it off again with the global setting `Clients.DynamicRegis
 
 - only public clients (`token_endpoint_auth_method` `none` or left out; a secret method is refused) with PKCE (`S256`),
 - only the grants `authorization_code` and `refresh_token`, the response type `code`, the scopes `openid profile email offline_access` and the API scope,
-- only redirect URIs of the allowlist, exactly: empty `RedirectUris` take those of ChatGPT and Claude (as for the `mcp` client), and with `AllowLoopback` `http://localhost`, `127.0.0.1` and `[::1]` on any port (RFC 8252, for local clients such as Claude Code). Anything else is refused with `invalid_redirect_uri`, other metadata with `invalid_client_metadata`,
+- only redirect URIs of the allowlist, exactly (the same string: case, default ports and escapes count; no path with `.`/`..` segments, backslashes or `%`): empty `RedirectUris` take those of ChatGPT and Claude (as for the `mcp` client), and with `AllowLoopback` `http://localhost`, `127.0.0.1` and `[::1]` on any port (RFC 8252, for local clients such as Claude Code). Anything else is refused with `invalid_redirect_uri`, other metadata with `invalid_client_metadata`,
 - at most 16 KB per request and 10 redirect URIs; the `client_name` keeps printable characters only (100 at most), `logo_uri` and `client_uri` are ignored; requests count against a rate limit of their own (`clientRegistration`, 20 per minute and IP address),
 - at most `MaxClients` (500) self-registered clients at once; at the limit the endpoint answers `503` with `temporarily_unavailable` until the retention or an administrator removes some.
 

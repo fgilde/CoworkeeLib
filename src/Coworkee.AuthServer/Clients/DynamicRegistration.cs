@@ -179,17 +179,29 @@ internal static class DynamicRegistration
             string.Join(' ', scopes)), statusCode: StatusCodes.Status201Created);
     }
 
-    /// <summary>An exact entry of the allowlist, or a loopback address over http on any port (RFC 8252 7.3); never a fragment.</summary>
+    /// <summary>
+    /// An entry of the allowlist, the same string exactly (no normalization: case, default ports and escapes count), or a loopback address over http on
+    /// any port (RFC 8252 7.3); never a fragment, user info, or a path with dot segments, backslashes or escapes.
+    /// </summary>
     internal static bool IsAllowed(string? redirectUri, DynamicClientRegistrationOptions options)
     {
-        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) || uri.Fragment.Length > 0 || uri.UserInfo.Length > 0)
+        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) || uri.Fragment.Length > 0 || uri.UserInfo.Length > 0 || !IsPlainPath(redirectUri))
         {
             return false;
         }
 
         var allowed = options.RedirectUris is { Count: > 0 } configured ? configured : [.. McpClientOptions.DefaultRedirectUris];
-        return allowed.Any(a => Uri.TryCreate(a, UriKind.Absolute, out var entry) && entry == uri && entry.AbsoluteUri == uri.AbsoluteUri)
-            || (options.AllowLoopback && uri.Scheme == Uri.UriSchemeHttp && (uri.IsLoopback && uri.Host is "localhost" or "127.0.0.1" or "[::1]"));
+        return allowed.Contains(redirectUri, StringComparer.Ordinal)
+            || (options.AllowLoopback && uri.Scheme == Uri.UriSchemeHttp && redirectUri.StartsWith("http://", StringComparison.Ordinal)
+                && uri.IsLoopback && uri.Host is "localhost" or "127.0.0.1" or "[::1]");
+    }
+
+    // the path as sent, before the Uri class resolves it: no "." or ".." segment, backslash or percent escape
+    private static bool IsPlainPath(string uri)
+    {
+        var start = uri.IndexOf('/', uri.IndexOf("://", StringComparison.Ordinal) + 3);
+        var path = start < 0 ? string.Empty : uri[start..].Split('?', '#')[0];
+        return !path.Contains('\\') && !path.Contains('%') && !path.Split('/').Any(segment => segment is "." or "..");
     }
 
     /// <summary>The client's name as the consent page and the Applications page show it: printable characters, one space between words, at most <see cref="MaxNameLength"/>.</summary>

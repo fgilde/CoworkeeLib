@@ -204,7 +204,7 @@ Administratoren schalten sie mit der globalen Einstellung `Clients.DynamicRegist
 
 - nur öffentliche Clients (`token_endpoint_auth_method` `none` oder weggelassen; eine Methode mit Secret wird abgelehnt) mit PKCE (`S256`),
 - nur die Grants `authorization_code` und `refresh_token`, der Response-Type `code`, die Scopes `openid profile email offline_access` und der API-Scope,
-- nur Redirect-URIs der Erlaubnisliste, exakt: leere `RedirectUris` nehmen die von ChatGPT und Claude (wie beim Client `mcp`), mit `AllowLoopback` dazu `http://localhost`, `127.0.0.1` und `[::1]` auf jedem Port (RFC 8252, für lokale Clients wie Claude Code). Alles andere wird mit `invalid_redirect_uri` abgelehnt, andere Metadaten mit `invalid_client_metadata`,
+- nur Redirect-URIs der Erlaubnisliste, exakt (dieselbe Zeichenkette: Groß-/Kleinschreibung, Standardports und Escapes zählen; kein Pfad mit `.`/`..`-Segmenten, Backslashes oder `%`): leere `RedirectUris` nehmen die von ChatGPT und Claude (wie beim Client `mcp`), mit `AllowLoopback` dazu `http://localhost`, `127.0.0.1` und `[::1]` auf jedem Port (RFC 8252, für lokale Clients wie Claude Code). Alles andere wird mit `invalid_redirect_uri` abgelehnt, andere Metadaten mit `invalid_client_metadata`,
 - höchstens 16 KB je Anfrage und 10 Redirect-URIs; `client_name` behält nur druckbare Zeichen (höchstens 100), `logo_uri` und `client_uri` werden ignoriert; Anfragen zählen gegen ein eigenes Rate-Limit (`clientRegistration`, 20 pro Minute und IP-Adresse),
 - höchstens `MaxClients` (500) selbst registrierte Clients zugleich; an der Grenze antwortet der Endpunkt `503` mit `temporarily_unavailable`, bis die Aufbewahrung oder ein Administrator welche entfernt.
 
