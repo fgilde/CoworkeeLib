@@ -199,7 +199,7 @@ app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.Dynami
 ```
 
 ```json
-{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true, "MaxClients": 500 } } } }
+{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true, "MaxClients": 500, "UnusedFor": "1.00:00:00" } } } }
 ```
 
 Administrators switch it off again with the global setting `Clients.DynamicRegistration` (*Settings > System > Applications*, on by default): the endpoint then answers `404` and the metadata no longer names it. What a client may register is fixed:
@@ -208,7 +208,8 @@ Administrators switch it off again with the global setting `Clients.DynamicRegis
 - only the grants `authorization_code` and `refresh_token`, the response type `code`, the scopes `openid profile email offline_access` and the API scope,
 - only redirect URIs of the allowlist, exactly (the same string: case, default ports and escapes count; no path with `.`/`..` segments, backslashes or `%`): empty `RedirectUris` take those of ChatGPT and Claude (as for the `mcp` client), and with `AllowLoopback` `http://localhost`, `127.0.0.1` and `[::1]` on any port (RFC 8252, for local clients such as Claude Code). Anything else is refused with `invalid_redirect_uri`, other metadata with `invalid_client_metadata`,
 - at most 16 KB per request and 10 redirect URIs; the `client_name` keeps printable characters only (100 at most), `logo_uri` and `client_uri` are ignored; requests count against a rate limit of their own (`clientRegistration`, 20 per minute and IP address),
-- at most `MaxClients` (500) self-registered clients at once; at the limit the endpoint answers `503` with `temporarily_unavailable` until the retention or an administrator removes some.
+- at most `MaxClients` (500) self-registered clients at once; at the limit a registration removes the oldest client nobody ever used (no authorization, no token), and only while every one is in use the endpoint answers `503` with `temporarily_unavailable` until the retention or an administrator removes some. A flood of registrations therefore cannot lock ChatGPT and Claude out;
+- a client nobody used within `UnusedFor` (24 hours) is removed at the next registration: a connection never finished.
 
 ```http
 POST /connect/register

@@ -200,6 +200,8 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
     [Fact]
     public async Task The_retention_removes_self_registered_clients_nobody_used_and_keeps_the_others()
     {
+        // the retention alone: registrations leave the old unused ones
+        Registration.UnusedFor = TimeSpan.FromDays(365);
         app.Clock.Shift = TimeSpan.FromDays(-40);
         var unused = await RegisteredAsync(ChatGpt);
         var used = await RegisteredAsync(ChatGpt);
@@ -210,10 +212,7 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
         (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new UpdateClient(mine.Id, new ClientRequest(
             mine.ClientId, "Our ChatGPT", mine.ClientType, mine.ConsentType, mine.RedirectUris, mine.PostLogoutRedirectUris, mine.GrantTypes, mine.Scopes)))).IsSuccess.ShouldBeTrue();
         var recent = await RegisteredAsync(ChatGpt);
-        var flow = new OidcFlow(app, used, ChatGpt) { Scope = "openid test_api" };
-        await flow.LoginAsync("admin@acme.test", "Admin#12345", flow.AuthorizeUrl);
-        var (allowed, _) = await flow.PostFormAsync((await flow.FollowAsync(await flow.AuthorizeAsync())).RequestMessage!.RequestUri!.PathAndQuery, [], "Allow");
-        await flow.RedeemAsync(await flow.FollowAsync(allowed));
+        await UseAsync(used);
 
         await using var scope = app.App.Services.CreateAsyncScope();
         var target = scope.ServiceProvider.GetServices<IRetentionTarget>().Single(t => t.Key == "auth-dynamic-clients");
@@ -232,20 +231,62 @@ public sealed class DynamicRegistrationTests(AuthApp app) : IAsyncLifetime
         (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new GetClients())).Value.Single(c => c.ClientId == adopted).Registration!.Adopted.ShouldBeTrue();
     }
 
+    // a flood of registrations cannot lock the real connectors out: at the limit the oldest client nobody used makes room
     [Fact]
-    public async Task At_the_limit_registration_answers_503_until_clients_go()
+    public async Task At_the_limit_the_oldest_unused_client_makes_room_and_only_clients_in_use_give_503()
     {
-        var options = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AuthServerOptions>>().Value.DynamicRegistration;
-        options.MaxClients = 1;
-        var first = await RegisteredAsync(ChatGpt);
+        Registration.MaxClients = 2;
+        var oldest = await RegisteredAsync(ChatGpt);
+        app.Clock.Shift = TimeSpan.FromSeconds(1);
+        var second = await RegisteredAsync(ChatGpt);
+        app.Clock.Shift = TimeSpan.FromSeconds(2);
 
+        var third = await RegisteredAsync(ChatGpt);
+
+        var left = await ClientIdsAsync();
+        left.ShouldNotContain(oldest);
+        left.ShouldContain(second);
+        left.ShouldContain(third);
+
+        await UseAsync(second);
+        await UseAsync(third);
         var refused = await RegisterAsync(new { client_name = "ChatGPT", redirect_uris = new[] { ChatGpt } });
-
         refused.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         (await refused.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("error").GetString().ShouldBe("temporarily_unavailable");
-        var client = (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new GetClients())).Value.Single(c => c.ClientId == first);
-        (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new DeleteClient(client.Id))).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_connection_nobody_finished_goes_after_a_day()
+    {
+        app.Clock.Shift = TimeSpan.FromHours(-25);
+        var abandoned = await RegisteredAsync(ChatGpt);
+        var used = await RegisteredAsync(ChatGpt);
+        await UseAsync(used);
+        app.Clock.Shift = TimeSpan.FromHours(-1);
+        var pending = await RegisteredAsync(ChatGpt);
+        app.Clock.Shift = TimeSpan.Zero;
+
         await RegisteredAsync(ChatGpt);
+
+        var left = await ClientIdsAsync();
+        left.ShouldNotContain(abandoned);
+        left.ShouldContain(used);
+        left.ShouldContain(pending);
+    }
+
+    private DynamicClientRegistrationOptions Registration =>
+        app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AuthServerOptions>>().Value.DynamicRegistration;
+
+    private async Task<List<string>> ClientIdsAsync() =>
+        [.. (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, new GetClients())).Value.Select(c => c.ClientId)];
+
+    // a user allows the client and it redeems its code: a client in use
+    private async Task UseAsync(string clientId)
+    {
+        var flow = new OidcFlow(app, clientId, ChatGpt) { Scope = "openid test_api" };
+        await flow.LoginAsync("admin@acme.test", "Admin#12345", flow.AuthorizeUrl);
+        var (allowed, _) = await flow.PostFormAsync((await flow.FollowAsync(await flow.AuthorizeAsync())).RequestMessage!.RequestUri!.PathAndQuery, [], "Allow");
+        await flow.RedeemAsync(await flow.FollowAsync(allowed));
     }
 
 

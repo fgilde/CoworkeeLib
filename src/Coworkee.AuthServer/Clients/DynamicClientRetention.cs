@@ -22,33 +22,34 @@ internal sealed class DynamicClientRetention(CoworkeeDbContext db, IOpenIddictAp
 
     public int? DefaultDays => 30;
 
-    public async Task<long> CountAsync(DateTimeOffset before, CancellationToken cancellationToken) => (await UnusedAsync(before, cancellationToken)).Count;
+    public async Task<long> CountAsync(DateTimeOffset before, CancellationToken cancellationToken) => await Unused(before).LongCountAsync(cancellationToken);
 
+    // in batches: never more than one batch of rows in memory
     public async Task<long> DeleteAsync(DateTimeOffset before, CancellationToken cancellationToken)
     {
         var deleted = 0L;
-        foreach (var id in await UnusedAsync(before, cancellationToken))
+        while (await Unused(before).Select(a => a.Id).Take(Batch).ToListAsync(cancellationToken) is { Count: > 0 } batch)
         {
-            if (await applications.FindByIdAsync(id.ToString(), cancellationToken) is { } application)
+            var now = await DynamicRegistration.DeleteAsync(applications, batch, cancellationToken);
+            deleted += now;
+            if (now == 0)
             {
-                await applications.DeleteAsync(application, cancellationToken);
-                deleted++;
+                break;
             }
         }
 
         return deleted;
     }
 
-    // the self-registered clients (dcr_, at most MaxClients) without a token since the day, their properties read in memory; deleted through the manager,
-    // which takes their authorizations and tokens along and tells the Applications page
-    private async Task<List<Guid>> UnusedAsync(DateTimeOffset before, CancellationToken cancellationToken)
+    private const int Batch = 100;
+
+    // registered before the day (the id tells, DynamicRegistration.IdAt), not adopted, and without a token since
+    private IQueryable<OpenIddictEntityFrameworkCoreApplication<Guid>> Unused(DateTimeOffset before)
     {
         var date = before.UtcDateTime;
-        var marked = await db.Set<OpenIddictEntityFrameworkCoreApplication<Guid>>().AsNoTracking()
-            .Where(a => a.ClientId!.StartsWith(DynamicRegistration.ClientIdPrefix) && a.Properties != null)
-            .Where(a => !a.Tokens.Any(t => t.CreationDate >= date))
-            .Select(a => new { a.Id, a.Properties })
-            .ToListAsync(cancellationToken);
-        return [.. marked.Where(a => DynamicRegistration.Read(a.Properties) is { Adopted: false } registration && registration.RegisteredAt < before).Select(a => a.Id)];
+        var registered = DynamicRegistration.IdAt(before);
+        return DynamicRegistration.NotAdopted(db)
+            .Where(a => string.Compare(a.ClientId, registered) < 0 && !a.Tokens.Any(t => t.CreationDate >= date))
+            .OrderBy(a => a.ClientId);
     }
 }

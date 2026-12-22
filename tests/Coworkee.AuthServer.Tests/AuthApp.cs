@@ -303,6 +303,7 @@ public class AuthApp : DatabaseFixture
         await ResetAsync();
         Clock.Shift = TimeSpan.Zero;
         App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Coworkee.Contracts.Configuration.AuthServerOptions>>().Value.DynamicRegistration.MaxClients = 500;
+        App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Coworkee.Contracts.Configuration.AuthServerOptions>>().Value.DynamicRegistration.UnusedFor = TimeSpan.FromHours(24);
         Mails.Sent.Clear();
         Documents.Saved.Clear();
         CaptchaHttp.Reset();

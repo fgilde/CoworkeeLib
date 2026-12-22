@@ -75,8 +75,40 @@ internal static class DynamicRegistration
             : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(properties) is { } all && all.TryGetValue(Property, out var value)
                 ? value.Deserialize<ClientRegistrationDto>(JsonSerializerOptions.Web) : null;
 
-    /// <summary>Self-registered clients are named <c>dcr_…</c>; the prefix is the cheap count of <see cref="DynamicClientRegistrationOptions.MaxClients"/>.</summary>
+    /// <summary>
+    /// Self-registered clients are named <c>dcr_</c> and a version 7 GUID of their registration: the prefix is the cheap count of
+    /// <see cref="DynamicClientRegistrationOptions.MaxClients"/>, and the ids sort by age, so the database compares ages without reading the properties.
+    /// </summary>
     internal const string ClientIdPrefix = "dcr_";
+
+    internal static string NewClientId(DateTimeOffset at) => ClientIdPrefix + Guid.CreateVersion7(at).ToString("N");
+
+    /// <summary>The ids of the clients registered before <paramref name="at"/> sort below this one (the 48 bits of milliseconds that start a version 7 GUID).</summary>
+    internal static string IdAt(DateTimeOffset at) => NewClientId(at)[..(ClientIdPrefix.Length + 12)];
+
+    // what an administrator changed is his (UpdateClient sets Adopted): the properties as the store writes them, compact JSON
+    private const string AdoptedMarker = "\"adopted\":true";
+
+    /// <summary>The self-registered clients no administrator adopted.</summary>
+    internal static IQueryable<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<Guid>> NotAdopted(Infrastructure.Persistence.CoworkeeDbContext db) =>
+        db.Set<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<Guid>>()
+            .Where(a => a.ClientId!.StartsWith(ClientIdPrefix) && (a.Properties == null || !a.Properties.Contains(AdoptedMarker)));
+
+    /// <summary>Deletes through the manager, which takes authorizations and tokens along and tells the Applications page.</summary>
+    internal static async Task<int> DeleteAsync(IOpenIddictApplicationManager applications, IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var deleted = 0;
+        foreach (var id in ids)
+        {
+            if (await applications.FindByIdAsync(id.ToString(), cancellationToken) is { } application)
+            {
+                await applications.DeleteAsync(application, cancellationToken);
+                deleted++;
+            }
+        }
+
+        return deleted;
+    }
 
     private static async Task<IResult> RegisterAsync(HttpContext context, IOpenIddictApplicationManager applications, IOptions<AuthServerOptions> options, TimeProvider clock)
     {
@@ -134,19 +166,29 @@ internal static class DynamicRegistration
             return Refuse(InvalidClientMetadata, $"The scope '{Clip(unknown)}' is not allowed here.");
         }
 
-        // ponytail: count then create, not atomic; parallel registrations at the limit may pass it by a few
+        var now = clock.GetUtcNow();
         var db = context.RequestServices.GetRequiredService<Infrastructure.Persistence.CoworkeeDbContext>();
+        var neverUsed = NotAdopted(db).Where(a => !a.Authorizations.Any() && !a.Tokens.Any()).OrderBy(a => a.ClientId);
+        // connections nobody finished go after a day (a few per registration, the rest with the next ones)
+        var stale = IdAt(now - registration.UnusedFor);
+        await DeleteAsync(applications, await neverUsed.Where(a => string.Compare(a.ClientId, stale) < 0).Select(a => a.Id).Take(20).ToListAsync(cancellationToken),
+            cancellationToken);
+
+        // ponytail: count then create, not atomic; parallel registrations at the limit may pass it by a few
         if (await db.Set<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<Guid>>()
                 .CountAsync(a => a.ClientId!.StartsWith(ClientIdPrefix), cancellationToken) >= registration.MaxClients)
         {
-            return Results.Json(new RegistrationError("temporarily_unavailable", "This server holds as many self-registered applications as it allows; try again later."),
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+            // the oldest one nobody used makes room; 503 only while every one is in use
+            if (await DeleteAsync(applications, await neverUsed.Select(a => a.Id).Take(1).ToListAsync(cancellationToken), cancellationToken) == 0)
+            {
+                return Results.Json(new RegistrationError("temporarily_unavailable", "This server holds as many self-registered applications as it allows; try again later."),
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
         }
 
-        var now = clock.GetUtcNow();
         var descriptor = new OpenIddictApplicationDescriptor
         {
-            ClientId = ClientIdPrefix + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16)),
+            ClientId = NewClientId(now),
             DisplayName = Name(request.ClientName),
             ClientType = ClientTypes.Public,
             // anyone may register: the user confirms the client by name and address before it acts as him

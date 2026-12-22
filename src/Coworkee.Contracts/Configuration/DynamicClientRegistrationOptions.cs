@@ -17,8 +17,12 @@ public sealed class DynamicClientRegistrationOptions
     public bool AllowLoopback { get; set; } = true;
 
     /// <summary>
-    /// The most self-registered clients the server holds at once; at the limit <c>/connect/register</c> answers 503 until the retention or an administrator
-    /// removes some. Each client is a row and a consent screen anyone can request, so the number stays bounded.
+    /// The most self-registered clients the server holds at once. At the limit a registration removes the oldest client nobody ever used (no authorization,
+    /// no token); only when every one is in use <c>/connect/register</c> answers 503 until the retention or an administrator removes some. Each client is a
+    /// row and a consent screen anyone can request, so the number stays bounded, and a flood of registrations cannot lock ChatGPT and Claude out.
     /// </summary>
     public int MaxClients { get; set; } = 500;
+
+    /// <summary>A self-registered client nobody used (no authorization, no token) within this time is removed at the next registration (a connection never finished).</summary>
+    public TimeSpan UnusedFor { get; set; } = TimeSpan.FromHours(24);
 }

@@ -199,7 +199,7 @@ app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.Dynami
 ```
 
 ```json
-{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true, "MaxClients": 500 } } } }
+{ "Coworkee": { "Auth": { "DynamicRegistration": { "Enabled": true, "RedirectUris": [], "AllowLoopback": true, "MaxClients": 500, "UnusedFor": "1.00:00:00" } } } }
 ```
 
 Administratoren schalten sie mit der globalen Einstellung `Clients.DynamicRegistration` wieder aus (*Einstellungen > System > Anwendungen*, standardmäßig an): der Endpunkt antwortet dann `404`, die Metadaten nennen ihn nicht mehr. Was ein Client registrieren darf, steht fest:
@@ -208,7 +208,8 @@ Administratoren schalten sie mit der globalen Einstellung `Clients.DynamicRegist
 - nur die Grants `authorization_code` und `refresh_token`, der Response-Type `code`, die Scopes `openid profile email offline_access` und der API-Scope,
 - nur Redirect-URIs der Erlaubnisliste, exakt (dieselbe Zeichenkette: Groß-/Kleinschreibung, Standardports und Escapes zählen; kein Pfad mit `.`/`..`-Segmenten, Backslashes oder `%`): leere `RedirectUris` nehmen die von ChatGPT und Claude (wie beim Client `mcp`), mit `AllowLoopback` dazu `http://localhost`, `127.0.0.1` und `[::1]` auf jedem Port (RFC 8252, für lokale Clients wie Claude Code). Alles andere wird mit `invalid_redirect_uri` abgelehnt, andere Metadaten mit `invalid_client_metadata`,
 - höchstens 16 KB je Anfrage und 10 Redirect-URIs; `client_name` behält nur druckbare Zeichen (höchstens 100), `logo_uri` und `client_uri` werden ignoriert; Anfragen zählen gegen ein eigenes Rate-Limit (`clientRegistration`, 20 pro Minute und IP-Adresse),
-- höchstens `MaxClients` (500) selbst registrierte Clients zugleich; an der Grenze antwortet der Endpunkt `503` mit `temporarily_unavailable`, bis die Aufbewahrung oder ein Administrator welche entfernt.
+- höchstens `MaxClients` (500) selbst registrierte Clients zugleich; an der Grenze entfernt eine Registrierung den ältesten Client, den nie jemand benutzt hat (keine Autorisierung, kein Token), und nur solange jeder in Benutzung ist, antwortet der Endpunkt `503` mit `temporarily_unavailable`, bis die Aufbewahrung oder ein Administrator welche entfernt. Eine Flut von Registrierungen sperrt ChatGPT und Claude also nicht aus;
+- ein Client, den innerhalb von `UnusedFor` (24 Stunden) niemand benutzt hat, wird bei der nächsten Registrierung entfernt: eine nie abgeschlossene Verbindung.
 
 ```http
 POST /connect/register

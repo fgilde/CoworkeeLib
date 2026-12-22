@@ -78,7 +78,7 @@ public static class Seed
             // a client that registered itself (RFC 7591) and never got a token
             db.Add(new OpenIddictEntityFrameworkCoreApplication<Guid>
             {
-                ClientId = $"dcr_{tag}{Guid.NewGuid():N}", ClientType = ClientTypes.Public, DisplayName = tag,
+                ClientId = $"dcr_{Guid.CreateVersion7(now):N}", ClientType = ClientTypes.Public, DisplayName = tag,
                 Properties = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
                 {
                     ["coworkee_registration"] = new Contracts.Identity.ClientRegistrationDto(now, "127.0.0.1"),
