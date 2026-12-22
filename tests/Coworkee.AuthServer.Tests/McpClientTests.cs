@@ -114,6 +114,21 @@ public sealed class McpClientTests(AuthApp app) : IAsyncLifetime
         off.RegistrationUrl.ShouldBeNull();
     }
 
+    // every user opening the API keys page would otherwise call the auth server
+    [Fact]
+    public async Task The_metadata_is_read_once_for_many_requests()
+    {
+        await SendAsync(new GetMcpOAuth());
+        var reads = app.MetadataReads;
+
+        for (var i = 0; i < 5; i++)
+        {
+            (await SendAsync(new GetMcpOAuth())).Value!.RegistrationUrl.ShouldBe("http://localhost/connect/register");
+        }
+
+        app.MetadataReads.ShouldBe(reads);
+    }
+
     // any signed-in user may ask: every value is in the anonymous metadata anyway
     [Fact]
     public async Task Any_signed_in_user_gets_the_values()

@@ -27,6 +27,20 @@ namespace Coworkee.AuthServer.Tests;
 public class AuthApp : DatabaseFixture
 {
     public const string ClientId = "test-web";
+
+    private int _metadataReads;
+
+    /// <summary>Requests of the API keys page's handler for the auth server's metadata.</summary>
+    public int MetadataReads => Volatile.Read(ref _metadataReads);
+
+    private sealed class CountingHandler(Action counted) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            counted();
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
     /// <summary>The app's MCP server, the one resource (RFC 8707) the auth server takes.</summary>
     public const string McpResource = "https://app.test/mcp";
     public const string RedirectUri = "https://client.test/signin-oidc";
@@ -220,7 +234,8 @@ public class AuthApp : DatabaseFixture
         builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
         builder.Services.AddHttpClient(SignInOwnFont.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => FontHttp);
         // the metadata of the auth server the API reads for the MCP page: this test server
-        builder.Services.AddHttpClient(Clients.GetMcpOAuthHandler.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => App.GetTestServer().CreateHandler());
+        builder.Services.AddHttpClient(Clients.GetMcpOAuthHandler.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new CountingHandler(() => Interlocked.Increment(ref _metadataReads)) { InnerHandler = App.GetTestServer().CreateHandler() });
         // the sign-in providers' discovery documents come from here: a challenge redirects without the network
         builder.Services.ConfigureAll<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(oidc => oidc.BackchannelHttpHandler = new DiscoveryStub());
         App = builder.Build();
