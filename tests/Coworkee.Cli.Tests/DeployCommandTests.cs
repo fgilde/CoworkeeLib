@@ -125,6 +125,23 @@ public sealed class DeployCommandTests
     }
 
     [Fact]
+    public void A_one_replica_app_with_files_on_a_share_gets_its_old_revisions_stopped_so_the_newest_can_start()
+    {
+        // Loki's new revision failed on the WAL its old revision still wrote, and Container Apps kept the old one until the new one was ready
+        const string active = """
+            [{"name":"loki--0000074","created":"2026-12-22T03:55:46+00:00"},{"name":"loki--0000073","created":"2026-12-21T21:48:49+00:00"},
+             {"name":"loki--0000072","created":"2026-12-20T19:30:35+00:00"}]
+            """;
+
+        var (old, newest) = AzureDeploy.Superseded(active);
+
+        newest.ShouldBe("loki--0000074");
+        old.ShouldBe(["loki--0000072", "loki--0000073"], ignoreOrder: true);
+        AzureDeploy.Superseded("""[{"name":"loki--0000074","created":"2026-12-22T03:55:46+00:00"}]""").Old.ShouldBeEmpty();
+        AzureDeploy.Superseded("").Old.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Empty_parameters_stay_out_of_the_deployment_state_because_aspire_would_wait_for_them()
     {
         using var folder = new TempFolder();

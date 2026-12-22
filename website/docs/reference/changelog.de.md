@@ -2,6 +2,11 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+- Fix (Outbox): eine Runde **beansprucht** ihre Nachrichten jetzt in einer kurzen Transaktion (der Versuch zählt sofort, `NextAttemptAt` hält eine Frist von `OutboxProcessor<T>.Lease`, 5 Minuten) und speichert das Ergebnis jeder Nachricht direkt nach ihren Handlern. Bisher umspannte eine Transaktion den ganzen Stapel: ein darin beendeter Prozess (Herunterskalieren, neues Deployment) führte die schon behandelten Nachrichten erneut aus und zählte den Versuch der laufenden nie, sodass eine Nachricht, deren Handler auf Zeitüberschreitungen wartete (ein Job-Speicher mit Timeouts), endlos wiederholt wurde und alle Nachrichten dahinter warteten; Webhook-Zustellungen blieben *Ausstehend*. Ein Stapel, der länger als die halbe Frist läuft, gibt zurück, was er nicht erreicht hat. Eine erfolgreiche Nachricht zeigt jetzt `Attempts` 1.
+- `coworkee deploy azure`: nach dem Deployment werden bei einer App mit einem Replikat und einem Volume (Loki, SigNoz, der SQL-Server-Container), deren alte Revision noch aktiv ist, die alten Revisionen deaktiviert und die neueste deaktiviert und wieder aktiviert. Container Apps behält die alte Revision, bis die neue bereit ist, und Lokis neue Revision wurde nie bereit, solange die alte noch ihr WAL auf der Freigabe schrieb; das war nach jedem Deployment ein Handgriff.
+
 ## 0.1.65 (2026-12-22)
 
 - Zuordnungen und Bindungen externer APIs aus einem kompilierten Set lesen mit `children("X")` auch **Many-to-many-Sammlungen** (EF-Skip-Navigationen, gelesen über ihre Verknüpfungstabelle: `count(children("Tags"))`, `sum(children("Tags").Priority)`); bisher scheiterte eine solche Regel mit *There are no records of Tags here.*, und die Editoren boten die Sammlung nicht an. Die Zeilen laufen wie die einer One-to-many-Sammlung durch Berechtigung, Zeilen- und Datenfilter des Ziel-Sets.

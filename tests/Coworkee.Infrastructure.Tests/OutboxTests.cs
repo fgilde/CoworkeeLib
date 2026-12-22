@@ -80,6 +80,61 @@ public sealed class OutboxTests(DatabaseFixture database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_batch_cut_off_keeps_what_it_handled_and_counts_the_attempt_of_the_message_it_was_on()
+    {
+        // a scale-in or redeploy stops the process inside a batch: before, the batch's transaction rolled back, the handled messages ran again
+        // and the attempt of the one in flight was never counted, so a message whose handler hangs (a job storage that times out) never ran out
+        using var stopping = new CancellationTokenSource();
+        await using var provider = Services(services => services.AddSingleton<IDomainEventHandler<DocumentRenamed>>(new StoppingHandler(stopping)));
+        var first = new Document { Title = "A" };
+        first.Rename("Handled");
+        await SaveAsync(provider, first);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var second = new Document { Title = "B" };
+        second.Rename("Stop");
+        await SaveAsync(provider, second);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var third = new Document { Title = "C" };
+        third.Rename("Not reached");
+        await SaveAsync(provider, third);
+
+        var processor = provider.GetRequiredService<OutboxProcessor<TestDbContext>>();
+        await Should.ThrowAsync<OperationCanceledException>(() => processor.ProcessBatchAsync(10, stopping.Token));
+
+        var messages = (await MessagesAsync(provider)).OrderBy(m => m.OccurredAt).ToList();
+        messages[0].ProcessedAt.ShouldNotBeNull();
+        messages[1].ShouldSatisfyAllConditions(m => m.ProcessedAt.ShouldBeNull(), m => m.Attempts.ShouldBe(1));
+        messages[2].ShouldSatisfyAllConditions(m => m.ProcessedAt.ShouldBeNull(), m => m.Attempts.ShouldBe(0), m => m.NextAttemptAt.ShouldBeNull());
+
+        // the one it was on waits for its claim to run out, the one not reached goes at once
+        _handler.Received.Clear();
+        (await processor.ProcessBatchAsync(10, TestContext.Current.CancellationToken)).ShouldBe(1);
+        _handler.Received.ShouldHaveSingleItem().Title.ShouldBe("Not reached");
+        _clock.Advance(OutboxProcessor<TestDbContext>.Lease);
+        (await processor.ProcessBatchAsync(10, TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await MessagesAsync(provider)).Single(m => m.Id == messages[1].Id).ShouldSatisfyAllConditions(m => m.ProcessedAt.ShouldNotBeNull(), m => m.Attempts.ShouldBe(2));
+    }
+
+    [Fact]
+    public async Task A_long_batch_gives_back_what_it_did_not_reach_before_its_claim_runs_out()
+    {
+        await using var provider = Services(services => services.AddSingleton<IDomainEventHandler<DocumentRenamed>>(new SlowHandler(_clock)));
+        var first = new Document { Title = "A" };
+        first.Rename("Slow");
+        await SaveAsync(provider, first);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var second = new Document { Title = "B" };
+        second.Rename("Later");
+        await SaveAsync(provider, second);
+
+        (await provider.GetRequiredService<OutboxProcessor<TestDbContext>>().ProcessBatchAsync(10, TestContext.Current.CancellationToken)).ShouldBe(1);
+
+        var messages = (await MessagesAsync(provider)).OrderBy(m => m.OccurredAt).ToList();
+        messages[0].ProcessedAt.ShouldNotBeNull();
+        messages[1].ShouldSatisfyAllConditions(m => m.ProcessedAt.ShouldBeNull(), m => m.Attempts.ShouldBe(0), m => m.NextAttemptAt.ShouldBeNull());
+    }
+
+    [Fact]
     public async Task Handlers_run_as_the_user_and_tenant_that_raised_the_event()
     {
         var context = new ContextRecorder();
@@ -144,6 +199,60 @@ public sealed class OutboxTests(DatabaseFixture database) : IAsyncLifetime
         {
             recorder.UserId = currentUser.UserId;
             recorder.TenantId = currentUser.TenantId;
+            return Task.CompletedTask;
+        }
+    }
+
+    // the process stops while the handler of "Stop" runs (once)
+    private sealed class StoppingHandler(CancellationTokenSource stopping) : IDomainEventHandler<DocumentRenamed>
+    {
+        public Task HandleAsync(DocumentRenamed domainEvent, CancellationToken cancellationToken)
+        {
+            if (domainEvent.Title == "Stop" && !stopping.IsCancellationRequested)
+            {
+                stopping.Cancel();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_handler_that_times_out_is_a_failure_and_the_batch_goes_on()
+    {
+        await using var provider = Services(services => services.AddSingleton<IDomainEventHandler<DocumentRenamed>>(new TimingOutHandler()));
+        var first = new Document { Title = "A" };
+        first.Rename("Times out");
+        await SaveAsync(provider, first);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var second = new Document { Title = "B" };
+        second.Rename("Fine");
+        await SaveAsync(provider, second);
+
+        (await provider.GetRequiredService<OutboxProcessor<TestDbContext>>().ProcessBatchAsync(10, TestContext.Current.CancellationToken)).ShouldBe(2);
+
+        var messages = (await MessagesAsync(provider)).OrderBy(m => m.OccurredAt).ToList();
+        messages[0].ShouldSatisfyAllConditions(m => m.ProcessedAt.ShouldBeNull(), m => m.Attempts.ShouldBe(1), m => m.Error.ShouldNotBeNullOrEmpty());
+        messages[1].ProcessedAt.ShouldNotBeNull();
+    }
+
+    private sealed class TimingOutHandler : IDomainEventHandler<DocumentRenamed>
+    {
+        public Task HandleAsync(DocumentRenamed domainEvent, CancellationToken cancellationToken) =>
+            domainEvent.Title == "Times out" ? throw new TaskCanceledException("The request timed out.") : Task.CompletedTask;
+    }
+
+    // the handler of the first message takes most of the claim
+    private sealed class SlowHandler(FakeTimeProvider clock) : IDomainEventHandler<DocumentRenamed>
+    {
+        public Task HandleAsync(DocumentRenamed domainEvent, CancellationToken cancellationToken)
+        {
+            if (domainEvent.Title == "Slow")
+            {
+                clock.Advance(OutboxProcessor<TestDbContext>.Lease * 0.6);
+            }
+
             return Task.CompletedTask;
         }
     }
