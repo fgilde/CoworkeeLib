@@ -92,6 +92,41 @@ public sealed class ExternalApiTests(ExternalApisApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_base_address_takes_a_constant_when_no_setting_has_the_name_and_names_what_it_does_not_know()
+    {
+        async Task<HttpResponseMessage> SaveAsync(string baseUrl) =>
+            await Admin.PostAsJsonAsync($"{Base}/connections", new ExternalApiConnectionRequest("k" + Guid.NewGuid().ToString("N")[..8], "T", baseUrl, null, ExternalApiAuth.None), Ct);
+
+        var unknown = await SaveAsync("{{NOPE_URL}}/v1");
+        unknown.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await unknown.Content.ReadAsStringAsync(Ct)).ShouldContain("There is no setting or constant 'NOPE_URL'.");
+
+        // the constant fills the address of the import; the setting Test.ApiUrl wins over the constant of that name (which points nowhere)
+        var connection = await ReadAsync<ExternalApiConnectionDto>(await SaveAsync("{{" + TestConstants.ApiUrl + "}}/v1"));
+        var answer = app.Answer;
+        app.Answer = call => call.Url.EndsWith("/openapi.json", StringComparison.Ordinal) ? (200, OpenApi3) : (404, "{}");
+        try
+        {
+            app.Calls.Clear();
+            (await ReadAsync<ExternalApiImportResultDto>(await Admin.PostAsJsonAsync($"{Base}/operations/import",
+                new ExternalApiImportRequest(connection.Id, null, "/openapi.json"), Ct))).Added.ShouldBe(2);
+            (await ReadAsync<ExternalApiImportResultDto>(await Admin.PostAsJsonAsync($"{Base}/operations/import",
+                new ExternalApiImportRequest(connection.Id, null, "{{Test.ApiUrl}}/v1/openapi.json"), Ct))).Updated.ShouldBe(2);
+            app.Calls.Select(c => c.Url).ShouldBe(["/v1/openapi.json", "/v1/openapi.json"]);
+
+            // a constant without a value today: saved, but nothing is fetched
+            var expired = await ReadAsync<ExternalApiConnectionDto>(await SaveAsync("{{" + TestConstants.Expired + "}}/v1"));
+            var refused = await Admin.PostAsJsonAsync($"{Base}/operations/import", new ExternalApiImportRequest(expired.Id, null, "/openapi.json"), Ct);
+            refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain($"The constant '{TestConstants.Expired}' has no value today.");
+        }
+        finally
+        {
+            app.Answer = answer;
+        }
+    }
+
+    [Fact]
     public async Task Import_reads_openapi_3_and_swagger_2_and_a_second_import_updates_by_key_keeping_the_status_settings()
     {
         var connection = await ConnectionAsync(new ExternalApiConnectionRequest("shop", "Shop", app.ApiUrl, null, ExternalApiAuth.None));

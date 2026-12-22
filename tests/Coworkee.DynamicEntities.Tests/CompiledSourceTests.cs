@@ -108,10 +108,12 @@ public sealed class CompiledSourceTests(DynamicApp app) : IAsyncLifetime
         Property(5, "Boxes", DynamicPropertyType.Number),
         Property(6, "Weight", DynamicPropertyType.Number)));
 
-    private async Task<ExternalApiBindingDto> BindingAsync(string set, ExternalApiBodyMode mode, params MappingRule[] rules)
+    private Task<ExternalApiBindingDto> BindingAsync(string set, ExternalApiBodyMode mode, params MappingRule[] rules) => BindingAsync(_apiUrl, set, mode, rules);
+
+    private async Task<ExternalApiBindingDto> BindingAsync(string baseUrl, string set, ExternalApiBodyMode mode, params MappingRule[] rules)
     {
         var connection = await OkAsync<ExternalApiConnectionDto>(await _host.Admin.PostAsJsonAsync($"{Apis}/connections",
-            new ExternalApiConnectionRequest("carrier" + Guid.NewGuid().ToString("N")[..6], "Carrier", _apiUrl, null, ExternalApiAuth.None), Json, Ct));
+            new ExternalApiConnectionRequest("carrier" + Guid.NewGuid().ToString("N")[..6], "Carrier", baseUrl, null, ExternalApiAuth.None), Json, Ct));
         var operation = await OkAsync<ExternalApiOperationDto>(await _host.Admin.PostAsJsonAsync($"{Apis}/operations",
             new ExternalApiOperationRequest(connection.Id, "book", "Book", "POST", "/bookings", [], mode, ItemsPath: mode == ExternalApiBodyMode.Object ? "items" : null), Json, Ct));
         return await OkAsync<ExternalApiBindingDto>(await _host.Admin.PostAsJsonAsync($"{Apis}/bindings",
@@ -216,6 +218,71 @@ public sealed class CompiledSourceTests(DynamicApp app) : IAsyncLifetime
         errors["From"].ShouldContain("is a record, no value");
         errors["To"].ShouldContain("children(\"Containers\")");
         errors["Number"].ShouldContain("cannot be read");
+    }
+
+    [Fact]
+    public async Task Tags_shared_by_many_shipments_are_read_with_children_as_the_user_may_see_them()
+    {
+        // many-to-many through a join table without a class: an EF skip navigation; the tag "secret" is hidden by the tags' row filter
+        var ids = await _host.InScopeAsync(_setup.TenantId, async services =>
+        {
+            var db = services.GetRequiredService<CoworkeeDbContext>();
+            var urgent = new ShipmentTag { Name = "urgent", Priority = 2, TenantId = _setup.TenantId };
+            var fragile = new ShipmentTag { Name = "fragile", Priority = 3, TenantId = _setup.TenantId };
+            var secret = new ShipmentTag { Name = Shipments.HiddenTag, Priority = 50, TenantId = _setup.TenantId };
+            var shipments = new List<Shipment>
+            {
+                new() { Number = "T-1", TenantId = _setup.TenantId, Tags = [urgent, fragile, secret] },
+                new() { Number = "T-2", TenantId = _setup.TenantId, Tags = [urgent] },
+                new() { Number = "T-3", TenantId = _setup.TenantId },
+            };
+            db.AddRange(shipments);
+            await db.SaveChangesAsync(Ct);
+            return shipments.Select(s => s.Id).ToList();
+        });
+        await PublishRecordsAsync();
+
+        var fields = await OkAsync<DynamicMappingFieldsDto>(await _host.Admin.GetAsync($"{Mappings}/fields?source=Shipments&target=ShipmentRecords", Ct));
+        fields.Source.ShouldContain("Tags");
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Tags", "ShipmentTag", FormulaFieldKind.Collection));
+        fields.Fields!.ShouldContain(new FormulaFieldDto("Tags.Priority", "Number"));
+
+        MappingRule[] rules = [new("Number", "{Number}"), new("Boxes", "count(children(\"Tags\"))"), new("Weight", "sum(children(\"Tags\").Priority)")];
+        var preview = await OkAsync<List<DynamicMappedRecordDto>>(await _host.Admin.PostAsJsonAsync($"{Mappings}/preview", new DynamicMappingPreviewRequest("Shipments", rules), Json, Ct));
+        preview.ShouldAllBe(r => r.Errors.Count == 0);
+        ids.Select(id => preview.Single(r => r.Id == id)).Select(r => (Number(r, "Boxes"), Number(r, "Weight"))).ShouldBe([(2m, 5m), (1m, 2m), (0m, 0m)]);
+
+        // a binding on the compiled set reads them the same way
+        var binding = await BindingAsync("Shipments", ExternalApiBodyMode.Object, new("body.number", "{Number}"), new("body.tags", "count(children(\"Tags\"))"));
+        await OkAsync<List<ExternalApiJobDto>>(await _host.Admin.PostAsJsonAsync($"{Apis}/bindings/{binding.Id}/send", ids.ToArray(), Json, Ct));
+        await RunJobsAsync();
+        JsonDocument.Parse(_calls.ShouldHaveSingleItem().Body).RootElement.GetProperty("items").EnumerateArray()
+            .Select(i => (i.GetProperty("number").GetString(), i.GetProperty("tags").GetDecimal())).OrderBy(i => i.Item1)
+            .ShouldBe([("T-1", 2m), ("T-2", 1m), ("T-3", 0m)]);
+    }
+
+    [Fact]
+    public async Task A_connection_takes_its_address_from_a_constant_an_administrator_defined()
+    {
+        var ids = await ShipmentsAsync();
+        // valid until yesterday: another address; from today: the carrier's
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await OkAsync<DynamicConstantDto>(await _host.Admin.PostAsJsonAsync(ValueListTests.Constants, new ConstantRequest("CARRIER_URL", null,
+        [
+            new(null, today.AddDays(-1), JsonSerializer.SerializeToElement("https://old.example.com")),
+            new(today, null, JsonSerializer.SerializeToElement(_apiUrl)),
+        ]), Json, Ct));
+
+        var unknown = await _host.Admin.PostAsJsonAsync($"{Apis}/connections", new ExternalApiConnectionRequest("nope", "Nope", "{{NOPE_URL}}/v1", null, ExternalApiAuth.None), Json, Ct);
+        unknown.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await unknown.Content.ReadAsStringAsync(Ct)).ShouldContain("There is no setting or constant 'NOPE_URL'.");
+
+        var binding = await BindingAsync("{{CARRIER_URL}}/v2", "Shipments", ExternalApiBodyMode.PerRecord, new MappingRule("body.number", "{Number}"));
+        await OkAsync<List<ExternalApiJobDto>>(await _host.Admin.PostAsJsonAsync($"{Apis}/bindings/{binding.Id}/send", new[] { ids[0] }, Json, Ct));
+        await RunJobsAsync();
+        var call = _calls.ShouldHaveSingleItem();
+        call.Path.ShouldBe("/v2/bookings");
+        JsonDocument.Parse(call.Body).RootElement.GetProperty("number").GetString().ShouldBe("S-1");
     }
 
     private static string? Text(DynamicMappedRecordDto record, string target) => record.Values[target] is JsonElement { ValueKind: JsonValueKind.String } text ? text.GetString() : null;

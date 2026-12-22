@@ -78,6 +78,8 @@ public sealed class ExternalApisApp : DatabaseFixture
         builder.Services.AddScoped<IBackgroundJobs, RecordingJobs>();
         // a setting addresses may name ({{Test.ApiUrl}}, {setting:Test.ApiUrl})
         builder.Services.AddSingleton<Settings.ISettingDefinitionContributor>(new TestSettings(ApiUrl));
+        // constants (with the dynamic entities: administrators' values per period) addresses may name when no setting has the name
+        builder.Services.AddSingleton<OData.Mapping.IFormulaConstants>(new TestConstants(ApiUrl));
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -303,4 +305,21 @@ internal sealed class TestSettings(string apiUrl) : Settings.ISettingDefinitionC
 
     public void Define(Settings.SettingDefinitionContext context) =>
         context.Group("Test", "Test").Add(ApiUrl, "The fake API", Contracts.Settings.SettingType.String, [Contracts.Settings.SettingScope.Global], apiUrl);
+}
+
+/// <summary>Constants as the dynamic entities give them: one with the fake API's address, one without a value today, one named like a setting.</summary>
+internal sealed class TestConstants(string apiUrl) : OData.Mapping.IFormulaConstants
+{
+    public const string ApiUrl = "CARRIER_URL";
+
+    public const string Expired = "OLD_URL";
+
+    public Task<(bool Found, string? Value)> ValueAsync(string name, DateOnly at, CancellationToken cancellationToken) => Task.FromResult<(bool, string?)>(name switch
+    {
+        ApiUrl => (true, apiUrl),
+        Expired => (true, null),
+        // the setting of that name comes first: this one is never read
+        TestSettings.ApiUrl => (true, "http://wrong.invalid"),
+        _ => (false, null),
+    });
 }

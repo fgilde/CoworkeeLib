@@ -34,6 +34,16 @@ public interface IMappingSourceContext
 }
 
 /// <summary>
+/// The constants administrators define (with the dynamic entities: a name and a value per period, <c>const("Name")</c> in formulas), for what reads
+/// them outside a formula, like the <c>{{Name}}</c> placeholders of an external API's address. Registered by the dynamic entities.
+/// </summary>
+public interface IFormulaConstants
+{
+    /// <summary>Whether the constant exists, and its value on <paramref name="at"/> as invariant text (null when no period holds then).</summary>
+    Task<(bool Found, string? Value)> ValueAsync(string name, DateOnly at, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Evaluates mapping rules (a formula per target): against the records of a registered entity set as the current user, or against any values
 /// (a dictionary or JSON, e.g. the cells of an import or the body of an answer). Nothing is swallowed: a rule that cannot be computed names its
 /// target and why.

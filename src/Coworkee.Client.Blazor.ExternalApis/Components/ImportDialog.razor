@@ -20,7 +20,7 @@
             {
                 <MudTextField T="string" @bind-Value="_url" Label="@L["Address of the document"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                               Placeholder="https://api.example.com/swagger.yaml" data-testid="import-url"
-                              HelperText="@L["The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting."]" />
+                              HelperText="@L["The server fetches it. A path like /swagger.json is taken below the connection's address; {{Name}} or {setting:Name} takes the value of a setting or a constant."]" />
                 <MudCheckBox T="bool" @bind-Value="_withAuth" Label="@L["Sign in with the connection"]" Dense="true" data-testid="import-with-auth" />
                 <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2">@L["Only for an address on the connection's own host."]</MudText>
             }

@@ -114,7 +114,7 @@ REST: `GET|POST /api/v1/dynamic-value-lists`, `PUT|DELETE /api/v1/dynamic-value-
 
 ### Konstanten
 
-Eine **Konstante** ist ein benannter Wert pro Zeitraum, den Formeln mit `const("Rate")` lesen: ein Mehrwertsteuersatz, ein Treibstoffzuschlag, ein Mindestpreis. Ihre Zeiträume (*ab*, *bis*, eine Zahl, ein Text, ein Datum oder true/false) sagen, welcher Wert an welchem Tag gilt; der Name ändert sich nach dem Anlegen nicht. REST: `GET|POST /api/v1/dynamic-constants`, `PUT|DELETE /api/v1/dynamic-constants/{id}`.
+Eine **Konstante** ist ein benannter Wert pro Zeitraum, den Formeln mit `const("Rate")` lesen: ein Mehrwertsteuersatz, ein Treibstoffzuschlag, ein Mindestpreis. Ihre Zeiträume (*ab*, *bis*, eine Zahl, ein Text, ein Datum oder true/false) sagen, welcher Wert an welchem Tag gilt; der Name (ein Großbuchstabe, dann Buchstaben, Ziffern und `_`, also `VatRate` oder `WAY2OFD_URL`) ändert sich nach dem Anlegen nicht. REST: `GET|POST /api/v1/dynamic-constants`, `PUT|DELETE /api/v1/dynamic-constants/{id}`. Auch die Adressen [externer APIs](external-apis.md#verbindungen) lesen sie: `{{Name}}` nimmt den heute gültigen Wert, wenn keine Einstellung so heißt.
 
 ## Formeln
 

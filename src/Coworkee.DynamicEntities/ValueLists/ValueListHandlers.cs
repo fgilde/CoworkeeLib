@@ -369,9 +369,9 @@ internal sealed class ValueListHandlers(CoworkeeDbContext db, IServiceProvider s
 
     private async Task<Error?> WriteAsync(DynamicConstant constant, ConstantRequest request, CancellationToken cancellationToken)
     {
-        if (DynamicNames.CheckSchema(request.Name) is not null)
+        if (DynamicNames.CheckConstant(request.Name) is not null)
         {
-            return Invalid(DynamicNames.Invalid, "name", $"'{request.Name}' is no name for a constant: a capital letter, then letters and digits (60 at most).");
+            return Invalid(DynamicNames.Invalid, "name", $"'{request.Name}' is no name for a constant: a capital letter, then letters, digits and _ (60 at most).");
         }
 
         if (await db.Set<DynamicConstant>().AnyAsync(c => c.Id != constant.Id && c.Name.ToLower() == request.Name.ToLower(), cancellationToken))

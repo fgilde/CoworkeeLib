@@ -23,7 +23,7 @@ internal sealed partial class ExternalApiAdmin(
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")]
     internal static partial Regex KeyPattern();
 
-    /// <summary>A setting in an address: <c>{setting:Name}</c>, or <c>{{Name}}</c> as other tools write it.</summary>
+    /// <summary>A setting or a constant in an address: <c>{setting:Name}</c>, or <c>{{Name}}</c> as other tools write it.</summary>
     [GeneratedRegex(@"\{\{\s*(?<name>[^{}\s]+)\s*\}\}|\{setting:(?<name>[^}]*)\}")]
     internal static partial Regex SettingPlaceholder();
 
@@ -126,7 +126,7 @@ internal sealed partial class ExternalApiAdmin(
 
         foreach (Match match in SettingPlaceholder().Matches(baseUrl ?? ""))
         {
-            if (Setting(match.Groups["name"].Value) is { } problem)
+            if (await PlaceholderAsync(match.Groups["name"].Value, cancellationToken) is { } problem)
             {
                 return Error.Validation(nameof(request.BaseUrl), problem);
             }
@@ -167,30 +167,46 @@ internal sealed partial class ExternalApiAdmin(
             || Blank(request.TokenUrl) != connection.TokenUrl || request.Auth != connection.Auth || Blank(request.AuthName) != connection.AuthName
             || request.KeyLocation != connection.KeyLocation);
 
-    /// <summary>Why the setting may not be part of an address, or null: it must exist and must not be a secret (addresses end in logs).</summary>
-    internal string? Setting(string name) =>
+    /// <summary>
+    /// Why the name may not be part of an address, or null. A setting of that name comes first: it must not be a secret (addresses end in logs).
+    /// Without one, a constant administrators defined (<see cref="IFormulaConstants"/>, with the dynamic entities) fills it.
+    /// </summary>
+    internal async Task<string?> PlaceholderAsync(string name, CancellationToken cancellationToken) =>
         services.GetService<ISettingDefinitionManager>()?.Find(name) switch
         {
-            null => $"There is no setting '{name}'.",
             { IsEncrypted: true } => $"The setting '{name}' is a secret; secrets do not belong in addresses.",
-            _ => null,
+            { } => null,
+            null => (await ConstantAsync(name, cancellationToken)).Found ? null : $"There is no setting or constant '{name}'.",
         };
 
-    /// <summary><paramref name="text"/> with its settings filled in (<see cref="SettingPlaceholder"/>); an error names a setting that is unknown, secret or empty.</summary>
+    private Task<(bool Found, string? Value)> ConstantAsync(string name, CancellationToken cancellationToken) =>
+        services.GetService<IFormulaConstants>() is { } constants
+            ? constants.ValueAsync(name, DateOnly.FromDateTime((services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow().UtcDateTime), cancellationToken)
+            : Task.FromResult<(bool, string?)>((false, null));
+
+    /// <summary><paramref name="text"/> with its settings and constants filled in (<see cref="SettingPlaceholder"/>); an error names one that is unknown, secret or empty.</summary>
     internal async Task<(string? Text, string? Error)> SettingsAsync(string text, CancellationToken cancellationToken)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var name in SettingPlaceholder().Matches(text).Select(m => m.Groups["name"].Value).Distinct().ToList())
         {
-            if (Setting(name) is { } problem)
+            if (await PlaceholderAsync(name, cancellationToken) is { } problem)
             {
                 return (null, problem);
             }
 
-            var value = services.GetService<ISettingProvider>() is { } settings ? await settings.GetAsync(name, cancellationToken) : null;
-            if (string.IsNullOrWhiteSpace(value))
+            string? value;
+            if (services.GetService<ISettingDefinitionManager>()?.Find(name) is not null)
             {
-                return (null, $"The setting '{name}' has no value.");
+                value = services.GetService<ISettingProvider>() is { } settings ? await settings.GetAsync(name, cancellationToken) : null;
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return (null, $"The setting '{name}' has no value.");
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(value = (await ConstantAsync(name, cancellationToken)).Value))
+            {
+                return (null, $"The constant '{name}' has no value today.");
             }
 
             values[name] = value;

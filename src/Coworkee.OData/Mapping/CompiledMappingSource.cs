@@ -34,7 +34,7 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
     public async Task<IReadOnlyCollection<string>> ReadableAsync(Type type, CancellationToken cancellationToken)
     {
         var readable = new HashSet<string>(await MembersAsync(type, cancellationToken), StringComparer.OrdinalIgnoreCase);
-        foreach (var navigation in Model(type)?.GetNavigations() ?? [])
+        foreach (var navigation in Navigations(Model(type)))
         {
             if (navigation.PropertyInfo is not null && await GrantedAsync(navigation.TargetEntityType.ClrType, cancellationToken))
             {
@@ -60,7 +60,7 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
                 fields.Add(new(prefix + property.Name, TypeOf(property.PropertyType)));
             }
 
-            foreach (var navigation in (entity?.GetNavigations() ?? []).Where(n => n.PropertyInfo is not null).OrderBy(n => n.Name, StringComparer.Ordinal))
+            foreach (var navigation in Navigations(entity).Where(n => n.PropertyInfo is not null).OrderBy(n => n.Name, StringComparer.Ordinal))
             {
                 var target = navigation.TargetEntityType;
                 if (Key(target) is null || !await GrantedAsync(target.ClrType, cancellationToken))
@@ -149,7 +149,7 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
         return [.. loaded.Select(r => (IFormulaContext)new Context(r, plans, children, visible))];
     }
 
-    private sealed record Plan(IReadOnlyList<INavigation> Steps, string? Member, string? Error, bool Collection = false)
+    private sealed record Plan(IReadOnlyList<INavigationBase> Steps, string? Member, string? Error, bool Collection = false)
     {
         public static Plan Refused(string error) => new([], null, error);
     }
@@ -166,13 +166,13 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
             return Plan.Refused($"{{{text}}}: a path follows at most {MostNavigations} references.");
         }
 
-        var steps = new List<INavigation>();
+        var steps = new List<INavigationBase>();
         var current = root;
         foreach (var name in segments.SkipLast(1))
         {
-            if (current.FindNavigation(name) is not { IsCollection: false, PropertyInfo: not null } navigation)
+            if (Navigation(current, name) is not { IsCollection: false, PropertyInfo: not null } navigation)
             {
-                return Plan.Refused(current.FindNavigation(name) is { IsCollection: true }
+                return Plan.Refused(Navigation(current, name) is { IsCollection: true }
                     ? $"{{{text}}}: {name} has many records; read them with children(\"{name}\")."
                     : $"{{{text}}} is no value.");
             }
@@ -187,7 +187,7 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
         }
 
         var member = segments[^1];
-        if (current.FindNavigation(member) is not null)
+        if (Navigation(current, member) is not null)
         {
             return Plan.Refused($"{{{text}}} is a record, no value; name one of its members ({{{text}.Name}}).");
         }
@@ -200,7 +200,7 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
 
     private async Task<Plan> ChildrenPlanAsync(IEntityType? root, string set, string? member, CancellationToken cancellationToken)
     {
-        if (root?.FindNavigation(set) is not { IsCollection: true, PropertyInfo: not null } navigation)
+        if (root is null || Navigation(root, set) is not { IsCollection: true, PropertyInfo: not null } navigation)
         {
             return Plan.Refused($"There are no records of {set} here.");
         }
@@ -215,12 +215,17 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
             : Plan.Refused($"children(\"{set}\").{member} cannot be read.");
     }
 
-    private static IEnumerable<object> Targets(object record, INavigation navigation) => navigation.PropertyInfo!.GetValue(record) switch
+    private static IEnumerable<object> Targets(object record, INavigationBase navigation) => navigation.PropertyInfo!.GetValue(record) switch
     {
         null => [],
         IEnumerable many when navigation.IsCollection => many.Cast<object>(),
         var one => [one],
     };
+
+    // a one-to-many collection or a reference (INavigation) or a many-to-many collection through its join (ISkipNavigation); Include loads both
+    private static INavigationBase? Navigation(IEntityType type, string name) => (INavigationBase?)type.FindNavigation(name) ?? type.FindSkipNavigation(name);
+
+    private static IEnumerable<INavigationBase> Navigations(IEntityType? type) => type is null ? [] : type.GetNavigations().Cast<INavigationBase>().Concat(type.GetSkipNavigations());
 
     private static IProperty? Key(IEntityType type) => type.FindPrimaryKey()?.Properties is [{ PropertyInfo: not null } key] ? key : null;
 
@@ -324,7 +329,7 @@ internal sealed class CompiledMappingSource(IServiceProvider services, ODataEnti
             return [.. rows.Select(r => member is null ? true : Member(r, member, $"{set}.{member}"))];
         }
 
-        private object? Shown(INavigation step, object? target) =>
+        private object? Shown(INavigationBase step, object? target) =>
             target is null || visible is null || (visible.TryGetValue(step.TargetEntityType.ClrType, out var keys) && keys.Contains(Key(step.TargetEntityType)!.PropertyInfo!.GetValue(target)!))
                 ? target
                 : null;

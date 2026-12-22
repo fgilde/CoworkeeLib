@@ -48,8 +48,8 @@ public partial class ConstantDialog
 
     private string NameHelp => L["Formulas read it as const(\"Name\"); it cannot change."];
 
-    private string? NameError => Constant is null && _name.Length > 0 && DynamicNames.Check(_name.Trim()) is not null
-        ? L["A name is a capital letter followed by up to 59 letters and digits."]
+    private string? NameError => Constant is null && _name.Length > 0 && DynamicNames.CheckConstant(_name.Trim()) is not null
+        ? L["A name is a capital letter followed by up to 59 letters, digits and _."]
         : null;
 
     private async Task SaveAsync()

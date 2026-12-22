@@ -2,6 +2,11 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+- Zuordnungen und Bindungen externer APIs aus einem kompilierten Set lesen mit `children("X")` auch **Many-to-many-Sammlungen** (EF-Skip-Navigationen, gelesen über ihre Verknüpfungstabelle: `count(children("Tags"))`, `sum(children("Tags").Priority)`); bisher scheiterte eine solche Regel mit *There are no records of Tags here.*, und die Editoren boten die Sammlung nicht an. Die Zeilen laufen wie die einer One-to-many-Sammlung durch Berechtigung, Zeilen- und Datenfilter des Ziel-Sets.
+- Externe APIs: `{{Name}}` und `{setting:Name}` in der Basisadresse einer Verbindung und in der Adresse von *OpenAPI importieren* nehmen den Wert einer **Konstante** der dynamischen Entitäten (*Wertelisten → Konstanten*, der heute gültige Wert), wenn keine Einstellung so heißt; eine Adresse braucht so keine Einstellung im Code. Namen von Konstanten dürfen jetzt `_` enthalten (`WAY2OFD_URL`, `DynamicNames.CheckConstant`). Einstellungen gehen vor; ein Name, der keines von beiden ist, wird abgelehnt (*There is no setting or constant 'X'.*), eine Konstante ohne Wert für heute lässt den Aufruf scheitern. Neu: `IFormulaConstants` (`Coworkee.OData.Mapping`), registriert von den dynamischen Entitäten. Siehe [Externe APIs](../modules/external-apis.md#verbindungen).
+
 ## 0.1.64 (2026-12-21)
 
 - Dynamische Entitäten: der Titel eines dynamischen Sets (Kacheln für Import und Export, die Listen *Von*/*Nach* der Zuordnungen, exportierte Tabellen) und die Beschriftungen seiner Felder als Ziel einer Zuordnung kommen in der Sprache des Benutzers, wo das Schema einen Titel in ihr hat (`de-CH` fällt auf `de` zurück), sonst auf Englisch zum Übersetzen im Client. Neu: `ODataEntityRegistration.Titles` und `TitleIn(culture)` (Coworkee.OData), `CultureTexts.In` (`Coworkee.Contracts.Localization`).

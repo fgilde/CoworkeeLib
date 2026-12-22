@@ -52,6 +52,12 @@ public static partial class DynamicNames
     public static string? CheckSchema(string name) => name is null || !Name().IsMatch(name) ? Invalid : null;
 
     /// <summary>
+    /// Whether a constant may have the name: null or <see cref="Invalid"/>. A capital letter, then letters, digits and <c>_</c> (60 at most): formulas
+    /// read it as text (<c>const("VatRate")</c>), and addresses of other tools name it as they write it (<c>{{WAY2OFD_URL}}</c>).
+    /// </summary>
+    public static string? CheckConstant(string name) => name is null || !ConstantName().IsMatch(name) ? Invalid : null;
+
+    /// <summary>
     /// The members of the record type a property takes: its name; money also <c>NameCurrency</c>; a reference its key <c>NameId</c> and the navigation
     /// <c>Name</c> (only a reference to a schema gets the navigation, the name is taken either way); "belongs to" only the navigation (its key is
     /// <c>OwnerId</c>); files none.
@@ -119,4 +125,7 @@ public static partial class DynamicNames
     // \z, not $: a name with a line break behind it is none
     [GeneratedRegex(@"^[A-Z][A-Za-z0-9]{0,59}\z", RegexOptions.CultureInvariant)]
     private static partial Regex Name();
+
+    [GeneratedRegex(@"^[A-Z][A-Za-z0-9_]{0,59}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ConstantName();
 }
