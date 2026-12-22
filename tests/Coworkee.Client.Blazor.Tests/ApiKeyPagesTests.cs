@@ -299,7 +299,8 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         {
             try
             {
-                field(dialogs).Input(text);
+                // find and type in one dispatch: a re-render in between drops the handler, and the renderer keeps that error for the next wait
+                dialogs.InvokeAsync(() => field(dialogs).Input(text)).GetAwaiter().GetResult();
                 return;
             }
             catch (Bunit.Rendering.UnknownEventHandlerIdException) when (attempt < 3)
