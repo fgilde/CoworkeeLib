@@ -13,4 +13,7 @@ public interface IApiKeysApi
     Task<CreatedApiKeyDto> CreateAsync(CreateApiKeyRequest key, CancellationToken cancellationToken = default);
 
     Task RevokeAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>What OAuth MCP clients (ChatGPT, Claude) are set up with; null where the API validates no tokens of an auth server.</summary>
+    Task<McpOAuthDto?> GetMcpOAuthAsync(CancellationToken cancellationToken = default);
 }

@@ -16,4 +16,6 @@ internal sealed class ApiKeysApi(HttpClient http) : ApiClientBase(http), IApiKey
         SendAsync<CreatedApiKeyDto>(HttpMethod.Post, Keys, key, cancellationToken);
 
     public Task RevokeAsync(Guid id, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Post, $"{Keys}/{id}/revoke", null, cancellationToken);
+
+    public Task<McpOAuthDto?> GetMcpOAuthAsync(CancellationToken cancellationToken = default) => GetAsync<McpOAuthDto?>("api/v1/identity/mcp-oauth", cancellationToken);
 }

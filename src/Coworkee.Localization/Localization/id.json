@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "Klien MCP boleh mendaftar sendiri",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Pendaftaran klien dinamis (RFC 7591) untuk ChatGPT, Claude, dan klien MCP lain, bila aplikasi mengizinkannya (Coworkee:Auth:DynamicRegistration). Klien terdaftar meminta persetujuan setiap pengguna.",
   "Unused self-registered applications": "Aplikasi terdaftar sendiri yang tidak dipakai",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikasi yang didaftarkan sendiri oleh klien MCP dan sejak itu tidak memasukkan siapa pun; aplikasi dari konfigurasi dan yang dibuat manual tetap ada."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikasi yang didaftarkan sendiri oleh klien MCP dan sejak itu tidak memasukkan siapa pun; aplikasi dari konfigurasi dan yang dibuat manual tetap ada.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT dan Claude terhubung tanpa kunci: Anda masuk di halaman masuk aplikasi, dan klien bertindak sebagai Anda, dengan izin Anda. Masukkan nilai ini di tempat klien memintanya.",
+  "Clients may also register themselves: then leave the client ID empty.": "Klien juga boleh mendaftar sendiri: biarkan ID klien kosong.",
+  "leave empty": "biarkan kosong",
+  "MCP server URL": "URL server MCP",
+  "Token endpoint auth method": "Metode autentikasi endpoint token",
+  "Authorization URL": "URL otorisasi",
+  "Token URL": "URL token",
+  "Registration URL": "URL pendaftaran",
+  "Authorization server base URL": "URL dasar server otorisasi",
+  "OIDC configuration URL": "URL konfigurasi OIDC",
+  "OIDC user info endpoint": "Endpoint info pengguna OIDC",
+  "OIDC scopes": "Cakupan OIDC"
 }

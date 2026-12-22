@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "Los clientes MCP pueden registrarse solos",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Registro dinámico de clientes (RFC 7591) para ChatGPT, Claude y otros clientes MCP, donde la app lo permite (Coworkee:Auth:DynamicRegistration). Los clientes registrados piden el consentimiento de cada usuario.",
   "Unused self-registered applications": "Aplicaciones autorregistradas sin uso",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplicaciones que los clientes MCP registraron por sí mismos y que desde entonces no han iniciado la sesión de nadie; las de la configuración y las creadas a mano se quedan."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplicaciones que los clientes MCP registraron por sí mismos y que desde entonces no han iniciado la sesión de nadie; las de la configuración y las creadas a mano se quedan.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT y Claude se conectan sin clave: inicia sesión en la página de inicio de sesión de la app y el cliente actúa como tú, con tus permisos. Introduce estos valores donde el cliente los pida.",
+  "Clients may also register themselves: then leave the client ID empty.": "Los clientes también pueden registrarse solos: entonces deja vacío el ID de cliente.",
+  "leave empty": "dejar vacío",
+  "MCP server URL": "URL del servidor MCP",
+  "Token endpoint auth method": "Método de autenticación del endpoint de token",
+  "Authorization URL": "URL de autorización",
+  "Token URL": "URL del token",
+  "Registration URL": "URL de registro",
+  "Authorization server base URL": "URL base del servidor de autorización",
+  "OIDC configuration URL": "URL de configuración OIDC",
+  "OIDC user info endpoint": "Endpoint de información de usuario OIDC",
+  "OIDC scopes": "Ámbitos OIDC"
 }

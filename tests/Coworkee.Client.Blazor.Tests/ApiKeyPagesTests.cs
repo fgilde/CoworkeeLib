@@ -331,6 +331,56 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         await _keys.DidNotReceive().GetMineAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task The_mcp_block_lists_what_chatgpt_and_claude_ask_for_and_follows_changes()
+    {
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns(OAuth("mcp", null));
+        var page = Render<ProfileApiKeys>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='mcp-oauth']").ShouldNotBeNull());
+        page.Find("[data-testid='mcp-oauth-url']").TextContent.ShouldEndWith("/mcp");
+        page.Find("[data-testid='mcp-oauth-client-id']").TextContent.ShouldBe("mcp");
+        page.Find("[data-testid='mcp-oauth-auth-method']").TextContent.ShouldBe("none");
+        page.Find("[data-testid='mcp-oauth-authorization']").TextContent.ShouldBe("https://auth.test/connect/authorize");
+        page.Find("[data-testid='mcp-oauth-token']").TextContent.ShouldBe("https://auth.test/connect/token");
+        page.Find("[data-testid='mcp-oauth-issuer']").TextContent.ShouldBe("https://auth.test/");
+        page.Find("[data-testid='mcp-oauth-scopes']").TextContent.ShouldBe("app_api offline_access");
+        page.Find("[data-testid='mcp-oauth-discovery']").TextContent.ShouldBe("https://auth.test/.well-known/openid-configuration");
+        page.Find("[data-testid='mcp-oauth-userinfo']").TextContent.ShouldBe("https://auth.test/connect/userinfo");
+        page.Find("[data-testid='mcp-oauth-oidc-scopes']").TextContent.ShouldBe("openid profile email");
+        // no secret, no registration while self-registration is off: the fields stay empty
+        page.FindAll("[data-testid='mcp-oauth-client-secret'], [data-testid='mcp-oauth-registration']").ShouldBeEmpty();
+        page.Find("[data-field='registration']").TextContent.ShouldContain("leave empty");
+
+        // an administrator switches self-registration on (a global setting): the registration URL shows at once
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        page.WaitForAssertion(() => realtime.Invocations.ShouldContain((RealtimeHubMethods.Subscribe, Coworkee.Contracts.Settings.SettingTopics.Global)));
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns(OAuth("mcp", "https://auth.test/connect/register"));
+        await page.InvokeAsync(() => realtime.Push(Coworkee.Contracts.Settings.SettingTopics.Global, RealtimeEventTypes.Signal, new { }));
+        page.WaitForAssertion(() => page.Find("[data-testid='mcp-oauth-registration']").TextContent.ShouldBe("https://auth.test/connect/register"));
+
+        // the client mcp deleted and registration off: nothing to connect with, the section goes
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns(OAuth(null, null));
+        await page.InvokeAsync(() => realtime.Push(ClientEvents.Topic, RealtimeEventTypes.Signal, new { }));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='mcp-oauth']").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void Without_an_auth_server_or_its_administration_the_oauth_section_is_left_out()
+    {
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetMcpOAuthAsync(Arg.Any<CancellationToken>()).Returns<McpOAuthDto?>(_ => throw new Coworkee.Client.Blazor.Api.ApiException(404, null, null));
+
+        var page = Render<ProfileApiKeys>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='mcp-config']").ShouldNotBeNull());
+        page.FindAll("[data-testid='mcp-oauth']").ShouldBeEmpty();
+    }
+
+    private static McpOAuthDto OAuth(string? clientId, string? registration) => new("https://auth.test/", "https://auth.test/connect/authorize", "https://auth.test/connect/token",
+        "https://auth.test/connect/userinfo", "https://auth.test/.well-known/openid-configuration", ["app_api", "offline_access"], ["openid", "profile", "email"], clientId, registration);
+
     private static AngleSharp.Dom.IElement Origins(IRenderedComponent<MudDialogProvider> dialogs) =>
         dialogs.Find("textarea[data-testid='api-key-origins'], [data-testid='api-key-origins'] textarea");
 

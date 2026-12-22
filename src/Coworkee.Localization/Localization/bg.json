@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "MCP клиентите могат да се регистрират сами",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Динамична регистрация на клиенти (RFC 7591) за ChatGPT, Claude и други MCP клиенти, където приложението го позволява (Coworkee:Auth:DynamicRegistration). Регистрираните клиенти искат съгласието на всеки потребител.",
   "Unused self-registered applications": "Неизползвани саморегистрирани приложения",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Приложения, които MCP клиенти са регистрирали сами и оттогава не са вписали никого; приложенията от конфигурацията и създадените ръчно остават."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Приложения, които MCP клиенти са регистрирали сами и оттогава не са вписали никого; приложенията от конфигурацията и създадените ръчно остават.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT и Claude се свързват без ключ: влизате на страницата за вход на приложението и клиентът действа от ваше име, с вашите права. Въведете тези стойности, където клиентът ги поиска.",
+  "Clients may also register themselves: then leave the client ID empty.": "Клиентите могат и да се регистрират сами: тогава оставете ID на клиента празно.",
+  "leave empty": "оставете празно",
+  "MCP server URL": "URL на MCP сървъра",
+  "Token endpoint auth method": "Метод за удостоверяване на крайната точка за токени",
+  "Authorization URL": "URL за упълномощаване",
+  "Token URL": "URL за токени",
+  "Registration URL": "URL за регистрация",
+  "Authorization server base URL": "Базов URL на сървъра за упълномощаване",
+  "OIDC configuration URL": "URL на OIDC конфигурацията",
+  "OIDC user info endpoint": "OIDC крайна точка за потребителска информация",
+  "OIDC scopes": "OIDC обхвати"
 }

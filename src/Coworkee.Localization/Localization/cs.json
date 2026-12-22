@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "Klienti MCP se mohou registrovat sami",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Dynamická registrace klientů (RFC 7591) pro ChatGPT, Claude a další klienty MCP, kde to aplikace dovoluje (Coworkee:Auth:DynamicRegistration). Registrovaní klienti žádají každého uživatele o souhlas.",
   "Unused self-registered applications": "Nepoužívané samoregistrované aplikace",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikace, které si klienti MCP zaregistrovali sami a od té doby nikoho nepřihlásily; aplikace z konfigurace a ručně vytvořené zůstávají."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikace, které si klienti MCP zaregistrovali sami a od té doby nikoho nepřihlásily; aplikace z konfigurace a ručně vytvořené zůstávají.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT a Claude se připojují bez klíče: přihlásíte se na přihlašovací stránce aplikace a klient jedná za vás s vašimi oprávněními. Zadejte tyto hodnoty tam, kde si je klient vyžádá.",
+  "Clients may also register themselves: then leave the client ID empty.": "Klienti se mohou také zaregistrovat sami: pak nechte ID klienta prázdné.",
+  "leave empty": "nechte prázdné",
+  "MCP server URL": "URL serveru MCP",
+  "Token endpoint auth method": "Metoda ověření koncového bodu tokenu",
+  "Authorization URL": "URL autorizace",
+  "Token URL": "URL tokenu",
+  "Registration URL": "URL registrace",
+  "Authorization server base URL": "Základní URL autorizačního serveru",
+  "OIDC configuration URL": "URL konfigurace OIDC",
+  "OIDC user info endpoint": "Koncový bod OIDC pro informace o uživateli",
+  "OIDC scopes": "Obory OIDC"
 }

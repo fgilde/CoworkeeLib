@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "អតិថិជន MCP អាចចុះឈ្មោះដោយខ្លួនឯង",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ការចុះឈ្មោះអតិថិជនថាមវន្ត (RFC 7591) សម្រាប់ ChatGPT, Claude និងអតិថិជន MCP ផ្សេងទៀត នៅកន្លែងដែលកម្មវិធីអនុញ្ញាត (Coworkee:Auth:DynamicRegistration)។ អតិថិជនដែលបានចុះឈ្មោះសុំការយល់ព្រមពីអ្នកប្រើម្នាក់ៗ។",
   "Unused self-registered applications": "កម្មវិធីចុះឈ្មោះដោយខ្លួនឯងដែលមិនបានប្រើ",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "កម្មវិធីដែលអតិថិជន MCP បានចុះឈ្មោះដោយខ្លួនឯង ហើយមិនបានចូលនរណាម្នាក់តាំងពីពេលនោះ; កម្មវិធីនៃការកំណត់រចនាសម្ព័ន្ធ និងកម្មវិធីបង្កើតដោយដៃនៅដដែល។"
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "កម្មវិធីដែលអតិថិជន MCP បានចុះឈ្មោះដោយខ្លួនឯង ហើយមិនបានចូលនរណាម្នាក់តាំងពីពេលនោះ; កម្មវិធីនៃការកំណត់រចនាសម្ព័ន្ធ និងកម្មវិធីបង្កើតដោយដៃនៅដដែល។",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT និង Claude ភ្ជាប់ដោយគ្មានកូនសោ៖ អ្នកចូលនៅទំព័រចូលរបស់កម្មវិធី ហើយអតិថិជនធ្វើសកម្មភាពជាអ្នក ជាមួយសិទ្ធិរបស់អ្នក។ បញ្ចូលតម្លៃទាំងនេះនៅកន្លែងដែលអតិថិជនសួររក។",
+  "Clients may also register themselves: then leave the client ID empty.": "អតិថិជនក៏អាចចុះឈ្មោះដោយខ្លួនឯងផងដែរ៖ ពេលនោះទុកលេខសម្គាល់អតិថិជនឱ្យទទេ។",
+  "leave empty": "ទុកឱ្យទទេ",
+  "MCP server URL": "URL ម៉ាស៊ីនមេ MCP",
+  "Token endpoint auth method": "វិធីផ្ទៀងផ្ទាត់ចំណុចបញ្ចប់ token",
+  "Authorization URL": "URL អនុញ្ញាត",
+  "Token URL": "URL token",
+  "Registration URL": "URL ចុះឈ្មោះ",
+  "Authorization server base URL": "URL មូលដ្ឋាននៃម៉ាស៊ីនមេអនុញ្ញាត",
+  "OIDC configuration URL": "URL ការកំណត់ OIDC",
+  "OIDC user info endpoint": "ចំណុចបញ្ចប់ព័ត៌មានអ្នកប្រើ OIDC",
+  "OIDC scopes": "វិសាលភាព OIDC"
 }

@@ -31,6 +31,7 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
         context.Services.AddSingleton<Coworkee.Domain.IRealtimeTopicMapper, Clients.ClientRealtimeSignals>();
         context.Services.AddSingleton<Coworkee.Settings.ISettingDefinitionContributor, Clients.ClientSettingDefinitions>();
         context.Services.AddScoped<Clients.ServiceClientRights>();
+        context.Services.AddHttpClient(Clients.GetMcpOAuthHandler.HttpClientName);
         context.Services.AddScoped<Identity.Users.IUserSessionListener, Clients.SessionRevocation>();
         context.Services.AddOpenIddict()
             .AddCore(core => core.UseEntityFrameworkCore().UseDbContext<CoworkeeDbContext>().ReplaceDefaultEntities<Guid>());
@@ -61,7 +62,7 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
     // only the handlers and validators of the client and sign-in provider pages: the account pages' validators need the auth server's options
     private static void AddClientAdministration(IServiceCollection services)
     {
-        foreach (var type in new[] { typeof(Clients.ClientHandlers), typeof(Clients.ScopeHandlers), typeof(SignInProviderHandlers) })
+        foreach (var type in new[] { typeof(Clients.ClientHandlers), typeof(Clients.ScopeHandlers), typeof(SignInProviderHandlers), typeof(Clients.GetMcpOAuthHandler) })
         {
             foreach (var contract in type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IHandler<,>)))
             {

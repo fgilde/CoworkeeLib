@@ -214,6 +214,8 @@ public class AuthApp : DatabaseFixture
         }
         builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
         builder.Services.AddHttpClient(SignInOwnFont.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => FontHttp);
+        // the metadata of the auth server the API reads for the MCP page: this test server
+        builder.Services.AddHttpClient(Clients.GetMcpOAuthHandler.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => App.GetTestServer().CreateHandler());
         // the sign-in providers' discovery documents come from here: a challenge redirects without the network
         builder.Services.ConfigureAll<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(oidc => oidc.BackchannelHttpHandler = new DiscoveryStub());
         App = builder.Build();

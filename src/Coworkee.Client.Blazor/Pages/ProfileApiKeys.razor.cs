@@ -23,6 +23,7 @@ public partial class ProfileApiKeys
 {
     private IReadOnlyList<ApiKeyDto>? _keys;
     private CreatedApiKeyDto? _created;
+    private McpOAuthDto? _oauth;
     private string? _scrollTo;
     private string _userTopic = string.Empty;
 
@@ -76,7 +77,7 @@ public partial class ProfileApiKeys
     {
         var user = AuthenticationState is null ? null : (await AuthenticationState).User;
         _userTopic = user is not null && ClientUser.From(user).TryGetUserId(out var userId) ? RealtimeTopics.User(userId) : string.Empty;
-        await LoadAsync();
+        await Task.WhenAll(LoadAsync(), LoadOAuthAsync());
         // /profile/api-keys#mcp (the navigation entry MCP): the tab renders after the account page, the block moves once the keys are listed
         _scrollTo = PageSections.Requested(Nav, "mcp");
     }
@@ -91,6 +92,42 @@ public partial class ProfileApiKeys
     }
 
     private Task LoadAsync() => Snackbar.RunAsync(async () => _keys = await Api.GetMineAsync());
+
+    // an API without the auth server's administration (no endpoint) or without an auth server (null) shows no OAuth section
+    private async Task LoadOAuthAsync()
+    {
+        try
+        {
+            _oauth = await Api.GetMcpOAuthAsync();
+        }
+        catch (ApiException)
+        {
+            _oauth = null;
+        }
+    }
+
+    private async Task OAuthChangedAsync()
+    {
+        await LoadOAuthAsync();
+        StateHasChanged();
+    }
+
+    // label, value (null: leave the field empty), test id; in the order ChatGPT asks for them
+    private IEnumerable<(string Label, string? Value, string Test)> OAuthRows(McpOAuthDto oauth) =>
+    [
+        (L["MCP server URL"], McpUrl, "url"),
+        (L["Client ID"], oauth.ClientId, "client-id"),
+        (L["Client secret"], null, "client-secret"),
+        (L["Token endpoint auth method"], "none", "auth-method"),
+        (L["Authorization URL"], oauth.AuthorizationUrl, "authorization"),
+        (L["Token URL"], oauth.TokenUrl, "token"),
+        (L["Registration URL"], oauth.RegistrationUrl, "registration"),
+        (L["Authorization server base URL"], oauth.Issuer, "issuer"),
+        (L["Scopes"], string.Join(' ', oauth.Scopes), "scopes"),
+        (L["OIDC configuration URL"], oauth.DiscoveryUrl, "discovery"),
+        (L["OIDC user info endpoint"], oauth.UserInfoUrl, "userinfo"),
+        (L["OIDC scopes"], string.Join(' ', oauth.OidcScopes), "oidc-scopes"),
+    ];
 
     // ApiKey publishes on its owner's topic, which carries other events too
     private async Task UserChangedAsync(RealtimeEnvelope envelope)

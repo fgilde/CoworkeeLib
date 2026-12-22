@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "MCP 클라이언트 자체 등록 허용",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ChatGPT, Claude 및 기타 MCP 클라이언트를 위한 동적 클라이언트 등록(RFC 7591), 앱이 허용하는 경우(Coworkee:Auth:DynamicRegistration). 등록된 클라이언트는 각 사용자에게 동의를 요청합니다.",
   "Unused self-registered applications": "사용되지 않은 자체 등록 애플리케이션",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP 클라이언트가 자체 등록했고 그 이후 아무도 로그인시키지 않은 애플리케이션; 구성의 애플리케이션과 직접 만든 애플리케이션은 유지됩니다."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP 클라이언트가 자체 등록했고 그 이후 아무도 로그인시키지 않은 애플리케이션; 구성의 애플리케이션과 직접 만든 애플리케이션은 유지됩니다.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude 등)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT와 Claude는 키 없이 연결됩니다. 앱의 로그인 페이지에서 로그인하면 클라이언트가 사용자의 권한으로 사용자로서 동작합니다. 클라이언트가 요청하는 곳에 이 값을 입력하세요.",
+  "Clients may also register themselves: then leave the client ID empty.": "클라이언트가 자체 등록할 수도 있습니다. 이 경우 클라이언트 ID를 비워 두세요.",
+  "leave empty": "비워 두기",
+  "MCP server URL": "MCP 서버 URL",
+  "Token endpoint auth method": "토큰 엔드포인트 인증 방식",
+  "Authorization URL": "권한 부여 URL",
+  "Token URL": "토큰 URL",
+  "Registration URL": "등록 URL",
+  "Authorization server base URL": "권한 부여 서버 기본 URL",
+  "OIDC configuration URL": "OIDC 구성 URL",
+  "OIDC user info endpoint": "OIDC 사용자 정보 엔드포인트",
+  "OIDC scopes": "OIDC 범위"
 }

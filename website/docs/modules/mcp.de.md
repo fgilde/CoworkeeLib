@@ -231,6 +231,8 @@ Ein eigener Client gehört unter *Administration > Identität > Anwendungen* (`/
 
 **Claude** (*Einstellungen > Connectors > Eigenen Connector hinzufügen*): URL `https://myapp.example/mcp`, unter *Erweiterte Einstellungen* die Client-ID (`mcp`) und, für einen vertraulichen Client, das Secret; mit dynamischer Registrierung sonst nichts.
 
+*Konto > API-Schlüssel* listet diese Werte im MCP-Block unter **OAuth (ChatGPT, Claude, …)**, jeden mit Kopier-Knopf, in der Reihenfolge, in der ChatGPT sie abfragt: MCP-Server-URL, Client-ID (der Client `mcp`, solange es ihn gibt), Client-Secret (leer), Authentifizierungsmethode des Token-Endpunkts `none`, Autorisierungs-URL, Token-URL, Registrierungs-URL (solange Clients sich selbst registrieren dürfen, sonst leer), Basis-URL des Autorisierungsservers, Scopes und für OIDC die Konfigurations-URL, den UserInfo-Endpunkt und dessen Scopes. Die Werte kommen aus den Metadaten des Auth-Servers (`GET /api/v1/identity/mcp-oauth`, jeder angemeldete Benutzer: alle sind öffentlich); der Abschnitt erscheint nur, solange sich ein Client verbinden kann (der Client `mcp` existiert oder die Registrierung ist an), und folgt Client und Einstellung live.
+
 Der Benutzer meldet sich auf der Anmeldeseite der App an, der Client handelt als dieser Benutzer: `Ai.Chat` und die Berechtigungen des Benutzers gelten wie bei einem Schlüssel.
 
 ## Sicherheit

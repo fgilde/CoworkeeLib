@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "MCP klijenti se smiju sami registrirati",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Dinamička registracija klijenata (RFC 7591) za ChatGPT, Claude i druge MCP klijente, gdje aplikacija to dopušta (Coworkee:Auth:DynamicRegistration). Registrirani klijenti traže pristanak svakog korisnika.",
   "Unused self-registered applications": "Nekorištene samoregistrirane aplikacije",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikacije koje su MCP klijenti sami registrirali i koje od tada nikoga nisu prijavile; aplikacije iz konfiguracije i ručno izrađene ostaju."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Aplikacije koje su MCP klijenti sami registrirali i koje od tada nikoga nisu prijavile; aplikacije iz konfiguracije i ručno izrađene ostaju.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT i Claude povezuju se bez ključa: prijavljujete se na stranici za prijavu aplikacije, a klijent djeluje kao vi, s vašim dopuštenjima. Unesite ove vrijednosti gdje ih klijent traži.",
+  "Clients may also register themselves: then leave the client ID empty.": "Klijenti se mogu i sami registrirati: tada ostavite ID klijenta praznim.",
+  "leave empty": "ostavite prazno",
+  "MCP server URL": "URL MCP poslužitelja",
+  "Token endpoint auth method": "Način provjere krajnje točke tokena",
+  "Authorization URL": "URL autorizacije",
+  "Token URL": "URL tokena",
+  "Registration URL": "URL registracije",
+  "Authorization server base URL": "Osnovni URL poslužitelja autorizacije",
+  "OIDC configuration URL": "URL OIDC konfiguracije",
+  "OIDC user info endpoint": "OIDC krajnja točka korisničkih podataka",
+  "OIDC scopes": "OIDC opsezi"
 }

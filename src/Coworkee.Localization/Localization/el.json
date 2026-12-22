@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "Οι πελάτες MCP μπορούν να καταχωρίζονται μόνοι τους",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Δυναμική καταχώριση πελατών (RFC 7591) για ChatGPT, Claude και άλλους πελάτες MCP, όπου το επιτρέπει η εφαρμογή (Coworkee:Auth:DynamicRegistration). Οι καταχωρισμένοι πελάτες ζητούν τη συγκατάθεση κάθε χρήστη.",
   "Unused self-registered applications": "Αχρησιμοποίητες αυτοκαταχωρισμένες εφαρμογές",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Εφαρμογές που καταχώρισαν μόνοι τους πελάτες MCP και δεν έχουν συνδέσει κανέναν από τότε· οι εφαρμογές της διαμόρφωσης και όσες δημιουργήθηκαν χειροκίνητα παραμένουν."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Εφαρμογές που καταχώρισαν μόνοι τους πελάτες MCP και δεν έχουν συνδέσει κανέναν από τότε· οι εφαρμογές της διαμόρφωσης και όσες δημιουργήθηκαν χειροκίνητα παραμένουν.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "Τα ChatGPT και Claude συνδέονται χωρίς κλειδί: συνδέεστε στη σελίδα σύνδεσης της εφαρμογής και ο πελάτης ενεργεί ως εσείς, με τα δικαιώματά σας. Εισαγάγετε αυτές τις τιμές όπου τις ζητά ο πελάτης.",
+  "Clients may also register themselves: then leave the client ID empty.": "Οι πελάτες μπορούν επίσης να καταχωρίζονται μόνοι τους: τότε αφήστε κενό το αναγνωριστικό πελάτη.",
+  "leave empty": "αφήστε κενό",
+  "MCP server URL": "URL διακομιστή MCP",
+  "Token endpoint auth method": "Μέθοδος ελέγχου ταυτότητας τελικού σημείου διακριτικών",
+  "Authorization URL": "URL εξουσιοδότησης",
+  "Token URL": "URL διακριτικού",
+  "Registration URL": "URL καταχώρισης",
+  "Authorization server base URL": "Βασικό URL διακομιστή εξουσιοδότησης",
+  "OIDC configuration URL": "URL ρύθμισης OIDC",
+  "OIDC user info endpoint": "Τελικό σημείο πληροφοριών χρήστη OIDC",
+  "OIDC scopes": "Εύρη OIDC"
 }

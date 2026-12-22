@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "MCP-klienter må registrere sig selv",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Dynamisk klientregistrering (RFC 7591) for ChatGPT, Claude og andre MCP-klienter, hvor appen tillader det (Coworkee:Auth:DynamicRegistration). Registrerede klienter beder hver bruger om samtykke.",
   "Unused self-registered applications": "Ubrugte selvregistrerede applikationer",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Applikationer, som MCP-klienter selv har registreret, og som ikke har logget nogen ind siden; konfigurationens og manuelt oprettede applikationer bliver."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Applikationer, som MCP-klienter selv har registreret, og som ikke har logget nogen ind siden; konfigurationens og manuelt oprettede applikationer bliver.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT og Claude forbinder uden nøgle: du logger ind på appens loginside, og klienten handler som dig med dine rettigheder. Indtast disse værdier, hvor klienten beder om dem.",
+  "Clients may also register themselves: then leave the client ID empty.": "Klienter kan også registrere sig selv: lad så klient-id være tomt.",
+  "leave empty": "lad stå tomt",
+  "MCP server URL": "MCP-server-URL",
+  "Token endpoint auth method": "Godkendelsesmetode for token-endpoint",
+  "Authorization URL": "Autorisations-URL",
+  "Token URL": "Token-URL",
+  "Registration URL": "Registrerings-URL",
+  "Authorization server base URL": "Basis-URL for autorisationsserveren",
+  "OIDC configuration URL": "OIDC-konfigurations-URL",
+  "OIDC user info endpoint": "OIDC-brugerinfo-endpoint",
+  "OIDC scopes": "OIDC-scopes"
 }

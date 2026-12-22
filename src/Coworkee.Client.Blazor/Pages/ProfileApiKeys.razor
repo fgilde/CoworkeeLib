@@ -1,4 +1,7 @@
 <RealtimeSubscription Topic="@_userTopic" OnEvent="UserChangedAsync" />
+@* the client mcp deleted or created again, self-registration switched: the OAuth values follow *@
+<RealtimeSubscription Topic="@ClientEvents.Topic" OnEvent="_ => OAuthChangedAsync()" />
+<RealtimeSubscription Topic="@Coworkee.Contracts.Settings.SettingTopics.Global" OnEvent="_ => OAuthChangedAsync()" />
 <MudStack Spacing="3" data-testid="api-keys">
     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
         <MudText Typo="Typo.body2" Class="flex-grow-1" Style="max-width:720px">
@@ -121,6 +124,47 @@
                 <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0" data-testid="mcp-config">@McpConfig</pre>
                 <MudText Typo="Typo.caption">Claude Code:</MudText>
                 <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">@ClaudeCode</pre>
+                @if (_oauth is { } oauth && (oauth.ClientId is not null || oauth.RegistrationUrl is not null))
+                {
+                    <MudDivider Class="my-2" />
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudIcon Icon="@Icons.Material.Outlined.Login" Size="Size.Small" Color="Color.Primary" />
+                        <MudText Typo="Typo.subtitle1" HtmlTag="h4">@L["OAuth (ChatGPT, Claude, …)"]</MudText>
+                    </MudStack>
+                    <MudText Typo="Typo.body2">
+                        @L["ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them."]
+                        @if (oauth.RegistrationUrl is not null)
+                        {
+                            @(" " + L["Clients may also register themselves: then leave the client ID empty."])
+                        }
+                    </MudText>
+                    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" data-testid="mcp-oauth">
+                        <tbody>
+                            @foreach (var (label, value, test) in OAuthRows(oauth))
+                            {
+                                <tr data-field="@test">
+                                    <td style="width:16rem"><MudText Typo="Typo.body2" Class="mud-text-secondary">@label</MudText></td>
+                                    <td style="overflow-wrap:anywhere">
+                                        @if (value is null)
+                                        {
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary"><i>@L["leave empty"]</i></MudText>
+                                        }
+                                        else
+                                        {
+                                            <code data-testid="@($"mcp-oauth-{test}")">@value</code>
+                                        }
+                                    </td>
+                                    <td style="width:1%;white-space:nowrap">
+                                        @if (value is not null)
+                                        {
+                                            <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" aria-label="@L["Copy"]" OnClick="() => CopyAsync(value)" />
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
             </MudStack>
         </MudPaper>
     </PermissionView>

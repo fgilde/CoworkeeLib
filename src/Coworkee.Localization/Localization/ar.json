@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "يمكن لعملاء MCP تسجيل أنفسهم",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "تسجيل العملاء الديناميكي (RFC 7591) لـ ChatGPT وClaude وعملاء MCP الآخرين، حيث يسمح التطبيق بذلك (Coworkee:Auth:DynamicRegistration). تطلب العملاء المسجلة موافقة كل مستخدم.",
   "Unused self-registered applications": "تطبيقات مسجلة ذاتيًا غير مستخدمة",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "تطبيقات سجلتها عملاء MCP بنفسها ولم تُسجّل دخول أحد منذ ذلك الحين؛ تبقى تطبيقات الإعدادات والتطبيقات المنشأة يدويًا."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "تطبيقات سجلتها عملاء MCP بنفسها ولم تُسجّل دخول أحد منذ ذلك الحين؛ تبقى تطبيقات الإعدادات والتطبيقات المنشأة يدويًا.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT، Claude، …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "يتصل ChatGPT وClaude بدون مفتاح: تسجّل الدخول في صفحة تسجيل الدخول للتطبيق، ويعمل العميل باسمك وبصلاحياتك. أدخل هذه القيم حيث يطلبها العميل.",
+  "Clients may also register themselves: then leave the client ID empty.": "يمكن للعملاء أيضًا تسجيل أنفسهم: اترك عندها معرّف العميل فارغًا.",
+  "leave empty": "اتركه فارغًا",
+  "MCP server URL": "عنوان URL لخادم MCP",
+  "Token endpoint auth method": "طريقة المصادقة لنقطة الرمز",
+  "Authorization URL": "عنوان URL للتفويض",
+  "Token URL": "عنوان URL للرمز",
+  "Registration URL": "عنوان URL للتسجيل",
+  "Authorization server base URL": "عنوان URL الأساسي لخادم التفويض",
+  "OIDC configuration URL": "عنوان URL لإعدادات OIDC",
+  "OIDC user info endpoint": "نقطة معلومات المستخدم في OIDC",
+  "OIDC scopes": "نطاقات OIDC"
 }

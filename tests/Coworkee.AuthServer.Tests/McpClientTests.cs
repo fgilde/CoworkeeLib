@@ -83,6 +83,40 @@ public sealed class McpClientTests(AuthApp app) : IAsyncLifetime
         descriptor.Permissions.ShouldNotContain("scp:app_api");
     }
 
+    [Fact]
+    public async Task The_mcp_page_gets_the_addresses_of_the_auth_server_the_client_and_the_registration()
+    {
+        var oauth = (await SendAsync(new GetMcpOAuth())).Value!;
+
+        oauth.Issuer.ShouldBe("http://localhost/");
+        oauth.AuthorizationUrl.ShouldBe("http://localhost/connect/authorize");
+        oauth.TokenUrl.ShouldBe("http://localhost/connect/token");
+        oauth.UserInfoUrl.ShouldBe("http://localhost/connect/userinfo");
+        oauth.DiscoveryUrl.ShouldBe("http://localhost/.well-known/openid-configuration");
+        oauth.Scopes.ShouldBe(["test_api", "offline_access"]);
+        oauth.OidcScopes.ShouldBe(["openid", "profile", "email"]);
+        oauth.ClientId.ShouldBe("mcp");
+        oauth.RegistrationUrl.ShouldBe("http://localhost/connect/register");
+
+        // switched off and deleted: the page offers neither
+        await app.SetSettingAsync(ClientSettings.DynamicRegistration, "false");
+        await app.App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings", Ct);
+        (await SendAsync(new DeleteClient((await ClientAsync("mcp")).Id))).IsSuccess.ShouldBeTrue();
+        var off = (await SendAsync(new GetMcpOAuth())).Value!;
+        off.ClientId.ShouldBeNull();
+        off.RegistrationUrl.ShouldBeNull();
+    }
+
+    // any signed-in user may ask: every value is in the anonymous metadata anyway
+    [Fact]
+    public async Task Any_signed_in_user_gets_the_values()
+    {
+        var response = await app.Browser().GetAsync("/api/v1/identity/mcp-oauth", Ct);
+
+        response.StatusCode.ShouldBeOneOf(System.Net.HttpStatusCode.Unauthorized, System.Net.HttpStatusCode.Redirect, System.Net.HttpStatusCode.Found);
+        (await OidcFlow.SendAsync(app, Guid.NewGuid(), _setup.TenantId, new GetMcpOAuth())).IsSuccess.ShouldBeTrue();
+    }
+
     private async Task<ClientDto> ClientAsync(string clientId) => (await SendAsync(new GetClients())).Value.Single(c => c.ClientId == clientId);
 
     private Task<T> SendAsync<T>(Coworkee.Application.Messaging.IRequest<T> request) => OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId, request);

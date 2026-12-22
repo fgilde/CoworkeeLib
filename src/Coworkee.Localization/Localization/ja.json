@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "MCP クライアントの自己登録を許可",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ChatGPT、Claude などの MCP クライアント向けの動的クライアント登録 (RFC 7591)。アプリが許可している場合に有効です (Coworkee:Auth:DynamicRegistration)。登録されたクライアントは各ユーザーに同意を求めます。",
   "Unused self-registered applications": "未使用の自己登録アプリケーション",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP クライアントが自己登録し、その後誰もサインインさせていないアプリケーション。構成のアプリケーションと手動で作成したものは残ります。"
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP クライアントが自己登録し、その後誰もサインインさせていないアプリケーション。構成のアプリケーションと手動で作成したものは残ります。",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT、Claude など)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT と Claude はキーなしで接続します。アプリのサインインページでサインインすると、クライアントはあなたの権限であなたとして動作します。クライアントが求める箇所にこれらの値を入力してください。",
+  "Clients may also register themselves: then leave the client ID empty.": "クライアントは自己登録もできます。その場合はクライアント ID を空のままにしてください。",
+  "leave empty": "空のまま",
+  "MCP server URL": "MCP サーバー URL",
+  "Token endpoint auth method": "トークンエンドポイントの認証方式",
+  "Authorization URL": "認可 URL",
+  "Token URL": "トークン URL",
+  "Registration URL": "登録 URL",
+  "Authorization server base URL": "認可サーバーのベース URL",
+  "OIDC configuration URL": "OIDC 構成 URL",
+  "OIDC user info endpoint": "OIDC ユーザー情報エンドポイント",
+  "OIDC scopes": "OIDC スコープ"
 }

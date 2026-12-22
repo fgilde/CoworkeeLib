@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "Клієнти MCP можуть реєструватися самостійно",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "Динамічна реєстрація клієнтів (RFC 7591) для ChatGPT, Claude та інших клієнтів MCP, де застосунок це дозволяє (Coworkee:Auth:DynamicRegistration). Зареєстровані клієнти просять згоди кожного користувача.",
   "Unused self-registered applications": "Невикористані самостійно зареєстровані застосунки",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Застосунки, які клієнти MCP зареєстрували самі й які відтоді нікого не впустили; застосунки з конфігурації та створені вручну залишаються."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "Застосунки, які клієнти MCP зареєстрували самі й які відтоді нікого не впустили; застосунки з конфігурації та створені вручну залишаються.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT і Claude підключаються без ключа: ви входите на сторінці входу застосунку, і клієнт діє від вашого імені з вашими правами. Введіть ці значення там, де клієнт їх запитує.",
+  "Clients may also register themselves: then leave the client ID empty.": "Клієнти можуть також реєструватися самі: тоді залиште ідентифікатор клієнта порожнім.",
+  "leave empty": "залиште порожнім",
+  "MCP server URL": "URL сервера MCP",
+  "Token endpoint auth method": "Метод автентифікації кінцевої точки токена",
+  "Authorization URL": "URL авторизації",
+  "Token URL": "URL токена",
+  "Registration URL": "URL реєстрації",
+  "Authorization server base URL": "Базовий URL сервера авторизації",
+  "OIDC configuration URL": "URL конфігурації OIDC",
+  "OIDC user info endpoint": "Кінцева точка відомостей про користувача OIDC",
+  "OIDC scopes": "Області OIDC"
 }

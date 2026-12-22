@@ -4081,5 +4081,18 @@
   "MCP clients may register themselves": "MCP istemcileri kendilerini kaydedebilir",
   "Dynamic client registration (RFC 7591) for ChatGPT, Claude and other MCP clients, where the app allows it (Coworkee:Auth:DynamicRegistration). Registered clients ask each user's consent.": "ChatGPT, Claude ve diğer MCP istemcileri için dinamik istemci kaydı (RFC 7591), uygulamanın izin verdiği yerde (Coworkee:Auth:DynamicRegistration). Kayıtlı istemciler her kullanıcıdan onay ister.",
   "Unused self-registered applications": "Kullanılmayan kendini kaydeden uygulamalar",
-  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP istemcilerinin kendileri kaydettiği ve o zamandan beri kimseyi oturum açtırmayan uygulamalar; yapılandırmadaki ve elle oluşturulanlar kalır."
+  "Applications MCP clients registered themselves that have not signed anyone in since; the applications of the configuration and those made by hand stay.": "MCP istemcilerinin kendileri kaydettiği ve o zamandan beri kimseyi oturum açtırmayan uygulamalar; yapılandırmadaki ve elle oluşturulanlar kalır.",
+  "OAuth (ChatGPT, Claude, …)": "OAuth (ChatGPT, Claude, …)",
+  "ChatGPT and Claude connect without a key: you sign in on the sign-in page of the app, and the client acts as you, with your permissions. Enter these values where the client asks for them.": "ChatGPT ve Claude anahtar olmadan bağlanır: uygulamanın oturum açma sayfasında oturum açarsınız ve istemci sizin izinlerinizle sizin adınıza hareket eder. Bu değerleri istemcinin sorduğu yere girin.",
+  "Clients may also register themselves: then leave the client ID empty.": "İstemciler kendilerini de kaydedebilir: bu durumda istemci kimliğini boş bırakın.",
+  "leave empty": "boş bırakın",
+  "MCP server URL": "MCP sunucu URL'si",
+  "Token endpoint auth method": "Belirteç uç noktası kimlik doğrulama yöntemi",
+  "Authorization URL": "Yetkilendirme URL'si",
+  "Token URL": "Belirteç URL'si",
+  "Registration URL": "Kayıt URL'si",
+  "Authorization server base URL": "Yetkilendirme sunucusu temel URL'si",
+  "OIDC configuration URL": "OIDC yapılandırma URL'si",
+  "OIDC user info endpoint": "OIDC kullanıcı bilgisi uç noktası",
+  "OIDC scopes": "OIDC kapsamları"
 }
