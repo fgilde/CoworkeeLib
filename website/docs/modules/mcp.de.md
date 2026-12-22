@@ -215,6 +215,10 @@ Content-Type: application/json
 
 Ein registrierter Client fragt immer nach der Zustimmung des Benutzers; die Zustimmungsseite sagt dazu, dass er sich selbst registriert hat und wohin die Antwort zurückgeht. Unter *Administration > Identität > Anwendungen* trägt er den Chip *selbst registriert* (wann, für welchen Host) und lässt sich löschen; die Liste folgt jeder Änderung live. Der Aufbewahrungs-Job entfernt selbst registrierte Clients, die 30 Tage kein Token bekamen (*Ungenutzte selbst registrierte Anwendungen*, Tage unter *Aufbewahrung* einstellbar). Die Metadaten des Auth-Servers nennen außerdem `none` unter `token_endpoint_auth_methods_supported`, für öffentliche Clients.
 
+![Die Zustimmungsseite nennt einen Client, der sich selbst registriert hat](../assets/screenshots/mcp-consent-self-registered-dark.png){ .shot }
+
+![Ein selbst registrierter Client auf der Seite Anwendungen](../assets/screenshots/mcp-clients-self-registered-dark.png){ .shot }
+
 ### Ein eigener Client
 
 Ein eigener Client gehört unter *Administration > Identität > Anwendungen* (`/cw/admin/clients`):
@@ -232,6 +236,8 @@ Ein eigener Client gehört unter *Administration > Identität > Anwendungen* (`/
 **Claude** (*Einstellungen > Connectors > Eigenen Connector hinzufügen*): URL `https://myapp.example/mcp`, unter *Erweiterte Einstellungen* die Client-ID (`mcp`) und, für einen vertraulichen Client, das Secret; mit dynamischer Registrierung sonst nichts.
 
 *Konto > API-Schlüssel* listet diese Werte im MCP-Block unter **OAuth (ChatGPT, Claude, …)**, jeden mit Kopier-Knopf, in der Reihenfolge, in der ChatGPT sie abfragt: MCP-Server-URL, Client-ID (der Client `mcp`, solange es ihn gibt), Client-Secret (leer), Authentifizierungsmethode des Token-Endpunkts `none`, Autorisierungs-URL, Token-URL, Registrierungs-URL (solange Clients sich selbst registrieren dürfen, sonst leer), Basis-URL des Autorisierungsservers, Scopes und für OIDC die Konfigurations-URL, den UserInfo-Endpunkt und dessen Scopes. Die Werte kommen aus den Metadaten des Auth-Servers (`GET /api/v1/identity/mcp-oauth`, jeder angemeldete Benutzer: alle sind öffentlich); der Abschnitt erscheint nur, solange sich ein Client verbinden kann (der Client `mcp` existiert oder die Registrierung ist an), und folgt Client und Einstellung live.
+
+![Die OAuth-Werte für ChatGPT und Claude, jeder mit Kopier-Knopf](../assets/screenshots/mcp-oauth-light.png){ .shot }
 
 Der Benutzer meldet sich auf der Anmeldeseite der App an, der Client handelt als dieser Benutzer: `Ai.Chat` und die Berechtigungen des Benutzers gelten wie bei einem Schlüssel.
 

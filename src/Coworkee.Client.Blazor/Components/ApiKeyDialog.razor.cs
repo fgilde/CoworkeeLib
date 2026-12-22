@@ -1,4 +1,5 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Identity;
@@ -77,7 +78,8 @@ public partial class ApiKeyDialog
             var mine = await Identity.GetMyGroupsAsync();
             if (await Permissions.HasAsync(IdentityPermissions.Groups.ScopeAll))
             {
-                _groupNames = mine.ToDictionary(g => g.Id, g => g.Name);
+                // the lazy tree names what it loads; the key's groups need their names at once (the memberships are only part of them)
+                _groupNames = await VisibleFor.GroupNamesAsync(Identity) ?? mine.ToDictionary(g => g.Id, g => g.Name);
                 _groupsShown = mine.Count > 0 || _groupIds.Count > 0 || (await Identity.GetGroupChildrenAsync(null)).Count > 0;
             }
             else

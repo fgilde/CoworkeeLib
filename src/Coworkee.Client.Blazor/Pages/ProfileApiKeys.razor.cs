@@ -107,7 +107,9 @@ public partial class ProfileApiKeys
         {
             try
             {
-                _groupNames = (await Identity.GetMyGroupsAsync()).ToDictionary(g => g.Id, g => g.Name);
+                var names = (await Identity.GetMyGroupsAsync()).ToDictionary(g => g.Id, g => g.Name);
+                // with ScopeAll the user's list holds only memberships and the selection: the other groups of a key by name from the group list
+                _groupNames = _keys!.Any(k => k.GroupIds?.Any(g => !names.ContainsKey(g)) == true) ? await VisibleFor.GroupNamesAsync(Identity) ?? names : names;
             }
             catch (ApiException)
             {

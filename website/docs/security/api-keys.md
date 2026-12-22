@@ -38,6 +38,12 @@ A key can be restricted to [groups](../features/identity.md#group-tree-and-scope
 
 The restriction narrows the group scope (`IGroupScope.AccessibleAsync`, `SelectedAsync`, `ActiveAsync`) and is a fixed selection also for users whose lists show all records while nothing is selected. Code that widens a view on its own checks `IGroupScope.RestrictionAsync` first. It never widens: a group the user leaves drops out of the key, and a key whose user reaches none of its groups any more, or whose groups were all deleted, is refused (`401`). Memberships (rate limits, administration reach) stay those of the user.
 
+![Changing the permissions and groups of a key](../assets/screenshots/api-key-edit-light.png){ .shot }
+
+![Groups to restrict a key to, from the group tree](../assets/screenshots/api-key-groups-picker-light.png){ .shot }
+
+![Keys with their groups: edit active ones, delete revoked ones](../assets/screenshots/api-keys-groups-light.png){ .shot }
+
 ![New API key with permissions picked from your own](../assets/screenshots/mcp-api-key-dialog-light.png){ .shot }
 
 ![The key is shown once, with the MCP setup](../assets/screenshots/mcp-api-keys-light.png){ .shot }

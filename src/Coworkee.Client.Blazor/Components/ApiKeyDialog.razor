@@ -46,7 +46,7 @@
         }
         @if (_groupsShown)
         {
-            <GroupPickerField Value="_groupIds" ValueChanged="ids => _groupIds = [.. ids]" Label="@L["Restrict to groups"]" ShowIncludeSubgroups="true" Max="100"
+            <GroupPickerField Value="_groupIds" ValueChanged="ids => _groupIds = [.. ids]" Label="@L["Restrict to groups"]" ShowIncludeSubgroups="true"
                               Nodes="_groupNodes" KnownNames="_groupNames" TestId="api-key-groups" />
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-4">
                 @L["Optional: the key sees the data of these groups only. Nothing chosen: every group you reach."]

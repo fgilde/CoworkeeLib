@@ -38,6 +38,12 @@ Ein Schlüssel lässt sich auf [Gruppen](../features/identity.md#gruppenbaum-und
 
 Die Beschränkung verengt den Gruppen-Geltungsbereich (`IGroupScope.AccessibleAsync`, `SelectedAsync`, `ActiveAsync`) und ist eine feste Auswahl, auch für Benutzer, deren Listen ohne Auswahl alle Datensätze zeigen. Code, der eine Ansicht selbst erweitert, prüft vorher `IGroupScope.RestrictionAsync`. Sie erweitert nie: Eine Gruppe, die der Benutzer verlässt, fällt aus dem Schlüssel heraus, und ein Schlüssel, dessen Benutzer keine seiner Gruppen mehr erreicht oder dessen Gruppen alle gelöscht wurden, wird abgewiesen (`401`). Mitgliedschaften (Ratenlimits, Reichweite der Administration) bleiben die des Benutzers.
 
+![Berechtigungen und Gruppen eines Schlüssels ändern](../assets/screenshots/api-key-edit-light.png){ .shot }
+
+![Gruppen aus dem Gruppenbaum, auf die ein Schlüssel beschränkt wird](../assets/screenshots/api-key-groups-picker-light.png){ .shot }
+
+![Schlüssel mit ihren Gruppen: aktive bearbeiten, widerrufene löschen](../assets/screenshots/api-keys-groups-light.png){ .shot }
+
 ![Neuer API-Schlüssel mit Berechtigungen aus den eigenen](../assets/screenshots/mcp-api-key-dialog-light.png){ .shot }
 
 ![Der Schlüssel wird einmal angezeigt, mit der MCP-Einrichtung](../assets/screenshots/mcp-api-keys-light.png){ .shot }
