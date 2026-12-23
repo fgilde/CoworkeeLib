@@ -132,6 +132,32 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
     }
 
+    // ChatGPT (2026-12-23): sign-in, consent and token worked, then the API's MCP server answered 400 because the app's address dropped the
+    // Mcp-Method/Mcp-Name headers that the 2026-07-28 protocol requires; a real MCP client through the app's address proves the whole MCP leg
+    [Fact]
+    public async Task An_mcp_client_lists_and_calls_tools_through_the_apps_address()
+    {
+        var api = WebApplication.CreateBuilder();
+        api.WebHost.UseTestServer();
+        api.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true)
+            .WithTools([ModelContextProtocol.Server.McpServerTool.Create((string text) => "echo:" + text, new() { Name = "echo" })]);
+        await using var apiApp = api.Build();
+        apiApp.MapMcp("/mcp");
+        await apiApp.StartAsync(TestContext.Current.CancellationToken);
+        await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""), apiApp.GetTestServer().CreateHandler());
+        var server = _app!.GetTestServer();
+        using var http = new HttpClient(server.CreateHandler()) { BaseAddress = server.BaseAddress };
+        http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "eyJ.some.jwt");
+
+        await using var client = await ModelContextProtocol.Client.McpClient.CreateAsync(new ModelContextProtocol.Client.HttpClientTransport(
+            new ModelContextProtocol.Client.HttpClientTransportOptions { Endpoint = new Uri(server.BaseAddress, "/mcp"), TransportMode = ModelContextProtocol.Client.HttpTransportMode.StreamableHttp }, http),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        (await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken)).Select(t => t.Name).ShouldBe(["echo"]);
+        var called = await client.CallToolAsync("echo", new Dictionary<string, object?> { ["text"] = "hi" }, cancellationToken: TestContext.Current.CancellationToken);
+        ((ModelContextProtocol.Protocol.TextContentBlock)called.Content.Single()).Text.ShouldBe("echo:hi");
+    }
+
     // the developer portal's "as me" preview: the widgets' frame page comes through here (bff=1) without the session; its widgets then call the
     // forwarders with the cookie, so no token reaches a script
     [Fact]

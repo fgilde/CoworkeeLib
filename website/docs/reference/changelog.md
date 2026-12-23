@@ -2,6 +2,10 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Fix (MCP): ChatGPT and other clients of the MCP protocol revision 2026-07-28 could not connect through the app's address: sign-in, consent and token worked, then ChatGPT said it could not verify the connection. The web host passed only a fixed list of headers on to the API's `/mcp` and dropped `Mcp-Method` and `Mcp-Name`, which that revision sends with every request, so the API's MCP server answered `400` (*Missing required Mcp-Method header*). It now passes on every `Mcp-*` header (still no cookies, no session token and no other header).
+
 ## 0.1.68 (2026-12-22)
 
 - API keys: an active key of your own can be **changed** afterwards (*Edit*: permissions and groups; `PUT /api/v1/identity/api-keys/{id}`, `UpdateApiKeyRequest`, `IApiKeysApi.UpdateAsync`), with the rule of creating (only permissions you have, only groups you reach); the next request has them. **Revoked keys can be deleted** for good (`DELETE /api/v1/identity/api-keys/{id}`, own page and administration page, after a question; the audit trail keeps them). A key can be **restricted to groups** (`groupIds` on create and change, at most 100, `ApiKeyDto.GroupIds`): its requests see only those groups' data (`IGroupScope` narrows accessible, selected and active groups and treats them as a fixed selection; new `IGroupScope.RestrictionAsync` for code that widens a view on its own), a key whose user reaches none of its groups is refused (`401`); an empty or foreign selection under it is its groups. `Identity.Groups.ScopeAll`, group row sources that see all, administration reach, the group picker and the chat follow the restriction, a restricted key starts no impersonation (`403`), and code acting as another user inside the request gets that user's groups. OAuth tokens carry no group restriction. **Breaking:** permissions the user does not have now answer `403 api_keys.scopes` instead of `400`. **Migration:** new column `cw.ApiKeys.GroupIds`; add a migration. See [API keys](../security/api-keys.md#changing-and-deleting-a-key).

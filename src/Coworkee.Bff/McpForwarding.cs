@@ -18,7 +18,8 @@ namespace Coworkee.Bff;
 /// </summary>
 internal static class McpForwarding
 {
-    private static readonly string[] Allowed = ["Accept", "X-Api-Key", "Mcp-Session-Id", "Mcp-Protocol-Version", "Last-Event-ID", "User-Agent"];
+    // plus every Mcp-* header: the protocol adds its own (2026-07-28: Mcp-Method, Mcp-Name), and the API's MCP server refuses requests without them
+    private static readonly string[] Allowed = ["Accept", "X-Api-Key", "Last-Event-ID", "User-Agent"];
 
     private const string ResourceMetadataPath = "/.well-known/oauth-protected-resource";
 
@@ -64,9 +65,9 @@ internal static class McpForwarding
             transforms.AddRequestTransform(transform =>
             {
                 var request = transform.HttpContext.Request;
-                foreach (var name in Allowed)
+                foreach (var (name, value) in request.Headers)
                 {
-                    if (request.Headers.TryGetValue(name, out var value) && value.ToString().Length > 0)
+                    if ((name.StartsWith("Mcp-", StringComparison.OrdinalIgnoreCase) || Allowed.Contains(name, StringComparer.OrdinalIgnoreCase)) && value.ToString().Length > 0)
                     {
                         transform.ProxyRequest.Headers.TryAddWithoutValidation(name, value.ToArray());
                     }
