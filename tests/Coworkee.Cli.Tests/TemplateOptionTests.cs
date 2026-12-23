@@ -265,7 +265,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     [Fact]
     public async Task Modules_switch_off_and_on_with_their_packages_wiring_and_app_host_resources()
     {
-        var app = await template.CreateAsync("modules", "--samples", "false", "--chat", "false", "--ai", "false", "--backup", "false", "--notifications", "false", "--auditing", "false",
+        var app = await template.CreateAsync("modules", "--samples", "false", "--chat", "false", "--ai", "false", "--mcp", "false", "--backup", "false", "--notifications", "false", "--auditing", "false",
             "--files", "true", "--features", "true", "--social", "true", "--extendedAttributes", "true", "--elasticsearch", "true", "--eventBus", "rabbitMq", "--storage", "azureBlob", "--clientEntities", "true");
 
         var infrastructure = Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj");
@@ -360,13 +360,44 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     [Fact]
     public async Task Samples_without_ai_leave_out_the_ai_tests_and_the_migration_stays_only_with_the_shipped_modules()
     {
-        var app = await template.CreateAsync("no-ai", "--ai", "false");
+        var app = await template.CreateAsync("no-ai", "--ai", "false", "--mcp", "false");
 
         File.Exists(Path.Combine(app, "tests/Shop.Api.Tests/AiToolTests.cs")).ShouldBeFalse();
         File.Exists(Path.Combine(app, "tests/Shop.Api.Tests/CatalogTests.cs")).ShouldBeTrue();
         Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
         Directory.Exists(Path.Combine(await template.CreateAsync("samples-attributes", "--extendedAttributes", "true"), "src/Shop.Infrastructure/Migrations")).ShouldBeTrue();
         TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
+    public async Task The_mcp_server_and_the_self_registration_of_its_clients_come_without_the_assistant()
+    {
+        var mcp = await template.CreateAsync("mcp-only", "--samples", "false", "--ai", "false");
+        Read(mcp, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Ai\"");
+        Read(mcp, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Ai.CoworkeeAiModule)");
+        var appHost = Read(mcp, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldNotContain("Ai.Provider");
+        appHost.ShouldContain("app.AddAuthServer<Projects.Shop_Auth>().WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true);");
+        appHost.ShouldContain("using Coworkee.Aspire.Settings;");
+        var inferred = SpecOptions.Resolve(ExistingApp.Infer(mcp));
+        (inferred["ai"], inferred["mcp"], inferred["dynamicRegistration"]).ShouldBe(("false", "true", "true"));
+        TemplateTests.ShouldHaveNoLeftovers(mcp);
+
+        var manual = await template.CreateAsync("mcp-manual", "--samples", "false", "--dynamicRegistration", "false");
+        Read(manual, "src/Shop.AppHost/AppHost.cs").ShouldContain("app.AddAuthServer<Projects.Shop_Auth>();");
+        Read(manual, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("DynamicRegistration");
+
+        // the assistant without the MCP server: /mcp lists no tools until an administrator switches it on
+        var assistant = await template.CreateAsync("ai-no-mcp", "--samples", "false", "--mcp", "false");
+        appHost = Read(assistant, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldContain("Defaults[\"Mcp.Enabled\"], false");
+        appHost.ShouldNotContain("DynamicRegistration");
+        inferred = SpecOptions.Resolve(ExistingApp.Infer(assistant));
+        (inferred["ai"], inferred["mcp"], inferred["dynamicRegistration"]).ShouldBe(("true", "false", "false"));
+
+        var neither = await template.CreateAsync("no-mcp", "--samples", "false", "--ai", "false", "--mcp", "false");
+        Read(neither, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("\"Coworkee.Ai\"");
+        Read(neither, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("DynamicRegistration");
     }
 
     [Fact]

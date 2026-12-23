@@ -50,7 +50,7 @@ namespace MyApp.Infrastructure;
 #if (pdf)
     , typeof(Coworkee.Pdf.CoworkeePdfModule)
 #endif
-#if (ai)
+#if (withAiModule)
     , typeof(Coworkee.Ai.CoworkeeAiModule)
 #endif
 #if (files)

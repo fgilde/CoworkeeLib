@@ -16,6 +16,8 @@ public static class PermissionCatalog
         ("calls", ["Chat.Calls"]),
         ("reports", ["Reports.View", "Reports.Manage", "Reports.Share", "Reports.Dashboard"]),
         ("ai", ["Ai.Chat", "Ai.Audit"]),
+        // the MCP server brings the same module (Coworkee.Ai) without the assistant
+        ("mcp", ["Ai.Chat", "Ai.Audit"]),
         ("backup", ["Backups.Manage"]),
         ("retention", ["Retention.Manage"]),
         ("files", ["Files.View", "Files.Upload", "Files.Manage", "Files.Registrations.View"]),
@@ -48,7 +50,7 @@ public static class PermissionCatalog
         var values = SpecOptions.Resolve(spec);
         return
         [
-            .. Packages.Where(p => p.Option is null || values[p.Option] == "true").SelectMany(p => p.Permissions),
+            .. Packages.Where(p => p.Option is null || values[p.Option] == "true").SelectMany(p => p.Permissions).Distinct(),
             .. spec.Modules.SelectMany(m => m.Entities.SelectMany(e => EntityActions.Concat(e.Workflow?.ExtraPermissions ?? []).Select(a => $"{m.Name}.{e.PluralName}.{a}"))),
         ];
     }

@@ -221,7 +221,29 @@
       "displayName": "AI assistant",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Assistant page, MCP endpoint and tool call audit; every permitted command becomes a tool (provider and key in the settings)."
+      "description": "Assistant page with an AI provider of the app and tool call audit; every permitted command becomes a tool (provider and key in the settings)."
+    },
+    "mcp": {
+      "type": "parameter",
+      "displayName": "MCP server",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "description": "MCP endpoint (/mcp) for external AI clients (ChatGPT, Claude, Copilot, Cursor): every permitted command becomes a tool, called as the signed-in user with an API key or OAuth. Needs no AI provider of the app."
+    },
+    "dynamicRegistration": {
+      "type": "parameter",
+      "displayName": "MCP client self-registration",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "description": "OAuth dynamic client registration (RFC 7591) at the auth server: ChatGPT, Claude and other MCP clients register themselves and connect with the MCP server's address alone; administrators switch it off with the setting Clients.DynamicRegistration. Needs --mcp."
+    },
+    "withAiModule": {
+      "type": "computed",
+      "value": "(ai || mcp)"
+    },
+    "withDynamicRegistration": {
+      "type": "computed",
+      "value": "(mcp && dynamicRegistration)"
     },
     "backup": {
       "type": "parameter",
@@ -1549,7 +1571,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !withDynamicEntities && !externalApis && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && withAiModule && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && !withDynamicEntities && !externalApis && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [
@@ -1788,7 +1810,7 @@
           ]
         },
         {
-          "condition": "(!ai)",
+          "condition": "(!withAiModule)",
           "exclude": [
             "tests/MyApp.Api.Tests/AiToolTests.cs"
           ]

@@ -45,8 +45,14 @@ public static class ExistingApp
         }
 
         var spec = SpecJson.Read(File.ReadAllText(file));
-        var stored = SpecOptions.Resolve(spec);
         var files = SpecOptions.Resolve(Infer(root));
+        // apps from before 0.1.69 have no mcp or dynamicRegistration in app.json (the MCP server came with ai): what their files show
+        foreach (var id in new[] { "mcp", "dynamicRegistration" }.Where(id => !spec.Options.ContainsKey(id)))
+        {
+            spec.Options[id] = JsonValue.Create(files[id] == "true");
+        }
+
+        var stored = SpecOptions.Resolve(spec);
         var changed = new List<string>();
         foreach (var option in OptionCatalog.All.Where(o => IsCertain(o, files) && stored[o.Id] != files[o.Id]))
         {
@@ -64,7 +70,9 @@ public static class ExistingApp
         "eventBus" or "clientEntities" or "elasticsearch" => true,
         "searchEngine" => files["elasticsearch"] == "true",
         "extendedAttributes" => files["samples"] != "true",
-        "elsaStudio" or "backup" => false,
+        // ai and mcp share the package Coworkee.Ai: certain is only that both are off without it; the app host tells them apart (see Infer)
+        "ai" or "mcp" => files["ai"] == "false" && files["mcp"] == "false",
+        "elsaStudio" or "backup" or "dynamicRegistration" => false,
         _ => option is { Group: OptionCatalog.Modules, Kind: OptionKind.Bool, Package: not null },
     };
 
@@ -95,6 +103,10 @@ public static class ExistingApp
             ["git"] = Flag(Directory.Exists(Path.Combine(root, ".git"))),
             ["airworks"] = Flag(appHost.Contains("AddAirWorks<", StringComparison.Ordinal)),
             ["elsaStudio"] = Flag(appHost.Contains("AddElsaStudio<", StringComparison.Ordinal)),
+            // the AI provider's settings come with the assistant; an app with the MCP server only references Coworkee.Ai without them
+            ["ai"] = Flag(Has(projects, "Coworkee.Ai") && appHost.Contains("Modules.Add(\"Coworkee.Ai\"", StringComparison.Ordinal)),
+            ["mcp"] = Flag(Has(projects, "Coworkee.Ai") && !appHost.Contains("[\"Mcp.Enabled\"], false", StringComparison.Ordinal)),
+            ["dynamicRegistration"] = Flag(appHost.Contains("DynamicRegistration.Enabled, true", StringComparison.Ordinal)),
             ["airworksPackages"] = Directory.Exists(Path.Combine(src, $"{name}.AirWorks", "ClientApp", "vendor")) ? "bundled" : "npm",
             ["airworksLauncher"] = File.Exists(Path.Combine(src, $"{name}.AirWorks", "appsettings.json"))
                 && File.ReadAllText(Path.Combine(src, $"{name}.AirWorks", "appsettings.json")).Contains("\"overlay\"", StringComparison.Ordinal) ? "overlay" : "menu",

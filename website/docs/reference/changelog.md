@@ -4,6 +4,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+- Template options **`mcp`** (the MCP server `/mcp` for ChatGPT, Claude and other MCP clients) and **`dynamicRegistration`** (MCP clients register themselves at the auth server, needs `mcp`), both on by default, in `coworkee options`, `coworkee new`/`add`/`remove` and the Studio. The MCP server no longer needs the assistant: with `mcp` and without `ai` the app gets the module `Coworkee.Ai` without an AI provider; with `ai` and without `mcp` it starts with `Mcp.Enabled` off. `dynamicRegistration` writes `.WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true)` on the auth server (before, the template wrote it with `ai`). Existing apps keep what they have: the CLI reads both options from the app host when `.coworkee/app.json` does not name them.
 - Fix (MCP): ChatGPT and other clients of the MCP protocol revision 2026-07-28 could not connect through the app's address: sign-in, consent and token worked, then ChatGPT said it could not verify the connection. The web host passed only a fixed list of headers on to the API's `/mcp` and dropped `Mcp-Method` and `Mcp-Name`, which that revision sends with every request, so the API's MCP server answered `400` (*Missing required Mcp-Method header*). It now passes on every `Mcp-*` header (still no cookies, no session token and no other header).
 
 ## 0.1.68 (2026-12-22)

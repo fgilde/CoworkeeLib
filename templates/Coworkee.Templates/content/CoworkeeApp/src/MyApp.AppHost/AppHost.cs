@@ -1,4 +1,4 @@
-#if (storage == "azureBlob" || ai)
+#if (storage == "azureBlob" || ai || withDynamicRegistration)
 using Coworkee.Aspire.Settings;
 
 #endif
@@ -209,6 +209,10 @@ ollama?.AddModel(aiModel.Length > 0 ? aiModel : "llama3.2");
 app.Modules.Add("Coworkee.Ai", (_, service) =>
 {
     service.WithSetting(s => s.Coworkee.Settings.Defaults["Ai.Provider"], "COWORKEE_AI_PROVIDER");
+#if (!mcp)
+    // without the MCP server option: /mcp lists and runs no tools until an administrator switches it on (AI page)
+    service.WithSetting(s => s.Coworkee.Settings.Defaults["Mcp.Enabled"], false);
+#endif
     if (aiModel.Length > 0)
     {
         service.WithSetting(s => s.Coworkee.Settings.Defaults["Ai.Model"], aiModel);
@@ -248,8 +252,8 @@ app.Modules.Add("Coworkee.Ai", (_, service) =>
 #endif
 
 app.AddMigrations<Projects.MyApp_Migrations>();
-#if (ai)
-// the MCP server (/mcp) comes with the assistant: ChatGPT, Claude and other MCP clients may register themselves at the auth server (RFC 7591);
+#if (withDynamicRegistration)
+// ChatGPT, Claude and other MCP clients may register themselves at the auth server (RFC 7591) to use the MCP server (/mcp);
 // the global setting Clients.DynamicRegistration switches it off at runtime
 app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true);
 #else
