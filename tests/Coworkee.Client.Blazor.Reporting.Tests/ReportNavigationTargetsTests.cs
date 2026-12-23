@@ -61,11 +61,21 @@ public sealed class ReportNavigationTargetsTests : ReportingTestBase
         var provider = Provider();
 
         await provider.PickableAsync();
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await LoggedAsync(log, 1); // the subscription fails in the background; a fixed delay was too short on a busy CI runner
         await provider.PickableAsync();
 
-        await Task.Delay(200, TestContext.Current.CancellationToken);
-        log.ReceivedCalls().Count(c => c.GetMethodInfo().Name == "Log").ShouldBe(2);
+        await LoggedAsync(log, 2);
+    }
+
+    private static async Task LoggedAsync(ILogger log, int count)
+    {
+        int Logged() => log.ReceivedCalls().Count(c => c.GetMethodInfo().Name == "Log");
+        for (var i = 0; i < 100 && Logged() < count; i++)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Logged().ShouldBe(count);
     }
 
     [Theory]
