@@ -100,8 +100,6 @@ Eine eigene Karte setzt `Links` (`StatusLink(Title, Url, Icon, External)`, das I
 
 **Aufräumen.** Tote Outbox-Nachrichten und fehlgeschlagene Hintergrund-Jobs bleiben, bis jemand etwas mit ihnen tut, deshalb bieten die Karten Datenbank und Hintergrund-Jobs es an: *Alle toten Nachrichten erneut versuchen* / *Alle toten Nachrichten löschen* und *Alle fehlgeschlagenen Jobs erneut versuchen* / *Alle fehlgeschlagenen Jobs löschen* (mit ihrer Anzahl) sowie *Erneut versuchen* / *Löschen* an jedem aufgeführten Fehler. Jede Aktion fragt vorher nach, braucht `Settings.Manage` im System-Mandanten, schreibt einen Eintrag ins Audit-Log (`SystemStatus.database` oder `SystemStatus.jobs`, die ID der Nachricht oder des Jobs oder `*`, die Anzahl) und lädt jede offene Statusseite neu. Eine erneut versuchte Nachricht kommt mit frischen Versuchen zurück in die Outbox; Jobs gehen über Hangfire (`Requeue` und `Delete`, nie über seine Tabellen). Die API ist `POST /api/v1/system/status/actions` mit `SystemStatusActionRequest(Section, Action, Key)`; eine eigene Karte bietet Aktionen an, indem sie `ISystemStatusActions` implementiert (`Section`, `RunAsync(action, key)`) und `Actions` sowie den `Key` ihrer Probleme setzt.
 
-![Karten Datenbank und Hintergrund-Jobs mit toten Nachrichten und fehlgeschlagenen Jobs](../assets/screenshots/system-status-cleanup-light.webp)
-
 ![Systemstatus mit dem Tool-Menü der Karte Cache](../assets/screenshots/system-status-tools-light.webp)
 
 ![Karten Virenschutz und Nachrichtenbus](../assets/screenshots/system-status-antivirus-messagebus-dark.webp)

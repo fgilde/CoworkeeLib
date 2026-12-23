@@ -100,8 +100,6 @@ A card of your own sets `Links` (`StatusLink(Title, Url, Icon, External)`, the i
 
 **Cleaning up.** Dead outbox messages and failed background jobs stay until someone acts on them, so the database and jobs cards offer it: *Retry all dead messages* / *Delete all dead messages* and *Retry all failed jobs* / *Delete all failed jobs* (with their count), and *Retry* / *Delete* on each failure listed. Every action asks first, needs `Settings.Manage` in the system tenant, writes an entry into the audit log (`SystemStatus.database` or `SystemStatus.jobs`, the message or job id or `*`, the number of items) and reloads every open status page. Retrying a message puts it back into the outbox with fresh attempts; jobs go through Hangfire (`Requeue` and `Delete`, never its tables). The API is `POST /api/v1/system/status/actions` with `SystemStatusActionRequest(Section, Action, Key)`; a card of your own offers actions by implementing `ISystemStatusActions` (`Section`, `RunAsync(action, key)`) and setting `Actions` and the problems' `Key`.
 
-![Database and background jobs cards with dead messages and failed jobs](../assets/screenshots/system-status-cleanup-light.webp)
-
 ![System status with the tool menu of the cache card](../assets/screenshots/system-status-tools-light.webp)
 
 ![Antivirus and message bus cards](../assets/screenshots/system-status-antivirus-messagebus-dark.webp)

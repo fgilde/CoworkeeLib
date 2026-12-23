@@ -1757,7 +1757,7 @@
       "needsMigration": true,
       "manual": [
         {
-          "text": "MCP clients with OAuth (ChatGPT, Claude) may register themselves when the auth server turns it on, as the template does with ai: .WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true).",
+          "text": "MCP clients with OAuth (ChatGPT, Claude) may register themselves when the auth server turns it on, as the template does with the option dynamicRegistration: .WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true).",
           "find": "AddAuthServer<",
           "files": ["src/*.AppHost/*.cs"],
           "unless": "DynamicRegistration"
