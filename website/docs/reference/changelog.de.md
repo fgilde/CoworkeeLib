@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unreleased
+## 0.1.70 (2026-12-23)
 
 - MudBlazor.Extensions 9.16.0 (`MudExHierarchySelect<TItem>`: Auswahl in einem Baum Ebene für Ebene oder per Suche, `MudExHierarchy.PrefixParentFunc` für Bäume aus Codes); `coworkee update` hebt den eigenen Pin einer App an.
 - Systemstatus: tote Outbox-Nachrichten (Versuche aufgebraucht) stehen getrennt vom Rückstand (*Tote Outbox-Nachrichten*; *Outbox-Rückstand* zählt nur, was noch rausgeht, *Outbox-Nachrichten mit Fehlern* nur, was erneut versucht wird), und Administratoren räumen auf: *Erneut versuchen* und *Löschen* für tote Outbox-Nachrichten und für fehlgeschlagene Hintergrund-Jobs (über Hangfires `Requeue`/`Delete`), alle auf einmal oder einzeln, nach einer Rückfrage, mit einem Audit-Eintrag, und jede offene Statusseite lädt neu. Neu `POST /api/v1/system/status/actions` (`RunSystemStatusAction`, `SystemStatusActionRequest`, `ICoworkeeApi.RunSystemStatusActionAsync`), `ISystemStatusActions` für Karten von Apps, `SystemStatusSection.Actions` (`SystemStatusAction`), `SystemStatusProblem.Key`, `RealtimeTopics.SystemStatus`. Siehe [Systemstatus](../features/blazor-ui.md#systemstatus).

@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.70 (2026-12-23)
 
 - MudBlazor.Extensions 9.16.0 (`MudExHierarchySelect<TItem>`: choose in a tree a level at a time or by search, `MudExHierarchy.PrefixParentFunc` for trees from codes); `coworkee update` raises an app's own pin.
 - System status: dead outbox messages (attempts used up) show apart from the backlog (*Dead outbox messages*; *Outbox backlog* counts only what still goes out, *Outbox messages with errors* only what is retrying), and administrators clean up: *Retry* and *Delete* for dead outbox messages and for failed background jobs (through Hangfire's `Requeue`/`Delete`), all at once or one by one, after a question, with an audit entry, and every open status page reloads. New `POST /api/v1/system/status/actions` (`RunSystemStatusAction`, `SystemStatusActionRequest`, `ICoworkeeApi.RunSystemStatusActionAsync`), `ISystemStatusActions` for cards of apps, `SystemStatusSection.Actions` (`SystemStatusAction`), `SystemStatusProblem.Key`, `RealtimeTopics.SystemStatus`. See [System status](../features/blazor-ui.md#system-status).
