@@ -4105,5 +4105,12 @@
   "Edit API key": "Редагувати API-ключ",
   "{0} saved": "{0} збережено",
   "unknown group": "невідома група",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Зареєструвалася сама {0} для {1}; зберігається, адміністратор її змінив."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Зареєструвалася сама {0} для {1}; зберігається, адміністратор її змінив.",
+  "Dead outbox messages": "Мертві повідомлення вихідної черги",
+  "Retry all dead messages": "Повторити всі мертві повідомлення",
+  "Delete all dead messages": "Видалити всі мертві повідомлення",
+  "Retry all failed jobs": "Повторити всі невдалі завдання",
+  "Delete all failed jobs": "Видалити всі невдалі завдання",
+  "{0}: {1} items. Continue?": "{0}: {1} елементів. Продовжити?",
+  "{0}: {1}. Continue?": "{0}: {1}. Продовжити?"
 }

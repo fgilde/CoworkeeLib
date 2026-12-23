@@ -82,6 +82,32 @@ public sealed class BackgroundJobTests(JobsApp app)
     }
 
     [Fact]
+    public async Task Failed_jobs_are_retried_and_deleted_through_hangfire_from_the_system_status()
+    {
+        await app.SetupAsync();
+        var client = app.App.Services.GetRequiredService<IBackgroundJobClient>();
+        var monitoring = app.App.Services.GetRequiredService<JobStorage>().GetMonitoringApi();
+        // without retries of its own, else Hangfire's AutomaticRetry turns the failed state into a scheduled retry
+        string Failed() => client.Create(Hangfire.Common.Job.FromExpression(() => StatusActionTarget.Run()), new Hangfire.States.FailedState(new InvalidOperationException("boom")));
+        var (first, second, third) = (Failed(), Failed(), Failed());
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var jobs = scope.ServiceProvider.GetServices<Coworkee.Application.Status.ISystemStatusContributor>().OfType<Coworkee.Application.Status.ISystemStatusActions>().Single(s => s.Section == "jobs");
+
+        var section = await jobs.GetAsync(Ct);
+        section.Actions.ShouldNotBeNull().Select(a => (a.Id, a.Count >= 3)).ShouldBe([("jobs-retry", true), ("jobs-delete", true)]);
+        section.Problems.ShouldNotBeNull().Select(p => p.Key).ShouldContain(third);
+
+        (await jobs.RunAsync("jobs-retry", first, Ct)).Value.ShouldBe(1);
+        monitoring.JobDetails(first).History.Select(h => h.StateName).ShouldContain(Hangfire.States.EnqueuedState.StateName);
+        (await jobs.RunAsync("jobs-retry", first, Ct)).IsSuccess.ShouldBeFalse(); // no longer failed
+        (await jobs.RunAsync("jobs-delete", null, Ct)).Value.ShouldBeGreaterThanOrEqualTo(2);
+        monitoring.JobDetails(second).History[0].StateName.ShouldBe(Hangfire.States.DeletedState.StateName);
+        monitoring.FailedCount().ShouldBe(0);
+        (await jobs.GetAsync(Ct)).Actions.ShouldBeNull();
+        (await jobs.RunAsync("jobs-unknown", null, Ct)).IsSuccess.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Dashboard_requires_jobs_view()
     {
         var setup = await app.SetupAsync();
@@ -120,5 +146,13 @@ public sealed class BackgroundJobTests(JobsApp app)
             DateTime.UtcNow.ShouldBeLessThan(deadline, "condition not met in time");
             await Task.Delay(200, Ct);
         }
+    }
+}
+
+public static class StatusActionTarget
+{
+    [AutomaticRetry(Attempts = 0)]
+    public static void Run()
+    {
     }
 }

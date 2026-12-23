@@ -4105,5 +4105,12 @@
   "Edit API key": "API anahtarını düzenle",
   "{0} saved": "{0} kaydedildi",
   "unknown group": "bilinmeyen grup",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0} tarihinde {1} için kendini kaydetti; bir yönetici değiştirdiği için korunur."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0} tarihinde {1} için kendini kaydetti; bir yönetici değiştirdiği için korunur.",
+  "Dead outbox messages": "Ölü giden kutusu iletileri",
+  "Retry all dead messages": "Tüm ölü iletileri yeniden dene",
+  "Delete all dead messages": "Tüm ölü iletileri sil",
+  "Retry all failed jobs": "Tüm başarısız işleri yeniden dene",
+  "Delete all failed jobs": "Tüm başarısız işleri sil",
+  "{0}: {1} items. Continue?": "{0}: {1} öğe. Devam edilsin mi?",
+  "{0}: {1}. Continue?": "{0}: {1}. Devam edilsin mi?"
 }

@@ -4105,5 +4105,12 @@
   "Edit API key": "Redigera API-nyckel",
   "{0} saved": "{0} sparad",
   "unknown group": "okänd grupp",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Registrerade sig själv {0} för {1}; behålls, en administratör har ändrat den."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Registrerade sig själv {0} för {1}; behålls, en administratör har ändrat den.",
+  "Dead outbox messages": "Döda utkorgsmeddelanden",
+  "Retry all dead messages": "Försök igen med alla döda meddelanden",
+  "Delete all dead messages": "Ta bort alla döda meddelanden",
+  "Retry all failed jobs": "Försök igen med alla misslyckade jobb",
+  "Delete all failed jobs": "Ta bort alla misslyckade jobb",
+  "{0}: {1} items. Continue?": "{0}: {1} poster. Fortsätta?",
+  "{0}: {1}. Continue?": "{0}: {1}. Fortsätta?"
 }

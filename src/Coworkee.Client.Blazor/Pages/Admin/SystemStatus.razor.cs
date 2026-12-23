@@ -1,4 +1,5 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts.Settings;
@@ -35,6 +36,10 @@ public partial class SystemStatus
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private IDialogService Dialogs { get; set; } = null!;
+
+    [Inject] private ISnackbar Snackbar { get; set; } = null!;
+
     protected override Task OnInitializedAsync() => RefreshAsync();
 
     private async Task RefreshAsync()
@@ -52,6 +57,20 @@ public partial class SystemStatus
         finally
         {
             _busy = false;
+        }
+    }
+
+    // one problem (key) or all of the section; asks first, the server writes the audit entry and reloads the other open status pages
+    private async Task RunAsync(SystemStatusSection section, SystemStatusAction action, SystemStatusProblem? problem = null)
+    {
+        var question = problem is null
+            ? L["{0}: {1} items. Continue?", L[action.AllTitle], action.Count.ToString("N0")]
+            : L["{0}: {1}. Continue?", L[action.Title], problem.Title];
+        if (await Dialogs.ConfirmAsync(L[problem is null ? action.AllTitle : action.Title], question, L[action.Title], L["Cancel"],
+                action.Destructive ? Icons.Material.Outlined.DeleteForever : Icons.Material.Outlined.Replay)
+            && await Snackbar.RunAsync(() => Api.RunSystemStatusActionAsync(new SystemStatusActionRequest(section.Key, action.Id, problem?.Key)), L["Done"]))
+        {
+            await RefreshAsync();
         }
     }
 

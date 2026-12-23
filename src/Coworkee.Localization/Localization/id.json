@@ -4105,5 +4105,12 @@
   "Edit API key": "Edit kunci API",
   "{0} saved": "{0} disimpan",
   "unknown group": "grup tidak dikenal",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Mendaftarkan diri pada {0} untuk {1}; disimpan, administrator telah mengubahnya."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Mendaftarkan diri pada {0} untuk {1}; disimpan, administrator telah mengubahnya.",
+  "Dead outbox messages": "Pesan outbox mati",
+  "Retry all dead messages": "Coba lagi semua pesan mati",
+  "Delete all dead messages": "Hapus semua pesan mati",
+  "Retry all failed jobs": "Coba lagi semua tugas gagal",
+  "Delete all failed jobs": "Hapus semua tugas gagal",
+  "{0}: {1} items. Continue?": "{0}: {1} item. Lanjutkan?",
+  "{0}: {1}. Continue?": "{0}: {1}. Lanjutkan?"
 }

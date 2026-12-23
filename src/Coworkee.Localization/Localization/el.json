@@ -4105,5 +4105,12 @@
   "Edit API key": "Επεξεργασία κλειδιού API",
   "{0} saved": "Το {0} αποθηκεύτηκε",
   "unknown group": "άγνωστη ομάδα",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Καταχωρίστηκε μόνη της στις {0} για {1}· διατηρείται, ένας διαχειριστής την άλλαξε."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Καταχωρίστηκε μόνη της στις {0} για {1}· διατηρείται, ένας διαχειριστής την άλλαξε.",
+  "Dead outbox messages": "Νεκρά μηνύματα εξερχομένων",
+  "Retry all dead messages": "Επανάληψη όλων των νεκρών μηνυμάτων",
+  "Delete all dead messages": "Διαγραφή όλων των νεκρών μηνυμάτων",
+  "Retry all failed jobs": "Επανάληψη όλων των αποτυχημένων εργασιών",
+  "Delete all failed jobs": "Διαγραφή όλων των αποτυχημένων εργασιών",
+  "{0}: {1} items. Continue?": "{0}: {1} στοιχεία. Συνέχεια;",
+  "{0}: {1}. Continue?": "{0}: {1}. Συνέχεια;"
 }

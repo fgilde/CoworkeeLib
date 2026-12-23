@@ -318,6 +318,9 @@ public interface ICoworkeeApi
     /// <summary>The status of the installation (system organisation only): versions, database, jobs, mail and what the modules add.</summary>
     Task<SystemStatusDto> GetSystemStatusAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Retries or deletes what a status section shows as failed, one problem by its key or all; the number of items it changed.</summary>
+    Task<int> RunSystemStatusActionAsync(SystemStatusActionRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>The themes that ship with the app; answers before setup.</summary>
     Task<IReadOnlyList<ThemeDto>> GetBuiltInThemesAsync(CancellationToken cancellationToken = default);
 

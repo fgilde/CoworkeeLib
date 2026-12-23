@@ -4105,5 +4105,12 @@
   "Edit API key": "Uredi API ključ",
   "{0} saved": "{0} spremljeno",
   "unknown group": "nepoznata grupa",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Sama se registrirala {0} za {1}; zadržava se, administrator ju je promijenio."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Sama se registrirala {0} za {1}; zadržava se, administrator ju je promijenio.",
+  "Dead outbox messages": "Mrtve poruke u izlaznom spremniku",
+  "Retry all dead messages": "Ponovi sve mrtve poruke",
+  "Delete all dead messages": "Izbriši sve mrtve poruke",
+  "Retry all failed jobs": "Ponovi sve neuspjele poslove",
+  "Delete all failed jobs": "Izbriši sve neuspjele poslove",
+  "{0}: {1} items. Continue?": "{0}: {1} stavki. Nastaviti?",
+  "{0}: {1}. Continue?": "{0}: {1}. Nastaviti?"
 }

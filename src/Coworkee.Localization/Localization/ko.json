@@ -4105,5 +4105,12 @@
   "Edit API key": "API 키 편집",
   "{0} saved": "{0} 저장됨",
   "unknown group": "알 수 없는 그룹",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0}에 {1}용으로 스스로 등록됨. 관리자가 변경했으므로 유지됩니다."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0}에 {1}용으로 스스로 등록됨. 관리자가 변경했으므로 유지됩니다.",
+  "Dead outbox messages": "데드 아웃박스 메시지",
+  "Retry all dead messages": "모든 데드 메시지 재시도",
+  "Delete all dead messages": "모든 데드 메시지 삭제",
+  "Retry all failed jobs": "실패한 모든 작업 재시도",
+  "Delete all failed jobs": "실패한 모든 작업 삭제",
+  "{0}: {1} items. Continue?": "{0}: {1}개 항목. 계속하시겠습니까?",
+  "{0}: {1}. Continue?": "{0}: {1}. 계속하시겠습니까?"
 }

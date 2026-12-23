@@ -421,6 +421,9 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public async Task<SystemStatusDto> GetSystemStatusAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<SystemStatusDto>("api/v1/system/status", cancellationToken);
 
+    public Task<int> RunSystemStatusActionAsync(SystemStatusActionRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<int>(HttpMethod.Post, "api/v1/system/status/actions", request, cancellationToken);
+
     public async Task<IReadOnlyList<ThemeDto>> GetBuiltInThemesAsync(CancellationToken cancellationToken = default) => await GetAsync<ThemeDto[]>($"{Themes}/built-in", cancellationToken);
 
     public Task<ThemeDto> CreateThemeAsync(ThemeRequest request, CancellationToken cancellationToken = default) =>
