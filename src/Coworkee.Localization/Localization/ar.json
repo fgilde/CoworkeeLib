@@ -4105,5 +4105,12 @@
   "Edit API key": "تعديل مفتاح API",
   "{0} saved": "تم حفظ {0}",
   "unknown group": "مجموعة غير معروفة",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "سجّل نفسه في {0} لـ {1}؛ يُحتفظ به، لأن مسؤولاً غيّره."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "سجّل نفسه في {0} لـ {1}؛ يُحتفظ به، لأن مسؤولاً غيّره.",
+  "Dead outbox messages": "رسائل صندوق الصادر الميتة",
+  "Retry all dead messages": "إعادة محاولة كل الرسائل الميتة",
+  "Delete all dead messages": "حذف كل الرسائل الميتة",
+  "Retry all failed jobs": "إعادة محاولة كل المهام الفاشلة",
+  "Delete all failed jobs": "حذف كل المهام الفاشلة",
+  "{0}: {1} items. Continue?": "{0}: {1} عنصرًا. متابعة؟",
+  "{0}: {1}. Continue?": "{0}: {1}. متابعة؟"
 }

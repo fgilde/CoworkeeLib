@@ -1757,11 +1757,22 @@
       "needsMigration": true,
       "manual": [
         {
-          "text": "MCP clients with OAuth (ChatGPT, Claude) may register themselves when the auth server turns it on, as the template does with ai: .WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true).",
+          "text": "MCP clients with OAuth (ChatGPT, Claude) may register themselves when the auth server turns it on, as the template does with the option dynamicRegistration: .WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true).",
           "find": "AddAuthServer<",
           "files": ["src/*.AppHost/*.cs"],
           "unless": "DynamicRegistration"
         }
+      ]
+    },
+    {
+      "version": "0.1.69",
+      "packages": [
+        { "id": "MudBlazor.Extensions", "version": "9.16.0" }
+      ],
+      "breaking": [
+        "MudBlazor.Extensions 9.16.0 (MudExHierarchySelect<TItem>, MudExHierarchy.PrefixParentFunc): an app's own MudBlazor.Extensions pin moves up",
+        "Template options mcp and dynamicRegistration: an existing app keeps what it has (coworkee reads both from the app host when .coworkee/app.json does not name them); nothing changes in the app",
+        "SystemStatusSection and SystemStatusProblem gained optional positional parameters (Actions, Key); regenerate OpenAPI snapshots and SDKs that contain GET /api/v1/system/status"
       ]
     }
   ]

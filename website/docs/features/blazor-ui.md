@@ -91,12 +91,14 @@ Cards lead to the tools behind them, only to those the app has (`Coworkee:Servic
 
 | Card | Shows | Links |
 |---|---|---|
-| Database | provider, server version, pending migrations, outbox backlog and failing messages | WebDataStudio |
+| Database | provider, server version, pending migrations, the outbox backlog (messages still going out), those retrying after an error and the dead ones (attempts used up), the latest failing messages | WebDataStudio |
 | Cache | Redis connection and its latency | WebDataStudio, Redis Commander, RedisInsight |
 | Message bus (with `Coworkee.EventBus.RabbitMq`) | connected or not, server version, the app's queue with waiting messages, consumers and dead letters (`{Queue}.dead`) | RabbitMQ management |
 | Antivirus (with virus scanning, `ConnectionStrings:antivirus`) | whether clamd answers, ClamAV version, signature database and its date; while ClamAV loads its signatures after a start a warning | none: ClamAV has no web interface, this card is all there is |
 
 A card of your own sets `Links` (`StatusLink(Title, Url, Icon, External)`, the icon by a name such as `rabbitmq`); `services.ToolLinks(("rediscommander", "Redis Commander"), ...)` on `CoworkeeServicesOptions` leaves out the tools the app lacks. The older single `Link` (a page of the app, `ExternalLink` for one outside) keeps working; `Links` win when both are set.
+
+**Cleaning up.** Dead outbox messages and failed background jobs stay until someone acts on them, so the database and jobs cards offer it: *Retry all dead messages* / *Delete all dead messages* and *Retry all failed jobs* / *Delete all failed jobs* (with their count), and *Retry* / *Delete* on each failure listed. Every action asks first, needs `Settings.Manage` in the system tenant, writes an entry into the audit log (`SystemStatus.database` or `SystemStatus.jobs`, the message or job id or `*`, the number of items) and reloads every open status page. Retrying a message puts it back into the outbox with fresh attempts; jobs go through Hangfire (`Requeue` and `Delete`, never its tables). The API is `POST /api/v1/system/status/actions` with `SystemStatusActionRequest(Section, Action, Key)`; a card of your own offers actions by implementing `ISystemStatusActions` (`Section`, `RunAsync(action, key)`) and setting `Actions` and the problems' `Key`.
 
 ![System status with the tool menu of the cache card](../assets/screenshots/system-status-tools-light.webp)
 

@@ -4105,5 +4105,12 @@
   "Edit API key": "API-sleutel bewerken",
   "{0} saved": "{0} opgeslagen",
   "unknown group": "onbekende groep",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Heeft zich op {0} zelf geregistreerd voor {1}; blijft bewaard, een beheerder heeft het gewijzigd."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Heeft zich op {0} zelf geregistreerd voor {1}; blijft bewaard, een beheerder heeft het gewijzigd.",
+  "Dead outbox messages": "Dode outboxberichten",
+  "Retry all dead messages": "Alle dode berichten opnieuw proberen",
+  "Delete all dead messages": "Alle dode berichten verwijderen",
+  "Retry all failed jobs": "Alle mislukte jobs opnieuw proberen",
+  "Delete all failed jobs": "Alle mislukte jobs verwijderen",
+  "{0}: {1} items. Continue?": "{0}: {1} items. Doorgaan?",
+  "{0}: {1}. Continue?": "{0}: {1}. Doorgaan?"
 }

@@ -1,8 +1,8 @@
 # MCP-Server der App
 
-Jede Coworkee-App ist ein [MCP](https://modelcontextprotocol.io)-Server: Claude Desktop, Claude Code, VS Code, Cursor und andere MCP-Clients verbinden sich damit und nutzen die Werkzeuge der App als der Benutzer, dem der API-Schlüssel gehört. Es sind dieselben Werkzeuge wie beim [KI-Assistenten](ai.md); für MCP braucht es kein Modell und keinen KI-Anbieter.
+Jede Coworkee-App ist ein [MCP](https://modelcontextprotocol.io)-Server: Claude Desktop, Claude Code, VS Code, Cursor und andere MCP-Clients verbinden sich damit und nutzen die Werkzeuge der App als der Benutzer, dem der API-Schlüssel gehört. Es sind dieselben Werkzeuge wie beim [KI-Assistenten](ai.md); für MCP braucht es kein Modell und keinen KI-Anbieter. Neue Apps bekommen ihn mit der Template-Option `mcp` (`coworkee new --mcp`, standardmäßig an, unabhängig vom Assistenten `ai`; später `coworkee add mcp` / `coworkee remove mcp`): sie bringt das Modul `Coworkee.Ai` ohne KI-Anbieter mit. Eine App mit Assistent, aber ohne `mcp` startet mit ausgeschaltetem `Mcp.Enabled`.
 
-- **Transport**: Streamable HTTP, zustandslos, jede Anfrage wird für sich angemeldet.
+- **Transport**: Streamable HTTP, zustandslos, jede Anfrage wird für sich angemeldet; Protokollversionen bis 2026-07-28 (ChatGPT nutzt sie: jede Anfrage trägt `MCP-Protocol-Version`, `Mcp-Method` und bei Werkzeugen `Mcp-Name`).
 - **Adresse**: die API stellt ihn unter `/mcp` bereit. Der Web-Host leitet ihn ebenfalls weiter, Clients nutzen also die Adresse der App (`https://myapp.example/mcp`). Der Web-Host gibt nur die eigene Anmeldung des Clients (einen API-Schlüssel als `Authorization: Bearer cwk_…` oder `X-Api-Key`, oder ein Access Token des Auth-Servers) und die MCP-Header weiter: nie die Browser-Sitzung, ihre Cookies oder ihr Token, und keinen Pfad mit Punkt-Segmenten oder kodierten Schrägstrichen.
 - **Wer**: Benutzer mit der Berechtigung `Ai.Chat`. Mit einem [API-Schlüssel](../security/api-keys.md) muss `Ai.Chat` unter den Berechtigungen des Schlüssels sein. OAuth-Clients wie ChatGPT und Claude melden den Benutzer an und schicken stattdessen das Access Token; siehe [unten](#chatgpt-claude-und-andere-oauth-clients).
 - **Ratenlimit**: die Policy `ai` (standardmäßig 30 Anfragen pro Minute und Benutzer, `Coworkee:RateLimiting:Policies:ai`), gemeinsam mit dem Assistenten.
@@ -192,7 +192,7 @@ Leere `RedirectUris` nehmen ChatGPTs `https://chatgpt.com/connector_platform_oau
 
 ### Clients, die sich selbst registrieren
 
-Mit dynamischer Client-Registrierung (RFC 7591) brauchen ChatGPT und Claude gar keine Client-ID: sie lesen `registration_endpoint` aus den Metadaten des Auth-Servers, registrieren unter `/connect/register` einen eigenen Client und melden den Benutzer damit an. Sie ist aus, solange die App sie nicht einschaltet; das Template tut das zusammen mit dem Assistenten (`ai`, der den MCP-Server mitbringt):
+Mit dynamischer Client-Registrierung (RFC 7591) brauchen ChatGPT und Claude gar keine Client-ID: sie lesen `registration_endpoint` aus den Metadaten des Auth-Servers, registrieren unter `/connect/register` einen eigenen Client und melden den Benutzer damit an. Sie ist aus, solange die App sie nicht einschaltet; das Template tut das mit der Option `dynamicRegistration` (`--dynamic-registration`, standardmäßig an, braucht `mcp`; `coworkee remove dynamicRegistration` nimmt die Zeile wieder heraus):
 
 ```csharp
 app.AddAuthServer<Projects.MyApp_Auth>().WithSetting(s => s.Coworkee.Auth.DynamicRegistration.Enabled, true);

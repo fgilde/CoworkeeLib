@@ -4105,5 +4105,12 @@
   "Edit API key": "Editar chave de API",
   "{0} saved": "{0} guardado",
   "unknown group": "grupo desconhecido",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Registou-se a si própria em {0} para {1}; mantida, um administrador alterou-a."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Registou-se a si própria em {0} para {1}; mantida, um administrador alterou-a.",
+  "Dead outbox messages": "Mensagens mortas da caixa de saída",
+  "Retry all dead messages": "Repetir todas as mensagens mortas",
+  "Delete all dead messages": "Eliminar todas as mensagens mortas",
+  "Retry all failed jobs": "Repetir todas as tarefas falhadas",
+  "Delete all failed jobs": "Eliminar todas as tarefas falhadas",
+  "{0}: {1} items. Continue?": "{0}: {1} itens. Continuar?",
+  "{0}: {1}. Continue?": "{0}: {1}. Continuar?"
 }

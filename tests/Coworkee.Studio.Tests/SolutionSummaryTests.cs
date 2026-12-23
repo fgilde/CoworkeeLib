@@ -46,7 +46,7 @@ public sealed class SolutionSummaryTests
             Name = "Shop",
             Options = new Dictionary<string, JsonNode?>
             {
-                ["database"] = database, ["aiProvider"] = provider, ["ai"] = ai, ["redis"] = redis, ["backup"] = backup,
+                ["database"] = database, ["aiProvider"] = provider, ["ai"] = ai, ["mcp"] = ai, ["dynamicRegistration"] = ai, ["redis"] = redis, ["backup"] = backup,
             },
         };
 

@@ -4105,5 +4105,12 @@
   "Edit API key": "编辑 API 密钥",
   "{0} saved": "已保存 {0}",
   "unknown group": "未知组",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "已于 {0} 为 {1} 自行注册；管理员更改过，因此保留。"
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "已于 {0} 为 {1} 自行注册；管理员更改过，因此保留。",
+  "Dead outbox messages": "死信发件箱消息",
+  "Retry all dead messages": "重试所有死信消息",
+  "Delete all dead messages": "删除所有死信消息",
+  "Retry all failed jobs": "重试所有失败的作业",
+  "Delete all failed jobs": "删除所有失败的作业",
+  "{0}: {1} items. Continue?": "{0}：{1} 项。是否继续？",
+  "{0}: {1}. Continue?": "{0}：{1}。是否继续？"
 }

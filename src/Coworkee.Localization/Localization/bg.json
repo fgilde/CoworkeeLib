@@ -4105,5 +4105,12 @@
   "Edit API key": "Редактиране на API ключ",
   "{0} saved": "{0} е запазен",
   "unknown group": "неизвестна група",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Регистрирало се само на {0} за {1}; запазва се, защото администратор го е променил."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Регистрирало се само на {0} за {1}; запазва се, защото администратор го е променил.",
+  "Dead outbox messages": "Мъртви съобщения в изходящата опашка",
+  "Retry all dead messages": "Повтори всички мъртви съобщения",
+  "Delete all dead messages": "Изтрий всички мъртви съобщения",
+  "Retry all failed jobs": "Повтори всички неуспешни задачи",
+  "Delete all failed jobs": "Изтрий всички неуспешни задачи",
+  "{0}: {1} items. Continue?": "{0}: {1} елемента. Продължаване?",
+  "{0}: {1}. Continue?": "{0}: {1}. Продължаване?"
 }

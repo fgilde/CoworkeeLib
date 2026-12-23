@@ -89,6 +89,22 @@ public sealed class TemplateTests(TemplateFixture template)
         await Dotnet.RunAsync(app, "test", "--project", "tests/Shop.Migrations.Tests", "--no-build");
     }
 
+    // the MCP server without the assistant: the module Coworkee.Ai without a provider, the shipped migration still covers the model
+    [Fact]
+    public async Task Generated_app_with_the_mcp_server_and_without_the_assistant_builds_and_its_migration_covers_the_model()
+    {
+        var feed = Environment.GetEnvironmentVariable("COWORKEE_TEST_FEED");
+        Assert.SkipWhen(string.IsNullOrEmpty(feed), "Set COWORKEE_TEST_FEED to a folder with packed Coworkee packages (build/pack-local.ps1) to build a generated app.");
+        var app = await template.CreateAsync("build-mcp", "--ai", "false");
+        await Dotnet.RunAsync(app, "nuget", "add", "source", Path.GetFullPath(feed!), "--name", "local", "--configfile", "nuget.config");
+        await Dotnet.RunAsync(app, "restore", "Shop.slnx");
+
+        await Dotnet.RunAsync(app, "build", "Shop.slnx", "--no-restore");
+        await Dotnet.RunAsync(app, "test", "--project", "tests/Shop.Migrations.Tests", "--no-build");
+        // /mcp answers 401 without a sign-in and lists the tools to a signed-in administrator
+        await Dotnet.RunAsync(app, "test", "--project", "tests/Shop.Api.Tests", "--no-build", "--", "--filter-class", "*AiToolTests");
+    }
+
     [Theory]
     [InlineData("postgres")]
     [InlineData("sqlServer")]

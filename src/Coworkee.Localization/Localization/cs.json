@@ -4105,5 +4105,12 @@
   "Edit API key": "Upravit klíč API",
   "{0} saved": "{0} uloženo",
   "unknown group": "neznámá skupina",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Zaregistrovala se sama {0} pro {1}; zůstává, správce ji změnil."
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "Zaregistrovala se sama {0} pro {1}; zůstává, správce ji změnil.",
+  "Dead outbox messages": "Mrtvé zprávy v outboxu",
+  "Retry all dead messages": "Zopakovat všechny mrtvé zprávy",
+  "Delete all dead messages": "Smazat všechny mrtvé zprávy",
+  "Retry all failed jobs": "Zopakovat všechny neúspěšné úlohy",
+  "Delete all failed jobs": "Smazat všechny neúspěšné úlohy",
+  "{0}: {1} items. Continue?": "{0}: {1} položek. Pokračovat?",
+  "{0}: {1}. Continue?": "{0}: {1}. Pokračovat?"
 }

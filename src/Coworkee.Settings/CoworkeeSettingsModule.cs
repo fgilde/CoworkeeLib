@@ -92,8 +92,10 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
         configuration.MapDelete("/{section}", (string section, IDispatcher d, CancellationToken ct) => d.SendAsync(new ResetAppConfiguration(section), ct).ToHttpResult());
         app.MapCoworkeeApi("/api/v1/services").WithTags("Services").RequireAuthorization()
             .MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetServices(), ct).ToHttpResult());
-        app.MapCoworkeeApi("/api/v1/system").WithTags("System").RequireAuthorization()
-            .MapGet("/status", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetSystemStatus(), ct).ToHttpResult());
+        var system = app.MapCoworkeeApi("/api/v1/system").WithTags("System").RequireAuthorization();
+        system.MapGet("/status", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetSystemStatus(), ct).ToHttpResult());
+        system.MapPost("/status/actions", (SystemStatusActionRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new RunSystemStatusAction(body.Section, body.Action, body.Key), ct).ToHttpResult());
         MapRateLimits(app);
         foreach (var scope in new[] { SettingScope.Global, SettingScope.Tenant })
         {

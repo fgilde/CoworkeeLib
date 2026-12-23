@@ -84,7 +84,7 @@
     <!--#if (pdf) -->
     <CoworkeePackage Include="Coworkee.Pdf" />
     <!--#endif -->
-    <!--#if (ai) -->
+    <!--#if (withAiModule) -->
     <CoworkeePackage Include="Coworkee.Ai" />
     <!--#endif -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

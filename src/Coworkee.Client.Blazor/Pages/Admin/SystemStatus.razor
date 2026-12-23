@@ -7,6 +7,7 @@
     }
     <MudIconButton Icon="@Icons.Material.Outlined.Refresh" OnClick="RefreshAsync" Disabled="_busy" aria-label="@L["Refresh"]" data-testid="refresh-status" />
 </PageHeader>
+<RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.SystemStatus" OnEvent="_ => RefreshAsync()" />
 
 @if (_error is not null)
 {
@@ -69,7 +70,29 @@ else
                         {
                             <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-problem="@section.Key">
                                 <b>@problem.Title</b>@(problem.At is { } at ? $" · {at.ToLocalTime():g}" : null)<br />@problem.Message
+                                @if (problem.Key is not null && section.Actions is { Count: > 0 } itemActions)
+                                {
+                                    <div class="d-flex gap-1 mt-1">
+                                        @foreach (var action in itemActions)
+                                        {
+                                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="@(action.Destructive ? Color.Error : Color.Primary)"
+                                                       StartIcon="@(action.Destructive ? Icons.Material.Outlined.Delete : Icons.Material.Outlined.Replay)"
+                                                       OnClick="() => RunAsync(section, action, problem)" data-item-action="@action.Id">@L[action.Title]</MudButton>
+                                        }
+                                    </div>
+                                }
                             </MudAlert>
+                        }
+                        @if (section.Actions is { Count: > 0 } actions)
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                @foreach (var action in actions.Where(a => a.Count > 0))
+                                {
+                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="@(action.Destructive ? Color.Error : Color.Primary)"
+                                               StartIcon="@(action.Destructive ? Icons.Material.Outlined.DeleteSweep : Icons.Material.Outlined.Replay)"
+                                               OnClick="() => RunAsync(section, action)" data-action="@action.Id">@L[action.AllTitle] (@action.Count.ToString("N0"))</MudButton>
+                                }
+                            </div>
                         }
                     </MudCardContent>
                 </MudCard>

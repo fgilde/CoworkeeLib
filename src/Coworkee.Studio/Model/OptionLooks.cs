@@ -22,6 +22,8 @@ public static class OptionLooks
         ["calls"] = "Icon.Video",
         ["reports"] = "Icon.ChartBox",
         ["ai"] = "Icon.Robot",
+        ["mcp"] = "Icon.Link",
+        ["dynamicRegistration"] = "Icon.ShieldKey",
         ["backup"] = "Icon.BackupRestore",
         ["files"] = "Icon.Folder",
         ["features"] = "Icon.ToggleSwitch",

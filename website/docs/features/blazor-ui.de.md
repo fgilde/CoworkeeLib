@@ -91,12 +91,14 @@ Karten führen zu den Tools dahinter, nur zu denen, die die App hat (`Coworkee:S
 
 | Karte | Zeigt | Links |
 |---|---|---|
-| Datenbank | Provider, Server-Version, ausstehende Migrationen, Outbox-Rückstand und fehlerhafte Nachrichten | WebDataStudio |
+| Datenbank | Provider, Server-Version, ausstehende Migrationen, der Outbox-Rückstand (Nachrichten, die noch rausgehen), die nach einem Fehler erneut versuchten und die toten (Versuche aufgebraucht), die letzten fehlerhaften Nachrichten | WebDataStudio |
 | Cache | Redis-Verbindung und ihre Latenz | WebDataStudio, Redis Commander, RedisInsight |
 | Nachrichtenbus (mit `Coworkee.EventBus.RabbitMq`) | verbunden oder nicht, Server-Version, die Queue der App mit wartenden Nachrichten, Consumern und Dead Letters (`{Queue}.dead`) | RabbitMQ-Verwaltung |
 | Virenschutz (mit Virenscan, `ConnectionStrings:antivirus`) | ob clamd antwortet, ClamAV-Version, Signaturdatenbank und ihr Datum; eine Warnung, solange ClamAV nach einem Start seine Signaturen lädt | keine: ClamAV hat keine Weboberfläche, diese Karte ist alles |
 
 Eine eigene Karte setzt `Links` (`StatusLink(Title, Url, Icon, External)`, das Icon über einen Namen wie `rabbitmq`); `services.ToolLinks(("rediscommander", "Redis Commander"), ...)` auf `CoworkeeServicesOptions` lässt die Tools weg, die die App nicht hat. Der ältere einzelne `Link` (eine Seite der App, `ExternalLink` für eine außerhalb) funktioniert weiter; `Links` gewinnen, wenn beide gesetzt sind.
+
+**Aufräumen.** Tote Outbox-Nachrichten und fehlgeschlagene Hintergrund-Jobs bleiben, bis jemand etwas mit ihnen tut, deshalb bieten die Karten Datenbank und Hintergrund-Jobs es an: *Alle toten Nachrichten erneut versuchen* / *Alle toten Nachrichten löschen* und *Alle fehlgeschlagenen Jobs erneut versuchen* / *Alle fehlgeschlagenen Jobs löschen* (mit ihrer Anzahl) sowie *Erneut versuchen* / *Löschen* an jedem aufgeführten Fehler. Jede Aktion fragt vorher nach, braucht `Settings.Manage` im System-Mandanten, schreibt einen Eintrag ins Audit-Log (`SystemStatus.database` oder `SystemStatus.jobs`, die ID der Nachricht oder des Jobs oder `*`, die Anzahl) und lädt jede offene Statusseite neu. Eine erneut versuchte Nachricht kommt mit frischen Versuchen zurück in die Outbox; Jobs gehen über Hangfire (`Requeue` und `Delete`, nie über seine Tabellen). Die API ist `POST /api/v1/system/status/actions` mit `SystemStatusActionRequest(Section, Action, Key)`; eine eigene Karte bietet Aktionen an, indem sie `ISystemStatusActions` implementiert (`Section`, `RunAsync(action, key)`) und `Actions` sowie den `Key` ihrer Probleme setzt.
 
 ![Systemstatus mit dem Tool-Menü der Karte Cache](../assets/screenshots/system-status-tools-light.webp)
 

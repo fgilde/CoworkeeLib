@@ -4105,5 +4105,12 @@
   "Edit API key": "API キーを編集",
   "{0} saved": "{0} を保存しました",
   "unknown group": "不明なグループ",
-  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0} に {1} 向けに自身で登録されました。管理者が変更したため保持されます。"
+  "Registered itself on {0} for {1}; kept, an administrator changed it.": "{0} に {1} 向けに自身で登録されました。管理者が変更したため保持されます。",
+  "Dead outbox messages": "デッドアウトボックスメッセージ",
+  "Retry all dead messages": "すべてのデッドメッセージを再試行",
+  "Delete all dead messages": "すべてのデッドメッセージを削除",
+  "Retry all failed jobs": "失敗したすべてのジョブを再試行",
+  "Delete all failed jobs": "失敗したすべてのジョブを削除",
+  "{0}: {1} items. Continue?": "{0}: {1} 件。続行しますか?",
+  "{0}: {1}. Continue?": "{0}: {1}。続行しますか?"
 }
