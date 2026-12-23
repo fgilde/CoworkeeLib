@@ -1,3 +1,4 @@
+using System.Net;
 using Coworkee.Ai;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,5 +19,25 @@ public sealed class AiToolTests(ApiFixture api)
         tools.ShouldContain("update_document");
         tools.ShouldNotContain("open_document");
         tools.ShouldNotContain("upload_document");
+    }
+
+    [Fact]
+    public async Task The_mcp_server_asks_for_a_sign_in_and_lists_the_tools_to_the_admin()
+    {
+        var setup = await api.SetupAsync();
+        static HttpRequestMessage ListTools()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", System.Text.Encoding.UTF8, "application/json") };
+            request.Headers.Accept.ParseAdd("application/json");
+            request.Headers.Accept.ParseAdd("text/event-stream");
+            return request;
+        }
+
+        // with the auth server of the app host the 401 also names the resource metadata, so ChatGPT and Claude find it
+        (await api.Factory.CreateClient().SendAsync(ListTools(), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        var listed = await api.As(setup.AdminUserId, setup.TenantId).SendAsync(ListTools(), TestContext.Current.CancellationToken);
+        listed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await listed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("\"query_data\"");
     }
 }
