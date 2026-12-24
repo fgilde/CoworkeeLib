@@ -5,6 +5,8 @@ on:
     tags: ["v*.*.*"]
   release:
     types: [published]
+  # by hand: checks that npm trusts this workflow for both packages, publishes nothing
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +17,22 @@ concurrency:
   group: release-${{ github.ref_name }}
 
 jobs:
+  npm-trust:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: npm trusts this workflow for both packages
+        run: |
+          oidc=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | jq -r .value)
+          for package in @coworkee%2fclient @coworkee%2fairworks; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $oidc" "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$package")
+            echo "$package: $code"
+            [ "$code" = 201 ] || exit 1
+          done
+
   release:
     # a published ide-v* release (IDE extensions, ide-release.yml) is no library release; changelog and npm need this job and skip with it
     if: startsWith(github.ref_name, 'v')
@@ -128,16 +146,14 @@ jobs:
           npm test
 
       - name: Publish
-        env:
-          # fallback when no trusted publisher is set up on npmjs.com for the packages
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # npm trusted publishing only (OIDC, set up on npmjs.com for release.yml); no token
         run: |
           for workspace in client airworks; do
             name=$(node -p "require('./$workspace/package.json').name")
             if npm view "$name@$NPM_VERSION" version >/dev/null 2>&1; then
               echo "$name@$NPM_VERSION is on npm already"
             elif ! npm publish --workspace "$workspace" --provenance --access public; then
-              echo "::notice title=npm::$name@$NPM_VERSION was not published: set up npm trusted publishing for this workflow or the NPM_TOKEN secret (see CONTINUE.md)."
+              echo "::notice title=npm::$name@$NPM_VERSION was not published: check the trusted publisher on npmjs.com (fgilde/CoworkeeLib, release.yml)."
               exit 0
             fi
           done
