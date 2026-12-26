@@ -5,7 +5,7 @@ description: "The developer portal of a Coworkee app: base address, authenticati
 
 # Developer portal
 
-The developer portal is a page of the app at `/developer` for the people who build on its API: other teams, customers, integrators. It shows where the API lives and how to authenticate, frames the default [reference UI](http-api.md#api-docs), offers SDKs that the app generates itself with [Kiota](https://learn.microsoft.com/openapi/kiota/), and links the OpenAPI documents of every API version.
+The developer portal is a page of the app at `/developer` for the people who build on its API: other teams, customers, integrators. It shows the address of the API and how to authenticate, and it embeds the default [reference UI](http-api.md#api-docs). It also offers SDKs that the app generates itself with [Kiota](https://learn.microsoft.com/openapi/kiota/) and links to the OpenAPI documents of every API version.
 
 ![The developer portal of a template app: the hero with base URL and versions, the two ways to authenticate with the header and curl snippets](../assets/screenshots/dev-portal-light.webp){ .shot loading=lazy }
 
@@ -18,7 +18,7 @@ coworkee new MyApp --developer-portal true          # new app
 coworkee add developerPortal                        # existing app
 ```
 
-Both add the package to the API project, `typeof(CoworkeeDeveloperModule)` to the `DependsOn` of the API module, `Coworkee:OpenApi:Portal: true` to the API's `appsettings.json` and two `NuGetAuditSuppress` lines to `Directory.Build.props`. By hand:
+Both commands add the package to the API project, `typeof(CoworkeeDeveloperModule)` to the `DependsOn` of the API module, `Coworkee:OpenApi:Portal: true` to the API's `appsettings.json` and two `NuGetAuditSuppress` lines to `Directory.Build.props`. To do it by hand:
 
 ```csharp title="MyApp.Api/MyAppApiModule.cs"
 [DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Developer.CoworkeeDeveloperModule))]
@@ -35,18 +35,18 @@ public sealed class MyAppApiModule : CoworkeeModule, IWebModule
 <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-6gw6-rv2g-25mg" />
 ```
 
-Without the suppressions NuGet audit reports the Kiota builder, and a build that treats warnings as errors fails. In Coworkee Studio the portal is the card *Developer portal* among the modules.
+Without the suppressions, NuGet audit reports the Kiota builder, and a build that treats warnings as errors fails. In Coworkee Studio, turn on the card *Developer portal* among the modules.
 
-With the portal on, the entry *Overview* of the [navigation group **API**](http-api.md#the-navigation-group-api) and `/api-docs` open the portal instead of the default reference UI. The portal is a library page with the key `developer`: `options.Pages.Disable("developer")` takes it and the entries *Overview*, *Reference* and *SDKs* away, `options.Pages.Replace("developer", "/my/portal")` sends Overview and `/api-docs` to your own page.
+When the portal is on, `/api-docs` and the entry *Overview* of the [navigation group **API**](http-api.md#the-navigation-group-api) open the portal instead of the default reference UI. The portal is a library page with the key `developer`. `options.Pages.Disable("developer")` removes it together with the entries *Overview*, *Reference* and *SDKs*. `options.Pages.Replace("developer", "/my/portal")` sends Overview and `/api-docs` to a page of your own.
 
 ## What it shows
 
 - **Overview**: the app's base address (the web host forwards the API, so clients call the app's own address), the API versions and links to the sections.
-- **Authentication**: requests in the browser run with the session of the signed-in user; scripts, servers and SDKs send a personal [API key](../security/api-keys.md) as `X-Api-Key` or as bearer token. *Create an API key* opens the user's keys; it shows only for users with `ApiKeys.Create`, and visitors who are not signed in get *Sign in to create an API key*.
-- **API reference**: a card per enabled UI (Swagger UI, Scalar, Redoc) and the default one framed in the page, in the app's colour mode.
-- **SDKs**: a card per language with the download, the install commands and the first call, all filled in with the app's address. With more than one API version a picker chooses the version.
+- **Authentication**: requests in the browser run with the session of the signed-in user. Scripts, servers and SDKs send a personal [API key](../security/api-keys.md) as `X-Api-Key` or as a bearer token. *Create an API key* opens the user's keys. The button only shows for users with `ApiKeys.Create`; visitors who are not signed in see *Sign in to create an API key*.
+- **API reference**: a card per enabled UI (Swagger UI, Scalar, Redoc) and the default one embedded in the page, in the app's colour mode.
+- **SDKs**: a card per language with the download, the install commands and the first call, all filled in with the app's address. With more than one API version you can choose the version.
 - **OpenAPI**: the document of each version for code generators, Postman or Insomnia.
-- **Web components**: with `Coworkee.Widgets.Server` in the API, the page `/developer/web-components` lists the app's [web components](web-components.md) and configures each one: attributes, a live preview with a publishable key and *Hostile CSS*, the embed snippet, events and CSS hooks. It does not need the portal option.
+- **Web components**: with `Coworkee.Widgets.Server` in the API, the page `/developer/web-components` lists the app's [web components](web-components.md). You can configure each one there: its attributes, a live preview with a publishable key and *Hostile CSS*, the embed snippet, events and CSS hooks. This page does not need the portal option.
 
 ![The SDK cards in the Midnight theme: TypeScript, C#, Python and Go, each with its download button, install commands and first call](../assets/screenshots/dev-portal-sdks-dark.webp){ .shot loading=lazy }
 
@@ -54,11 +54,11 @@ The page works on phones; the title wraps and the cards stack.
 
 ![The portal on a phone in the Forest theme](../assets/screenshots/dev-portal-phone-light.webp){ .shot loading=lazy width=300 }
 
-When the API cannot be reached (a 500, the API down behind the web host), the page says so and offers *Try again* instead of "Not found."; a failed SDK list has its own *Try again*.
+If the API cannot be reached (a 500, or the API is down behind the web host), the page says so and offers *Try again* instead of "Not found.". If only the SDK list fails to load, it has its own *Try again*.
 
 ## SDK downloads
 
-`GET /api/v1/developer/sdks?version=n` lists the languages with install commands, the first call and the file name of the download; `GET /api/v1/developer/sdks/{language}?version=n` returns the zip. Languages: `typescript`, `csharp`, `python`, `go` (Kiota's Java and PHP generators are left out, see the advisories above). Each zip holds the generated client, a project file and a README with the app's address and the API key:
+`GET /api/v1/developer/sdks?version=n` lists the languages with install commands, the first call and the file name of the download. `GET /api/v1/developer/sdks/{language}?version=n` returns the zip. The languages are `typescript`, `csharp`, `python` and `go`; Kiota's Java and PHP generators are left out because of the advisories above. Each zip holds the generated client, a project file and a README that covers the app's address and the API key:
 
 | Language | Project | Runtime |
 |---|---|---|
@@ -67,7 +67,11 @@ When the API cannot be reached (a 500, the API down behind the web host), the pa
 | Python | `requirements.txt`, package `myapp_sdk` | `microsoft-kiota-bundle` |
 | Go | `go.mod` | Kiota's Go libraries |
 
-The app generates an SDK the first time someone asks for it, from its own OpenAPI document of that version, and keeps it in memory per document hash, language and version: concurrent downloads of the same language wait for one generation, a new deployment with a changed API generates anew. A generation is bounded to 60 seconds (`503` with a problem response after that) and 64 MB; a failure answers `500` with a problem response and is tried again by a request after one minute (until then the same answer, so a language that fails every time does not keep Kiota busy). The README of a C# download is a working program:
+The app generates an SDK the first time someone asks for it, from its own OpenAPI document of that version. It keeps the result in memory per document hash, language and version. Concurrent downloads of the same language wait for one generation, and a new deployment with a changed API generates the SDK again.
+
+A generation may take at most 60 seconds (after that, the answer is `503` with a problem response) and 64 MB. If it fails, the answer is `500` with a problem response. For one minute every request gets that same answer; the next request after that tries again. This way a language that always fails does not keep Kiota busy.
+
+The README of a C# download is a working program:
 
 ```csharp
 var auth = new ApiKeyAuthenticationProvider(Environment.GetEnvironmentVariable("MYAPP_API_KEY")!, "X-Api-Key", ApiKeyAuthenticationProvider.KeyLocation.Header);
@@ -76,18 +80,18 @@ var client = new MyAppClient(adapter);
 var result = await client.Api.V1.Audit.GetAsync();
 ```
 
-The base address in READMEs and snippets is `Coworkee:Notifications:PublicAppUrl` when set, else the address the request came in at (through the web host its forwarded host).
+The base address in READMEs and snippets is `Coworkee:Notifications:PublicAppUrl`, if set. Otherwise it is the address the request came in at (through the web host, its forwarded host).
 
 ## Who may read it
 
-The portal follows the rule of the reference UIs, the setting **Developer.PortalAccess** (*Administration → Settings → System*, group *API documentation*):
+The portal follows the same rule as the reference UIs, the setting **Developer.PortalAccess** (*Administration → Settings → System*, group *API documentation*):
 
 | Value | Who |
 |---|---|
-| Signed in (default) | signed-in users with the permission `ApiDocs.View`; others see why they may not |
+| Signed in (default) | signed-in users with the permission `ApiDocs.View`; others see why they have no access |
 | Public | everyone, also without signing in: portal, reference UIs, OpenAPI documents and SDK downloads |
 
-In public mode a visitor who is not signed in tries requests out with an API key he enters in the reference UI; the web host never sends a session for him, and a request that carries its own API key acts as that key, never as the session of a signed-in user. Public mode shows nothing the OpenAPI document does not show already: what a request may do is still decided by the permissions of its user or key.
+In public mode, visitors who are not signed in can try requests out with an API key they enter in the reference UI. The web host never sends a session for them, and a request with its own API key acts as that key, never as the session of a signed-in user. Public mode shows nothing that the OpenAPI document does not show already. What a request may do still depends on the permissions of its user or key.
 
 ## Related
 

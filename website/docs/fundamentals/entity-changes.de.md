@@ -1,6 +1,8 @@
 # Änderungen an Entities
 
-Jedes Speichern wird einmal durchsucht. Jede angelegte, geänderte oder gelöschte Entity wird zu einer `EntityChange`: was (Typ, Id, Aktion, geänderte Werte), wer (`Actor`), wann (`At`), warum (`Reason`), der Trace der Anfrage (`CorrelationId`) und der Mandant (`TenantId`). Audit-Protokoll, Realtime, Webhooks und Elsa-Workflows werden aus diesem einen Durchlauf gespeist, und eigener Code kann ihm ebenfalls zuhören, dauerhaft oder im Prozess.
+Bei jedem Speichern geht Coworkee die geänderten Entities einmal durch. Jede angelegte, geänderte oder gelöschte Entity wird zu einer `EntityChange`. Sie sagt, was sich geändert hat (Typ, Id, Aktion, geänderte Werte), wer es war (`Actor`), wann (`At`) und warum (`Reason`), und enthält den Trace der Anfrage (`CorrelationId`) und den Mandanten (`TenantId`).
+
+Audit-Log, Realtime, Webhooks und Elsa-Workflows arbeiten alle mit diesen Änderungen. Auch dein eigener Code kann sie behandeln, entweder dauerhaft über die Outbox oder direkt im Prozess.
 
 ```csharp
 // die Form (Coworkee.Application.Events)
@@ -15,11 +17,11 @@ public record EntityChange : IDomainEvent
 }
 ```
 
-`Changes` folgen den [Audit-Regeln](../modules/auditing.md#audit-protokoll): `[Sensitive]`-Werte sind `"***"`, `[NotAudited]`-Typen und -Felder tragen keine Werte, Owned-Werte kommen als ein JSON-Objekt.
+Für `Changes` gelten die [Audit-Regeln](../modules/auditing.md#audit-protokoll): `[Sensitive]`-Werte sind `"***"`, `[NotAudited]`-Typen und -Felder haben keine Werte, und Owned-Werte kommen als ein JSON-Objekt an.
 
 ## Dauerhafte Handler
 
-Die Änderungen eines Typs veröffentlichen, dann behandeln. Jede Änderung eines veröffentlichten Typs schreibt im selben Speichern eine Outbox-Zeile; der Handler läuft nach dem Commit, einmal, bei Fehlern erneut, als der Benutzer und der Mandant, die gespeichert haben, auch auf einer anderen Instanz nach einem Neustart. Nicht veröffentlichte Typen kosten nichts.
+Zuerst veröffentlichst du die Änderungen eines Typs, dann behandelst du sie. Jede Änderung eines veröffentlichten Typs schreibt im selben Speichervorgang eine Outbox-Zeile. Der Handler läuft einmal nach dem Commit, als der Benutzer und der Mandant, die gespeichert haben, und wird bei Fehlern wiederholt. Nach einem Neustart kann er auch auf einer anderen Instanz laufen. Typen, die du nicht veröffentlichst, kosten nichts.
 
 ```csharp
 // im Modul
@@ -38,18 +40,18 @@ public sealed class NotifyWarehouse(INotifier notifier) : IEntityChangeHandler<O
 }
 ```
 
-Handler werden wie alle anderen gefunden (`AddMessagingFromAssembly`). `IEntityChangeHandler<T>` ist ein `IDomainEventHandler<EntityChange<T>>`, es gelten also derselbe Outbox-Prozessor, dieselben Wiederholungen und Metadaten.
+Handler werden wie alle anderen gefunden (`AddMessagingFromAssembly`). `IEntityChangeHandler<T>` ist ein `IDomainEventHandler<EntityChange<T>>`, also gelten derselbe Outbox-Prozessor, dieselben Wiederholungen und dieselben Metadaten.
 
-## Zuhörer im Prozess
+## Abonnenten im Prozess
 
-`IEntityEvents` meldet Code in diesem Prozess jedes Speichern nach seinem Commit: nichts wird gespeichert oder wiederholt, andere Instanzen hören nichts. Gut für Hosted Services, Caches, Diagnose und Tests:
+Über `IEntityEvents` erfährt Code in diesem Prozess von jedem Speichern nach dem Commit. Nichts wird gespeichert oder wiederholt, und andere Instanzen erfahren nichts davon. Das passt für Hosted Services, Caches, Diagnose und Tests:
 
 ```csharp
 using var subscription = entityEvents.Subscribe<EntityChange<Order>>((change, ct) => cache.EvictAsync(change.EntityId, ct));
 entityEvents.Subscribe<EntityChange>((change, ct) => { metrics.Count(change.EntityType, change.Action); return Task.CompletedTask; });
 ```
 
-Ein fehlerhafter Zuhörer wird protokolliert und lässt das Speichern nie scheitern. Ohne Zuhörer wird nichts aufgehoben.
+Schlägt ein Abonnent fehl, wird der Fehler protokolliert. Das Speichern scheitert daran nie. Ohne Abonnenten werden die Änderungen nicht aufgehoben.
 
 ## Warum: der Änderungsgrund
 
@@ -62,11 +64,21 @@ using (ChangeReason.Begin("Import from the ERP"))
 public sealed record CancelOrder(Guid Id, string? Reason) : ICommand<Result>, IHasChangeReason;   // die Pipeline öffnet den Bereich
 ```
 
-Der Grund landet auf jeder `EntityChange` und jedem Audit-Eintrag (`cw.AuditEntries.Reason`, höchstens 500 Zeichen), in `GET /api/v1/audit` (`AuditEntryDto.Reason`), im Verlauf eines Datensatzes (`EntityHistoryEntryDto.Reason`) und unter den Einträgen von `AuditTimeline` und `CoworkeeEntityHistory`.
+Der Grund steht an jeder `EntityChange` und jedem Audit-Eintrag (`cw.AuditEntries.Reason`, höchstens 500 Zeichen). Du findest ihn in `GET /api/v1/audit` (`AuditEntryDto.Reason`), im Verlauf eines Datensatzes (`EntityHistoryEntryDto.Reason`) und unter den Einträgen von `AuditTimeline` und `CoworkeeEntityHistory`.
 
-## Senken
+## Sinks
 
-Der Sammler läuft dort, wo das Audit-Protokoll schon immer lief (nach den Interceptoren für weiches Löschen, Audit-Felder und Mandant, vor Schnappschüssen und Outbox). Der letzte Interceptor des Speicherns gibt die Änderungen an die `IEntityChangeSink`s: im Speichern (Zeilen, die sie anlegen, werden mit der Änderung gespeichert), nach dem Commit, oder verworfen bei einem Fehler oder Rollback. Die Senken der Bibliothek sind Audit-Protokoll, Realtime (`EntityChanged`-Nutzlasten unverändert), Webhooks (`WebhookEntityChanged` unverändert), Elsa (`Watch<T>` schreibt `Coworkee.Workflows.Elsa.EntityChanged` wie bisher, ein weiches Löschen bleibt dort `Updated`) und die beiden oben. Eine eigene Senke:
+Die Änderungen werden an derselben Stelle gesammelt, an der das Audit-Log schon immer lief: nach den Interceptoren für Soft Delete, Audit-Felder und Mandant, vor Snapshots und Outbox. Der letzte Interceptor des Speicherns gibt sie an jeden `IEntityChangeSink` weiter. Ein Sink wird im Speichervorgang aufgerufen (Zeilen, die er anlegt, werden mit der Änderung gespeichert) und noch einmal nach dem Commit. Nach einem Fehler oder Rollback bekommt er stattdessen Bescheid, dass die Änderungen verworfen sind.
+
+Die Bibliothek hat diese Sinks:
+
+- das Audit-Log
+- Realtime (Payloads von `EntityChanged` unverändert)
+- Webhooks (`WebhookEntityChanged` unverändert)
+- Elsa (`Watch<T>` schreibt `Coworkee.Workflows.Elsa.EntityChanged` wie bisher, ein Soft Delete bleibt dort `Updated`)
+- die dauerhaften Handler und die Abonnenten im Prozess von oben
+
+Du kannst einen eigenen Sink ergänzen:
 
 ```csharp
 internal sealed class SearchIndexSink(SearchQueue queue) : IEntityChangeSink
@@ -83,4 +95,4 @@ internal sealed class SearchIndexSink(SearchQueue queue) : IEntityChangeSink
 services.AddScoped<IEntityChangeSink, SearchIndexSink>();
 ```
 
-`ExecuteUpdate` und `ExecuteDelete` umgehen den Change Tracker: Sie erzeugen keine Änderung, wie bisher.
+`ExecuteUpdate` und `ExecuteDelete` umgehen den Change Tracker und erzeugen deshalb weiterhin keine `EntityChange`.

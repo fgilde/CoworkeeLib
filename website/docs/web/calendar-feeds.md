@@ -1,6 +1,6 @@
 # Calendar feeds
 
-`Coworkee.Application.Calendar` writes iCalendar (RFC 5545) files: absences, appointments, deadlines, anything a calendar app should import or subscribe to. `Results.Ics(...)` in `Coworkee.AspNetCore.Http` serves one.
+`Coworkee.Application.Calendar` writes iCalendar files (RFC 5545) for anything a calendar app should import or subscribe to, such as absences, appointments or deadlines. `Results.Ics(...)` in `Coworkee.AspNetCore.Http` returns one from an endpoint.
 
 ```csharp
 using Coworkee.Application.Calendar;
@@ -29,10 +29,10 @@ return Results.Ics(calendar, "talks.ics"); // the same as a download
 | `IcsEvent.AllDay(uid, first, last, summary)` | Days from `first` to `last`, both included (`DTEND` is the day after `last`). |
 | `IcsCalendar` | `Name` (`X-WR-CALNAME`), `RefreshInterval` (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`), `ProductId`, `Stamp` (default now, used as `DTSTAMP`), `ToString()`. |
 
-Text is escaped (`\`, `;`, `,` and line breaks), parameters with `:;,` are quoted, and lines are folded after 75 octets without splitting a UTF-8 character, so long German or emoji text stays valid.
+Text is escaped (`\`, `;`, `,` and line breaks) and parameters with `:;,` are quoted. Lines are folded after 75 octets without splitting a UTF-8 character, so long text with umlauts or emoji stays valid.
 
 !!! note "Time zones"
-    `TZID` is written without a `VTIMEZONE` block. Google Calendar, Outlook and Apple Calendar know IANA ids; for strict parsers use UTC (`DateTimeOffset`) instead.
+    `TZID` is written without a `VTIMEZONE` block. Google Calendar, Outlook and Apple Calendar know IANA ids. For strict parsers, use UTC (`DateTimeOffset`) instead.
 
 ## Subscription feeds
 
@@ -54,7 +54,7 @@ app.MapGet("/api/v1/absences/ics/{token}", async (string token, AbsenceFeed feed
 ```
 
 - **Token:** 32 random bytes (`RandomNumberGenerator.GetHexString(64)`) per user and feed, stored with the user id. Renewing it revokes the old address. Look it up with `IgnoreQueryFilters()` and render as that user (`CurrentUserScope.Begin(new ImpersonatedUser(userId, tenantId))`), so the feed shows exactly what the user may see.
-- **Unknown token:** `404`, never `401` (calendar apps would ask for a password).
-- **Caching:** `private` keeps shared caches and proxies from storing a URL that is a secret; `max-age` of 5 to 60 minutes is enough, the apps refresh on their own schedule (Google every few hours, whatever `RefreshInterval` says). Do not add `no-store`: Outlook then refetches on every open.
+- **Unknown token:** `404`, never `401` (on a `401`, calendar apps would ask for a password).
+- **Caching:** `private` keeps shared caches and proxies from storing the secret URL. A `max-age` of 5 to 60 minutes is enough, because the apps refresh on their own schedule (Google every few hours, whatever `RefreshInterval` says). Do not add `no-store`: with it, Outlook fetches the feed again every time it is opened.
 - **Links:** offer `webcal://host/api/v1/absences/ics/{token}` next to the `https://` address; most apps open the subscribe dialog for `webcal`.
-- **Size:** limit the range (for example two months back, a year ahead) instead of the whole history.
+- **Size:** limit the range, for example to two months back and a year ahead, instead of sending the whole history.

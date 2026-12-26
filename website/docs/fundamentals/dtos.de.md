@@ -1,10 +1,10 @@
 # DTOs und Mapping
 
-DTOs lassen sich von Hand schreiben, und viele sind es auch: Requests, Dashboards und andere Formen, die keine Entity abbilden. Für DTOs, die eine Entity abbilden, erzeugt das optionale Paket `Coworkee.CodeGen` sie aus der Entity, zusammen mit dem Mapping in beide Richtungen. Es bringt den Source-Generator [Nextended.CodeGen](https://fgilde.github.io/Nextended/projects/codegen) mit; gemappt wird entweder mit einfachen Extension-Methoden oder mit einem [Mapperly](https://mapperly.riok.app/)-Mapper, pro Entity wählbar.
+DTOs kannst du von Hand schreiben, und bei Requests, Dashboards und anderen Formen, die keine Entity abbilden, wirst du das auch tun. DTOs, die eine Entity abbilden, erzeugt das optionale Paket `Coworkee.CodeGen`, zusammen mit dem Mapping in beide Richtungen. Es bringt den Source-Generator [Nextended.CodeGen](https://fgilde.github.io/Nextended/projects/codegen) mit. Für jede Entity wählst du, ob das Mapping einfache Extension-Methoden oder einen [Mapperly](https://mapperly.riok.app/)-Mapper verwendet.
 
 ## Einschalten
 
-Das Paket gehört in das Projekt mit den Entities, meist das Modulprojekt:
+Referenziere das Paket in dem Projekt, das die Entities enthält, meist im Modulprojekt:
 
 ```xml title="MyApp.Catalog/MyApp.Catalog.csproj"
 <PackageReference Include="Coworkee.CodeGen" />
@@ -12,7 +12,7 @@ Das Paket gehört in das Projekt mit den Entities, meist das Modulprojekt:
 <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
-Daneben liegt eine `codegen.json`. Das Paket findet sie über den Namen; ohne sie wird nichts erzeugt.
+Lege dann eine `codegen.json` neben die Projektdatei. Das Paket findet sie über den Namen; ohne sie wird nichts erzeugt.
 
 ```json title="MyApp.Catalog/codegen.json"
 {
@@ -31,17 +31,17 @@ Daneben liegt eine `codegen.json`. Das Paket findet sie über den Namen; ohne si
 
 | Einstellung | Wozu |
 |---|---|
-| `OutputPath` | Die DTOs landen im Contracts-Projekt, so teilen API, Blazor-Client und SDKs sie. Das Contracts-Projekt braucht dafür nichts. |
+| `OutputPath` | Die DTOs landen im Contracts-Projekt, damit API, Blazor-Client und SDKs sie gemeinsam nutzen. Am Contracts-Projekt musst du dafür nichts ändern. |
 | `MappingOutputPath` | Die Mappings bleiben im Modulprojekt, dem einzigen, das Entities und DTOs kennt. |
 | `Namespace` | Namespace der Mappings. Mit dem Root-Namespace des Moduls steht `brand.ToDto()` in jedem Handler ohne `using` bereit. |
 | `DeepProperties` | Übernimmt die `Id` aus `Entity` ins DTO. |
-| `PropertiesToIgnore` | Spalten, die kein DTO tragen soll. Ein Attribut kann eine eigene Liste setzen. |
+| `PropertiesToIgnore` | Spalten, die in keinem DTO stehen sollen. Ein Attribut kann eine eigene Liste setzen. |
 | `CreateFileHeaders: false` | Hält den Zeitstempel aus den Dateien heraus; ein Build ändert sie nur, wenn sich die Entity geändert hat. |
 | `DefaultMappingSettings` | Methodennamen; `ToDtoMethodName` ist standardmäßig `ToDto`. |
 
-Die erzeugten Dateien sind normale Quelldateien im Repository und werden im Pull Request geprüft wie jede andere Änderung. Neu geschrieben werden sie nur, wenn der Build eine geänderte Entity sieht; eine Änderung ist nach dem nächsten Build sichtbar. Wer eine Datei löscht, bekommt sie beim nächsten Build neu.
+Die erzeugten Dateien sind normale Quelldateien im Repository und werden im Pull Request geprüft wie jede andere Änderung. Sie werden nur neu geschrieben, wenn der Build eine geänderte Entity sieht, und du siehst die Änderung nach dem nächsten Build. Löschst du eine Datei, wird sie neu erzeugt.
 
-Geschrieben werden die Dateien, während das Modul kompiliert, also nach dem Build des Contracts-Projekts: Code, der ein neues DTO verwendet, kompiliert ab dem nächsten Build. Um ein handgeschriebenes DTO zu ersetzen, die Entity markieren und einmal bauen, solange das handgeschriebene DTO noch existiert, dann es und sein Mapping löschen.
+Die Dateien werden geschrieben, während das Modul kompiliert, also nach dem Build des Contracts-Projekts. Code, der ein neues DTO verwendet, kompiliert deshalb erst ab dem nächsten Build. Um ein handgeschriebenes DTO zu ersetzen, markierst du die Entity und baust einmal, solange das handgeschriebene DTO noch existiert. Danach löschst du es samt Mapping.
 
 ## Entities markieren
 
@@ -66,13 +66,13 @@ public partial class BrandDto : IBrandDto
 }
 ```
 
-`required`-Member bleiben `required`, nullbare bleiben nullbar, und die Klasse ist `partial`, das Contracts-Projekt kann sie also ergänzen. `[IgnoreOnGeneration]` an einer Property oder `PropertiesToIgnore` am Attribut lässt Member weg, `[GenerationPropertySetting(PropertyName = ...)]` benennt sie um. Alle Optionen stehen in der [Nextended.CodeGen-Referenz](https://fgilde.github.io/Nextended/projects/codegen).
+`required`-Member bleiben `required`, nullable Member bleiben nullable. Die Klasse ist `partial`, das Contracts-Projekt kann sie also ergänzen. `[IgnoreOnGeneration]` an einer Property oder `PropertiesToIgnore` am Attribut lässt Member weg, `[GenerationPropertySetting(PropertyName = ...)]` benennt sie um. Alle Optionen stehen in der [Nextended.CodeGen-Referenz](https://fgilde.github.io/Nextended/projects/codegen).
 
-`Coworkee.CodeGen` bringt Nextended.CodeGen 10.1.61 mit. Ein zweites `[AutoGenerateDto]` an einer Entity erzeugt ein weiteres DTO von ihr mit eigenem Mapping, eine *View* (eine andere Form für einen anderen Client, eine Listenzeile, einen Export): siehe [DTO-Views](https://fgilde.github.io/Nextended/de/projects/codegen#dto-views-mehrere-dtos-einer-entity). Eine Entity mit einem Attribut erzeugt dasselbe wie bisher.
+`Coworkee.CodeGen` bringt Nextended.CodeGen 10.1.61 mit. Ein zweites `[AutoGenerateDto]` an einer Entity erzeugt ein weiteres DTO mit eigenem Mapping, eine *View*: eine andere Form für einen anderen Client, eine Listenzeile oder einen Export. Siehe [DTO-Views](https://fgilde.github.io/Nextended/de/projects/codegen#dto-views-mehrere-dtos-einer-entity). Für eine Entity mit nur einem Attribut ändert sich nichts.
 
 ## Im Code konfigurieren (Fluent)
 
-Statt Attributen an den Entities (oder zusätzlich) konfiguriert eine Klasse im Modul, die von `CodeGenConfig` erbt, die Generierung: welche Entities ein DTO bekommen, ausgelassene oder umbenannte Member, Views, Reihenfolge der Member und Facetten. Das ist der Weg, wenn die Entities frei von Generierungs-Attributen bleiben müssen, etwa bei einem Modell, das aus einem anderen Repository kopiert wird. Attribute und `codegen.json` funktionieren weiter; die Fluent-Regeln verfeinern sie (json, dann Attribute, dann Fluent).
+Du kannst die Generierung auch in einer Klasse konfigurieren, die von `CodeGenConfig` erbt, statt mit Attributen an den Entities oder zusätzlich dazu. Dort legst du fest, welche Entities ein DTO bekommen, welche Member wegfallen oder anders heißen, dazu Views, Reihenfolge der Member und Facetten. Das passt, wenn die Entities frei von Generierungs-Attributen bleiben müssen, etwa bei einem Modell, das aus einem anderen Repository kopiert wird. Attribute und `codegen.json` funktionieren weiter. Die Reihenfolge ist json, dann Attribute, dann Fluent, und jede Stufe verfeinert die vorige.
 
 ```csharp title="MyApp.Catalog/CodeGen/CatalogCodeGen.cs"
 using Nextended.Core.CodeGen;
@@ -99,7 +99,13 @@ public sealed class CatalogCodeGen : CodeGenConfig
 }
 ```
 
-Die Klasse wird automatisch gefunden (jede Klasse im Projekt, die von `CodeGenConfig` oder `DtoConfig<T>` erbt); ihre Methoden beschreiben nur, beim Build läuft nichts davon. So registrierte Facetten erreichen die OData-Facetten wie `[ProvideFacet]` (siehe [Facetten ohne Attribute](../web/odata.md#facetten-ohne-attribute)); konfiguriert werden sie in der Assembly der Entity. Die Referenz zur [Fluent-Konfiguration](https://fgilde.github.io/Nextended/de/projects/codegen#fluent-konfiguration-empfohlen) listet jede Methode: Views mit `ViewDefaults`, `Order`/`OrderLast`, Facetten und `DeleteStaleFiles` für generierte Dateien, die nicht mehr geschrieben werden. Typen und Attribute gehen typisiert hinein (`Attribute<T>(args)`, `BaseType<T>()`, `Interface<T>()`), Namen über `nameof`, damit ein Umbenennen in der IDE die Konfiguration erreicht. Jeder generierte Typ trägt `[GeneratedCode("Nextended.CodeGen", null)]` (Coverage und Analyzer überspringen ihn); `Defaults(d => d.GeneratedCodeAttribute(false))` lässt es weg.
+Die Klasse wird automatisch gefunden (jede Klasse im Projekt, die von `CodeGenConfig` oder `DtoConfig<T>` erbt). Ihre Methoden beschreiben nur das Ergebnis; beim Build wird keine davon ausgeführt.
+
+So registrierte Facetten funktionieren in OData wie die mit `[ProvideFacet]` (siehe [Facetten ohne Attribute](../web/odata.md#facetten-ohne-attribute)). Konfiguriere sie in der Assembly der Entity.
+
+Die Referenz zur [Fluent-Konfiguration](https://fgilde.github.io/Nextended/de/projects/codegen#fluent-konfiguration-empfohlen) führt alle Methoden auf: Views mit `ViewDefaults`, `Order`/`OrderLast`, Facetten und `DeleteStaleFiles` für generierte Dateien, die nicht mehr geschrieben werden. Typen und Attribute übergibst du als Typargumente (`Attribute<T>(args)`, `BaseType<T>()`, `Interface<T>()`), Namen mit `nameof`. So ändert ein Umbenennen in der IDE auch die Konfiguration.
+
+Jeder generierte Typ hat das Attribut `[GeneratedCode("Nextended.CodeGen", null)]`, damit Coverage und Analyzer ihn überspringen. `Defaults(d => d.GeneratedCodeAttribute(false))` lässt es weg.
 
 ## Mapping mit Extension-Methoden
 
@@ -136,11 +142,11 @@ public static partial class ProductMapper
 }
 ```
 
-Über `UseStaticMapper` nutzt die verschachtelte `Brand` das Mapping von Brand, beide Strategien lassen sich also beliebig mischen.
+Über `UseStaticMapper` nutzt die verschachtelte `Brand` ihr eigenes Mapping. Du kannst beide Strategien also beliebig mischen.
 
 ### Eine erzeugte Methode überschreiben
 
-Der Mapper ist `partial`. Eine Methode mit demselben Namen im eigenen Teil der Klasse ersetzt die erzeugte, der erzeugte Teil lässt sie weg. Dasselbe gilt für das `[Mapper]`-Attribut, etwa um Einstellungen von Mapperly zu ändern.
+Der Mapper ist `partial`. Deklarierst du in deinem Teil der Klasse eine Methode mit demselben Namen, lässt der erzeugte Teil sie weg. Das gilt auch für das `[Mapper]`-Attribut, etwa um Einstellungen von Mapperly zu ändern.
 
 ```csharp title="MyApp.Catalog/ProductMapper.cs"
 public static partial class ProductMapper
@@ -153,38 +159,40 @@ public static partial class ProductMapper
 }
 ```
 
-Hier geht der Preis des Produkts auf Cent gerundet hinaus; alles andere mappt weiterhin Mapperly. Methoden werden über den Namen zugeordnet, ein eigenes `AssignTo` übernimmt also beide Richtungen.
+Hier wird der Satz (`Rate`) des Produkts auf Cent gerundet; alles andere mappt weiterhin Mapperly. Methoden werden über den Namen zugeordnet. Mit einem eigenen `AssignTo` übernimmst du also beide Richtungen.
 
-!!! note "Warum die Dateien auf der Platte liegen"
+!!! note "Warum die Dateien auf der Festplatte liegen"
     Source-Generatoren sehen die Ausgabe anderer Generatoren nicht. Mapperly kann nur einen Mapper implementieren, der als echte Datei existiert; deshalb braucht die Mapperly-Strategie `OutputPath` und `MappingOutputPath`. Fehlen sie, enthält der erzeugte Mapper einen Kompilierfehler, der genau das sagt.
 
-## Welche Variante
+## Welche Variante du wählst
 
 | | Extension-Methoden | Mapperly |
 |---|---|---|
 | Zusätzliches Paket | keins | `Riok.Mapperly` |
 | Eigene Logik | partielle Hooks vor und nach den Zuweisungen | Mapperly-Attribute an der eigenen Deklaration, jede Methode ersetzbar |
-| Prüfungen | keine, nicht abbildbare Member werden übersprungen | Mapperly meldet DTO-Member ohne Quelle |
+| Prüfungen | keine, nicht zugeordnete Member werden übersprungen | Mapperly meldet DTO-Member ohne Quelle |
 | Geeignet für | einfache DTOs | DTOs mit Umbenennungen, Konvertierungen oder verschachtelten Objekten |
 
 Enums sowie generische und abstrakte Entities mappen immer mit Extension-Methoden.
 
 ## Mit der CLI
 
-`coworkee module add`, `coworkee entity add` und `coworkee entity import` richten all das mit `--codegen` ein (MCP-Werkzeuge `add_module`, `add_entity`, `import_entities`: `codegen: true`):
+`coworkee module add`, `coworkee entity add` und `coworkee entity import` richten all das mit `--codegen` ein (MCP-Tools `add_module`, `add_entity`, `import_entities`: `codegen: true`):
 
 ```bash
 coworkee module add Crm --entity Customer -p Name:required:200 --codegen
 coworkee entity add Crm Contact -p Email:email:required -p Customer:ref=Customer:required --codegen --mapping Manual
 ```
 
-- Die Entity bekommt `[AutoGenerateDto(Namespace = "MyApp.Contracts.Crm")]`, mit `MappingStrategy = DtoMappingStrategy.Mapperly`, solange nicht `--mapping Manual` die Extension-Methoden verlangt. Das geschriebene DTO und Mapping entfallen; Handler, Endpunkte, Seite und API-Client nutzen das generierte `CustomerDto` und `ToDto()` genauso.
-- Das Modulprojekt verweist auf `Coworkee.CodeGen` und für Mapperly auf `Riok.Mapperly`; `Directory.Packages.props` bekommt ihre Versionen.
-- Neben dem Modulprojekt entsteht eine `codegen.json` wie oben, wenn es noch keine gibt; eine vorhandene wird nie geändert.
-- Am Ende baut die CLI das Modul einmal. Dieser Build bricht am noch ungesehenen DTO ab, schreibt aber die Dateien, sodass der nächste `dotnet build` (oder `coworkee migrations add`) kompiliert. Beide `Generated`-Ordner gehören mit der Entity ins Repository.
+- Die Entity bekommt `[AutoGenerateDto(Namespace = "MyApp.Contracts.Crm")]`, und zwar mit `MappingStrategy = DtoMappingStrategy.Mapperly`, wenn du nicht mit `--mapping Manual` die Extension-Methoden wählst. Die CLI schreibt dann kein eigenes DTO und Mapping; Handler, Endpunkte, Seite und API-Client nutzen das generierte `CustomerDto` und `ToDto()` genauso.
+- Das Modulprojekt referenziert `Coworkee.CodeGen` und für Mapperly `Riok.Mapperly`; `Directory.Packages.props` bekommt die Versionen.
+- Hat das Modulprojekt noch keine `codegen.json`, wird daneben eine wie oben angelegt. Eine vorhandene wird nie geändert.
+- Am Ende baut die CLI das Modul einmal. Dieser Build schlägt fehl, weil er das neue DTO noch nicht kennt, schreibt aber die Dateien. Der nächste `dotnet build` (oder `coworkee migrations add`) kompiliert dann. Committe beide `Generated`-Ordner zusammen mit der Entity.
 
-Mapperly ist der Standard, weil der Generator es für diese Entities vollständig umsetzt (verschachtelte DTOs über `UseStaticMapper`, ausgelassene Spalten über `MapperIgnoreTarget`, Überschreiben über den Namen) und Mapperly ein DTO-Member ohne Quelle beim Kompilieren meldet. Ein generiertes DTO enthält das generierte DTO einer referenzierten Entity; die CLI nimmt Referenzen deshalb nur auf Entities desselben Moduls an, deren DTO ebenfalls generiert wird, und hält inverse Collections mit `[IgnoreOnGeneration]` aus dem DTO heraus, was auch eine Schleife Auftrag -> Kunde -> Aufträge verhindert.
+Mapperly ist der Standard, weil der Generator es für diese Entities vollständig umsetzt: verschachtelte DTOs über `UseStaticMapper`, ausgelassene Spalten über `MapperIgnoreTarget`, Überschreiben über den Namen. Außerdem meldet Mapperly schon beim Kompilieren, wenn ein DTO-Member keine Quelle hat.
+
+Ein generiertes DTO enthält das generierte DTO einer referenzierten Entity. Die CLI akzeptiert deshalb nur Referenzen auf Entities desselben Moduls, deren DTO ebenfalls generiert wird. Inverse Collections hält sie mit `[IgnoreOnGeneration]` aus dem DTO heraus, was auch eine Schleife Auftrag -> Kunde -> Aufträge verhindert.
 
 ## Ohne das Paket
 
-Ohne `Coworkee.CodeGen` ändert sich nichts: DTOs und Mappings von Hand schreiben oder den Mapper der Wahl verwenden. Wird das Paket später entfernt, bleiben die erzeugten Dateien erhalten und sind ab dann normaler Quellcode.
+`Coworkee.CodeGen` ist nicht nötig: Du kannst DTOs und Mappings von Hand schreiben oder einen Mapper deiner Wahl verwenden. Entfernst du das Paket später, bleiben die erzeugten Dateien erhalten und sind ab dann normaler Quellcode.

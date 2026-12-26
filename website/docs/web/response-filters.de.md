@@ -1,6 +1,6 @@
 # Response-Filter
 
-Ein Response-Filter ändert, was ein Endpunkt zurückgibt, abhängig davon, wer fragt, ohne den Handler anzufassen. Coworkee bindet [Nextended.ResponseFilters](https://github.com/fgilde/Nextended) für Minimal-APIs und MVC an.
+Ein Response-Filter ändert, was ein Endpunkt zurückgibt, je nachdem, wer fragt. Der Handler bleibt dabei, wie er ist. Coworkee bindet [Nextended.ResponseFilters](https://github.com/fgilde/Nextended) für Minimal-APIs und MVC ein.
 
 ```csharp title="MyApp.Catalog/ResponseFilters/DashboardResponseFilter.cs"
 using Coworkee.ResponseFilters;
@@ -20,7 +20,9 @@ internal sealed class DashboardResponseFilter : ResponseFilter<DashboardDto>
 context.Services.AddCoworkeeResponseFilters([typeof(MyAppCatalogModule).Assembly]);
 ```
 
-`AddCoworkeeResponseFilters` findet alle Filter in den angegebenen Assemblies und wendet sie auf jede mit `MapCoworkeeApi` angelegte Gruppe und auf MVC-Ergebnisse an. Antworten, die außerhalb eines Endpunkt-Ergebnisses geschrieben werden, bekommen dieselbe Form: die Treffer des Streams der globalen Suche (`IResponseShaper`) und die Ergebnisse, die die Werkzeuge des Assistenten und von MCP an das Modell geben, damit eine Eigenschaft, die ein Filter ausblendet, nicht über sie durchsickert. Das optionale zweite Argument konfiguriert die `ResponseFilterOptions` von Nextended.
+`AddCoworkeeResponseFilters` findet alle Filter in den angegebenen Assemblies und wendet sie auf MVC-Ergebnisse und auf jede Gruppe an, die mit `MapCoworkeeApi` angelegt wurde. Das optionale zweite Argument konfiguriert die `ResponseFilterOptions` von Nextended.
+
+Die Filter gelten auch für Daten, die nicht über ein Endpunkt-Ergebnis hinausgehen: die Treffer im Stream der globalen Suche (`IResponseShaper`) und die Ergebnisse, die die Tools des Assistenten und von MCP an das Modell geben. Eine Eigenschaft, die ein Filter ausblendet, wird also auch dort nicht sichtbar.
 
 ## Regeln
 
@@ -34,4 +36,4 @@ context.Services.AddCoworkeeResponseFilters([typeof(MyAppCatalogModule).Assembly
 Jede Regel endet mit einer Bedingung: `.Always()`, `.When(...)`, `.Unless(...)` oder den Coworkee-Kurzformen `.WhenGranted(permission)` und `.UnlessGranted(permission)`.
 
 !!! info "OData"
-    OData serialisiert seine Ergebnisse selbst. Die Filter lassen sie aus; blende interne Eigenschaften im Modell aus (`AddODataEntity<T>(set, permission, x => x.Secret)`) und schränke Zeilen mit einem [Entity-Filter](odata.md#regeln-pro-zeile) ein.
+    OData serialisiert seine Ergebnisse selbst, Response-Filter gelten dort also nicht. Blende interne Eigenschaften stattdessen im Modell aus (`AddODataEntity<T>(set, permission, x => x.Secret)`) und schränke Zeilen mit einem [Entity-Filter](odata.md#regeln-pro-zeile) ein.
