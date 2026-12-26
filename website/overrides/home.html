@@ -53,6 +53,8 @@
   "ide_doc": ("IDE-Erweiterungen" if de else "IDE extensions"),
   "ide_vs": ("Für Visual Studio" if de else "For Visual Studio"),
   "ide_rider": ("Für Rider" if de else "For Rider"),
+  "ide_more": ("Weitere Wege" if de else "Other ways"),
+  "ide_download": ("Direkt herunterladen" if de else "Download directly"),
   "ide_version": ("Version" if de else "Version"),
   "ide_meta": ("Visual Studio 2022 (ab 17.14) und 2026 · Rider ab 2024.3 · im <a href=\"https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee\">Visual Studio Marketplace</a> oder in Coworkee Studio unter <em>Erweiterungen</em>" if de else "Visual Studio 2022 (17.14 or newer) and 2026 · Rider 2024.3 or newer · on the <a href=\"https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee\">Visual Studio Marketplace</a> or in Coworkee Studio under <em>Extensions</em>"),
   "ide_chips": (["Module", "Entities", "Migrationen", "Texte", "Optionen", "Berechtigungen", "Datenbank", "Start"] if de else ["Modules", "Entities", "Migrations", "Texts", "Options", "Permissions", "Database", "Run"]),
@@ -555,8 +557,21 @@
           <p>{{ t.ide_t }}</p>
           <ul class="cw-ai__chips cw-ide__chips">{% for c in t.ide_chips %}<li><span>{{ c }}</span></li>{% endfor %}</ul>
           <div class="cw-ide__actions">
-            <a class="cw-btn cw-btn--primary" href="{{ config.extra.ide.vsix }}" download>{% include ".icons/material/microsoft-visual-studio.svg" %}{{ t.ide_vs }}</a>
-            <a class="cw-btn cw-btn--primary" href="{{ config.extra.ide.zip }}" download>{% include ".icons/simple/rider.svg" %}{{ t.ide_rider }}</a>
+            {# the button opens the marketplace page; the direct download is the second entry of its menu #}
+            {% for label, icon, market, market_name, file, kind in [
+              (t.ide_vs, ".icons/material/microsoft-visual-studio.svg", "https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee", "Visual Studio Marketplace", config.extra.ide.vsix, ".vsix"),
+              (t.ide_rider, ".icons/simple/rider.svg", "https://plugins.jetbrains.com/plugin/de.coworkee.ide", "JetBrains Marketplace", config.extra.ide.zip, ".zip")] %}
+            <div class="cw-split">
+              <a class="cw-btn cw-btn--primary" href="{{ market }}">{% include icon %}{{ label }}</a>
+              <details class="cw-split__more">
+                <summary class="cw-btn cw-btn--primary" aria-label="{{ label }}: {{ t.ide_more }}">{% include ".icons/material/chevron-down.svg" %}</summary>
+                <div class="cw-split__menu">
+                  <a href="{{ market }}">{% include ".icons/material/store.svg" %}{{ market_name }}</a>
+                  <a href="{{ file }}" download>{% include ".icons/material/download.svg" %}{{ t.ide_download }} ({{ kind }})</a>
+                </div>
+              </details>
+            </div>
+            {% endfor %}
           </div>
           <p class="cw-ide__meta">{% if config.extra.ide.version %}{{ t.ide_version }} {{ config.extra.ide.version }} · {% endif %}{{ t.ide_meta }}</p>
           <p><a href="{{ (base ~ 'getting-started/ide-extensions/') | url }}">{{ t.ide_doc }} {% include ".icons/material/arrow-right.svg" %}</a></p>
@@ -808,6 +823,9 @@
       };
       flipbox.addEventListener("cancel", e => { e.preventDefault(); closeCard(); });
       flipbox.addEventListener("click", e => { if (e.target === flipbox || e.target.closest(".cw-flipcard__close")) closeCard(); });
+
+      // a click elsewhere closes the menu of a split button
+      document.addEventListener("click", e => document.querySelectorAll(".cw-split__more[open]").forEach(d => d.contains(e.target) || (d.open = false)));
 
       // the contact widgets take the Ocean colors and fade in once when they come into view
       const connect = document.querySelector(".cw-connect");
