@@ -45,7 +45,7 @@ dotnet run --project src/MyApp.AppHost
 
 ![Die Startseite der Demo-App](../assets/screenshots/home.png){ .shot }
 
-Der Migrationsdienst spielt die Migrationen ein und legt die Benutzer an, bevor die anderen Dienste starten; Benutzer und Passwörter stehen in der `LOGIN.md` der Solution (sie kommen aus `src/MyApp.Migrations/DemoUsers.cs`). Die Anmeldeseite bietet zusätzlich **Sign in with Keycloak** an, mit denselben Benutzern und Passwörtern.
+Der Migrationsdienst spielt die Migrationen ein und legt die Benutzer an, bevor die anderen Dienste starten; Benutzer und Passwörter stehen in der `LOGIN.md` der Solution (sie kommen aus `src/MyApp.Migrations/DemoUsers.cs`). Die Anmeldeseite bietet zusätzlich **Mit Keycloak anmelden** an, mit denselben Benutzern und Passwörtern.
 
 ![Anmeldeseite mit Keycloak](../assets/screenshots/login.png){ .shot }
 

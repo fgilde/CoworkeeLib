@@ -151,7 +151,7 @@ services.ConfigureFacet<Shipment>(x => x.OriginCountry, f => { f.Display = Facet
 
 `LabelPath` ist ein Dynamic-LINQ-Ausdruck. Heißt eine Navigation wie eines seiner Schlüsselwörter (`Parent`, `It`, `Root`, `New`, ...), braucht sie das Präfix `it.`: `LabelPath = "it.Parent.Name"`. Ohne das Präfix schlägt die Facettenabfrage fehl. `coworkee entity add` schreibt immer `it.`.
 
-Fordert der Request mit `Prefer: odata.include-annotations="cn.facets"` Facetten an (oder mit `"*"`, außer die Route schaltet das ab), enthält die Seite die Facettengruppen unter `@cn.facets`: jede Option mit ihrer Beschriftung, ihrer Anzahl und dem OData-Filterfragment, das sie setzt. Die Zahlen folgen dem aktuellen Filter, wie man es von Filtern in einem Shop kennt.
+Fordert die Anfrage mit `Prefer: odata.include-annotations="cn.facets"` Facetten an (oder mit `"*"`, außer die Route schaltet das ab), enthält die Seite die Facettengruppen unter `@cn.facets`: jede Option mit ihrer Beschriftung, ihrer Anzahl und dem OData-Filterfragment, das sie setzt. Die Zahlen folgen dem aktuellen Filter, wie man es von Filtern in einem Shop kennt.
 
 - Enum-Optionen haben den Membernamen als Wert und Filter (`Status eq 'Shipped'`) und ihren `[Display]`-Namen als Beschriftung. `[Flags]`-Enums führen jedes Flag einzeln auf (`Options has 'Express'`).
 - Zahlenbereiche und Datumswerte kommen mit kleinstem und größtem Wert und einem Histogramm.

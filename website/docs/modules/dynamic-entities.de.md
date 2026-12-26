@@ -349,7 +349,7 @@ REST: `GET /api/v1/dynamic-mappings` (`?source=`), `GET .../fields?source=&targe
 
 ## Berechtigungen und Mandanten
 
-Jedes Schema definiert die Berechtigungen `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` und `.Export` (`DynamicEntitiesPermissions.View("Move")`). Im Rollen-Editor stehen sie unter *Dynamic entities* mit dem Titel des Schemas. Administratoren haben sie über die Systemrolle *Admin*. Eine Eigenschaft kann eine eigene Leseberechtigung haben, ohne die der Wert in Listen, Dialogen und OData verborgen ist, und eine eigene Schreibberechtigung. Mit dem Berechtigungsmodus *Owner* nutzt ein Schema die Berechtigungen des Schemas, zu dem es gehört.
+Jedes Schema definiert die Berechtigungen `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` und `.Export` (`DynamicEntitiesPermissions.View("Move")`). Im Rollen-Editor hat jedes Schema eine eigene Gruppe mit seinem Titel. Administratoren haben sie über die Systemrolle *Admin*. Eine Eigenschaft kann eine eigene Leseberechtigung haben, ohne die der Wert in Listen, Dialogen und OData verborgen ist, und eine eigene Schreibberechtigung. Mit dem Berechtigungsmodus *Owner* nutzt ein Schema die Berechtigungen des Schemas, zu dem es gehört.
 
 Datensätze sind nach Mandanten getrennt (`TenantId`, der Abfragefilter des Mandanten), und ein Schema kann auf ausgewählte Mandanten beschränkt werden. [Datenfilter](../features/data-filters.md) gelten für dynamische Sets wie für kompilierte.
 
@@ -428,7 +428,7 @@ public override void ConfigureServices(ModuleServiceContext context) => context.
     }));
 ```
 
-Rufe das in einem Modul der App auf (in seinem `ConfigureServices`), damit auch der Migrations-Host es sieht. Ein Schema kann nur auf Schemas verweisen, die vor ihm deklariert oder schon veröffentlicht sind.
+Rufe das in einem Modul der App auf (in seinem `ConfigureServices`), damit auch der Migrationsdienst es sieht. Ein Schema kann nur auf Schemas verweisen, die vor ihm deklariert oder schon veröffentlicht sind.
 
 Der Seed-Contributor `CodeSchemaSync` (Order -100, einmal pro Lauf) veröffentlicht die Schemas, wenn die Migrationen laufen. Ein fehlendes Schema wird Version 1 (`Source = Code`), eine geänderte Deklaration die nächste Version; ändern sich nur Titel oder Reihenfolge, wird die aktuelle Version angepasst. Entfernst du eine deklarierte Eigenschaft oder änderst ihren Typ, stoppt der Seed mit einer Meldung, die Schema und Eigenschaft nennt, und nichts wird geschrieben. Seed-Contributors mit höherer Order laufen danach und können schon Datensätze der neuen Sets schreiben, wie es `DemoRecords` in der Demo tut.
 

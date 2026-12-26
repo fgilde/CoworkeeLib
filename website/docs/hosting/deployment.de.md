@@ -350,7 +350,7 @@ Die Zusammenfassung zeigt, dass alles in diese eine Ressourcengruppe geht. **Dep
 coworkee deploy azure --github --location germanywestcentral --branches main develop 'release/*'
 ```
 
-Der Befehl schreibt `.github/workflows/deploy-azure.yml`: Jeder Push auf einen der Branches deployt diesen Branch mit `coworkee deploy azure --apply` in eine eigene Ressourcengruppe. Denselben Workflow bekommst du mit der Option `deployWorkflow`, entweder beim Anlegen der App (`coworkee new --deploy-workflow azure`, die Spezifikation, die Tooling-Optionen im Studio) oder später (`coworkee add deployWorkflow azure deployBranches main,develop`). Seine Einstellungen:
+Der Befehl schreibt `.github/workflows/deploy-azure.yml`: Jeder Push auf einen der Branches deployt diesen Branch mit `coworkee deploy azure --apply` in eine eigene Ressourcengruppe. Denselben Workflow bekommst du mit der Option `deployWorkflow`, entweder beim Anlegen der App (`coworkee new --deploy-workflow azure`, die Spezifikation, die Gruppe *Werkzeuge* im Studio) oder später (`coworkee add deployWorkflow azure deployBranches main,develop`). Seine Einstellungen:
 
 | Einstellung | `deploy azure --github` | Option | Standard |
 |---|---|---|---|

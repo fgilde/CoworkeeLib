@@ -349,7 +349,7 @@ REST: `GET /api/v1/dynamic-mappings` (`?source=`), `GET .../fields?source=&targe
 
 ## Permissions and tenants
 
-Each schema defines the permissions `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` and `.Export` (`DynamicEntitiesPermissions.View("Move")`). In the role editor they are under *Dynamic entities* with the schema's title. Administrators have them through the system role *Admin*. A property can have its own read permission, without which the value is hidden in lists, dialogs and OData, and its own write permission. With the permission mode *Owner*, a schema uses the permissions of the schema it belongs to.
+Each schema defines the permissions `Dynamic.<Key>.View`, `.Create`, `.Edit`, `.Delete`, `.Import` and `.Export` (`DynamicEntitiesPermissions.View("Move")`). In the role editor each schema has a group of its own with its title. Administrators have them through the system role *Admin*. A property can have its own read permission, without which the value is hidden in lists, dialogs and OData, and its own write permission. With the permission mode *Owner*, a schema uses the permissions of the schema it belongs to.
 
 Records are kept per tenant (`TenantId`, the tenant's query filter), and a schema can be limited to chosen tenants. [Data filters](../features/data-filters.md) apply to dynamic sets as they do to compiled ones.
 
