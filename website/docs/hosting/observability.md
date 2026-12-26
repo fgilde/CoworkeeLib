@@ -7,7 +7,7 @@ Two development tools run next to the app in the Aspire app host, both on by def
 - **Grafana** with Prometheus, Loki, Tempo and an OpenTelemetry collector: the metrics, logs and traces of every service, the app database and ready dashboards.
 - **WebDataStudio**: the app database in the browser, with tables, SQL, charts and exports.
 
-Both sign in with the app's administrator (the same email and password as in the app, see `LOGIN.md`) and the administrators of the system tenant also at the app's auth server (through [Keycloak](../security/authentication.md) when it is on). They come from the packages `Nextended.Aspire.Hosting.Grafana` and `Nextended.Aspire.Hosting.WebDataStudio`, which `Coworkee.Aspire` brings along.
+You sign in to both with the app's administrator (the same email and password as in the app, see `LOGIN.md`). The administrators of the system tenant can also sign in at the app's auth server (through [Keycloak](../security/authentication.md) when it is on). The tools come from the packages `Nextended.Aspire.Hosting.Grafana` and `Nextended.Aspire.Hosting.WebDataStudio`, which `Coworkee.Aspire` brings along.
 
 ![Grafana overview dashboard](../assets/screenshots/grafana-overview-dark.webp)
 
@@ -19,13 +19,15 @@ Both sign in with the app's administrator (the same email and password as in the
 | `prometheus` | metrics of the services, sent by the collector (7 days) |
 | `loki` | logs of the services |
 | `tempo` | traces of the services, with links to their logs |
-| `otel-collector` | receives OTLP from the services and hands it to the three |
+| `otel-collector` | receives OTLP from the services and passes it on to Prometheus, Loki and Tempo |
 | `postgres-exporter` | Postgres server metrics (with Postgres only) |
 | `webdatastudio` | WebDataStudio with the connection `MYAPP` to the app database |
 
-With an auth server in the app host, Prometheus' own web interface is reachable too, behind a sign-in proxy (`prometheus-signin`, [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)) for the administrators of the system tenant: the Services page lists it as *Prometheus*, a deployment publishes the proxy (Docker Compose `127.0.0.1:8102`) unless `coworkee deploy --without prometheus`. WebDataStudio also gets a connection to the Redis container (`REDIS`) when the app has one; the database card of the [System status](../features/blazor-ui.md#system-status) links WebDataStudio, the cache card WebDataStudio, Redis Commander and RedisInsight ([Redis](redis.md#redis-commander-and-redisinsight)).
+With an auth server in the app host, you can also open Prometheus' own web interface. It is behind a sign-in proxy (`prometheus-signin`, [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)) for the administrators of the system tenant. The Services page lists it as *Prometheus*, and a deployment publishes the proxy (Docker Compose `127.0.0.1:8102`) unless you use `coworkee deploy --without prometheus`.
 
-The services keep sending to the Aspire dashboard; the generated service defaults send the same metrics, logs and traces to the collector as well (setting `GRAFANA_OTLP_ENDPOINT`, which the app host sets). They also record the meters of Entity Framework Core and Npgsql.
+If the app has a Redis container, WebDataStudio also gets a connection to it (`REDIS`). In the [System status](../features/blazor-ui.md#system-status) the database card links to WebDataStudio, and the cache card to WebDataStudio, Redis Commander and RedisInsight ([Redis](redis.md#redis-commander-and-redisinsight)).
+
+The services still send to the Aspire dashboard. The generated service defaults send the same metrics, logs and traces to the collector as well (setting `GRAFANA_OTLP_ENDPOINT`, which the app host sets). They also record the meters of Entity Framework Core and Npgsql.
 
 ![Prometheus behind its sign-in proxy: requests per second per service](../assets/screenshots/prometheus-light.webp){ .shot loading=lazy }
 
@@ -40,7 +42,7 @@ The services keep sending to the Aspire dashboard; the generated service default
 | App data | users, active users, sign-ins today and this week, tenants, roles, sign-ins and new users over time, last sign-ins, users per role, outbox pending and failing, events through the outbox, background jobs by state, open and failed jobs (Postgres and SQL Server) |
 | Logs and traces | all logs with service, level and text filters, log volume per service, traces with errors, slowest traces |
 
-Every dashboard filters by service and links to the others. They are provisioned on every start: change a copy (*Save as*) if you want to keep your own version.
+Every dashboard filters by service and links to the others. The dashboards are provisioned again on every start, so save a copy (*Save as*) if you want to keep your own version.
 
 ![App data dashboard](../assets/screenshots/grafana-app-data-light.webp)
 
@@ -70,13 +72,15 @@ options.Administrator = new(administrator.Email, administrator.Password);
 
 Without `options.Administrator` both tools get the user `admin` with a generated password: the parameter `myapp-admin-password` in the Aspire dashboard.
 
-With an auth server in the app host, each tool gets a confidential client of it (`myapp-grafana`, `myapp-webdatastudio`) with its redirect address, not shown in the launcher. The auth server lets only administrators of the system tenant through (`SystemAdministratorsOnly`), everybody else gets `access_denied`, so whoever comes that way is an admin of the tool; a user of the auth server with the administrator's email is the same Grafana user. With Keycloak on, the auth server sends you on to Keycloak as for the app; the tools have no clients in the realm. The containers reach the auth server over the container network and the browser at its own address, see [Tools sign in at the auth server](aspire.md#tools-sign-in-at-the-auth-server).
+With an auth server in the app host, each tool gets a confidential client there (`myapp-grafana`, `myapp-webdatastudio`) with its redirect address, not shown in the launcher. The auth server lets in only administrators of the system tenant (`SystemAdministratorsOnly`); everybody else gets `access_denied`. So whoever signs in that way is an admin of the tool, and a user of the auth server with the administrator's email is the same Grafana user.
+
+With Keycloak on, the auth server sends you on to Keycloak, as it does for the app; the tools have no clients in the realm. The containers reach the auth server over the container network and the browser at its own address, see [Tools sign in at the auth server](aspire.md#tools-sign-in-at-the-auth-server).
 
 ## Switching them on and off
 
 ### CLI
 
-Both options are on unless switched off:
+Both options are on unless you switch them off:
 
 ```bash
 coworkee new Shop --grafana false --web-data-studio false
@@ -102,7 +106,7 @@ coworkee new Shop --grafana false --web-data-studio false
 
 ### App host
 
-In an existing app, the lines in `src/MyApp.AppHost/AppHost.cs` are what switches them; delete a line (or call `WithoutGrafana()` / `WithoutWebDataStudio()`) to turn the tool off, add it to turn it on:
+In an existing app, the lines in `src/MyApp.AppHost/AppHost.cs` switch the tools. To turn one off, delete its line (or call `WithoutGrafana()` / `WithoutWebDataStudio()`); to turn it on, add the line:
 
 ```csharp
 var app = builder.AddCoworkeeApp("myapp", options =>
@@ -116,7 +120,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 
 `DemoUsers` needs `using MyApp.Migrations;`. Both calls take a callback for the resource, e.g. `options.UseGrafana(grafana => grafana.WithDataVolume())` or `options.UseWebDataStudio(studio => studio.WithReadOnly())`; afterwards `app.Grafana` and `app.WebDataStudio` are the resource builders.
 
-An app created before these options also needs the second exporter in `MyApp.ServiceDefaults/Extensions.cs` to fill Grafana with its telemetry:
+An app created before these options also needs the second exporter in `MyApp.ServiceDefaults/Extensions.cs`, so that Grafana gets its telemetry:
 
 ```csharp
 if (builder.Configuration["GRAFANA_OTLP_ENDPOINT"] is { Length: > 0 } grafana)
@@ -131,7 +135,7 @@ if (builder.Configuration["GRAFANA_OTLP_ENDPOINT"] is { Length: > 0 } grafana)
 }
 ```
 
-`GRAFANA_OTLP_PROTOCOL` is `http/protobuf` in a deployment (gRPC while running). Here `telemetry` is the `builder.Services.AddOpenTelemetry()` builder, and the Aspire dashboard exporter is added per signal (`AddOtlpExporter()`) instead of `UseOtlpExporter()`, which cannot be combined with a second exporter.
+`GRAFANA_OTLP_PROTOCOL` is `http/protobuf` in a deployment (gRPC in a local run). Here `telemetry` is the `builder.Services.AddOpenTelemetry()` builder, and the Aspire dashboard exporter is added per signal (`AddOtlpExporter()`) instead of `UseOtlpExporter()`, which cannot be combined with a second exporter.
 
 
 ## SigNoz
@@ -155,7 +159,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 | `signoz-clickhouse` | the telemetry store, with ClickHouse Keeper inside (no ZooKeeper container) |
 | `signoz-signin` | oauth2-proxy in front of SigNoz: the sign-in at the app's auth server (apps with an auth server) |
 
-The services keep sending to the Aspire dashboard and Grafana. The service defaults send the same telemetry to SigNoz as well, through the settings `SIGNOZ_OTLP_ENDPOINT` and `SIGNOZ_OTLP_PROTOCOL`, which the app host sets only when SigNoz runs. Without `UseSigNoz()` none of it starts and the services export nothing extra.
+The services still send to the Aspire dashboard and Grafana. The service defaults send the same telemetry to SigNoz as well, through the settings `SIGNOZ_OTLP_ENDPOINT` and `SIGNOZ_OTLP_PROTOCOL`, which the app host sets only when SigNoz runs. Without `UseSigNoz()` none of it starts and the services export nothing extra.
 
 **Dashboards** (tag `stack:aspire`, each filtered by service):
 
@@ -174,7 +178,7 @@ The services keep sending to the Aspire dashboard and Grafana. The service defau
 
 Dashboards and rules are created when missing. A deleted one comes back on the next start.
 
-**Signing in.** SigNoz's own single sign-on (OIDC, SAML) is part of its enterprise edition. So the app host puts oauth2-proxy in front of it, as it does for Kibana. The browser signs in at the app's auth server (through Keycloak when it is on), only administrators of the system tenant get through, and SigNoz acts as its admin for each of them. SigNoz itself then has no public address.
+**Signing in.** SigNoz's own single sign-on (OIDC, SAML) is part of its enterprise edition. So the app host puts oauth2-proxy in front of it, as it does for Kibana. The browser signs in at the app's auth server (through Keycloak when it is on), only administrators of the system tenant get through, and each of them works in SigNoz as its admin. SigNoz itself then has no public address.
 
 SigNoz's admin user is the app's administrator when the password meets SigNoz's rule: 12 characters with upper and lower case, a digit and a symbol. The template's password and a deployment's meet it. Otherwise the admin is `admin@signoz.local` with the generated parameter `signoz-password`.
 
@@ -192,7 +196,7 @@ if (builder.Configuration["SIGNOZ_OTLP_ENDPOINT"] is { Length: > 0 } signoz)
 }
 ```
 
-To switch it on, use any of:
+You can switch it on in any of these ways:
 
 - `coworkee new Shop --signoz true`
 - `coworkee add signoz`
@@ -200,11 +204,11 @@ To switch it on, use any of:
 - `"signoz": true` in a spec
 
 !!! note "In a deployment"
-    `coworkee deploy` takes SigNoz along like Grafana; `--without signoz` leaves it out.
+    `coworkee deploy` deploys SigNoz like Grafana; `--without signoz` leaves it out.
 
     - Its configuration, dashboards and alert rules are built into the images.
     - ClickHouse and SigNoz get volumes (`<app>-signoz-clickhouse-data`, `<app>-signoz-data`), and the proxy gets a public address.
-    - On Azure, ClickHouse gets no volume: Azure Files over SMB lets it neither set file times nor make hard links, so its inserts fail. The telemetry lives in the container and is gone after a restart; keeping it needs an NFS share (premium storage, an environment in a VNet).
+    - On Azure, ClickHouse gets no volume: on Azure Files over SMB it can neither set file times nor make hard links, so its inserts fail. The telemetry is stored in the container and is gone after a restart; to keep it you need an NFS share (premium storage, an environment in a VNet).
     - On Azure, ClickHouse gets 1 CPU and 2 GiB.
     - ClickHouse is published on TCP 29000 (Container Apps reserves 19000) and the collector takes OTLP over HTTP on 14318, so both stacks fit into one Container Apps environment.
 
@@ -218,4 +222,4 @@ To switch it on, use any of:
 | `UseDatabase(...)` | no database datasource | connection with the supplied connection string |
 
 !!! note "In a deployment"
-    Both tools go along with `coworkee deploy`: Grafana's configuration and the app's dashboards are built into its images, WebDataStudio gets a volume, both get a public address behind your proxy and the administrator of the deploy parameters (and the sign-in at the auth server). `coworkee deploy --without grafana` or `DeployTool(CoworkeeTools.Grafana, false)` leaves one out, see [Deployment](deployment.md#tools). Generated configs land in `src/MyApp.AppHost/observability/.generated` (ignored by git).
+    `coworkee deploy` deploys both tools. Grafana's configuration and the app's dashboards are built into its images, and WebDataStudio gets a volume. Both get a public address behind your proxy and the administrator of the deploy parameters (and the sign-in at the auth server). `coworkee deploy --without grafana` or `DeployTool(CoworkeeTools.Grafana, false)` leaves one out, see [Deployment](deployment.md#tools). Generated configs are written to `src/MyApp.AppHost/observability/.generated` (ignored by git).
