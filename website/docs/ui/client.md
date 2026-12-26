@@ -64,23 +64,74 @@ internal sealed class MyAppNavigation : INavigationContributor
 | `IconForGroup(name, icon)` | the icon of a group node |
 | `Place(href, group, title?, order?)` | moves a link of the library into another group; a group path like `Administration/Localization` nests |
 
-The admin pages of the library sit in groups below **Administration**: `NavigationGroups.Identity` (users, roles, groups, custom permissions, applications, scopes, API keys), `NavigationGroups.System` (settings, mail settings, services, tenants, editions, backups), `NavigationGroups.Communication` (mail templates, mail log), `NavigationGroups.Localization` (languages, translations) `NavigationGroups.Monitoring` (audit log, security log, request log, AI tool calls) and `NavigationGroups.UserInterface` (themes, header). The top level group `NavigationGroups.Api` (**API**) holds the entries for developers: overview, reference, SDKs, API keys, webhooks, MCP and web components (see [the navigation group API](../web/http-api.md#the-navigation-group-api)). Nested groups sort within their top level group, which keeps the place `OrderGroup` gives it.
+The library puts its admin pages into groups below **Administration**:
 
-The menu is a `MudExTreeView`: groups are nodes, the filter box highlights matches and opens their groups, and the view can switch between tree, list and flat list. Pinned, the drawer stays as an icon strip under the app bar and the menu button widens it; unpinned, it opens as an overlay and hides again. Whether one group or several stay open is a second toggle. Both choices are stored in the browser.
+- `NavigationGroups.Identity`: users, roles, groups, custom permissions, applications, scopes, API keys
+- `NavigationGroups.System`: settings, mail settings, services, tenants, editions, backups
+- `NavigationGroups.Communication`: mail templates, mail log
+- `NavigationGroups.Localization`: languages, translations
+- `NavigationGroups.Monitoring`: audit log, security log, request log, AI tool calls
+- `NavigationGroups.UserInterface`: themes, header
 
-Entries with `HostOnly: true` serve the whole installation and show only to users of the system tenant; the library marks Tenants, Editions, Applications, Scopes, Services and Backups that way, and the settings page shows its typed tabs and the System tab only there. The client knows the tenant from `/bff/user` (`SystemTenant`, from the `system_tenant` claim of the auth server); sign-ins from before that claim show everything as before.
+The top level group `NavigationGroups.Api` (**API**) holds the entries for developers: overview, reference, SDKs, API keys, webhooks, MCP and web components (see [the navigation group API](../web/http-api.md#the-navigation-group-api)). Nested groups are sorted within their top level group, which keeps the place `OrderGroup` gives it.
 
-For pure UI cases an entry can decide itself: `Visible: sp => sp.GetRequiredService<MyTips>().HasAnyAsync()` hides it when the callback answers false. The menu and the command palette ask it whenever they build (after sign-in, permission and feature changes), so keep it cheap and cache what it loads. It only hides; when the server must agree, use a [computed permission](../security/permissions.md#computed-permissions) instead.
+The menu is a `MudExTreeView`: groups are nodes, the filter box highlights matches and opens their groups, and the view can switch between tree, list and flat list. When the drawer is pinned, it stays as an icon strip under the app bar and the menu button widens it. When it is not pinned, it opens as an overlay and hides again. A second toggle decides whether one group or several stay open. Both choices are stored in the browser.
+
+Entries with `HostOnly: true` concern the whole installation and only appear for users of the system tenant. In the library these are Tenants, Editions, Applications, Scopes, Services and Backups. The settings page, too, shows its typed tabs and the System tab only there. The client gets the tenant from `/bff/user` (`SystemTenant`, from the `system_tenant` claim of the auth server); sessions from before that claim existed show everything as before.
+
+If it is only about the UI, an entry can decide for itself: `Visible: sp => sp.GetRequiredService<MyTips>().HasAnyAsync()` hides it when the callback returns false. The menu and the command palette call it whenever they are built (after sign-in, permission and feature changes), so keep it cheap and cache what it loads. This only hides the entry. If the server has to enforce the rule, use a [computed permission](../security/permissions.md#computed-permissions) instead.
 
 ![Collapsed navigation](../assets/screenshots/mini-drawer.png){ .shot }
 
 ### Navigation editor
 
-Under *Administration → User interface → Navigation* (`/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. The editor is a tree as the menu shows it (`MudExTreeEdit` of MudBlazor.Extensions): **sections** (the menu's groups) are its folders, nested sections their sub-folders, every link the contributors provide and every own entry a leaf with its icon, title, address, *Visible for* summary, a sign for a hidden link and the open-in-new sign. Links and sections are dragged into their order, into a section or out of it; Ctrl and the arrow keys move the focused one (Ctrl+↑ and Ctrl+↓ among its neighbours, Ctrl+→ a section into the section above it, Ctrl+← out of its section), and the menu of each node does the same (*Move up*, *Move down*, *Indent*, *Outdent*, *Move to the top level*, *Move into* with every section as a submenu; the last two also for links) besides *Edit…* (title and icon; for an own link also the address and how it opens, see [How an entry opens](#how-an-entry-opens)), *Visible for…* (permissions and identity groups, the same sheet as in the header) and *Hide*/*Show*. A hidden link keeps its section and place and only leaves the menu; contributed links can only be hidden, own entries are deleted (*Delete*, or the Delete key). A section is deleted only when it holds no sub-section and no link that shows; links hidden in it move up to its parent. As in the menu, the links of a section stay before its sub-sections. *Add section*, *Add link* (any address) and *Add entry* (a report, a CMS page or another target of a module, each with who may open it under its title) add into the selected section; a new section gets a name not yet used beside it. *Expand all* and *Collapse all* sit above the tree. Menus close before their dialogs open. *Save* stores the tree, *Discard changes* goes back to the stored one, *Reset to defaults* asks first and then puts the default tree in the editor (*Save* stores it as an empty setting); the three sit in a bar that sticks to the bottom of the window while the tree scrolls. When another administrator saves, the page shows it at once, unless it holds unsaved changes; while an *Edit…* or *Visible for…* dialog is open it waits and shows the save when the dialog closes. A save keeps what this client does not know: rows of links whose module is missing from this client build stay at their place, and properties of a row a newer version wrote stay with it, also when the row was stored under a link's former address (`FormerHrefs`). A contributed link that is not available in this app at all (no module of the app defines its permission or its feature) shows greyed with *Not available*; it can still be moved and hidden, so its place is ready when the module comes back. The navigation is the installation's, so the mark never depends on the administrator's tenant (its feature values) or on a link's own `Visible` check for him. The editor says *section* for the menu's groups; *group* always means an identity group. Like the header page, the editor opens only for users of the system tenant (`HostOnly`): the setting is global.
+Under *Administration → User interface → Navigation* (`/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. The editor shows the menu as a tree (`MudExTreeEdit` of MudBlazor.Extensions). Its folders are the **sections** (the menu's groups), and nested sections are sub-folders. Every link the contributors provide and every own entry is a leaf with its icon, title, address and *Visible for* summary, plus a sign if the link is hidden or opens in a new tab. The editor says *section* for the menu's groups; *group* always means an identity group.
 
-Visible for only narrows: a link keeps its permission, feature, `HostOnly` and `Visible` checks, a report entry shows only to users who can open the report, and an emptied section does not show. Hiding is cosmetic, pages and APIs keep their own checks. Home stays first and is not configurable. A saved navigation reaches every signed-in user at once. The groups of *Visible for* are groups of the tenant the setting is evaluated in: in an installation with several tenants a group limit hides the entry in every other tenant. The [command palette](command-palette.md) lists the same entries the user sees in the menu (`VisibleNavigation`), and both the palette and the assistant's *navigate* open an entry as the menu does (see [How an entry opens](#how-an-entry-opens)); the assistant's page list still names the contributed links as the code declares them.
+**Moving**: drag links and sections into their order, into a section or out of it, or use the keyboard or the menu of the node:
 
-The arrangement is the global setting `Navigation.Items`, a JSON list in menu order. A row without `key` is a section row (`section` is its path, `A/B` nests; `title` its display name), a row with `key` places a link: the `key` of a link is its `Href`, own entries use `link:<n>` (with `href`) or `kind:id` such as `report:7` (with `target`). The `href` of an own link is a relative address (`/docs`) or one starting with `http://` or `https://`; a row with any other address (`javascript:`, `data:`, `//host`) is ignored. A link row without `section` sits at the top level. A section row needs `section`, a link row `key`; everything else is optional. Icons (here, in the header and on CMS pages, `NavIcons.Safe`) are one of: a MudBlazor icon string (plain SVG shapes); the name of a Material icon, drawn as its SVG (`HelpOutline` in the library's outlined style, `Filled.Help`, `Rounded.Help`, `Sharp.Help`, `TwoTone.Help`, also `Icons.Material.Filled.Help`; case does not matter); or icon font classes with a hyphen or a space (`fas fa-home`, `bi-house`). A single word that names no Material icon gets the default icon, as does other markup:
+- Ctrl+↑ and Ctrl+↓ move the focused entry among its neighbours, Ctrl+→ moves a section into the section above it, and Ctrl+← moves the entry out of its section.
+- The menu of each node has *Move up*, *Move down*, *Indent*, *Outdent*, *Move to the top level* and *Move into* with every section as a submenu. The last two also exist for links.
+- As in the menu, the links of a section stay before its sub-sections.
+
+**Editing**: the menu of a node also has these commands:
+
+- *Edit…* changes title and icon, and for an own link also the address and how it opens, see [How an entry opens](#how-an-entry-opens).
+- *Visible for…* limits the entry to permissions and identity groups, in the same sheet as for the header.
+- *Hide*/*Show*: a hidden link keeps its section and place and only disappears from the menu.
+- *Delete* (or the Delete key) removes own entries; contributed links can only be hidden. A section can only be deleted when it holds no sub-section and no visible link. Links hidden in it move up to its parent.
+
+**Adding**: *Add section*, *Add link* (any address) and *Add entry* add to the selected section. *Add entry* offers a report, a CMS page or another target of a module, each with a note under its title on who may open it. A new section gets a name that is not used beside it yet. *Expand all* and *Collapse all* are above the tree. Menus close before their dialogs open.
+
+**Saving**: *Save*, *Discard changes* and *Reset to defaults* are in a bar that stays at the bottom of the window while the tree scrolls.
+
+- *Save* stores the tree, *Discard changes* goes back to the stored one.
+- *Reset to defaults* asks first and then puts the default tree into the editor; *Save* then stores it as an empty setting.
+- When another administrator saves, the page shows it at once, unless it has unsaved changes. While an *Edit…* or *Visible for…* dialog is open, it waits until the dialog closes.
+- Saving keeps what this client does not know. Rows of links whose module is missing from this client build stay in their place. Properties that a newer version wrote to a row stay with it, also when the row was stored under a former address of the link (`FormerHrefs`).
+
+A contributed link that is not available in this app at all (no module of the app defines its permission or its feature) is greyed out and marked *Not available*. You can still move and hide it, so its place is ready when the module comes back. The navigation applies to the whole installation. The mark therefore never depends on the administrator's tenant (its feature values) or on the result of a link's own `Visible` check for that administrator. For the same reason the editor, like the header page, only opens for users of the system tenant (`HostOnly`): the setting is global.
+
+*Visible for* can only narrow: a link keeps its permission, feature, `HostOnly` and `Visible` checks, a report entry only appears for users who can open the report, and an empty section is not shown. Hiding is cosmetic; pages and APIs keep their own checks. Home always comes first and cannot be configured. A saved navigation reaches every signed-in user at once.
+
+The groups of *Visible for* belong to the tenant the setting is evaluated in. In an installation with several tenants, a group limit therefore hides the entry in every other tenant.
+
+The [command palette](command-palette.md) lists the same entries the user sees in the menu (`VisibleNavigation`), and both the palette and the assistant's *navigate* open an entry as the menu does (see [How an entry opens](#how-an-entry-opens)). The assistant's page list still names the contributed links as the code declares them.
+
+The arrangement is stored in the global setting `Navigation.Items`, a JSON list in menu order:
+
+- A row without `key` is a section row. `section` is its path (`A/B` nests) and `title` its display name.
+- A row with `key` places a link. The `key` of a contributed link is its `Href`; own entries use `link:<n>` (with `href`) or `kind:id` such as `report:7` (with `target`). A link row without `section` is at the top level.
+- The `href` of an own link is a relative address (`/docs`) or one that starts with `http://` or `https://`. A row with any other address (`javascript:`, `data:`, `//host`) is ignored.
+
+A section row needs `section`, a link row `key`; everything else is optional.
+
+Icons (here, in the header and on CMS pages, `NavIcons.Safe`) can be given in three ways:
+
+- a MudBlazor icon string (plain SVG shapes)
+- the name of a Material icon, drawn as its SVG: `HelpOutline` in the library's outlined style, `Filled.Help`, `Rounded.Help`, `Sharp.Help`, `TwoTone.Help`, also `Icons.Material.Filled.Help`; case does not matter
+- icon font classes with a hyphen or a space (`fas fa-home`, `bi-house`)
+
+A single word that is not the name of a Material icon gets the default icon, and so does any other markup. An example of the setting:
 
 ```json
 [
@@ -92,11 +143,20 @@ The arrangement is the global setting `Navigation.Items`, a JSON list in menu or
 ]
 ```
 
-`openMode` (`Default`, `InLayout`, `Standalone`; left out: `Default`) is how a row's entry opens, for contributed links, targets and own links alike. Rows saved before it with `"newTab": true` read as `Standalone`; the next save writes `openMode` only.
+`openMode` (`Default`, `InLayout`, `Standalone`; `Default` if left out) says how the entry of a row opens, for contributed links, targets and own links alike. Older rows with `"newTab": true` are read as `Standalone`; the next save writes only `openMode`.
 
-Links the list does not name keep their place from code and follow their default neighbour; names of links that are gone are ignored; contributed links on the same address are one entry (the first wins); an empty or invalid setting is the navigation from code. The code-level `NavigationMenuOptions` (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) stay the defaults the setting starts from, so an app keeps declaring its menu in code and administrators only deviate from it.
+A few rules apply when the list and the code differ:
 
-A module adds its own kinds of entries (the reporting client does it for `report`, the [CMS client](../modules/cms.md#navigation-header-and-footer) for `page`; each kind is registered once) with an `INavigationTargetProvider`: the kind, what the administrator may pick, which of given ids the current user may open, the address of an id, and an event when that changes (a report shared or deleted). `OpenMode(id)` is how an entry of the target opens by default (a default interface method: in the layout); it is asked after `PickableAsync` or `OpenableAsync`, so a provider answers from what it loaded and raises `Changed` when it changes. Navigation and header both use all registered providers; `Access` is a read-only text of who may open a target, shown in *Visible for…*, and null means everyone who may use the module.
+- Links the list does not name keep their place from the code, next to their default neighbour.
+- Names of links that no longer exist are ignored.
+- Contributed links with the same address are one entry; the first one is used.
+- With an empty or invalid setting, the navigation from the code applies.
+
+The `NavigationMenuOptions` in the code (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) remain the defaults. An app keeps declaring its menu in code, and administrators only deviate from it.
+
+A module can add its own kinds of entries with an `INavigationTargetProvider`. The reporting client does this for `report`, the [CMS client](../modules/cms.md#navigation-header-and-footer) for `page`; each kind is registered once. The provider supplies the kind, what the administrator may pick, which of the given ids the current user may open, the address of an id, and an event for changes (a report shared or deleted).
+
+`OpenMode(id)` says how an entry of the target opens by default (a default interface method: in the layout). It is called after `PickableAsync` or `OpenableAsync`, so a provider answers from what it has already loaded and raises `Changed` when that changes. Navigation and header both use all registered providers. `Access` is a read-only text on who may open a target, shown in *Visible for…*; null means everyone who may use the module.
 
 ```csharp
 internal sealed class DocumentTargets(IDocumentsApi documents, RealtimeClient realtime) : INavigationTargetProvider
@@ -127,22 +187,36 @@ services.AddScoped<INavigationTargetProvider, DocumentTargets>();
 
 #### How an entry opens
 
-Every entry has an open mode (`NavOpenMode`): *Default*, *In the layout* or *In a new tab*, chosen under *Opens* in the entry's edit dialog. *Default* shows what it resolves to, e.g. *Default (in the layout)*, and follows the target:
+Every entry has an open mode (`NavOpenMode`): *Default*, *In the layout* or *In a new tab*, chosen under *Opens* in the entry's edit dialog. *Default* also shows what it currently means, e.g. *Default (in the layout)*, and follows the target:
 
 | Entry | Default |
 |---|---|
 | a page of the app | in the layout |
-| a contributed link | as the code declares it (`new CoworkeeNavItem(..., OpenMode: NavOpenMode.Standalone)`); without a declaration like an own link, by its address; the library's *Reference* (API) and *Workflow designer* open in a new tab |
+| a contributed link | as the code declares it (`new CoworkeeNavItem(..., OpenMode: NavOpenMode.Standalone)`); without a declaration it follows its address, like an own link; the library's *Reference* (API) and *Workflow designer* open in a new tab |
 | a target of a module | as its provider says (`INavigationTargetProvider.OpenMode(id)`, in the layout unless the provider overrides it): a [CMS page without the app's layout](../modules/cms.md#without-layout) opens in a new tab and follows the page when it changes |
 | an own link | to another site (`https://…`) in a new tab, to a page of the app (`/docs`) in the layout |
 
-*In a new tab* opens the entry in a new tab (`noopener`), and the menu shows a small open-in-new sign at the end of the entry, in the tree, the mini strip and its section menus. A page of the app opens with `embed=1` (its other query parameters kept), so it shows [without app bar, navigation and footer](#embedded-pages); a page of the server (`ForceLoad`) and another site open as they are.
+*In a new tab* opens the entry in a new tab (`noopener`), and the menu shows a small open-in-new sign at the end of the entry, in the tree, the mini strip and its section menus. A page of the app opens with `embed=1` (its other query parameters are kept), so it appears [without app bar, navigation and footer](#embedded-pages); a page of the server (`ForceLoad`) and another site open as they are.
 
-*In the layout* goes to a page of the app as usual. A page of the server or another site shows in a frame inside the layout, on the page `/view?entry=<key>` (page key `view`), with the entry's icon and title and *Open in a new tab* at the top right. The page takes only the entry's key from the address and shows what that entry of the navigation the current user sees points to; an entry he may not see (*Visible for*, permissions, a target he may not open), an unknown key and an entry that does not open in the layout show *This entry of the navigation does not exist, or you may not open it.* No address from the query string is ever framed. The frame gets the sandbox of the embed widget (`allow-scripts allow-same-origin allow-popups allow-forms`; another site also no referrer); only a contributed page of the app's own server runs without one, so the API reference keeps working. Own links are always sandboxed, also on the app's origin. The page follows the navigation: a changed or removed entry updates it at once. Like every page of the library it moves with `Pages.Replace("view", "/frame")`; with `Pages.Disable("view")` such entries open as they are, in the same tab.
+*In the layout* goes to a page of the app as usual. A page of the server or another site appears in a frame inside the layout, on the page `/view?entry=<key>` (page key `view`), with the entry's icon and title and *Open in a new tab* at the top right.
 
-Another site shows in the frame only when it allows it (`X-Frame-Options`, `frame-ancestors` of its Content-Security-Policy); the edit dialog says so when such a link opens in the layout. The content security policy of the app's pages must allow it too: `UseCoworkeeSecurityHeaders` adds to `frame-src` of the app's pages for signed-in users the origins of the entries the administrator set to show another site in the layout, own links, contributed links and own items of the app bar (see [Security headers of the web app](../security/authentication.md#security-headers-of-the-web-app)). A contributed link the code declares in the layout gets its origin from the app: add it to `Coworkee:Bff:SecurityHeaders:Sources` (`frame-src`). A page loaded before the change keeps its earlier policy: when the browser blocks the frame (or it does not load within 15 seconds), the frame page says so and offers *Reload* and *Open in a new tab*.
+The page takes only the entry's key from the address and shows the target of that entry in the navigation of the current user. No address from the query string is ever framed. *This entry of the navigation does not exist, or you may not open it.* appears in these cases: the user may not see the entry (*Visible for*, permissions, a target they may not open), the key is unknown, or the entry does not open in the layout.
 
-Own items of the app bar follow the same rules (see [App bar](#app-bar)), and so do the [command palette](command-palette.md), the assistant's *navigate* and the [footer](#footer): an entry for a new tab opens there, another site or a page of the server in the layout on the frame page. The assistant answers after the click that asked, so the browser may block its new tab as a popup: the current page then stays as it is, and the assistant's note in the chat is a link *Open … in a new tab* that opens the entry on the user's click. The assistant only opens pages of the app this way; another site never opens from its answer. When the frame page goes to another entry, a hint that the browser blocked the previous frame goes with it.
+The frame gets the sandbox of the embed widget (`allow-scripts allow-same-origin allow-popups allow-forms`; another site also gets no referrer). Only a contributed page of the app's own server runs without a sandbox, so that the API reference keeps working. Own links are always sandboxed, also on the app's origin.
+
+The page follows the navigation: if an entry is changed or removed, the page updates at once. Like every page of the library, you can move it with `Pages.Replace("view", "/frame")`. With `Pages.Disable("view")` such entries open as they are, in the same tab.
+
+Another site only appears in the frame if it allows that (`X-Frame-Options`, `frame-ancestors` of its Content-Security-Policy). The edit dialog points this out when such a link opens in the layout.
+
+The Content-Security-Policy of the app's own pages must allow it too. For signed-in users, `UseCoworkeeSecurityHeaders` adds the origins of all entries that the administrator set to show another site in the layout to `frame-src`: own links, contributed links and own items of the app bar (see [Security headers of the web app](../security/authentication.md#security-headers-of-the-web-app)). If the code declares a contributed link to open in the layout, the app has to add its origin to `Coworkee:Bff:SecurityHeaders:Sources` (`frame-src`).
+
+A page loaded before the change keeps its earlier policy. If the browser blocks the frame, or it does not load within 15 seconds, the frame page says so and offers *Reload* and *Open in a new tab*.
+
+Own items of the app bar follow the same rules (see [App bar](#app-bar)), and so do the [command palette](command-palette.md), the assistant's *navigate* and the [footer](#footer): an entry for a new tab opens in one, and another site or a page of the server in the layout opens on the frame page.
+
+The assistant only answers some time after the user's click, so the browser may block its new tab as a popup. The current page then stays as it is, and the assistant's note in the chat is a link *Open … in a new tab* that opens the entry when the user clicks it. The assistant only opens pages of the app this way; its answer never opens another site.
+
+When the frame page switches to another entry, a hint that the browser blocked the previous frame disappears.
 
 ![The edit dialog of a navigation link with its open mode, and the open-in-new sign at the entries that open in a new tab](../assets/screenshots/nav-open-mode-light.webp){ .shot loading=lazy }
 
@@ -154,7 +228,7 @@ Own items of the app bar follow the same rules (see [App bar](#app-bar)), and so
 
 ## App bar
 
-The app bar shows the search button of the [command palette](command-palette.md) (Ctrl+K), the theme menu, right to left switch, dark mode, notifications, user menu, *Open in a new tab without layout* (id `standalone`: the current page with `embed=1` in a new tab, on the frame page the framed page itself; a page without layout has no app bar, so it never shows there) and the about dialog; on phones the secondary entries share one menu, see [Phones, installable app and push](phones-and-pwa.md). Add your own components:
+The app bar shows the search button of the [command palette](command-palette.md) (Ctrl+K), the theme menu, the right-to-left switch, dark mode, notifications, the user menu and the about dialog. It also has *Open in a new tab without layout* (id `standalone`), which opens the current page with `embed=1` in a new tab, or on the frame page the framed page itself. A page without layout has no app bar, so the button never appears there. On phones the secondary entries share one menu, see [Phones, installable app and push](phones-and-pwa.md). Add your own components:
 
 ```csharp
 internal sealed class LanguageBar : IAppBarContributor
@@ -163,37 +237,67 @@ internal sealed class LanguageBar : IAppBarContributor
 }
 ```
 
-App items sit between the search and the language menu, ordered by `Order`. `Id` is the item's key in the header configuration (the component's type name when left out; keep it stable), `Title` its name on the admin page.
+App items sit between the search and the language menu, ordered by `Order`. `Id` is the item's key in the header configuration (the component's type name if you leave it out; don't change it later), `Title` its name on the admin page.
 
 ### Managed header
 
-Under *Administration → User interface → Header* (`/admin/header`, `Settings.Manage`, system tenant only) an administrator first picks the edge of the window the app bar sits on (top, right, bottom or left; left and right are narrow columns of icons) and, if wanted, a second app bar at another edge; a small picture of the window shows the result. Then every item of the bars, the library's and the apps', goes to a bar, its overflow menu (⋮) or nowhere. The items are a tree (`MudExTreeEdit`) whose folders are the fixed areas (*App bar*, *More menu of the app bar*, the same for the second bar, *Hidden*): an item is dragged within or between them, moved with Ctrl and the arrow keys, or with its menu (*Move up*, *Move down*, an area, *Edit…*, *Visible for…*). Only spacers and own items are deleted; the areas stay in place. Menus close before their dialogs open, and another administrator's save shows at once unless the page holds unsaved changes (while a dialog is open, after it closes). Deleting an own item also deletes its *Visible for*. Properties of an item a newer version stored (`HeaderItemSetting.Extra`) stay with it through a save. *Visible for…* opens a sheet from the right that limits the item to users with permissions: with several, either any or all of them are needed. Without permissions everyone sees it; the restriction comes on top of an item's own rules (notifications and assistant still need a signed-in user), and it follows changes of the user's permissions at once. The account menu always stays in one of the bars and visible to everyone. *Reset to defaults* asks first and then goes back to one bar at the top with the built-in order (stored with *Save*); it sits with *Discard changes* and *Save* in a bar at the bottom of the window that stays in view while the list scrolls.
+Under *Administration → User interface → Header* (`/admin/header`, `Settings.Manage`, system tenant only) an administrator first picks the edge of the window where the app bar sits: top, right, bottom or left (left and right are narrow columns of icons). A second app bar at another edge is optional. A small picture of the window shows the result.
+
+Every item of the bars, whether from the library or the apps, then goes into a bar, into its overflow menu (⋮) or nowhere. The items are a tree (`MudExTreeEdit`) whose folders are the fixed areas: *App bar*, *More menu of the app bar*, the same for the second bar, and *Hidden*. An item can be dragged within or between them, moved with Ctrl and the arrow keys, or moved with its menu (*Move up*, *Move down*, an area, *Edit…*, *Visible for…*). Only spacers and own items can be deleted; the areas stay in place. Deleting an own item also deletes its *Visible for*. Menus close before their dialogs open.
+
+*Visible for…* opens a sheet from the right that limits the item to users with certain permissions. If you pick several, you decide whether any or all of them are needed. Without permissions everyone sees the item. The restriction comes on top of an item's own rules (notifications and assistant still need a signed-in user) and follows changes of the user's permissions at once. The account menu always stays in one of the bars and visible to everyone.
+
+*Reset to defaults*, *Discard changes* and *Save* are in a bar at the bottom of the window that stays in view while the list scrolls. *Reset to defaults* asks first and then goes back to one bar at the top with the built-in order (stored with *Save*). When another administrator saves, the page shows it at once unless it has unsaved changes; while a dialog is open, it waits until the dialog closes. Properties of an item that a newer version stored (`HeaderItemSetting.Extra`) are kept when you save.
 
 ![The app bar editor: the areas of the bars as a tree, a second bar at the right, the save bar at the bottom of the window](../assets/screenshots/header-tree-editor-dark.webp){ .shot loading=lazy }
 
-The edges are the global settings `Header.Position` and `Header.SecondPosition` (`Top`, `Bottom`, `Left`, `Right`; no second position, no second bar); the items are the global setting `Header.Items`, a JSON list in bar order with the placements `Bar`, `Overflow`, `SecondBar`, `SecondOverflow` and `Hidden` (without a second bar its items stay in the first):
+The edges are the global settings `Header.Position` and `Header.SecondPosition` (`Top`, `Bottom`, `Left`, `Right`; without a second position there is no second bar). The items are the global setting `Header.Items`, a JSON list in bar order. Their placements are `Bar`, `Overflow`, `SecondBar`, `SecondOverflow` and `Hidden` (without a second bar its items stay in the first):
 
 ```json
 [{"id":"search","placement":"Bar"},{"id":"about","placement":"Overflow","permissions":["Settings.Manage","Audit.View"],"match":"All"},{"id":"rtl","placement":"Hidden"}]
 ```
 
-`permissions` and `match` (`Any`, the default, or `All`) are optional; values saved without them keep working.
+`permissions` and `match` (`Any`, the default, or `All`) are optional; values saved without them still work.
 
-*Visible for…* also takes identity groups: the item then shows only to members of one of the chosen groups or of one of their sub-groups (a member of a child group of *Liebherr (Global)* sees what is limited to *Liebherr (Global)*). With permissions and groups both, both must pass. This does not depend on the setting *A membership includes the sub-groups*, which is about data reach. It only narrows: it never shows what the item's own rules hide, and it never replaces the checks of the page or API behind it. The client learns the user's groups and their ancestors from `GET /api/v1/identity/groups/mine/lineage` (`GroupLineage`, scoped, reloads on the identity signals). `groups` is optional in the JSON like `permissions`: `{"id":"about","placement":"Bar","groups":["<group id>"]}`.
+*Visible for…* also accepts identity groups. The item is then only shown to members of one of the chosen groups or of one of their sub-groups: a member of a child group of *Liebherr (Global)* sees what is limited to *Liebherr (Global)*. If you set both permissions and groups, both must be met. This does not depend on the setting *A membership includes the sub-groups*, which is about access to data.
 
-*Add entry* and *Add link* put own entries into the bars: a report, a CMS page or another target of a module (the menu shows who may open it under its title), or any address (internal or external) as an icon button with a tooltip, in an overflow menu as a menu entry. *Edit…* in an item's menu changes its title, icon, address and how it opens, by the rules of the navigation ([How an entry opens](#how-an-entry-opens)): another site by default in a new tab, a page of the app in the layout, a target as its provider says; an item for a new tab shows the open-in-new sign, and one that shows another site in the layout goes to the frame page with the key `header:<id>`. They are items with the ids `report:<id>` and `link:<n>` and a `link` object in `Header.Items`, e.g. `{"id":"link:1","placement":"Bar","link":{"title":"Help","icon":"...","href":"https://example.com","openMode":"Standalone"}}` or `"link":{"title":"Volumes","icon":"...","target":"report:7"}`. A report item shows only to users who can open the report; *Visible for…* narrows that further and shows the report's own sharing read-only above the choice. The address of a link is relative or http(s), as in the navigation, and its icon a MudBlazor icon string or an icon font name; a link with another address does not show, other icon markup falls back to the link icon.
+*Visible for…* can only narrow. It never shows what the item's own rules hide, and it never replaces the checks of the page or API behind it. The client gets the user's groups and their ancestors from `GET /api/v1/identity/groups/mine/lineage` (`GroupLineage`, scoped, reloads on the identity signals). `groups` is optional in the JSON like `permissions`: `{"id":"about","placement":"Bar","groups":["<group id>"]}`.
 
-The library's ids are `search`, `language`, `theme`, `rtl`, `dark-mode`, `notifications`, `role`, `user`, `assistant` and `about`; `role` is the switch of the [active role](../modules/realtime.md#active-role), shown to users with several roles. Items the list does not name (an app added later) appear after the item before them in the default order; names of items that are gone are ignored; an invalid value falls back to the default header. Saved values reach open pages at once. Hidden or in the overflow menu, the search keeps Ctrl+K. *Add spacer* puts a spacer into the first bar; dragged to its place it pushes the items after it to the other end of the bar, so items can sit at the far left and the far right (at the top and the bottom of a side bar). A bar may have several, in an overflow menu a spacer is a line, and the menu of a spacer removes it. Without a spacer a bar across the window keeps its items at its end, after the app's name, and a side bar at its top. Spacers are entries of `Header.Items` with the ids `spacer`, `spacer-2` and so on. Menus open away from the edge of their bar and from the end of the bar their item sits at: below an item at the start of a top bar from its left edge, at the end from its right edge, upwards from a bottom bar and sideways from a side bar. They are told by `HeaderMenuOrigins`, which the bar cascades to every item; an app's item with a menu of its own reads it as `[CascadingParameter] HeaderMenuOrigins? Origins` and uses `Origins.Anchor` and `Origins.Transform`. Tooltips of a side bar open beside the icon, away from the edge (below on bars at the top and bottom); an app's item with a tooltip sets `Placement="@Origins.Tooltip"`. The floating assistant and the chat dock keep clear of side and bottom bars. In a right-to-left layout everything mirrors: a bar at the left edge sits at the right and its menus open to the left. On phones there is one bar at the top: language, theme, direction, colour mode and about still fold into the overflow menu, the second bar's items join it. Without a bar across the top, or with the theme option `NavBesideAppBar`, the navigation carries the app's name and the menu button in its head.
+With *Add entry* and *Add link* you put your own entries into the bars: a report, a CMS page or another target of a module (the menu shows under its title who may open it), or any address, internal or external. In a bar the entry is an icon button with a tooltip, in an overflow menu a menu entry.
+
+*Edit…* in an item's menu changes its title, icon, address and how it opens. The rules are those of the navigation ([How an entry opens](#how-an-entry-opens)): by default another site opens in a new tab, a page of the app in the layout, and a target as its provider says. An item for a new tab shows the open-in-new sign. An item that shows another site in the layout goes to the frame page with the key `header:<id>`.
+
+In `Header.Items` these are items with the ids `report:<id>` and `link:<n>` and a `link` object, e.g. `{"id":"link:1","placement":"Bar","link":{"title":"Help","icon":"...","href":"https://example.com","openMode":"Standalone"}}` or `"link":{"title":"Volumes","icon":"...","target":"report:7"}`. A report item only appears for users who can open the report. *Visible for…* narrows that further and shows the report's own sharing read-only above the choice.
+
+As in the navigation, the address of a link is relative or http(s); a link with another address is not shown. The icon is a MudBlazor icon string or an icon font name; with other icon markup the link icon is used.
+
+The library's ids are `search`, `language`, `theme`, `rtl`, `dark-mode`, `notifications`, `role`, `user`, `assistant` and `about`. `role` is the switch of the [active role](../modules/realtime.md#active-role), shown to users with several roles. Items the list does not name (an app added later) appear after the item that comes before them in the default order. Names of items that no longer exist are ignored, and an invalid value gives the default header. Saved values reach open pages at once. Even when the search is hidden or in the overflow menu, Ctrl+K still works.
+
+**Spacers**: *Add spacer* puts a spacer into the first bar. Drag it to its place, and it pushes the items after it to the other end of the bar. That way items can be at the far left and the far right (at the top and the bottom of a side bar). A bar may have several spacers. In an overflow menu a spacer is a line. You remove a spacer with its menu. Without a spacer, a horizontal bar has its items at its end, after the app's name, and a side bar has them at its top. Spacers are entries of `Header.Items` with the ids `spacer`, `spacer-2` and so on.
+
+**Menus and tooltips** open away from the edge of their bar and from the end of the bar where their item sits. In a top bar, a menu opens below its item, from the left edge for an item at the start and from the right edge for one at the end. From a bottom bar menus open upwards, from a side bar sideways. `HeaderMenuOrigins` holds these directions, and the bar cascades it to every item. If an app's item has a menu of its own, it reads it as `[CascadingParameter] HeaderMenuOrigins? Origins` and uses `Origins.Anchor` and `Origins.Transform`. Tooltips of a side bar open beside the icon, away from the edge, and those of bars at the top and bottom open below it; an app's item with a tooltip sets `Placement="@Origins.Tooltip"`.
+
+**Layout**: the floating assistant and the chat dock keep their distance from side and bottom bars. In a right-to-left layout everything is mirrored: a bar at the left edge sits at the right, and its menus open to the left. On phones there is one bar at the top; language, theme, direction, colour mode and about still move into the overflow menu, and so do the items of the second bar. Without a bar across the top, or with the theme option `NavBesideAppBar`, the app's name and the menu button are in the head of the navigation.
 
 The same page sets where the [assistant](../modules/ai.md#where-the-assistant-shows) shows.
 
-The user menu holds *My profile*, *My settings*, *Password and security* (the account pages of the auth server), *Install app* while the browser offers it, and *Sign out*. While someone is [signed in as another user](../features/identity.md#log-in-as-another-user), the app bar shows *Impersonated by …* and the menu *Back to my account*.
+The user menu contains *My profile*, *My settings*, *Password and security* (the account pages of the auth server), *Install app* as long as the browser offers it, and *Sign out*. While someone is [signed in as another user](../features/identity.md#log-in-as-another-user), the app bar shows *Impersonated by …* and the menu *Back to my account*.
 
 ![About dialog](../assets/screenshots/about.png){ .shot }
 
 ## Footer
 
-`CoworkeeLayout` shows a footer below every page when a module has links for it, also for visitors who are not signed in; without links nothing is rendered. A module contributes with an `IFooterContributor` (scoped): its links for the current user and an event when they change. The footer orders the links of all contributors by `FooterLink.Order`, then title; a contributor that fails leaves only its own links out, and when links change twice in quick succession the newest answer wins. On a short page the footer sits at the bottom of the window: the main content (`.cw-main`) is a flex column at least as high as the window and the page (`.cw-page`) takes the room; a bare page keeps its plain layout. The [CMS pages](../modules/cms.md#navigation-header-and-footer) contribute the pages marked *Link in the footer*. `FooterLink.OpenMode` follows the rules of the navigation ([How an entry opens](#how-an-entry-opens)): *Default* opens another site in a new tab and a page of the app in place, `Standalone` a page of the app with `embed=1` in a new tab, `InLayout` in place; another site in the layout shows on the frame page with the key `footer:<address>`, which takes it only from the footer links the current user sees. Footer links come from code in the browser, so the server cannot add their origins to `frame-src` itself: add each such site to `Coworkee:Bff:SecurityHeaders:Sources` (`frame-src`), otherwise the frame page says the browser blocked it. A CMS page without the app's layout opens in a new tab. Links written with `NewTab = true` read as `Standalone` (obsolete).
+`CoworkeeLayout` shows a footer below every page when a module has links for it, also for visitors who are not signed in. Without links nothing is rendered. A module contributes with an `IFooterContributor` (scoped), which supplies its links for the current user and an event for when they change. The [CMS pages](../modules/cms.md#navigation-header-and-footer) contribute the pages marked *Link in the footer*.
+
+The footer sorts the links of all contributors by `FooterLink.Order`, then by title. If a contributor fails, only its own links are missing. If links change twice in quick succession, the latest answer is used. On a short page the footer sits at the bottom of the window: the main content (`.cw-main`) is a flex column at least as high as the window, and the page (`.cw-page`) takes the remaining room. A page without layout keeps its plain layout.
+
+`FooterLink.OpenMode` follows the rules of the navigation ([How an entry opens](#how-an-entry-opens)):
+
+- `Default` opens another site in a new tab and a page of the app in place.
+- `Standalone` opens a page of the app with `embed=1` in a new tab.
+- `InLayout` opens a page of the app in place and another site on the frame page with the key `footer:<address>`. The frame page only accepts the address if it is among the footer links the current user sees.
+
+A CMS page without the app's layout opens in a new tab. Links written with `NewTab = true` are read as `Standalone` (obsolete). Footer links come from code in the browser, so the server cannot add their origins to `frame-src` itself. Add each such site to `Coworkee:Bff:SecurityHeaders:Sources` (`frame-src`), otherwise the frame page says that the browser blocked it.
 
 ```csharp
 internal sealed class LegalLinks(CoworkeeLocalizer l) : IFooterContributor
@@ -214,7 +318,7 @@ A page without layout (`LayoutState.Bare`, `?embed=1`) shows no footer.
 
 ## Dialogs
 
-Every dialog of the library takes its options (`DialogOptionsEx` of MudBlazor.Extensions) from one place, `DialogOptionsContributor`, by kind (`DialogPart`):
+Every dialog of the library gets its options (`DialogOptionsEx` of MudBlazor.Extensions) from one place, the `DialogOptionsContributor`, according to its kind (`DialogPart`):
 
 | Part | Used for | Library default |
 |---|---|---|
@@ -225,7 +329,7 @@ Every dialog of the library takes its options (`DialogOptionsEx` of MudBlazor.Ex
 | `Progress` | export progress | cannot be closed |
 | `ListItem` | an item of a list in a settings form | resizable, draggable |
 
-An app changes parts by deriving from the contributor and registering it (the template has an empty `MyAppDialogOptions`):
+To change parts, derive from the contributor and register your class (the template has an empty `MyAppDialogOptions`):
 
 ```csharp
 internal sealed class MyAppDialogOptions : DialogOptionsContributor
@@ -245,33 +349,35 @@ internal sealed class MyAppDialogOptions : DialogOptionsContributor
 builder.Services.AddSingleton<DialogOptionsContributor, MyAppDialogOptions>();
 ```
 
-Each method returns a new instance. Own dialogs get the same options with `EditDialogExtensions.Small()`, `RightSheet()`, `await SideSheetAsync()` or `CoworkeeDialogOptions.For(DialogPart.X)`.
+Each method returns a new instance. Your own dialogs get the same options with `EditDialogExtensions.Small()`, `RightSheet()`, `await SideSheetAsync()` or `CoworkeeDialogOptions.For(DialogPart.X)`.
 
 ### Dialog options for administrators
 
-With `public override bool AdminEditable => true;` the navigation gets *Administration → User interface → Dialog options* (`/admin/dialog-options`, `Settings.Manage`, system tenant only): one tab per part with all options in an object editor, *Preview* to open a dialog with them and *Reset to the app's options*. Only parts that differ from the app are saved, in the global setting `Dialogs.Options` (JSON per part, e.g. `{"Small":{"maxWidth":"Large"}}`); a saved part replaces the app's part as a whole, and a side sheet still opens on the clicked side. Saved values reach open pages at once. Without `AdminEditable` (the default) the page is not listed and the setting is ignored.
+With `public override bool AdminEditable => true;` the navigation gets *Administration → User interface → Dialog options* (`/admin/dialog-options`, `Settings.Manage`, system tenant only). The page has one tab per part with all options in an object editor. *Preview* opens a dialog with them, *Reset to the app's options* undoes the changes.
+
+Only parts that differ from the app are saved, in the global setting `Dialogs.Options` (JSON per part, e.g. `{"Small":{"maxWidth":"Large"}}`). A saved part replaces the app's part as a whole, but a side sheet still opens on the clicked side. Saved values reach open pages at once. Without `AdminEditable` (the default) the page is not listed and the setting is ignored.
 
 ### Local copies for administrators
 
-Apps with [client entities](client-entities.md) get *Administration → System → Data types* (`/admin/local-copies`, page key `local-copies`, `Settings.Manage`, system tenant only): every entity set that could have a copy in the browser, with copy (server only, memory, SQLite), row limit, batch, parallel pages, refresh interval and default mode, each with what decided it, editable per set and reset to the code. See [Change it at runtime](client-entities.md#change-it-at-runtime-the-page-local-copies).
+Apps with [client entities](client-entities.md) get the page *Administration → System → Data types* (`/admin/local-copies`, page key `local-copies`, `Settings.Manage`, system tenant only). It lists every entity set that could have a copy in the browser, with its copy (server only, memory, SQLite), row limit, batch, parallel pages, refresh interval and default mode. For each value it shows what decided it. You can edit the values per set and reset them to the code. See [Change it at runtime](client-entities.md#change-it-at-runtime-the-page-local-copies).
 
 ## Head script
 
-With `AddCoworkeeHeadScript()` on the server, administrators keep a script such as a tag manager in a setting ([Settings](../modules/settings.md#head-script)), and `CoworkeeLayout` puts it into the page; the client needs nothing. Once the app has started (theme and client settings loaded) and when `HeadScript.Enabled` is on and `HeadScript.Value` is not empty, the layout hands the HTML to `coworkee.js` once per page load:
+With `AddCoworkeeHeadScript()` on the server, administrators keep a script such as a tag manager in a setting ([Settings](../modules/settings.md#head-script)), and `CoworkeeLayout` puts it into the page. You don't have to change anything in the client. Once the app has started (theme and client settings loaded), the layout passes the HTML to `coworkee.js` once per page load, provided `HeadScript.Enabled` is on and `HeadScript.Value` is not empty:
 
 - inline JavaScript (`<script>` without `src`, without a type or of a JavaScript type) runs in the global scope through `eval`; an error is written to the browser console as a warning and does not stop the app,
 - `<script src>` and scripts of other types become new tags in `<head>` with their attributes (`async`, `id`, ...),
 - `<noscript>` and `<iframe>` go to the end of `<body>`.
 
-A marker (`<meta name="cw-head-script">`) keeps it to one injection per page load, so a changed script applies after a reload. Pages opened with `?embed=1` get it as well. The script runs after the app has rendered: snippets that rely on `document.write` or `document.currentScript` do not work.
+A marker (`<meta name="cw-head-script">`) makes sure that the script is only inserted once per page load, so a changed script applies after a reload. Pages opened with `?embed=1` get it as well. The script runs after the app has rendered: snippets that rely on `document.write` or `document.currentScript` do not work.
 
-**Content-Security-Policy**: the policy of `UseCoworkeeSecurityHeaders` allows no inline script, but `'unsafe-eval'` (Blazor's libraries need it), which is why inline code runs through `eval`. A script loaded from another host (`https://www.googletagmanager.com`) needs that host in `script-src`, and whatever it sends or shows needs `connect-src`, `img-src` or `frame-src`: `Coworkee:Bff:SecurityHeaders:Sources`, see [security headers of the web app](../security/authentication.md#security-headers-of-the-web-app). An own policy without `'unsafe-eval'` runs no inline head script.
+**Content-Security-Policy**: the policy of `UseCoworkeeSecurityHeaders` does not allow inline scripts, but it does allow `'unsafe-eval'`, because Blazor's libraries need it. That is why inline code runs through `eval`. A script loaded from another host (`https://www.googletagmanager.com`) needs that host in `script-src`, and whatever it sends or shows needs `connect-src`, `img-src` or `frame-src`: `Coworkee:Bff:SecurityHeaders:Sources`, see [security headers of the web app](../security/authentication.md#security-headers-of-the-web-app). With a policy of your own that lacks `'unsafe-eval'`, inline head scripts do not run.
 
 ## Embedded pages
 
-`?embed=1` on the first address shows only the page: no app bar, menu or assistant, less padding. Windows of another client use it, for example [pages of the web app in AirWorks](../web/airworks.md#pages-of-the-web-app-embedapp). The layout keeps the mode while the user navigates inside the frame.
+With `?embed=1` on the first address, only the page is shown: no app bar, menu or assistant, less padding. Windows of another client use it, for example [pages of the web app in AirWorks](../web/airworks.md#pages-of-the-web-app-embedapp). The mode stays on while the user navigates inside the frame.
 
-A page asks for the same itself through the scoped `LayoutState`: `SetBare(true)` hides app bar, navigation, footer and assistant until the user goes to another page (another query on the same page keeps it); a CMS page without layout does this.
+A page can request the same itself through the scoped `LayoutState`: `SetBare(true)` hides app bar, navigation, footer and assistant until the user goes to another page (another query on the same page keeps it); a CMS page without layout does this.
 
 ```csharp
 [Inject] private LayoutState Layout { get; set; } = null!;
@@ -279,9 +385,9 @@ A page asks for the same itself through the scoped `LayoutState`: `SetBare(true)
 protected override void OnParametersSet() => Layout.SetBare(true);   // only this page, without the chrome
 ```
 
-A page that knows only after a load whether it wants the layout (a CMS page asks the server) carries `[LayoutAfterLoad]` (a page of the app or of the library; what counts is the page the router renders at the address). When the app starts on it, the layout shows only the page until it calls `SetBare`: a page without layout never starts the app bar and navigation, nor their loads. Reached later inside the app, the chrome stays until the page decides.
+Some pages only know after loading whether they want the layout; a CMS page, for example, asks the server. Such a page gets `[LayoutAfterLoad]` (a page of the app or of the library; what counts is the page the router renders at the address). When the app starts on it, the layout shows only the page until it calls `SetBare`. A page without layout therefore never starts the app bar and the navigation, nor what they load. If the user reaches the page later inside the app, the chrome stays until the page decides.
 
-Signed out (a public CMS page), the layout asks the server nothing that needs a sign-in: no client settings, no themes to choose from, no permissions (`PermissionStore` answers none), no groups (`GroupScopeState`) and no realtime hub (`RealtimeClient` neither connects nor retries; signing in loads the app anew). The organisation's theme (`/api/v1/themes/current`) and the anonymous reads of a page still load, so a public page keeps the tenant's look.
+When nobody is signed in (a public CMS page), the layout does not ask the server for anything that needs a sign-in: no client settings, no themes to choose from, no permissions (`PermissionStore` returns none), no groups (`GroupScopeState`) and no realtime hub (`RealtimeClient` neither connects nor retries; signing in reloads the app). The organisation's theme (`/api/v1/themes/current`) and the anonymous reads of a page still load, so a public page has the tenant's look.
 
 ## Calling your API
 
@@ -297,11 +403,11 @@ internal sealed class CatalogApi(HttpClient http) : ApiClientBase(http), ICatalo
 }
 ```
 
-Bodies go out and come back with `CoworkeeJson.Web`: enums are written by name and read from names or numbers, as the API's minimal APIs accept and send them (see [OData from the Blazor client](../web/odata.md#from-the-blazor-client)). An own controller (MVC) of the app reads names in a body only when its `JsonOptions` have a `JsonStringEnumConverter`.
+Request and response bodies use `CoworkeeJson.Web`: enums are written by name and read from names or numbers, just as the API's minimal APIs accept and send them (see [OData from the Blazor client](../web/odata.md#from-the-blazor-client)). A controller (MVC) of your own only reads enum names in a body if its `JsonOptions` have a `JsonStringEnumConverter`.
 
 `Snackbar.RunAsync(() => api.SaveAsync(...), "Saved")` runs a call and shows success or the validation messages of a failure.
 
-The message of an `ApiException` is readable as it is: the validation messages (`errors`), else the problem's `title`, else its `code`, else the status (*Request failed with status 413.*). A component that shows only `exception.Message`, like the error line of `MudExFileManager`, names the rule that refused the call, for example *The file is larger than 10 MB.* instead of *validation*. `Code`, `Errors`, `Title` and `Status` stay for code that decides by them.
+You can show the message of an `ApiException` as it is. It consists of the validation messages (`errors`), otherwise the problem's `title`, otherwise its `code`, otherwise the status (*Request failed with status 413.*). A component that only shows `exception.Message`, like the error line of `MudExFileManager`, therefore names the rule that refused the call, for example *The file is larger than 10 MB.* instead of *validation*. `Code`, `Errors`, `Title` and `Status` are there for code that has to tell errors apart.
 
 ## Current user
 
@@ -313,11 +419,13 @@ if (me.UserId is { } userId) { ... }
 currentUser.Changed += user => ...; // sign-in, sign-out, permission reissue
 ```
 
-Do not parse the `sub` claim yourself.
+Don't parse the `sub` claim yourself.
 
 ## People
 
-`UserAvatar` shows a user's picture or initials with the presence dot (`ShowPresence`), `UserCard` picture and name with an optional second line. For other people the avatar opens a menu with *Chat* and *Profile* when the user may chat; set `OfferChat="false"` where it sits in something that reacts to clicks. Both load in batches and update for everyone the moment someone changes name or picture on the profile page (`tenant:users` realtime topic). Without an uploaded picture the avatar shows the user's [Gravatar](https://gravatar.com), if there is one, else the initials. The server puts the SHA-256 of the trimmed, lower-case email address into the user card (`UserCardDto.GravatarHash`, none for users with a picture) and the browser loads `https://gravatar.com/avatar/{hash}?s=256&d=404`; a 404 keeps the initials. So gravatar.com learns that hash and the viewer's IP address. The setting `Theme.Gravatar` (*Gravatar pictures*, on by default; system, tenant or user, see [Theming](../modules/theming.md#settings-permission-and-endpoints)) switches it off: then no browser asks gravatar.com, and open pages follow the change at once.
+`UserAvatar` shows a user's picture or initials with the presence dot (`ShowPresence`), `UserCard` shows picture and name with an optional second line. For other people the avatar opens a menu with *Chat* and *Profile* if the user may chat; set `OfferChat="false"` where it sits inside something that reacts to clicks itself. Both load in batches. When someone changes their name or picture on the profile page, everyone sees it at once (`tenant:users` realtime topic).
+
+If no picture was uploaded, the avatar shows the user's [Gravatar](https://gravatar.com) if there is one, otherwise the initials. The server puts the SHA-256 of the trimmed, lower-case email address into the user card (`UserCardDto.GravatarHash`, none for users with a picture), and the browser loads `https://gravatar.com/avatar/{hash}?s=256&d=404`. On a 404 the initials stay. gravatar.com therefore learns that hash and the viewer's IP address. You can switch this off with the setting `Theme.Gravatar` (*Gravatar pictures*, on by default; system, tenant or user, see [Theming](../modules/theming.md#settings-permission-and-endpoints)). Then no browser asks gravatar.com, and open pages apply the change at once.
 
 ![Profile page](../assets/screenshots/profile.png){ .shot }
 
@@ -328,7 +436,15 @@ Do not parse the `sub` claim yourself.
 
 ## Places the assistant can show
 
-The [assistant](../modules/ai.md#guiding-the-user) shows the user where things are with a coach mark (`highlight`). The layout marks its places: menu entries and groups (`data-nav`, `data-nav-group`; the drawer and the groups above an entry open first), app bar items (`appbar:<id>`), the tab hosts of settings, account and user detail (`data-guide-tabs`, tab buttons `cw-guide-tab-<tab>`), every settings field (`setting:<tab>:<name>`, the tab being the section of an app setting, `system`, `tenant` or `user`) and the *New* buttons of the admin pages (`action:<page>:new`). Mark your own with `GuideAnchor`; it renders `display: contents` and keeps the layout:
+The [assistant](../modules/ai.md#guiding-the-user) shows the user where things are with a coach mark (`highlight`). The layout marks these places for it:
+
+- menu entries and groups (`data-nav`, `data-nav-group`; the drawer and the groups above an entry open first)
+- app bar items (`appbar:<id>`)
+- the tabs of settings, account and user detail (`data-guide-tabs`, tab buttons `cw-guide-tab-<tab>`)
+- every settings field (`setting:<tab>:<name>`; the tab is the section of an app setting, `system`, `tenant` or `user`)
+- the *New* buttons of the admin pages (`action:<page>:new`)
+
+Mark your own places with `GuideAnchor`. It renders `display: contents` and does not affect the layout:
 
 ```razor
 <GuideAnchor Key="action:orders:import" Label="@L["Import orders"]">
@@ -340,7 +456,7 @@ The [assistant](../modules/ai.md#guiding-the-user) shows the user where things a
 
 ## Account page
 
-`/profile` holds the tabs Profile (picture, name, phone, address), Security, Notifications, Settings and Privacy (keys `security`, `notifications`, `settings`, `privacy`); `/profile/{key}` opens one directly. Register a `ProfileTab` to add your own:
+`/profile` has the tabs Profile (picture, name, phone, address), Security, Notifications, Settings and Privacy (keys `security`, `notifications`, `settings`, `privacy`); `/profile/{key}` opens one directly. Register a `ProfileTab` to add your own:
 
 ```csharp
 builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(MyDocuments), DocumentPermissions.Documents.View));
@@ -350,16 +466,16 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 
 | Component | Use |
 |---|---|
-| `PageHeader` | title, description, actions on the right; sets the browser title. Pass text keys (`Title="Brands"`), it translates them itself; so does `CreateText` of `CoworkeeDataTable` |
+| `PageHeader` | title, description, actions on the right; sets the browser title. Pass text keys (`Title="Brands"`), the component translates them itself, as `CoworkeeDataTable` does with `CreateText` |
 | `StickyMergeTabs` | wraps a `<MudTabs>`: its tab bar sticks at `--cw-sticky-top` (below the top app bar, at the very top when the header sits left, right or at the bottom, plus the notch of a phone) with the surface as background and a shadow while stuck. Once a sticky `MudExObjectEditForm` toolbar of the open panel reaches the same line, the tabs shrink to their width and sit at the start of the toolbar, as high as it, which leaves them their room; on phones only that toolbar sticks. Content of the tab bar (`<Header>` of `MudTabs`, e.g. a save bar) sticks with it |
 | `StickyActions` | the save, discard and reset buttons of a long settings page in a toolbar that sticks to the bottom of the window (`Label` names it for screen readers, `Class` adds classes): `<StickyActions Label="@L["Actions"]"><MudButton …>@L["Save"]</MudButton></StickyActions>`. The navigation and header editors and the AI, mail, dialog and webhook settings pages use it |
-| `SettingField` | one setting of a `SettingsModel` as a control of its type for pages that arrange settings by hand: switch, number with `Unit`, `Min` and `Max`, select (`ChoiceLabels`), text. Renders nothing when the app defines no such setting for the scope; a value the host fixes shows read-only with the hint why |
+| `SettingField` | one setting of a `SettingsModel` as a control of its type for pages that arrange settings by hand: switch, number with `Unit`, `Min` and `Max`, select (`ChoiceLabels`), text. Renders nothing when the app defines no such setting for the scope; a value fixed by the host is read-only and shows why |
 | `PermissionGate`, `PermissionView` | render content only with a permission |
 | `PermissionPicker` | picks permissions, see below |
 | `FeatureGate` | renders content only while a bool feature is on (`Disabled` for the other case) |
 | `GroupScopePicker` | lets users narrow lists to some of their groups, see [group tree and scope](../features/identity.md#group-tree-and-scope) |
-| `RealtimeSubscription` | calls back when the server publishes on a topic, e.g. `type:Brand` |
-| `EntityWatch` | keeps a detail page in step with its entry, goes back when it is deleted |
+| `RealtimeSubscription` | runs a callback when the server publishes on a topic, e.g. `type:Brand` |
+| `EntityWatch` | keeps a detail page in sync with its entry and goes back when the entry is deleted |
 | `NotAllowed` | what the router shows instead of a forbidden page, with a switch to a role that grants it |
 | `ActiveRoleMenu` | the header item `role`: the [active role](../modules/realtime.md#active-role) (`Nested` in the overflow menu) |
 | `CoworkeeDataTable<T>` | [data tables](data-table.md) |
@@ -371,7 +487,9 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 
 ### Texts in several languages
 
-`LocalizedTextField` (`Coworkee.Client.Blazor.Components.Fields`) edits a text per language (`IReadOnlyDictionary<string, string>`, a language without text has no entry) in one input. It shows the language of the UI first; the flag button at its start opens the app's languages with a mark for those that have a text, the row of flags below switches between them (a dot: no text yet), and an empty language shows the text that stands in for it (English, else the first one) greyed as placeholder. Where the app has a translation service (*Settings → Translation*), the menu offers *Translate the missing ones* (`POST /api/v1/localization/translate`, for users with `Localization.Translate`, into the languages of the app, under the rate limit policy `ai`). `Lines` > 1 makes it a growing multi-line input; `Required` asks for at least one language.
+With `LocalizedTextField` (`Coworkee.Client.Blazor.Components.Fields`) users edit a text per language in one input (`IReadOnlyDictionary<string, string>`, a language without text has no entry). It shows the language of the UI first. The flag button at its start opens the app's languages and marks those that have a text. The row of flags below switches between them; a dot means there is no text yet. An empty language shows the text that is used instead (English, otherwise the first one) greyed out as placeholder.
+
+If the app has a translation service (*Settings → Translation*), the menu offers *Translate the missing ones* (`POST /api/v1/localization/translate`, for users with `Localization.Translate`, into the languages of the app, under the rate limit policy `ai`). With `Lines` > 1 it becomes a multi-line input that grows with the text; `Required` asks for at least one language.
 
 ```razor
 <LocalizedTextField @bind-Value="_titles" Label="@L["Title"]" Required="true" />
@@ -382,7 +500,7 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 
 ### Permission picker
 
-`PermissionPicker` lists the permission definitions of the server (`GetPermissionDefinitionsAsync`, the same the role page shows, custom ones included) by group with their display names and a search; the chosen ones show as removable chips, permissions that no longer exist by their name. With `ShowMatch` and two or more chosen it also asks whether any or all of them are needed. `PermissionStore.HasAsync(permissions, match)` checks such a choice for the signed-in user.
+`PermissionPicker` lists the permission definitions of the server by group, with their display names and a search (`GetPermissionDefinitionsAsync`, the same list as on the role page, including custom ones). The chosen ones appear as removable chips; permissions that no longer exist appear with their name. With `ShowMatch` and two or more chosen, it also asks whether any or all of them are needed. `PermissionStore.HasAsync(permissions, match)` checks such a choice for the signed-in user.
 
 ```razor
 <PermissionPicker @bind-Value="_permissions" ShowMatch="true" @bind-Match="_match" />

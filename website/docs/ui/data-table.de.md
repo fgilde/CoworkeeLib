@@ -19,46 +19,46 @@
 | Parameter | |
 |---|---|
 | `EntitySet` | Name des OData-Sets |
-| `Columns` | MudBlazor-Spalten; verschachtelte Eigenschaften sortieren als `Brand/Name` |
+| `Columns` | MudBlazor-Spalten; verschachtelte Eigenschaften werden als `Brand/Name` sortiert |
 | `Expand` | zu ladende Navigationseigenschaften, z. B. `"Brand"` |
 | `Filter` | ein fester OData-Filter zusätzlich zur Auswahl des Benutzers |
-| `SearchFields` | OData-Pfade, in denen das Suchfeld sucht (`contains`, ohne Groß-/Kleinschreibung, z. B. `Brand/Name`); ohne sie die Felder, die das Set auf dem Server angibt, siehe [Suchfelder](#suchfelder) |
+| `SearchFields` | OData-Pfade, in denen das Suchfeld sucht (`contains`, ohne Groß-/Kleinschreibung, z. B. `Brand/Name`); ohne sie gelten die Felder, die das Set auf dem Server angibt, siehe [Suchfelder](#suchfelder) |
 | `Searchable` | `false` blendet das Suchfeld aus, auch wenn das Set Suchfelder angibt (Standard `true`) |
 | `Facets` | Facettenmenüs anzeigen (Standard `true`) |
 | `MultiSelection` | Checkboxen und eine Schaltfläche *Delete n* |
 | `OnCreate`, `OnEdit`, `OnDelete` | Callbacks; die Tabelle lädt danach jeweils neu |
 | `CreatePermission`, `EditPermission`, `DeletePermission` | blenden die Schaltflächen ohne Berechtigung aus |
 | `DescribeItem` | Text für die Löschbestätigung |
-| `CreateText` | Beschriftung des Anlegen-Buttons (`New`); übergib einen Textschlüssel, die Tabelle übersetzt ihn |
+| `CreateText` | Beschriftung der Anlegen-Schaltfläche (`New`); übergib einen Textschlüssel, die Tabelle übersetzt ihn |
 | `Exportable`, `ExportFileName` | Export der aktuellen Ansicht (Filter, Sortierung, sichtbare Spalten) als Excel, CSV und JSON mit Fortschrittsdialog (Zeilen, Prozent, Abbrechen); große Exporte laufen als Hintergrundjob, siehe [Import und Export](../web/import-export.md#fortschritts-stream-und-einmaliger-download) |
-| `Importable`, `ImportPermission` | ein *Import*-Button, der den [Import-Assistenten](../web/import-export.md) öffnet |
+| `Importable`, `ImportPermission` | eine Schaltfläche *Import*, die den [Import-Assistenten](../web/import-export.md) öffnet |
 | `ToolBarContent` | zusätzliche Schaltflächen in der Werkzeugleiste |
 | `SearchPlaceholder`, `NoRecordsText` | Platzhalter des Suchfelds (`Search`) und Text einer leeren Liste (`Nothing found.`) |
 | `PageSize` | Zeilen pro Seite (25); beim endlosen Scrollen kommen die Zeilen in Blöcken von mindestens 50 |
 | `PageMode` | `FromSettings` (Standard), `Pager` oder `EndlessScroll`, siehe [Seiten oder endloses Scrollen](#seiten-oder-endloses-scrollen) |
 | `FillHeight`, `Height` | die Zeilen scrollen innerhalb der Tabelle, höchstens `Height` hoch (jede CSS-Länge, Standard `EndlessHeight`), siehe [Seiten oder endloses Scrollen](#seiten-oder-endloses-scrollen); `FillHeight="false"` lässt die Seite die ganze Tabelle scrollen |
-| `EndlessHeight` | Höhe der scrollenden Zeilen beim endlosen Scrollen, jede CSS-Länge (`calc(100vh - 300px)`); `Height` geht vor |
+| `EndlessHeight` | Höhe der scrollenden Zeilen beim endlosen Scrollen, jede CSS-Länge (`calc(100vh - 300px)`); `Height` hat Vorrang |
 | `Groupable`, `ReorderableColumns`, `ResizableColumns`, `DensityToggle` | Gruppierung, Spalten per Drag & Drop verschieben, Spaltenbreite ziehen und die Dichte-Schaltfläche (alle `true`) |
 | `DataSource` | Zeilen aus einer anderen Quelle als dem OData-Set, siehe unten |
 | `ColumnFilters` | ein Filter in jedem Spaltenkopf, siehe [Spaltenfilter](#spaltenfilter) (Standard `options.DataTable.ColumnFilters`, `true`) |
 | `FacetLayout` | `Bar` (Pillen über den Zeilen, Standard) oder `Panel` (eine Seitenleiste mit allen Facetten offen), siehe [Facetten](#facetten) |
-| `FacetSettings` | das letzte Wort der Seite je Facette: Ansicht, *eines von / alle von*, Ausschluss, Ausblenden |
-| `PageFacets` | Facettengruppen der Seite selbst, gezeigt und gewählt mit denen des Servers (siehe [Facetten der Seite](#facetten-der-seite)) |
-| `History`, `ItemId` | eine Verlaufsaktion je Zeile und ein Knopf *Gelöschte Datensätze*, siehe [Verlauf eines Datensatzes](../modules/auditing.md#verlauf-eines-datensatzes-und-wiederherstellen); `ItemId` wählt die Id (sonst die Eigenschaft `Id`) |
+| `FacetSettings` | was die Seite je Facette überschreibt: Ansicht, *eines von / alle von*, Ausschluss, Ausblenden |
+| `PageFacets` | Facettengruppen der Seite selbst, sie erscheinen neben denen des Servers und funktionieren genauso (siehe [Facetten der Seite](#facetten-der-seite)) |
+| `History`, `ItemId` | eine Verlaufsaktion je Zeile und eine Schaltfläche *Gelöschte Datensätze*, siehe [Verlauf eines Datensatzes](../modules/auditing.md#verlauf-eines-datensatzes-und-wiederherstellen); `ItemId` wählt die Id (sonst die Eigenschaft `Id`) |
 | `AdvancedFilter` | die Schaltfläche *Erweiterter Filter* mit dem [Query-Builder](query-builder.md) (Standard `options.DataTable.AdvancedFilter`, `true`) |
 | `QueryFields` | die Felder des Query-Builders; standardmäßig die Eigenschaftsspalten und die Referenz-Facetten |
 | `SavedViews`, `ColumnChooser`, `UrlState`, `StateKey` | das Ansichtenmenü, das Spaltenmenü, der Zustand in der Adressleiste (alle `true`) und der Name seines Parameters (standardmäßig der Set-Name in Kleinbuchstaben), siehe [Spalten, Gruppierung und Ansichten](#spalten-gruppierung-und-ansichten) |
 | `RowHref`, `OnRowClick` | eine Zeile per Klick öffnen, siehe [Zeilen-Links](#zeilen-links) |
 | `RowClassFunc` | zusätzliche CSS-Klassen pro Zeile, z. B. `cw-row-error`, siehe [Zeilenklassen](#zeilenklassen) |
-| `RowActions` | `false` lässt die Aktionsspalte weg (Öffnen, Bearbeiten, Löschen, Verlauf); Zeilen öffnen weiter per Klick, siehe [Zeilen-Links](#zeilen-links) |
+| `RowActions` | `false` lässt die Aktionsspalte weg (Öffnen, Bearbeiten, Löschen, Verlauf); Zeilen öffnen sich weiterhin per Klick, siehe [Zeilen-Links](#zeilen-links) |
 | `Toolbar`, `ColumnChooserContent`, `ViewMenuContent`, `SearchText`, `Sort`, `FacetsLoaded`, `TotalCountChanged`, `ColumnFilterSort`, `ItemTemplate`, `View` | für einen eigenen Listen-Look der Seite, siehe [Ein eigener Listen-Look](#ein-eigener-listen-look) |
 | `ChildRowContent` | Inhalt unter einer Zeile, den ein Umschalter davor öffnet |
-| `RealtimeTopic` | das Thema, das die Tabelle neu lädt; standardmäßig `type:{T ohne Dto}` (`BrandDto` folgt `Brand`), `""` schaltet es ab; Tabellen über einer `DataSource` bleiben still |
-| `SelectedItemsChanged`, `OnLoaded` | die Auswahl hat sich geändert; eine Seite Zeilen ist angekommen |
+| `RealtimeTopic` | das Thema, das die Tabelle neu lädt; standardmäßig `type:{T ohne Dto}` (`BrandDto` folgt `Brand`), `""` schaltet es ab; Tabellen über einer `DataSource` hören auf kein Thema |
+| `SelectedItemsChanged`, `OnLoaded` | die Auswahl hat sich geändert; eine Seite mit Zeilen ist angekommen |
 
-Die Tabelle lädt von selbst neu, wenn ihre `[Realtime]`-Entity sich ändert (siehe [Realtime](../modules/realtime.md#anderungen-an-entities)). `ReloadAsync()` lädt von außen neu, etwa aus einer `RealtimeSubscription`. `Selection` liefert die Facettenauswahl, `CurrentFilter` den OData-Filter, den die Tabelle sendet (fester Filter, Facetten, Spaltenfilter, erweiterter Filter und Suche).
+Die Tabelle lädt von selbst neu, wenn sich ihre `[Realtime]`-Entity ändert (siehe [Realtime](../modules/realtime.md#anderungen-an-entities)). `ReloadAsync()` lädt von außen neu, etwa aus einer `RealtimeSubscription`. `Selection` liefert die Facettenauswahl, `CurrentFilter` den OData-Filter, den die Tabelle sendet (fester Filter, Facetten, Spaltenfilter, erweiterter Filter und Suche).
 
-Für Sets, die als [Client-Entities](client-entities.md) markiert sind, filtert, sucht, sortiert und zählt die Tabelle im Browser, sobald die Zeilen angekommen sind; ein Schalter in ihrer Werkzeugleiste zeigt, wo gesucht wird, und lässt die Wahl. Solange der Browser antwortet, wartet das Suchfeld nach der letzten Taste 90 ms statt 300 ms, die Zeilen folgen also dem Tippen.
+Für Sets, die als [Client-Entities](client-entities.md) markiert sind, filtert, sucht, sortiert und zählt die Tabelle im Browser, sobald die Zeilen angekommen sind. Ein Schalter in ihrer Werkzeugleiste zeigt, wo gesucht wird, und lässt dem Benutzer die Wahl. Solange der Browser antwortet, wartet das Suchfeld nach dem letzten Tastendruck nur 90 ms statt 300 ms, die Zeilen halten also mit dem Tippen Schritt.
 
 ### Suchfelder
 
@@ -69,27 +69,29 @@ services.AddODataEntity<Product>("Products", CatalogPermissions.Products.View, o
 services.AddGlobalSearch<Product>(s => s.Subtitle(p => p.Barcode).Page("/catalog/products")); // ohne Fields: die von oben
 ```
 
-Eine Tabelle ohne `SearchFields` fragt den Server einmal je Sitzung nach den Feldern ihres Sets (`GET /api/v1/search/fields`) und zeigt das Suchfeld, wenn es welche gibt. Sie kommen aus dem `ISearchable` der Entity, sonst aus `SearchFields` von `AddODataEntity`, sonst aus den `Fields` von `AddGlobalSearch`; Felder, die der Benutzer nicht lesen darf (`HideUnless`, verborgene, eingeschränkte Navigationen), und Felder, die kein Eigenschaftspfad sind (eine Verkettung), fallen weg. Ein Set ohne Angabe bekommt wie bisher kein Suchfeld (`$search` sucht weiter in allen Texteigenschaften). `SearchFields` der Seite geht vor, `Searchable="false"` entfernt das Feld.
+Eine Tabelle ohne `SearchFields` fragt den Server einmal je Sitzung nach den Feldern ihres Sets (`GET /api/v1/search/fields`) und zeigt das Suchfeld, wenn es welche gibt. Die Felder kommen aus dem `ISearchable` der Entity, sonst aus `SearchFields` von `AddODataEntity`, sonst aus den `Fields` von `AddGlobalSearch`. Felder, die der Benutzer nicht lesen darf (`HideUnless`, verborgene, eingeschränkte Navigationen), fallen weg, ebenso Felder, die kein Eigenschaftspfad sind (eine Verkettung).
+
+Ein Set ohne Angabe bekommt wie bisher kein Suchfeld (`$search` sucht weiter in allen Texteigenschaften). `SearchFields` der Seite hat Vorrang, und `Searchable="false"` entfernt das Feld.
 
 ## Facetten
 
-Facetten kommen vom Server (`[ProvideFacet]` an der Entität, siehe [OData und Facetten](../web/odata.md#facetten)) mit ihren Werten, Anzahlen und dem OData-Filter jedes Werts. Die Tabelle zeigt jede Facette in einer Ansicht, die zu ihren Werten passt:
+Facetten kommen vom Server (`[ProvideFacet]` an der Entity, siehe [OData und Facetten](../web/odata.md#facetten)) mit ihren Werten, deren Anzahl und dem OData-Filter jedes Werts. Die Tabelle zeigt jede Facette in einer Ansicht, die zu ihren Werten passt:
 
 | Ansicht | für | Standard für |
 |---|---|---|
-| `Checkbox` | eine Liste mit Anzahlen, einer Suche über langen Listen und *mehr anzeigen* | Text und Referenzen |
-| `Chips` | Chips mit Anzahlen | Enums und Flags mit bis zu 8 Werten |
+| `Checkbox` | eine Liste mit Anzahl je Wert, einer Suche über langen Listen und *mehr anzeigen* | Text und Referenzen |
+| `Chips` | Chips mit Anzahl je Wert | Enums und Flags mit bis zu 8 Werten |
 | `Select` | eine Auswahlliste, kompakt für lange Listen | |
 | `Buttons` | eine Reihe von Schaltflächen, bei Einfachauswahl mit *Alle* vorne | Radio-Facetten mit bis zu 4 Werten |
 | `Swatches` | Farbpunkte, die Farbe aus `[FacetColor]`, einem Meta-Wert `color` oder dem Wert selbst | |
 | `Tree` | Werte an einem Trenner aufgeteilt ("image/png" unter "image") | |
 | `Toggle` | alle, ja oder nein | `bool` |
-| `Range` | ein Histogramm über einem Bereichsregler mit zwei Griffen (`MudExRangeSlider`, Pfeiltasten, Bild auf/ab, Pos1 und Ende bewegen einen Griff) mit Feldern *von* und *bis*; Schieben filtert, sobald die Griffe ruhen | Zahlen mit `FacetType.Range` |
-| `Dates` | Vorgaben (heute, diese Woche, letzte 30 Tage, ...), ein Histogramm nach Tagen, Monaten oder Jahren und ein eigener Zeitraum, eingetippt oder zwischen dem ersten und letzten Tag geschoben | Datumswerte |
+| `Range` | ein Histogramm über einem Bereichsregler mit zwei Griffen (`MudExRangeSlider`, Pfeiltasten, Bild auf/ab, Pos1 und Ende bewegen einen Griff) mit Feldern *von* und *bis*; gefiltert wird, sobald die Griffe stillstehen | Zahlen mit `FacetType.Range` |
+| `Dates` | Vorgaben (heute, diese Woche, letzte 30 Tage, ...), ein Histogramm nach Tagen, Monaten oder Jahren und ein eigener Zeitraum, eingetippt oder mit dem Regler zwischen dem ersten und letzten Tag gewählt | Datumswerte |
 
 ![Aufträge mit der Facetten-Leiste](../assets/screenshots/facets-panel.png){ .shot }
 
-Enum-Werte zeigen ihr `[Display(Name)]`, sonst ihre `[Description]`, sonst den Membernamen in Worten (`InTransit` wird zu *In transit*), übersetzt wie jeder andere Text. Adresse, gespeicherte Ansichten und der OData-Filter behalten den Membernamen, eine neue Beschriftung bricht also keinen Link.
+Enum-Werte zeigen ihr `[Display(Name)]`, sonst ihre `[Description]`, sonst den Membernamen in Worten (`InTransit` wird zu *In transit*), übersetzt wie jeder andere Text. Adresse, gespeicherte Ansichten und der OData-Filter behalten den Membernamen, eine neue Beschriftung macht also keinen Link kaputt.
 
 ### Wie Werte verknüpft werden
 
@@ -99,11 +101,11 @@ Enum-Werte zeigen ihr `[Display(Name)]`, sonst ihre `[Description]`, sonst den M
 | `All` | Zeilen mit allen gewählten Werten, für Werte, die zugleich gelten können, etwa `[Flags]`-Enums | `(Options has 'Express' and Options has 'Insured')` |
 | `Single` | ein Wert auf einmal | `Color eq 'Red'` |
 
-Mit `AllowExclude` lässt sich ein Wert auch ausschließen: die Schaltfläche &#8856; in Listen, ein Rechtsklick auf Chips. Ausgeschlossene Werte werden mit `not` verknüpft: `(Status eq 'Open' and not (Status eq 'Cancelled'))`. Gruppen verknüpfen sich immer mit `and`.
+Mit `AllowExclude` lässt sich ein Wert auch ausschließen: die Schaltfläche &#8856; in Listen, ein Rechtsklick auf Chips. Ausgeschlossene Werte werden mit `not` verknüpft: `(Status eq 'Open' and not (Status eq 'Cancelled'))`. Gruppen werden immer mit `and` verknüpft.
 
-Die Anzahlen folgen den anderen Auswahlen, lassen aber die eigene Auswahl einer Gruppe weg, wie in Shop-Filtern: nach *Offen* zeigt *Unterwegs* weiter, wie viele Zeilen es hinzufügen würde. Die Tabelle schickt die Auswahl getrennt vom übrigen Filter im Header `Coworkee-Facets`; [Client-Entities](client-entities.md) zählen im Browser genauso. Gruppen mit *alle von* zählen mit ihrer eigenen Auswahl, weil jeder weitere Wert einschränkt.
+Die Anzahlen richten sich nach der Auswahl in den anderen Gruppen, lassen aber die eigene Auswahl der Gruppe weg, wie bei Shop-Filtern: Hast du *Offen* gewählt, zeigt *Unterwegs* weiterhin, wie viele Zeilen es hinzufügen würde. Dafür schickt die Tabelle die Auswahl getrennt vom übrigen Filter im Header `Coworkee-Facets`. [Client-Entities](client-entities.md) zählen im Browser genauso. Gruppen mit *alle von* beziehen beim Zählen die eigene Auswahl ein, weil jeder weitere Wert das Ergebnis einschränkt.
 
-Die Facetten kommen in einem eigenen Request (`$top=0`, ohne `$count`, ohne `$expand`), die Zeilen erscheinen also, ohne auf sie zu warten. Die Tabelle fragt sie an, wenn sich Filter, Suche, Facettenauswahl oder Gruppenauswahl ändern, und nach `ReloadAsync()` (geänderte Zeilen, ein Live-Update), nicht für eine andere Seite oder Sortierung; ein neuerer Filter bricht den vorigen Request ab. Ein fehlgeschlagener Facetten-Request lässt die Zeilen in Ruhe und wird beim nächsten Laden wiederholt. Wie der Server sie zählt und welche Gruppen Datenbankabfragen bleiben: [OData und Facetten](../web/odata.md#wie-facetten-gezahlt-werden).
+Die Facetten kommen in einer eigenen Anfrage (`$top=0`, ohne `$count`, ohne `$expand`), die Zeilen erscheinen also, ohne auf sie zu warten. Die Tabelle fragt sie an, wenn sich Filter, Suche, Facettenauswahl oder Gruppenauswahl ändern, und nach `ReloadAsync()` (geänderte Zeilen, ein Live-Update), aber nicht für eine andere Seite oder Sortierung. Ein neuerer Filter bricht die vorige Anfrage ab. Schlägt eine Facetten-Anfrage fehl, sind die Zeilen davon nicht betroffen, und das nächste Laden fragt die Facetten erneut an. Wie der Server sie zählt und welche Gruppen Datenbankabfragen bleiben, steht unter [OData und Facetten](../web/odata.md#wie-facetten-gezahlt-werden).
 
 ### Eine Facette einstellen
 
@@ -123,15 +125,15 @@ public SalesOrderOptions Options { get; set; }   // [Flags]-Enum: jedes Flag ist
 public decimal Total { get; set; }
 ```
 
-oder ohne die Entität anzufassen:
+oder ohne die Entity zu ändern:
 
 ```csharp
 services.ConfigureFacet<SalesOrder>(o => o.Region, f => { f.View = FacetView.Select; f.AllowExclude = true; });
 ```
 
-Mit `Switchable` wechseln Benutzer zwischen *eines von* und *alle von* (wo Werte zugleich gelten können) und zwischen den passenden Ansichten (das Regler-Menü einer Facette); ihre Wahl gehört zu gespeicherten Ansichten. Ohne Angabe bedeutet `MultiSelect = false` an `[ProvideFacet]` `Single` und `GroupOperator = And` `All`. `TreeSeparator` teilt Werte für die Ansicht `Tree` (`"Europe / Germany"`), `Buckets` legt die Balken eines Zahlen-Histogramms fest (12).
+Mit `Switchable` wechseln Benutzer zwischen *eines von* und *alle von* (wo eine Zeile mehrere Werte haben kann) und zwischen den passenden Ansichten (das Regler-Menü einer Facette). Ihre Wahl gehört zu gespeicherten Ansichten. Ohne Angabe steht `MultiSelect = false` an `[ProvideFacet]` für `Single` und `GroupOperator = And` für `All`. `TreeSeparator` teilt Werte für die Ansicht `Tree` (`"Europe / Germany"`), `Buckets` legt die Anzahl der Balken eines Zahlen-Histogramms fest (12).
 
-Die Seite hat das letzte Wort:
+Die Seite kann all das überschreiben:
 
 ```razor
 <CoworkeeDataTable T="SalesOrderDto" EntitySet="SalesOrders" FacetLayout="FacetLayout.Panel" FacetSettings="FacetSettings" ...>
@@ -145,11 +147,11 @@ Die Seite hat das letzte Wort:
 }
 ```
 
-Schlüssel sind die Facetten-Schlüssel: der Eigenschaftsname in camelCase (`orderDate`).
+Die Schlüssel sind die Facetten-Schlüssel: der Eigenschaftsname in camelCase (`orderDate`).
 
 #### Facetten der Seite
 
-Was der Server nicht facettieren kann (einen Wert hinter einer Sammlung, etwa die Rollen eines Benutzers), bringt die Seite selbst: `PageFacets` nimmt `FacetGroupDto`s, deren Optionen ihren eigenen OData-Filter tragen. Sie erscheinen als Pills neben denen des Servers, kombinieren und zeigen sich als Chips genauso, und ihr Filter ist Teil von `CurrentFilter`. Der Server zählt sie nicht: ein negativer `Count` zeigt keine Zahl.
+Manche Werte kann der Server nicht facettieren, etwa solche hinter einer Sammlung wie die Rollen eines Benutzers. Solche Facetten liefert die Seite selbst: `PageFacets` erwartet `FacetGroupDto`s, deren Optionen einen eigenen OData-Filter haben. Sie erscheinen als Pillen neben den Facetten des Servers, werden genauso verknüpft und zeigen dieselben Chips, und ihr Filter ist Teil von `CurrentFilter`. Der Server zählt sie nicht; bei einem negativen `Count` erscheint keine Zahl.
 
 ```razor
 <CoworkeeDataTable T="UserRow" EntitySet="Users" PageFacets="_facets" ...>
@@ -168,11 +170,11 @@ Was der Server nicht facettieren kann (einen Wert hinter einer Sammlung, etwa di
 
 `CoworkeeUserSelection` nutzt das für seine Facetten *Rollen* und *Gruppen* ([Benutzerauswahl](../fundamentals/event-targets.md#benutzerauswahl)).
 
-**Bereiche**: Zahlen-Facetten mit `FacetType.Range` und Datums-Facetten bekommen ihren kleinsten und größten Wert und ein Histogramm, dessen Balken Optionen mit eigenem Filter sind; Client-Entities zählen sie so lokal nach. Der gewählte Bereich ist ein Wert, `(Total ge 40 and Total le 100)`. Datumsvorgaben bleiben relativ: eine gespeicherte Ansicht mit *letzte 7 Tage* meint die letzten 7 Tage, wann immer sie öffnet.
+**Bereiche**: Zahlen-Facetten mit `FacetType.Range` und Datums-Facetten bekommen ihren kleinsten und größten Wert und ein Histogramm. Dessen Balken sind Optionen mit eigenem Filter, deshalb können Client-Entities sie lokal nachzählen. Der gewählte Bereich ist ein Wert, `(Total ge 40 and Total le 100)`. Datumsvorgaben bleiben relativ: eine gespeicherte Ansicht mit *letzte 7 Tage* meint die letzten 7 Tage, wann immer sie geöffnet wird.
 
 ### Flaggen und andere Wertdarstellungen
 
-`[CountryCode]` markiert eine Eigenschaft, die ein Land enthält (`"DE"`, `"DEU"`, `"Germany"`, `"Deutschland"`): ihre Facetten-Optionen, die Chips gewählter Facetten und die Tabellenzellen zeigen die Flagge des Landes vor dem Text. Die Flaggen liefert die Bibliothek mit (flag-icons, MIT), ohne CDN.
+`[CountryCode]` markiert eine Eigenschaft, die ein Land enthält (`"DE"`, `"DEU"`, `"Germany"`, `"Deutschland"`): ihre Facetten-Optionen, die Chips gewählter Facetten und die Tabellenzellen zeigen die Flagge des Landes vor dem Text. Die Flaggen liefert die Bibliothek mit (flag-icons, MIT), ein CDN ist nicht nötig.
 
 ```csharp
 [ProvideFacet(Label = "Country")]
@@ -180,9 +182,9 @@ Was der Server nicht facettieren kann (einen Wert hinter einer Sammlung, etwa di
 public string CountryIsoAlpha2Code { get; set; } = "";
 ```
 
-Das Attribut wirkt auch auf Client-DTOs: eine `PropertyColumn` einer markierten Eigenschaft rendert über den Renderer der Darstellung, sofern die Seite kein eigenes `CellTemplate` mitgibt. Eine Entity, die das Attribut nicht tragen kann, bekommt die Darstellung ihrer Facette im Code mit `services.ConfigureFacet<T>(x => x.Country, f => f.Display = FacetDisplayAttribute.Country)` ([Facetten ohne Attribute](../web/odata.md#facetten-ohne-attribute)); ein generiertes DTO bekommt das Attribut aus seiner Generierungskonfiguration (`Property(x => x.Country).Attribute("[CountryCode]")`).
+Das Attribut wirkt auch auf Client-DTOs: Eine `PropertyColumn` einer markierten Eigenschaft nutzt den Renderer der Darstellung, sofern die Seite kein eigenes `CellTemplate` mitgibt. Kann eine Entity das Attribut nicht bekommen, legst du die Darstellung ihrer Facette im Code fest, mit `services.ConfigureFacet<T>(x => x.Country, f => f.Display = FacetDisplayAttribute.Country)` ([Facetten ohne Attribute](../web/odata.md#facetten-ohne-attribute)). Ein generiertes DTO bekommt das Attribut aus seiner Generierungskonfiguration (`Property(x => x.Country).Attribute("[CountryCode]")`).
 
-Jede andere Darstellung ist ein Name, den die App vergibt: Eigenschaft mit `[FacetDisplay("port")]` markieren (die Facette schickt ihn als `display` an den Client) und auf dem Client einen Renderer für diesen Namen registrieren:
+Für jede andere Darstellung vergibt deine App einen Namen: Markiere die Eigenschaft mit `[FacetDisplay("port")]` (die Facette schickt ihn als `display` an den Client) und registriere auf dem Client einen Renderer für diesen Namen:
 
 ```csharp
 builder.Services.AddCoworkeeClient(baseAddress, o => o.ValueRenderers.Add(new PortRenderer()));
@@ -235,11 +237,11 @@ Die Facetten-Komponenten funktionieren auch ohne Tabelle, etwa neben einem Diagr
 }
 ```
 
-`FacetGroupView` zeigt eine Gruppe (`FacetStyles` einmal rendern), `FacetSelection` hält die Auswahl und schreibt den OData-Filter (`ToFilter()`, `GroupFilter(key)`), `Facets.View(group)` und `Facets.Combine(group)` sagen, was eine Gruppe zeigt und wie sie verknüpft.
+`FacetGroupView` zeigt eine Gruppe (`FacetStyles` einmal rendern), `FacetSelection` enthält die Auswahl und erzeugt den OData-Filter (`ToFilter()`, `GroupFilter(key)`), `Facets.View(group)` und `Facets.Combine(group)` sagen dir, welche Ansicht eine Gruppe nutzt und wie ihre Werte verknüpft werden.
 
 ## Spaltenfilter
 
-Wie in QuickGrid lässt sich jede Spalte filtern: das Filtersymbol im Spaltenkopf (oder *Filter* im Spaltenmenü) öffnet einen kleinen Editor passend zum Typ der Spalte. Ein ausgefülltes Symbol zeigt, dass die Spalte gefiltert ist, und jeder Filter erscheint als Chip über der Tabelle; sein &times; entfernt ihn, *Alle entfernen* entfernt Filter und Facetten zusammen.
+Wie in QuickGrid lässt sich jede Spalte filtern: Das Filtersymbol im Spaltenkopf (oder *Filter* im Spaltenmenü) öffnet einen kleinen Editor passend zum Typ der Spalte. Ein ausgefülltes Symbol zeigt, dass die Spalte gefiltert ist, und jeder Filter erscheint als Chip über der Tabelle. Das &times; eines Chips entfernt diesen Filter, *Alle entfernen* entfernt alle Filter und Facetten.
 
 | Spaltentyp | Editor | OData |
 |---|---|---|
@@ -247,11 +249,11 @@ Wie in QuickGrid lässt sich jede Spalte filtern: das Filtersymbol im Spaltenkop
 | Zahlen | *=*, *>*, *<*, *zwischen* (ein Schieberegler zwischen kleinstem und größtem Wert) | `Rate gt 3`, `Rate ge 3 and Rate le 10` |
 | Datum | *ist*, *nach*, *vor*, *zwischen* (ganze Tage, ein Datumsregler zwischen erstem und letztem Tag) | `Added ge 2026-02-01T00:00:00+01:00 and Added lt ...` |
 | Enums, Ja/Nein | Checkboxen, mehrere sind Alternativen | `(Kind eq 'Hand' or Kind eq 'Power')` |
-| eine Spalte mit Facette | die Optionen der Facette mit ihren Anzahlen; eine Datums- oder Zahlenbereich-Facette bringt Histogramm und Regler mit | der Filter der Facette |
+| eine Spalte mit Facette | die Optionen der Facette mit ihrer Anzahl; eine Datums- oder Zahlenbereich-Facette bringt Histogramm und Regler mit | der Filter der Facette |
 
-**Facetten und Spaltenfilter sind dasselbe.** Hat das Set eine Facette auf der Eigenschaft der Spalte, zeigt der Spaltenfilter deren Optionen und Anzahlen; ein Haken dort oder im Facettenmenü ist dieselbe Auswahl (derselbe Chip, dieselbe URL). Eine Spalte auf einer Navigationseigenschaft nutzt die Facette ihres Schlüssels: `Brand.Name` nutzt eine Facette auf `BrandId`. Die Grenzen der *zwischen*-Regler kommen vom Server: zwei Abfragen mit je einer Zeile, nach der Spalte sortiert (`$orderby=Price asc&$top=1`), innerhalb des eigenen `Filter` der Tabelle.
+**Facetten und Spaltenfilter sind dasselbe.** Hat das Set eine Facette auf der Eigenschaft der Spalte, zeigt der Spaltenfilter deren Optionen und Anzahlen. Ob du dort oder im Facettenmenü einen Haken setzt, ist egal: Es ist dieselbe Auswahl (derselbe Chip, dieselbe URL). Eine Spalte auf einer Navigationseigenschaft nutzt die Facette ihres Schlüssels: `Brand.Name` nutzt eine Facette auf `BrandId`. Die Grenzen der *zwischen*-Regler holt die Tabelle vom Server, mit zwei Abfragen von je einer Zeile, nach der Spalte sortiert (`$orderby=Price asc&$top=1`) und innerhalb ihres eigenen `Filter`.
 
-Die Filter werden mit `and` an den OData-Filter der Tabelle gehängt. Der Server beantwortet sie, bei [Client-Entities](client-entities.md) auch der Browser: sie nutzen nur, was beide verstehen (`eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, `contains`, `startswith`, `endswith`, `tolower`). Sie gehören zum Zustand der Tabelle: gespeicherte Ansichten, geteilte Links und die Adresszeile behalten sie.
+Die Filter werden mit `and` an den OData-Filter der Tabelle gehängt, der Server wertet sie also aus. Bei [Client-Entities](client-entities.md) kann das auch der Browser, denn die Filter nutzen nur, was beide verstehen (`eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, `contains`, `startswith`, `endswith`, `tolower`). Sie gehören zum Zustand der Tabelle, deshalb bleiben sie in gespeicherten Ansichten, geteilten Links und der Adresszeile erhalten.
 
 ### Ab- und einschalten
 
@@ -271,7 +273,7 @@ Spaltenfilter sind standardmäßig an. Jede Ebene kann das ändern:
 </CoworkeeDataTable>
 ```
 
-Template-Spalten haben keine Eigenschaft und sind nicht filterbar. Für die ganze App, je Typ:
+Template-Spalten haben keine Eigenschaft und lassen sich nicht filtern. Du kannst das auch für die ganze App einstellen, je Typ:
 
 ```csharp
 builder.Services.AddCoworkeeClient(new Uri(builder.HostEnvironment.BaseAddress), options =>
@@ -282,11 +284,11 @@ builder.Services.AddCoworkeeClient(new Uri(builder.HostEnvironment.BaseAddress),
 });
 ```
 
-Die Reihenfolge: `Filterable`/`FilterOperators` der Spalte, dann die Optionen für den Typ, dann die Standards oben.
+Zuerst gelten `Filterable`/`FilterOperators` der Spalte, dann die Optionen für den Typ, dann die Standardwerte oben.
 
 ### Eigener Editor
 
-`FilterTemplate` an einer Spalte ersetzt den Editor. Er bekommt MudBlazors `FilterContext`; Filterdefinitionen mit der Spalte und einem von MudBlazors `FilterOperator`s macht die Tabelle zu OData:
+`FilterTemplate` an einer Spalte ersetzt den Editor. Er bekommt den `FilterContext` von MudBlazor. Füge Filterdefinitionen mit der Spalte und einem `FilterOperator` von MudBlazor hinzu, die Tabelle macht daraus OData:
 
 ```razor
 <PropertyColumn Property="p => p.Rate" Title="Rate">
@@ -299,13 +301,13 @@ Die Reihenfolge: `Filterable`/`FilterOperators` der Spalte, dann die Optionen f�
 </PropertyColumn>
 ```
 
-`DataTableFilters.ToOData(...)` macht aus solchen Bedingungen selbst OData-Text, etwa für eine `ITableDataSource`.
+Mit `DataTableFilters.ToOData(...)` machst du aus solchen Bedingungen selbst OData-Text, etwa für eine `ITableDataSource`.
 
-**Grenzen**: ein Editor pro Spalte (zwei Filter für *zwischen*); der Filter gilt der Eigenschaft der Spalte, nicht dem, was ein `CellTemplate` anzeigt. Datumswerte werden nach ganzen Tagen in der Zeitzone des Browsers gefiltert.
+**Grenzen**: ein Editor pro Spalte (zwei Filter für *zwischen*); der Filter wirkt auf die Eigenschaft der Spalte, nicht auf das, was ein `CellTemplate` anzeigt. Datumswerte werden nach ganzen Tagen in der Zeitzone des Browsers gefiltert.
 
 ## Erweiterter Filter
 
-*Erweiterter Filter* öffnet den [Query-Builder](query-builder.md) über den Zeilen: verschachtelte Gruppen *alle / eine* aus Bedingungen auf jeder Eigenschaftsspalte, mit Operatoren und Werteeditoren passend zum Typ (Enum-Werte als Auswahl, Datumswerte mit *heute*, *diese Woche* oder *in den letzten n Tagen*, Listen für *ist eines von*). Die Tabelle hängt sein OData an die übrigen Filter, zeigt es als Chip und hält es in Adresse, gespeicherten Ansichten und geteilten Links.
+*Erweiterter Filter* öffnet den [Query-Builder](query-builder.md) über den Zeilen: verschachtelte Gruppen *alle / eine* aus Bedingungen auf jeder Eigenschaftsspalte, mit Operatoren und Werteeditoren passend zum Typ (Enum-Werte als Auswahl, Datumswerte mit *heute*, *diese Woche* oder *in den letzten n Tagen*, Listen für *ist eines von*). Die Tabelle verknüpft diesen Filter mit den übrigen, zeigt ihn als Chip und behält ihn in Adresse, gespeicherten Ansichten und geteilten Links.
 
 ![Erweiterter Filter](../assets/screenshots/advanced-filter.png){ .shot }
 
@@ -323,18 +325,18 @@ Die Felder sind die Eigenschaftsspalten und jede Referenz-Facette, die keine Spa
 }
 ```
 
-`Advanced` gibt die Abfrage heraus (eine `QueryGroup`); `options.DataTable.AdvancedFilter = false` blendet die Schaltfläche in allen Tabellen aus.
+Über `Advanced` kommst du an die Abfrage (eine `QueryGroup`); `options.DataTable.AdvancedFilter = false` blendet die Schaltfläche in allen Tabellen aus.
 
 ## Spalten, Gruppierung und Ansichten
 
 Alles, was der Benutzer einrichtet, gehört zum Zustand der Tabelle und lässt sich speichern, teilen und zurücksetzen.
 
-- **Spalten**: das Spalten-Menü blendet Spalten ein und aus (mit *Alle*, *Keine* und Suche) und sortiert sie per Drag & Drop um. Auch die Spaltenköpfe lassen sich an eine andere Stelle ziehen, ihr rechter Rand ändert die Breite.
-- **Gruppierung**: einen Spaltenkopf auf die Zone über den Köpfen ziehen, *Gruppieren* im Menü der Spalte wählen oder Spalten im Gruppier-Menü ankreuzen. Mehrere Spalten gruppieren verschachtelt, in der Reihenfolge der Chips; das &times; eines Chips entfernt seine Ebene. Gruppenzeilen zeigen den Wert und die Anzahl der Zeilen, klappen einzeln oder alle auf und zu und zeigen unter jeder Gruppe die Aggregate der Spalten (`AggregateDefinition`, z. B. einen Durchschnitt).
-- **Sortierung**: mehrere Spaltenköpfe anklicken sortiert nach mehreren Spalten.
+- **Spalten**: das Spaltenmenü blendet Spalten ein und aus (mit *Alle*, *Keine* und Suche) und sortiert sie per Drag & Drop um. Auch die Spaltenköpfe lassen sich an eine andere Stelle ziehen, ihr rechter Rand ändert die Breite.
+- **Gruppierung**: Zieh einen Spaltenkopf auf die Zone über den Köpfen, wähl *Gruppieren* im Menü der Spalte oder kreuz Spalten im Gruppiermenü an. Bei mehreren Spalten sind die Gruppen verschachtelt, in der Reihenfolge der Chips; das &times; eines Chips entfernt seine Ebene. Gruppenzeilen zeigen den Wert und die Anzahl der Zeilen. Sie lassen sich einzeln oder alle auf einmal auf- und zuklappen und zeigen unter jeder Gruppe die Aggregate der Spalten (`AggregateDefinition`, z. B. einen Durchschnitt).
+- **Sortierung**: klick mehrere Spaltenköpfe an, um nach mehreren Spalten zu sortieren.
 - **Dichte**: die Dichte-Schaltfläche wechselt zwischen kompakten und großzügigen Zeilen; ohne Wahl entscheidet das Theme.
-- **Ansichten**: das Lesezeichen-Menü speichert den aktuellen Zustand unter einem Namen: Suche, Facetten (mit den von Benutzern gewählten Ansichten), Spaltenfilter, den erweiterten Filter, Reihenfolge, Sichtbarkeit und Breite der Spalten, Gruppierung, Sortierung, Seitengröße und Dichte. Ein Klick stellt ihn wieder her, die Speichern-Schaltfläche überschreibt ihn mit dem aktuellen Zustand, der Stern macht ihn zum Standard, der mit der Tabelle öffnet. *Zurücksetzen* kehrt zu den deklarierten Spalten ohne Filter zurück.
-- **Teilen**: die Link-Schaltfläche kopiert eine Adresse, die die Tabelle genau so öffnet, samt Layout. Die Adresszeile selbst hält Suche, Facetten, Spaltenfilter und den erweiterten Filter (`?products=...`), eine gefilterte Liste lässt sich also neu laden und als Lesezeichen speichern. `UrlState="false"` schaltet das ab, `StateKey` benennt den Parameter, wenn eine Seite zwei Tabellen desselben Sets zeigt. Die Tabelle folgt auch der Adresse: Ein Link oder der Assistent, der `?products=...` auf der offenen Seite ändert, setzt Suche und Filter, das Layout bleibt.
+- **Ansichten**: das Lesezeichen-Menü speichert den aktuellen Zustand unter einem Namen: Suche, Facetten (mit den von Benutzern gewählten Ansichten), Spaltenfilter, den erweiterten Filter, Reihenfolge, Sichtbarkeit und Breite der Spalten, Gruppierung, Sortierung, Seitengröße und Dichte. Ein Klick stellt ihn wieder her, die Speichern-Schaltfläche überschreibt ihn mit dem aktuellen Zustand, der Stern macht ihn zum Standard, mit dem sich die Tabelle öffnet. *Zurücksetzen* kehrt zu den deklarierten Spalten ohne Filter zurück.
+- **Teilen**: die Link-Schaltfläche kopiert eine Adresse, die die Tabelle genau so öffnet, samt Layout. In der Adresszeile selbst stehen Suche, Facetten, Spaltenfilter und der erweiterte Filter (`?products=...`), du kannst eine gefilterte Liste also neu laden und als Lesezeichen speichern. `UrlState="false"` schaltet das ab, `StateKey` benennt den Parameter, wenn eine Seite zwei Tabellen desselben Sets zeigt. Es geht auch umgekehrt: Ändert ein Link oder der Assistent `?products=...` auf der offenen Seite, übernimmt die Tabelle die neue Suche und die Filter und behält ihr Layout.
 
 ```razor
 <CoworkeeDataTable T="ProductDto" EntitySet="Products" Expand="Brand" ...>
@@ -350,15 +352,23 @@ Alles, was der Benutzer einrichtet, gehört zum Zustand der Tabelle und lässt s
 }
 ```
 
-Spalten heißen nach ihrer Eigenschaft (`Brand.Name`), Template-Spalten nach ihrem `Title`; Spalten ohne beides (Auswahl, Aktionen) bleiben, wo sie sind. Template-Spalten gruppieren nur mit `Groupable="true"` und einem `GroupBy`.
+Spalten werden über ihre Eigenschaft benannt (`Brand.Name`), Template-Spalten über ihren `Title`; Spalten ohne beides (Auswahl, Aktionen) bleiben, wo sie sind. Template-Spalten lassen sich nur gruppieren mit `Groupable="true"` und einem `GroupBy`.
 
-**Spalten über Navigationen** (`p => p.Brand!.Name`, `o => o.OrderStatus.Code`, auch tiefer: `o => o.Supplier!.Organization!.Country!.Code`) brauchen kein Platzhalterobjekt im DTO: Wo eine Navigation auf dem Weg null ist, bleibt die Zelle leer, auch bei einem Werttyp am Ende (`o => o.Customer.Rating` zeigt nichts statt `0`), und das Gruppieren der geladenen Seite legt die Zeile unter *(leer)*. MudBlazor sortiert und gruppiert seine Zeilen über den unveränderten Ausdruck, und seine Null-Prüfungen der Zelle schützen nur den letzten Schritt; ein Pfad über zwei Navigationen warf deshalb in jeder Zelle, in der die erste null war (ein `CellTemplate` oder `Editable="false"` half nicht: das Grid liest den Wert in jedem Fall zum Bearbeiten). Die Tabelle gibt jeder `PropertyColumn` mit einem Pfad mit Punkt eine null-sichere Zell-, Sortier- und Gruppierfunktion, in jeder Tiefe und auch in den Zeilen offener Gruppen, außer die Spalte setzt eigene `SortBy` oder `GroupBy`. Die OData-Pfade, die die Tabelle sendet (`$orderby=Brand/Name`, `$apply=groupby((Brand/Name))`), bleiben gleich, und der Server sortiert und gruppiert leere Navigationen selbst. Ausdrücke, die kein reiner Eigenschaftspfad sind (`p => p.Brand.Name.ToUpper()`), behalten das Verhalten von MudBlazor.
+**Spalten über Navigationen** (`p => p.Brand!.Name`, `o => o.OrderStatus.Code`, auch tiefer: `o => o.Supplier!.Organization!.Country!.Code`) brauchen kein Platzhalterobjekt im DTO. Ist eine Navigation auf dem Weg null, bleibt die Zelle leer, auch bei einem Werttyp am Ende (`o => o.Customer.Rating` zeigt nichts statt `0`). Wird die geladene Seite gruppiert, landet die Zeile unter *(leer)*.
 
-**Gruppen des ganzen Ergebnisses**: Gruppiert listet die Tabelle jede Gruppe des gefilterten Ergebnisses mit ihrer Zeilenzahl auf, zugeklappt, nach Wert sortiert (absteigend, wenn die Gruppierspalte absteigend sortiert ist); Werte lesen sich wie in ihrer Facette (der übersetzte Text eines Enums). Eine Anfrage zählt sie (`$apply=groupby`, oder die Kopie einer [Client-Entity](client-entities.md) im Browser), Zeilen laden erst, wenn eine Gruppe aufgeht. Eine offene Gruppe zeigt die Gruppen der nächsten Gruppierspalte, die letzte Ebene ihre Zeilen: auf die Gruppe gefiltert, sortiert wie die Tabelle ohne die Gruppierspalten, mit einem Pager je Gruppe oder im Endlos-Modus scrollend innerhalb der Gruppe (so hoch wie ihre Zeilen, höchstens `EndlessHeight`). Die Zeilen behalten Spalten, Zeilenaktionen, Zeilenlinks, Detailzeilen, Auswahl, Reihenfolge, ausgeblendete Spalten und Breiten der Tabelle; offene Gruppen bleiben offen, wenn Filter, Suche oder Live-Updates die Zahlen neu laden, und schließen sich, wenn sich die Gruppierspalten ändern. Die Summe unter den Gruppen zählt das ganze Ergebnis.
+Dafür gibt die Tabelle jeder `PropertyColumn`, deren Pfad einen Punkt enthält, eine null-sichere Zell-, Sortier- und Gruppierfunktion, in jeder Tiefe und auch in den Zeilen offener Gruppen, außer die Spalte setzt eigene `SortBy` oder `GroupBy`. MudBlazor allein sortiert und gruppiert seine Zeilen über den unveränderten Ausdruck, und die Null-Prüfungen seiner Zellen schützen nur den letzten Schritt. Ein Pfad über zwei Navigationen löste deshalb in jeder Zelle, in der die erste null war, eine Exception aus. Ein `CellTemplate` oder `Editable="false"` half nicht, weil das Grid den Wert in jedem Fall zum Bearbeiten liest.
 
-Eine Tabelle über eine `DataSource` oder ein `IODataClient` ohne `GroupAsync` gruppiert stattdessen die geladene Seite: Die Tabelle sortiert zuerst nach den Gruppierspalten, damit eine Gruppe auf der nächsten Seite weitergeht; Anzahl und Aggregate einer Gruppe beziehen sich auf die geladene Seite. Decorators von `IODataClient` reichen `GroupAsync` an den Client weiter, den sie umhüllen.
+Die OData-Pfade, die die Tabelle sendet (`$orderby=Brand/Name`, `$apply=groupby((Brand/Name))`), bleiben gleich, und der Server sortiert und gruppiert leere Navigationen selbst. Bei Ausdrücken, die kein reiner Eigenschaftspfad sind (`p => p.Brand.Name.ToUpper()`), bleibt es beim Verhalten von MudBlazor.
 
-**Wo Ansichten liegen**: in der Benutzereinstellung `Table.Views` des [Einstellungsmoduls](../modules/settings.md), sie folgen dem Benutzer also auf jedes Gerät. Ohne angemeldeten Benutzer oder ohne Einstellungsmodul bleiben sie im Local Storage des Browsers. Wer sie woanders ablegen will, ersetzt `ITableViewStore` in DI:
+**Gruppen des ganzen Ergebnisses**: Ist gruppiert, listet die Tabelle jede Gruppe des gefilterten Ergebnisses mit ihrer Zeilenzahl auf. Die Gruppen sind zugeklappt und nach Wert sortiert (absteigend, wenn die Gruppierspalte absteigend sortiert ist), und die Werte erscheinen wie in ihrer Facette (der übersetzte Text eines Enums). Eine einzige Anfrage zählt sie (`$apply=groupby`, oder die Kopie einer [Client-Entity](client-entities.md) im Browser); Zeilen werden erst geladen, wenn jemand eine Gruppe öffnet.
+
+Eine offene Gruppe zeigt die Gruppen der nächsten Gruppierspalte und auf der letzten Ebene ihre Zeilen. Diese sind auf die Gruppe gefiltert und sortiert wie die Tabelle ohne die Gruppierspalten. Jede Gruppe hat einen eigenen Pager oder scrollt im Endlos-Modus in sich (so hoch wie ihre Zeilen, höchstens `EndlessHeight`). Die Zeilen behalten Spalten, Zeilenaktionen, Zeilen-Links, Detailzeilen, Auswahl, Reihenfolge, ausgeblendete Spalten und Breiten der Tabelle.
+
+Offene Gruppen bleiben offen, wenn Filter, Suche oder Live-Updates die Zahlen neu laden, und schließen sich, wenn sich die Gruppierspalten ändern. Die Gesamtzahl unter den Gruppen zählt das ganze Ergebnis.
+
+Eine Tabelle über eine `DataSource` oder ein `IODataClient` ohne `GroupAsync` gruppiert stattdessen die geladene Seite. Sie sortiert zuerst nach den Gruppierspalten, damit eine Gruppe auf der nächsten Seite weitergeht; Anzahl und Aggregate einer Gruppe beziehen sich nur auf die geladene Seite. Decorators von `IODataClient` müssen `GroupAsync` an den Client weiterreichen, den sie umhüllen.
+
+**Wo Ansichten gespeichert werden**: in der Benutzereinstellung `Table.Views` des [Einstellungsmoduls](../modules/settings.md), der Benutzer hat sie also auf jedem Gerät. Ohne angemeldeten Benutzer oder ohne Einstellungsmodul bleiben sie im Local Storage des Browsers. Wer sie woanders ablegen will, ersetzt `ITableViewStore` in DI:
 
 ```csharp
 builder.Services.AddScoped<ITableViewStore, MyTableViews>();
@@ -368,13 +378,15 @@ builder.Services.AddScoped<ITableViewStore, MyTableViews>();
 
 ## Seiten oder endloses Scrollen
 
-Mit `PageMode="FromSettings"` (Standard) folgt eine Tabelle der Einstellung **Tabellenzeilen** (`DataTable.DefaultPageMode`): `Pager` (Standard) oder `EndlessScroll`. Administratoren legen sie unter *Einstellungen → System* für alle fest, jeder Benutzer kann sie unter *Meine Einstellungen* überschreiben; offene Tabellen wechseln, sobald gespeichert ist. `PageMode="Pager"` oder `PageMode="EndlessScroll"` legt es für eine Tabelle fest.
+Mit `PageMode="FromSettings"` (Standard) folgt eine Tabelle der Einstellung **Tabellenzeilen** (`DataTable.DefaultPageMode`): `Pager` (Standard) oder `EndlessScroll`. Administratoren legen sie unter *Einstellungen → System* für alle fest, jeder Benutzer kann sie unter *Meine Einstellungen* überschreiben; offene Tabellen stellen sich um, sobald die Einstellung gespeichert ist. `PageMode="Pager"` oder `PageMode="EndlessScroll"` legt den Modus für eine Tabelle fest.
 
-Mit Seiten und gruppiert scrollen die Zeilen innerhalb der Tabelle (`FillHeight`, Standard `true`): Die Tabelle ist höchstens `Height` hoch (Standard `EndlessHeight`, `calc(100vh - 300px)`), Spaltenköpfe und Gruppierzone bleiben oben, die waagrechte Scrollleiste bleibt am unteren Rand der sichtbaren Zeilen und Pager oder Gesamtzahl direkt darunter, eine breite oder gruppierte Liste braucht also keinen Weg ans Seitenende und zurück. Unter 960 px scrollt die Seite die Tabelle wie bisher. `Height` setzt, was die Seite der Tabelle lässt (z. B. `Height="600px"` oder `Height="calc(100vh - 220px)"`), `FillHeight="false"` lässt die Seite die ganze Tabelle scrollen.
+Mit Seiten und bei Gruppierung scrollen die Zeilen innerhalb der Tabelle (`FillHeight`, Standard `true`). Die Tabelle ist höchstens `Height` hoch (Standard `EndlessHeight`, `calc(100vh - 300px)`). Spaltenköpfe und Gruppierzone bleiben oben, die waagrechte Scrollleiste bleibt am unteren Rand der sichtbaren Zeilen, und direkt darunter steht der Pager oder die Gesamtzahl. So muss niemand ans Seitenende und zurück scrollen, um eine breite oder gruppierte Liste zu bedienen.
 
-Endloses Scrollen zeigt eine Liste mit festem Kopf (`Height`, sonst `EndlessHeight`) und der Gesamtzahl darunter. Gerendert werden nur die sichtbaren Zeilen; die Zeilen kommen beim Scrollen in Blöcken von `PageSize` (mindestens 50) und bleiben, bis sich die Abfrage ändert, Zurückscrollen braucht also keine Anfrage. Die Gesamtzahl kommt für sich (siehe [Die Gesamtzahl](#die-gesamtzahl)); die Facetten kommen wie bei Seiten in einer eigenen Anfrage. Sortieren, Suche, Facetten, Spaltenfilter, Auswahl, Realtime-Neuladen, Export (immer das ganze gefilterte Ergebnis) und Client-Entities funktionieren wie mit Seiten.
+Unter 960 px scrollt die Seite die Tabelle wie bisher. Setz `Height` auf den Platz, den die Seite der Tabelle lässt (z. B. `Height="600px"` oder `Height="calc(100vh - 220px)"`), oder lass mit `FillHeight="false"` die Seite die ganze Tabelle scrollen.
 
-Gruppiert scrollt jede offene Gruppe für sich (siehe [Gruppen des ganzen Ergebnisses](#spalten-gruppierung-und-ansichten)). Nur wo die Tabelle die geladene Seite gruppiert (eine `DataSource`), zeigt sie Seiten mit dem Hinweis *Gruppierte Zeilen werden seitenweise angezeigt.* und scrollt wieder, sobald die Gruppierung entfernt ist. Ein Block, der zu laden beginnt, lädt zu Ende, auch wenn die Tabelle weiterscrollt; hin- und herscrollen fragt jeden Block also einmal an.
+Endloses Scrollen zeigt eine Liste mit festem Kopf (`Height`, sonst `EndlessHeight`) und der Gesamtzahl darunter. Gerendert werden nur die sichtbaren Zeilen. Sie kommen beim Scrollen in Blöcken von `PageSize` (mindestens 50) und bleiben, bis sich die Abfrage ändert, Zurückscrollen braucht also keine Anfrage. Die Gesamtzahl wird getrennt geladen (siehe [Die Gesamtzahl](#die-gesamtzahl)), die Facetten wie bei Seiten ebenfalls. Sortieren, Suche, Facetten, Spaltenfilter, Auswahl, Realtime-Neuladen, Export (immer das ganze gefilterte Ergebnis) und Client-Entities funktionieren wie mit Seiten.
+
+Bei Gruppierung scrollt jede offene Gruppe für sich (siehe [Gruppen des ganzen Ergebnisses](#spalten-gruppierung-und-ansichten)). Wo die Tabelle nur die geladene Seite gruppieren kann (eine `DataSource`), zeigt sie Seiten mit dem Hinweis *Gruppierte Zeilen werden seitenweise angezeigt.* und scrollt wieder, sobald die Gruppierung entfernt ist. Ein Block, der angefangen hat zu laden, wird zu Ende geladen, auch wenn der Benutzer weiterscrollt. Beim Hin- und Herscrollen wird deshalb jeder Block nur einmal angefragt.
 
 ```razor
 <CoworkeeDataTable T="SalesOrderDto" EntitySet="SalesOrders" PageMode="DataTablePageMode.EndlessScroll" EndlessHeight="70vh" ...>
@@ -382,20 +394,20 @@ Gruppiert scrollt jede offene Gruppe für sich (siehe [Gruppen des ganzen Ergebn
 
 ### Die Gesamtzahl
 
-Die Zeilen warten nie auf die Gesamtzahl. Eine Seite fragt den Server ohne `$count`: Bei einer großen Menge mit einem selektiven Filter kann das Zählen weit länger dauern als die ersten Zeilen zu finden (gemessen: 0,1 s für 25 Zeilen, 51 s für dieselben Zeilen mit `$count=true`).
+Die Zeilen warten nie auf die Gesamtzahl. Eine Seite fragt den Server ohne `$count`: Bei einem großen Set mit einem selektiven Filter kann das Zählen weit länger dauern, als die ersten Zeilen zu finden (gemessen: 0,1 s für 25 Zeilen, 51 s für dieselben Zeilen mit `$count=true`).
 
-- Eine erste Seite mit weniger Zeilen als die Seitengröße ist die Gesamtzahl: Es wird nicht gezählt.
-- Sonst zählt eine eigene Anfrage (`$top=0&$count=true`, gleicher Filter) im Hintergrund. Solange zeigt der Pager *1-25 von vielen*, *Weiter* öffnet die nächste Seite und *Letzte Seite* ist deaktiviert; endloses Scrollen wächst um die Blöcke, die gekommen sind, und zeigt *50+ Zeilen* unter den Zeilen. Kommt die Anzahl, zeigen Pager oder Gesamtzahl sie, ohne die Zeilen neu zu laden.
-- Eine Seite nach der letzten Zeile (die Zeilen endeten genau mit einer Seite) geht zurück auf die letzte Seite.
-- Sortieren und Blättern behalten die Anzahl ihres Filters. Ein neuer Filter, eine Suche oder eine Facettenauswahl beendet eine noch laufende Zählung, ihre eigene Gesamtzahl gewinnt. Neu laden (Speichern, Löschen, eine Realtime-Änderung) zählt neu und zeigt bis zur neuen Anzahl die alte.
-- `TotalCount` und `TotalCountChanged` tragen nur echte Gesamtzahlen: Sie ändern sich, wenn die Zählung (oder eine kurze Seite) sie ergeben hat.
-- Eine [Client-Entity](client-entities.md), die im Browser antwortet, zählt wie bisher mit den Zeilen; Karten zeigen ihre erste Seite sofort, *Mehr laden* bleibt, bis die Gesamtzahl erreicht ist; Gruppen zählen wie bisher mit ihrer Gruppenanfrage; Exporte fragen nach keiner Anzahl.
+- Hat die erste Seite weniger Zeilen als die Seitengröße, steht die Gesamtzahl damit fest, und es wird nicht gezählt.
+- Sonst zählt eine eigene Anfrage (`$top=0&$count=true`, gleicher Filter) im Hintergrund. Solange zeigt der Pager *1-25 von vielen*, *Weiter* öffnet die nächste Seite und *Letzte Seite* ist deaktiviert; endloses Scrollen wächst mit den Blöcken, die angekommen sind, und zeigt *50+ Zeilen* unter den Zeilen. Sobald die Anzahl da ist, erscheint sie im Pager oder als Gesamtzahl, ohne dass die Zeilen neu geladen werden.
+- Öffnet ein Benutzer eine Seite hinter der letzten Zeile (weil die Zeilen genau mit einer Seite endeten), geht die Tabelle zurück auf die letzte Seite.
+- Beim Sortieren und Blättern bleibt die Anzahl erhalten. Ein neuer Filter, eine Suche oder eine Facettenauswahl bricht eine noch laufende Zählung ab und startet eine eigene. Beim Neuladen (Speichern, Löschen, eine Realtime-Änderung) wird neu gezählt; bis die neue Anzahl da ist, bleibt die alte stehen.
+- `TotalCount` und `TotalCountChanged` enthalten nur echte Gesamtzahlen: Sie ändern sich erst, wenn die Zählung (oder eine kurze Seite) sie ergeben hat.
+- Eine [Client-Entity](client-entities.md), die im Browser antwortet, zählt wie bisher zusammen mit den Zeilen. Karten zeigen ihre erste Seite sofort, und *Mehr laden* bleibt, bis die Gesamtzahl erreicht ist. Gruppen werden wie bisher mit ihrer eigenen Anfrage gezählt. Exporte fragen keine Anzahl ab.
 
-Nichts einzustellen: Es ist das Verhalten jeder Tabelle.
+Du musst dafür nichts einstellen, jede Tabelle verhält sich so.
 
 ## Zeilen-Links
 
-`RowHref` lässt jede Zeile auf eine Adresse führen, `OnRowClick` führt stattdessen Code aus. Ein Klick auf die Zeile öffnet sie, Klicks auf ihre Buttons und ihre Checkbox nicht. Jede solche Zeile bekommt in der Aktionsspalte einen Öffnen-Button, den Tastaturnutzer mit Tab und Enter erreichen; mit `RowHref` ist er ein echter Link (mittlere Maustaste, in neuem Tab öffnen). `RowActions="false"` lässt die Aktionsspalte weg; der Klick auf die Zeile bleibt.
+`RowHref` lässt jede Zeile auf eine Adresse führen, `OnRowClick` führt stattdessen Code aus. Ein Klick auf die Zeile öffnet sie, Klicks auf ihre Schaltflächen und ihre Checkbox nicht. Jede solche Zeile bekommt in der Aktionsspalte eine Öffnen-Schaltfläche, die auch mit Tab und Enter erreichbar ist. Mit `RowHref` ist sie ein echter Link (mittlere Maustaste, in neuem Tab öffnen). `RowActions="false"` lässt die Aktionsspalte weg, ein Klick auf die Zeile funktioniert weiterhin.
 
 ```razor
 <CoworkeeDataTable T="EmployeeDto" EntitySet="Employees" RowHref="@(e => $"/people/{e.Id}")">
@@ -405,11 +417,11 @@ Nichts einzustellen: Es ist das Verhalten jeder Tabelle.
 <CoworkeeDataTable T="EmployeeDto" EntitySet="Employees" OnRowClick="OpenAsync">
 ```
 
-Hat eine Tabelle beides, gewinnt `RowHref`, wo es einen Link liefert; Zeilen, für die es `null` liefert, rufen `OnRowClick` auf.
+Hat eine Tabelle beides, gilt `RowHref`, wo es einen Link liefert; bei Zeilen, für die es `null` liefert, wird `OnRowClick` aufgerufen.
 
 ## Zeilenklassen
 
-`RowClassFunc` gibt einer Zeile zusätzliche CSS-Klassen; `null` gibt keine. Die Bibliothek bringt `cw-row-error` mit: eine Tönung und einen Balken am Anfang in der Fehlerfarbe des Themes, lesbar in hell und dunkel. Das Request-Log markiert damit abgewiesene Anfragen:
+`RowClassFunc` gibt einer Zeile zusätzliche CSS-Klassen; mit `null` bekommt sie keine. Die Bibliothek bringt `cw-row-error` mit: eine Tönung und einen Balken am Zeilenanfang in der Fehlerfarbe des Themes, lesbar in hell und dunkel. Das Request-Log markiert damit abgewiesene Anfragen:
 
 ```razor
 <CoworkeeDataTable T="RequestLogDto" EntitySet="RequestLog" RowClassFunc="@(e => e.StatusCode == 429 ? "cw-row-error" : null)">
@@ -419,15 +431,17 @@ Eigene Klassen funktionieren genauso; gestylt werden sie über `tr.eigene-klasse
 
 ## Export
 
-Der Export-Button der Werkzeugleiste (`Exportable`, standardmäßig an) bietet Excel, CSV und JSON der aktuellen Ansicht: Filter, Suche, Facetten, Sortierung und die sichtbaren Eigenschaftsspalten der Zeile selbst (Spalten über eine Navigation wie `Brand.Name` bleiben weg) mit den Spaltentiteln als Köpfen, benannt nach `ExportFileName` (auch der Name der Datei, die der Server schreibt). Bei einem OData-Set schreibt der Server die Datei: ein Dialog zeigt Phase, Zeilen und Prozent mit *Abbrechen*, speichert die Datei über einen einmaligen Link und übergibt einen großen Export an den Hintergrund, der mit einem Hinweis zum Herunterladen endet; zu viele Exporte gleichzeitig (`429`), eine ungültige Abfrage, eine Zeitüberschreitung oder eine verlorene Verbindung erscheinen als Fehler. *Export planen* (Berechtigung `DataTransfer.ExportSchedules`) mailt dieselbe Ansicht nach Zeitplan. Siehe [Import und Export](../web/import-export.md#fortschritts-stream-und-einmaliger-download).
+Die Export-Schaltfläche der Werkzeugleiste (`Exportable`, standardmäßig an) bietet die aktuelle Ansicht als Excel, CSV und JSON an: Filter, Suche, Facetten, Sortierung und die sichtbaren Eigenschaftsspalten der Zeile selbst, mit den Spaltentiteln als Köpfen. Spalten über eine Navigation wie `Brand.Name` bleiben weg. `ExportFileName` ist der Name der Datei, auch wenn der Server sie schreibt.
 
-`ExportProgressDialog.ShowAsync(dialogs, title, entitySet, query, fileName)` startet denselben Dialog von einem eigenen Button; `ExportQueries.Of(format, odataQuery, columns, fileName)` baut die Abfrage; Spalten sind Feldnamen oder `(Field, Header)`-Paare, maskiert mit `ExportColumns.Format`. CSV-Exporte, vom Server und von einer `DataSource`, entschärfen Werte, die Tabellenkalkulationen sonst als Formel ausführen würden.
+Bei einem OData-Set schreibt der Server die Datei. Ein Dialog zeigt Phase, Zeilen und Prozent mit einer Schaltfläche *Abbrechen* und speichert die Datei über einen einmaligen Link. Ein großer Export läuft im Hintergrund weiter, und ein Hinweis sagt dem Benutzer, wann er ihn herunterladen kann. Zu viele Exporte gleichzeitig (`429`), eine ungültige Abfrage, eine Zeitüberschreitung oder eine verlorene Verbindung werden als Fehler angezeigt. *Export planen* (Berechtigung `DataTransfer.ExportSchedules`) verschickt dieselbe Ansicht nach Zeitplan per Mail. Siehe [Import und Export](../web/import-export.md#fortschritts-stream-und-einmaliger-download).
+
+`ExportProgressDialog.ShowAsync(dialogs, title, entitySet, query, fileName)` öffnet denselben Dialog über eine eigene Schaltfläche. Die Abfrage baust du mit `ExportQueries.Of(format, odataQuery, columns, fileName)`; Spalten sind Feldnamen oder `(Field, Header)`-Paare, maskiert mit `ExportColumns.Format`. CSV-Exporte, ob vom Server oder von einer `DataSource`, entschärfen Werte, die Tabellenkalkulationen sonst als Formel ausführen würden.
 
 ## Der Assistent und die Tabelle
 
-Jede Tabelle ist eine Liste, die der [Assistent](../modules/ai.md#den-nutzer-fuhren) für den Benutzer lesen und ändern (`read_page`, `set_table_state`) und zeigen (`highlight`) kann: Suchfeld, *Neu*, Export, Ansichten und Spalten tragen die Anker `table:<key>:search|new|export|views|columns` (`data-guide`), jede Facette `facet:<key>:<gruppe>`, jede Zeile die Klasse `cw-guide-row-<id>` unter `data-guide-table="<key>"` (Anker `row:<key>:<id>`). `<key>` ist `StateKey`, sonst das Entity-Set in Kleinbuchstaben.
+Der [Assistent](../modules/ai.md#den-nutzer-fuhren) kann jede Tabelle für den Benutzer lesen und ändern (`read_page`, `set_table_state`) und auf ihre Teile zeigen (`highlight`). Dafür haben Suchfeld, *Neu*, Export, Ansichten und Spalten die Anker `table:<key>:search|new|export|views|columns` (`data-guide`), und jede Facette hat `facet:<key>:<gruppe>`. Jede Zeile hat die Klasse `cw-guide-row-<id>` unter `data-guide-table="<key>"` (Anker `row:<key>:<id>`). `<key>` ist `StateKey` oder, wenn keiner gesetzt ist, das Entity-Set in Kleinbuchstaben.
 
-`OnCreateWith` nimmt die Werte von `open_create` des Assistenten („zeig mir, wie ich eine Bohrmaschine anlege“ öffnet den Anlegen-Dialog mit vorausgefülltem Namen); der Benutzer speichert selbst. Schlüssel sind Eigenschaften des Zeilentyps (nie `Id`), Werte höchstens 500 Zeichen. Der Knopf *Neu* ruft es ohne Werte auf, wenn `OnCreate` nicht gesetzt ist.
+`OnCreateWith` bekommt die Werte von `open_create` des Assistenten: „zeig mir, wie ich eine Bohrmaschine anlege“ öffnet den Anlegen-Dialog mit vorausgefülltem Namen, gespeichert wird vom Benutzer. Schlüssel sind Eigenschaften des Zeilentyps (nie `Id`), Werte haben höchstens 500 Zeichen. Die Schaltfläche *Neu* ruft es ohne Werte auf, wenn `OnCreate` nicht gesetzt ist.
 
 ```razor
 <CoworkeeDataTable T="ProductDto" EntitySet="Products" OnCreateWith="CreateAsync" CreatePermission="@CatalogPermissions.Manage" ... />
@@ -449,7 +463,7 @@ if (await Dialogs.ShowEditAsync("Edit brand", model) is { } saved)
 }
 ```
 
-Bearbeitungsdialoge sind Seitenblätter in voller Höhe, die von der Seite hereingleiten, auf die der Benutzer geklickt hat, auf breiten Bildschirmen zweispaltig.
+Bearbeitungsdialoge sind Seitenblätter in voller Höhe, die von der Seite hereingleiten, auf der der Benutzer geklickt hat. Auf breiten Bildschirmen sind sie zweispaltig.
 
 ![Bearbeitungsdialog](../assets/screenshots/edit-sheet.png){ .shot }
 
@@ -471,11 +485,11 @@ await Dialogs.ShowEditAsync(L["New product"], model, saved => Api.SaveProductAsy
 | `OptionalODataPicker` | einen optionalen Fremdschlüssel (`Guid?`): wie `ODataPicker`, Leeren ergibt null |
 | `ImageDataUrlEdit` | ein Bild, gespeichert als Data-URL |
 
-`TextProperty` beider Picker (Standard `Name`) nimmt mehrere Eigenschaften, durch Kommas getrennt: `.WithAdditionalAttribute(nameof(ODataPicker.TextProperty), "FirstName,LastName")` zeigt *Eva Schulz*, fragt nur diese Spalten ab, sortiert nach ihnen und findet eine Zeile, wenn jedes getippte Wort in einer davon vorkommt (*eva sch*).
+In `TextProperty` beider Picker (Standard `Name`) kannst du mehrere Eigenschaften angeben, durch Kommas getrennt: `.WithAdditionalAttribute(nameof(ODataPicker.TextProperty), "FirstName,LastName")` zeigt *Eva Schulz*, fragt nur diese Spalten ab, sortiert nach ihnen und findet eine Zeile, wenn jedes getippte Wort in einer davon vorkommt (*eva sch*).
 
 ### Chip-Listen
 
-In einer `ObjectEdit`-Meta rendert `ChipListMeta.RenderAsChips` eine `IReadOnlyList<string>`-Eigenschaft als Chips über die volle Breite des Formulars, mit MudEx' `MudExTagField<string>`: Enter, Leerzeichen, Komma oder Zeilenumbruch, Einfügen (eine eingefügte Liste wird in Chips zerlegt) oder das Verlassen des Felds fügen sie hinzu; das &times; eines Chips entfernt ihn. Die Aktion konfiguriert das Tag-Feld, z. B. `SearchFunc` (Vorschläge), `ValidateChip` (Fehlertext eines ungültigen Werts, `null` bei einem gültigen) und `IsChipClosable` (Chips, die sich nicht entfernen lassen):
+In einer `ObjectEdit`-Meta rendert `ChipListMeta.RenderAsChips` eine `IReadOnlyList<string>`-Eigenschaft als Chips über die volle Breite des Formulars, mit dem `MudExTagField<string>` von MudEx. Ein Chip entsteht mit Enter, Leerzeichen, Komma oder Zeilenumbruch, durch Einfügen (eine eingefügte Liste wird in Chips zerlegt) oder beim Verlassen des Felds. Das &times; eines Chips entfernt ihn. In der Aktion konfigurierst du das Tag-Feld, z. B. `SearchFunc` (Vorschläge), `ValidateChip` (Fehlertext eines ungültigen Werts, `null` bei einem gültigen) und `IsChipClosable` (Chips, die sich nicht entfernen lassen):
 
 ```csharp
 meta.Property(f => f.Scopes).RenderAsChips(e =>
@@ -487,15 +501,15 @@ meta.Property(f => f.Scopes).RenderAsChips(e =>
 });
 ```
 
-Die Eigenschaft muss eine `IReadOnlyList<string>` sein. Die Konfigurationsaktion setzt Komponentenparameter direkt, der Aufruf steht deshalb zwischen `#pragma warning disable BL0005` und `restore`.
+Die Eigenschaft muss eine `IReadOnlyList<string>` sein. Die Konfigurationsaktion setzt Komponentenparameter direkt, der Aufruf muss deshalb zwischen `#pragma warning disable BL0005` und `restore` stehen.
 
-`ShowSideSheetAsync<TDialog>` öffnet eine eigene Dialogkomponente genauso, `ConfirmAsync` fragt vor etwas, das sich nicht rückgängig machen lässt.
+`ShowSideSheetAsync<TDialog>` öffnet eine eigene Dialogkomponente auf dieselbe Weise, `ConfirmAsync` fragt nach, bevor etwas passiert, das sich nicht rückgängig machen lässt.
 
 ## Ein eigener Listen-Look
 
-Werkzeugleiste, Menüs und Aktionsspalte sind der Standard-Look der Tabelle. Eine Seite, die einen anderen braucht (eine eigene Filterleiste über den Zeilen, einen Layout-Dialog, Kopfzeilenmenüs zum Sortieren und Filtern, Karten), behält die Tabelle für Zeilen, Seiten, Abfragen und Zustand und ersetzt nur die Teile. Jeder Parameter unten ist optional; ohne sie sieht die Tabelle aus und verhält sich wie bisher.
+Werkzeugleiste, Menüs und Aktionsspalte sind der Standard-Look der Tabelle. Eine Seite, die einen anderen braucht (eine eigene Filterleiste über den Zeilen, einen Layout-Dialog, Kopfzeilenmenüs zum Sortieren und Filtern, Karten), behält die Tabelle für Zeilen, Seiten, Abfragen und Zustand und ersetzt nur diese Teile. Jeder Parameter unten ist optional; ohne sie sieht die Tabelle aus und verhält sich wie bisher.
 
-**Eigene Spaltenauswahl.** `ColumnChooserContent` ersetzt das Spaltenmenü in der Werkzeugleiste; sein Kontext ist die Tabelle. `LayoutColumns` listet die benannten Spalten in ihrer Reihenfolge (`Key`, `Title`, `Visible`), `SetColumnsAsync(keys)` zeigt diese Spalten in dieser Reihenfolge und blendet den Rest aus. Ein Dialog mit Live-Vorschau rendert eine zweite Tabelle desselben Sets (`Toolbar="false"`, `SavedViews="false"`, `UrlState="false"`, kleine `PageSize`) und übergibt deren Spalten bei *Übernehmen*:
+**Eigene Spaltenauswahl.** `ColumnChooserContent` ersetzt das Spaltenmenü in der Werkzeugleiste; sein Kontext ist die Tabelle. `LayoutColumns` listet die benannten Spalten in ihrer Reihenfolge auf (`Key`, `Title`, `Visible`), `SetColumnsAsync(keys)` zeigt diese Spalten in dieser Reihenfolge und blendet den Rest aus. Ein Dialog mit Live-Vorschau rendert eine zweite Tabelle desselben Sets (`Toolbar="false"`, `SavedViews="false"`, `UrlState="false"`, kleine `PageSize`) und übergibt deren Spalten, wenn der Benutzer *Übernehmen* klickt:
 
 ```razor
 <CoworkeeDataTable T="ShipmentDto" EntitySet="Shipments">
@@ -517,7 +531,7 @@ Werkzeugleiste, Menüs und Aktionsspalte sind der Standard-Look der Tabelle. Ein
 }
 ```
 
-**Eigenes Ansichtenmenü.** `ViewMenuContent` ersetzt das Lesezeichenmenü; `CurrentState` liest den ganzen Zustand (Suche, Facetten, Filter, Spalten, Sortierung), `ApplyStateAsync(state)` stellt einen wieder her, auch aus Code (vor dem ersten Rendern wird er angewendet, sobald das Grid existiert). Layouts, die woanders liegen, etwa in den eigenen Einstellungen der App, gehen so; *Standard wiederherstellen* ist `ApplyStateAsync(DataTableState.Empty)`.
+**Eigenes Ansichtenmenü.** `ViewMenuContent` ersetzt das Lesezeichenmenü; `CurrentState` liest den ganzen Zustand (Suche, Facetten, Filter, Spalten, Sortierung), `ApplyStateAsync(state)` stellt einen wieder her, auch aus Code (vor dem ersten Rendern wird er angewendet, sobald das Grid existiert). So nutzt du Layouts, die woanders liegen, etwa in den eigenen Einstellungen der App; *Standard wiederherstellen* ist `ApplyStateAsync(DataTableState.Empty)`.
 
 ```razor
 <ViewMenuContent>
@@ -527,7 +541,7 @@ Werkzeugleiste, Menüs und Aktionsspalte sind der Standard-Look der Tabelle. Ein
 
 **Spalten per Drag and Drop.** `ReorderableColumns` (standardmäßig an) lässt Benutzer einen Spaltenkopf an eine andere Stelle ziehen; die neue Reihenfolge gehört wie jede andere Layoutänderung zu `CurrentState` (`ColumnOrder`), Ansichten und `ApplyStateAsync` behalten sie.
 
-**Eigene Filterleiste.** `Toolbar="false"` entfernt die Werkzeugleiste und die Filterchips über den Zeilen. Die Seite rendert Suche, Sortierung und Facetten selbst und bindet sie: `@bind-SearchText` (die Tabelle meldet auch einen Text, den sie selbst gesetzt hat: ihr Feld, eine Ansicht, die Adresse), `@bind-Sort` (eine Liste von `DataTableSort`; ein Klick in den Kopf meldet zurück), `FacetGroups` mit `Selection` für eine `FacetBar` oder ein `FacetPanel`, `FacetsLoaded`, wenn neue Zahlen da sind, und `TotalCount` / `TotalCountChanged` für „15.258 Sendungen“:
+**Eigene Filterleiste.** `Toolbar="false"` entfernt die Werkzeugleiste und die Filterchips über den Zeilen. Die Seite rendert Suche, Sortierung und Facetten selbst und bindet sie: `@bind-SearchText` (die Tabelle meldet auch einen Text, den sie selbst gesetzt hat: ihr Feld, eine Ansicht, die Adresse), `@bind-Sort` (eine Liste von `DataTableSort`; ein Klick auf einen Spaltenkopf meldet die Änderung zurück), `FacetGroups` mit `Selection` für eine `FacetBar` oder ein `FacetPanel`, `FacetsLoaded`, wenn neue Zahlen da sind, und `TotalCount` / `TotalCountChanged` für „15.258 Sendungen“:
 
 ```razor
 <MudTextField @bind-Value="_search" Placeholder="@L["Search"]" DebounceInterval="500" />
@@ -542,11 +556,11 @@ Werkzeugleiste, Menüs und Aktionsspalte sind der Standard-Look der Tabelle. Ein
                    FacetsLoaded="_ => StateHasChanged()" TotalCountChanged="c => _count = c">
 ```
 
-**Kopfzeilenmenüs mit Sortierung und Facetten.** `ColumnFilterSort="true"` setzt *Sortierung* (*Aufsteigend*, *Absteigend*) oben in jeden Spaltenfilter. Eine Spalte mit Facette listet in ihrem Filter schon die Werte der Facette mit ihren Zahlen (siehe [Spaltenfilter](#spaltenfilter)), vom Server oder aus der Browser-Kopie einer [Client-Entity](client-entities.md), so sortiert und filtert das Kopfzeilenmenü an einer Stelle.
+**Kopfzeilenmenüs mit Sortierung und Facetten.** `ColumnFilterSort="true"` setzt *Sortierung* (*Aufsteigend*, *Absteigend*) an den Anfang jedes Spaltenfilters. Eine Spalte mit Facette listet in ihrem Filter schon die Werte der Facette mit ihrer Anzahl auf, vom Server oder aus der Browser-Kopie einer [Client-Entity](client-entities.md) (siehe [Spaltenfilter](#spaltenfilter)). Das Kopfzeilenmenü sortiert und filtert dann an einer Stelle.
 
-**Keine Aktionsspalte.** `RowActions="false"` lässt die Spalte mit den Knöpfen Öffnen, Bearbeiten, Löschen und Verlauf weg. Zeilen mit `RowHref` oder `OnRowClick` öffnen weiter per Klick; sie verlieren den Tastatur-Link des Öffnen-Knopfs, also bekommt die Zeile oder ihre erste Zelle einen eigenen Link, wo Tastaturnutzer einen brauchen.
+**Keine Aktionsspalte.** `RowActions="false"` lässt die Spalte mit den Schaltflächen Öffnen, Bearbeiten, Löschen und Verlauf weg. Zeilen mit `RowHref` oder `OnRowClick` öffnen sich weiterhin per Klick, verlieren aber den Tastatur-Link der Öffnen-Schaltfläche. Gib der Zeile oder ihrer ersten Zelle einen eigenen Link, wo Tastaturnutzer einen brauchen.
 
-**Karten.** `ItemTemplate` rendert eine Karte je Zeile, `View` schaltet zwischen `Table` (Standard) und `Cards`. Die Karten nutzen die Abfrage der Tabelle (Filter, Suche, Facetten, Sortierung) in Seiten von `PageSize`, die erste Seite sobald die Ansicht wechselt (auch vom endlosen Scrollen); die nächste Seite lädt, sobald das Ende der Karten ins Bild scrollt (oder per *Mehr laden*). Ein Klick auf eine Karte öffnet sie wie eine Zeile. Das Grid bleibt verborgen hinter den Karten, Spalten und Sortierung behalten also ihren Zustand, wenn die Seite zurückschaltet. Die Karten liegen in einem responsiven Raster; `--cw-card-width` (Standard `320px`) setzt die kleinste Breite einer Karte.
+**Karten.** `ItemTemplate` rendert eine Karte je Zeile, `View` schaltet zwischen `Table` (Standard) und `Cards`. Die Karten nutzen die Abfrage der Tabelle (Filter, Suche, Facetten, Sortierung) in Seiten von `PageSize`. Die erste Seite lädt, sobald die Ansicht wechselt (auch vom endlosen Scrollen), die nächste, sobald das Ende der Karten ins Bild scrollt (oder per *Mehr laden*). Ein Klick auf eine Karte öffnet sie wie eine Zeile. Das Grid bleibt verborgen hinter den Karten, Spalten und Sortierung behalten also ihren Zustand, wenn die Seite zurückschaltet. Die Karten liegen in einem responsiven Raster; `--cw-card-width` (Standard `320px`) setzt die kleinste Breite einer Karte.
 
 ```razor
 <MudToggleGroup T="DataTableView" @bind-Value="_view">...</MudToggleGroup>
@@ -560,11 +574,11 @@ Werkzeugleiste, Menüs und Aktionsspalte sind der Standard-Look der Tabelle. Ein
 
 ## Einträge der Werkzeugleiste
 
-Ein Paket kann eine Komponente in die Werkzeugleiste jeder Tabelle über einem OData-Set legen: `new DataTableToolbarItem(typeof(MyComponent))` in DI registrieren. Die Komponente bekommt die Tabelle als Parameter `Table` (`IDataTable`: `EntitySet`, `Expand`, `CurrentQuery`, `ReloadAsync()`). Der [Client-Entity-Schalter](client-entities.md#der-schalter-in-der-tabelle) kommt so in die Tabelle.
+Ein Paket kann eine Komponente in die Werkzeugleiste jeder Tabelle über einem OData-Set bringen: Registriere dafür `new DataTableToolbarItem(typeof(MyComponent))` in DI. Die Komponente bekommt die Tabelle als Parameter `Table` (`IDataTable`: `EntitySet`, `Expand`, `CurrentQuery`, `ReloadAsync()`). Der [Client-Entity-Schalter](client-entities.md#der-schalter-in-der-tabelle) kommt so in die Tabelle.
 
 ## Andere Datenquellen
 
-Standardmäßig fragt die Tabelle `EntitySet` über OData ab. `DataSource` nimmt stattdessen eine beliebige `ITableDataSource<T>`, zum Beispiel Zeilen, die im Browser liegen:
+Standardmäßig fragt die Tabelle `EntitySet` über OData ab. Mit `DataSource` gibst du stattdessen eine beliebige `ITableDataSource<T>` an, zum Beispiel Zeilen, die im Browser liegen:
 
 ```csharp
 public sealed class LocalProducts(ProductStore store) : ITableDataSource<ProductDto>
@@ -574,6 +588,8 @@ public sealed class LocalProducts(ProductStore store) : ITableDataSource<Product
 }
 ```
 
-Die Abfrage trägt den OData-Text, den die Tabelle baut (Filter aus Suche und Facetten, Sortierung, `Top`/`Skip`), die Quelle beantwortet also diese Teilmenge. `EntitySet` benennt weiterhin Ansichten und URL-Parameter. Auch die Facetten kommen aus der Quelle: eine zweite Abfrage mit `Top = 0`, `Count = false`, `Facets = true` und der Auswahl getrennt vom übrigen Filter in `FacetContext` (siehe [Facetten](#facetten)). Eine Quelle, die einen eigenen Endpunkt fragt, schickt den Kontext mit (Header `Coworkee-Facets`, `FacetContextDto.Encode()`), und der Endpunkt reicht ihn an `IODataQueries.QueryAsync<T>(route, set, query, facets: true, facetContext, ct)` weiter, sodass jede Facettengruppe wie auf der OData-Route ohne ihre eigene Auswahl zählt; ohne ihn zählt jede Gruppe mit dem ganzen Filter. Siehe [Abfragen im Code](../web/odata.md#abfragen-im-code).
+Die Abfrage enthält den OData-Text, den die Tabelle baut (Filter aus Suche und Facetten, Sortierung, `Top`/`Skip`), die Quelle muss also diesen Teil von OData beantworten. `EntitySet` benennt weiterhin Ansichten und URL-Parameter.
+
+Auch die Facetten kommen aus der Quelle. Die Tabelle schickt eine zweite Abfrage mit `Top = 0`, `Count = false` und `Facets = true`; die Facettenauswahl steht getrennt vom übrigen Filter in `FacetContext` (siehe [Facetten](#facetten)). Fragt eine Quelle einen eigenen Endpunkt, schickt sie den Kontext mit (Header `Coworkee-Facets`, `FacetContextDto.Encode()`), und der Endpunkt reicht ihn an `IODataQueries.QueryAsync<T>(route, set, query, facets: true, facetContext, ct)` weiter. Jede Facettengruppe zählt dann wie auf der OData-Route ohne ihre eigene Auswahl. Ohne den Kontext zählt jede Gruppe mit dem ganzen Filter. Siehe [Abfragen im Code](../web/odata.md#abfragen-im-code).
 
 CSV- und JSON-Export nutzen die Quelle (jede öffentliche Eigenschaft eines einfachen Typs, nicht nur die sichtbaren Spalten); Excel-Export, geplante Exporte und Import bleiben bei OData-Sets.

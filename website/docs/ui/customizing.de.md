@@ -1,6 +1,6 @@
 # Komponenten ersetzen
 
-Jede Komponente der Shell lässt sich durch eine eigene ersetzen: Ersatz registrieren, und überall, wo das Original gerendert würde, erscheint deine. Kein Fork, kein kopiertes Layout.
+Du kannst jede Komponente der Shell durch eine eigene ersetzen: Registriere den Ersatz, und er erscheint überall, wo sonst das Original gerendert würde. Du brauchst dafür weder einen Fork noch ein kopiertes Layout.
 
 ```csharp
 builder.Services.ReplaceComponent<CoworkeeUserMenu, MyUserMenu>();
@@ -14,11 +14,11 @@ builder.Services.ReplaceComponent<CoworkeeUserMenu, MyUserMenu>();
 </MudMenu>
 ```
 
-Der Ersatz bekommt die Parameter, die das Original bekäme, und muss sie deshalb deklarieren (`[Parameter]`-Eigenschaften mit denselben Namen). Wer das Original behalten und nur wenig ändern will, erbt davon. Ersetzungen, die wieder bei sich selbst landen, werden beim Start abgelehnt.
+Der Ersatz bekommt die Parameter, die das Original bekäme, und muss sie deshalb deklarieren (`[Parameter]`-Eigenschaften mit denselben Namen). Willst du das Original behalten und nur wenig ändern, leitest du davon ab. Ersetzungen, die im Kreis führen, werden beim Start abgelehnt.
 
 ## Teile des Layouts
 
-Das Layout ist aufgeteilt, damit du einen Teil statt des Ganzen ersetzt:
+Das Layout ist in Teile zerlegt, du musst also nicht das Ganze ersetzen:
 
 | Komponente | Teil |
 |---|---|
@@ -34,11 +34,18 @@ Das Layout ist aufgeteilt, damit du einen Teil statt des Ganzen ersetzt:
 | `LanguageMenu` | Sprachwahl mit Flaggen |
 | `AboutDialog` | Info-Dialog |
 
-Seiten funktionieren genauso: Ersetze `Profile` durch eine eigene Profilseite, und jeder Link dorthin öffnet deine.
+Seiten funktionieren genauso: Ersetze `Profile` durch eine eigene Profilseite, und jeder Link zum Profil öffnet deine.
 
 ## Ein eigenes Layout
 
-Für eine App, die gar nicht wie die Admin-App aussehen soll (etwa ein Kundenportal neben der internen App), reicht das Ersetzen von Teilen nicht: Schreib ein eigenes Layout und leg `CoworkeeAppShell` darum. Die Shell erledigt alles, was `CoworkeeLayout` außer dem Rahmen tut: Setup-Prüfung, Weiterleitung zur Anmeldung (`AllowAnonymous`), Benutzereinstellungen, Theme, Sprache, Head-Skript, die MudBlazor-Provider (Theme, Dialoge, Popover, Snackbars), den Sitzungswächter (Übernahme beendet, anderswo abgemeldet), Live-Einstellungen und das Ausblenden des Ladebildschirms. `CoworkeeLayout` ist der Admin-Rahmen in derselben Shell.
+Soll eine App gar nicht wie die Admin-App aussehen, etwa ein Kundenportal neben der internen App, reicht es nicht, einzelne Teile zu ersetzen. Schreib dann ein eigenes Layout und leg `CoworkeeAppShell` darum. `CoworkeeLayout` selbst ist nur der Admin-Rahmen in dieser Shell. Abgesehen von diesem Rahmen erledigt die Shell alles, was `CoworkeeLayout` tut:
+
+- Setup-Prüfung und Weiterleitung zur Anmeldung (`AllowAnonymous`)
+- Benutzereinstellungen, Theme, Sprache und Head-Skript
+- die MudBlazor-Provider (Theme, Dialoge, Popover, Snackbars)
+- den Sitzungswächter (Übernahme beendet, anderswo abgemeldet)
+- Live-Einstellungen
+- das Ausblenden des Ladebildschirms
 
 ```razor title="AppLayout.razor"
 @inherits LayoutComponentBase
@@ -54,13 +61,13 @@ Für eine App, die gar nicht wie die Admin-App aussehen soll (etwa ein Kundenpor
 |---|---|
 | `ChildContent` | dein Layout; es bekommt die Shell als `context` (`context.Dark`, `context.ToggleDarkAsync()`) |
 | `Theme` | ein festes `MudTheme` statt des Coworkee-Themes des Mandanten (Administration, Themes); dessen eigenes CSS und Logo (Favicon) gelten dann nicht |
-| `DarkMode` | `true`/`false` legt den Farbmodus fest, `null` (Standard) folgt der Wahl des Benutzers oder dem System |
+| `DarkMode` | `true`/`false` legt den Farbmodus fest, mit `null` (Standard) gilt die Wahl des Benutzers oder das System |
 
-Mehrere Layouts (etwa ein Haupt- und ein Admin-Layout) teilen sich eine Shell, wenn sie dasselbe äußere Layout nennen (`@layout AppLayout`): Beim Wechsel bleiben Theme, Provider und der gestartete Zustand erhalten. Kombiniere es mit `Pages.Only()` (unten), damit in so einer App keine Seite der Bibliothek erreichbar ist.
+Mehrere Layouts, zum Beispiel ein Haupt- und ein Admin-Layout, teilen sich eine Shell, wenn sie dasselbe äußere Layout angeben (`@layout AppLayout`). Theme, Provider und der gestartete Zustand bleiben dann beim Wechsel erhalten. Kombiniere das mit `Pages.Only()` (unten), damit in so einer App keine Seite der Bibliothek erreichbar ist.
 
 ## Info-Dialog
 
-Der Info-Dialog fährt von rechts herein und zeigt die Abschnitte aus `options.About.Sections` der Reihe nach: `AboutHeader` (Logo oder Monogramm, Titel, Version), `AboutCredits` (die Bibliotheken mit Logo und laufender Version), `AboutLinks` (die `AboutLinks` der App) und `AboutFooter` (Runtime und gilde.org-Zeichen). Abschnitte sind normale Komponenten: du kannst sie entfernen, einfügen oder tauschen; die Credits sind ebenfalls eine Liste.
+Der Info-Dialog fährt von rechts herein und zeigt die Abschnitte aus `options.About.Sections` der Reihe nach: `AboutHeader` (Logo oder Monogramm, Titel, Version), `AboutCredits` (die Bibliotheken mit Logo und laufender Version), `AboutLinks` (die `AboutLinks` der App) und `AboutFooter` (Runtime und gilde.org-Zeichen). Abschnitte sind normale Komponenten, du kannst sie also entfernen, einfügen oder austauschen. Auch die Credits sind eine Liste.
 
 ```csharp
 builder.Services.AddCoworkeeClient(baseAddress, options =>
@@ -87,31 +94,33 @@ builder.Services.AddCoworkeeClient(baseAddress, options =>
 });
 ```
 
-Eine eigene App, die die Administration nicht erreichen darf (ein Kunden-Frontend), behält nur die Seiten, die sie nennt, und schaltet alle anderen ab; `Only()` ohne Schlüssel behält keine:
+Eine getrennte App, aus der die Administration nicht erreichbar sein darf (ein Kunden-Frontend), behält nur die Seiten, die sie angibt, und schaltet alle anderen ab. `Only()` ohne Schlüssel behält keine:
 
 ```csharp
 options.Pages.Only("profile");   // nur die Profilseite der Bibliothek; /cw/admin/... und der Rest finden nichts, ihre Links und Menüeinträge verschwinden
 options.Pages.Only();            // gar keine Seite der Bibliothek
 ```
 
-Lässt du die Assembly der Bibliothek aus den `AdditionalAssemblies` des Routers (und aus `AddAdditionalAssemblies` des Hosts) heraus, fällt auch die Sammelroute weg: Dann findet selbst die Adresse einer behaltenen Seite nichts, der Router zeigt sein `NotFound`.
+Lässt du die Assembly der Bibliothek aus den `AdditionalAssemblies` des Routers (und aus `AddAdditionalAssemblies` des Hosts) heraus, fällt auch die Catch-all-Route weg. Dann führt selbst die Adresse einer behaltenen Seite ins Leere, und der Router zeigt sein `NotFound`.
 
-Alte Adressen funktionieren weiter: `/admin/users/…` in einem Lesezeichen, einer Mail oder einer Push-Benachrichtigung leitet auf die aktuelle Adresse weiter. Menü, Befehlspalette und die Links zwischen den Seiten fragen dieselbe Registrierung (`CoworkeePages.Href(path)`), eine ersetzte oder abgeschaltete Seite ist also überall ersetzt oder weg. Links vom Server (Benachrichtigungen, Mails) nutzen die alte Adresse, der Client löst sie auf.
+Alte Adressen funktionieren weiter: `/admin/users/…` in einem Lesezeichen, einer Mail oder einer Push-Benachrichtigung leitet auf die aktuelle Adresse um. Menü, Befehlspalette und die Links zwischen den Seiten nutzen alle dieselbe Registrierung (`CoworkeePages.Href(path)`). Eine Seite, die du ersetzt oder abschaltest, ist deshalb überall ersetzt oder verschwunden. Links vom Server (Benachrichtigungen, Mails) nutzen die alte Adresse, und der Client löst sie auf.
 
-So funktioniert es: eine Sammelseite der Bibliothek (`CoworkeePageHost`, Route `/{*Path}`) zeigt die Seiten der Bibliothek. Seiten deiner App gewinnen immer, eine eigene `/admin/ai`-Seite stößt also nie mit der Bibliothek zusammen. Eine Adresse, die niemand kennt, zeigt die `NotFoundPage` des Routers, wenn du eine gesetzt hast, sonst ein kurzes „Nicht gefunden.“ im Layout. Eine Bibliotheksseite darf ihre Route mit einem Catch-all-Parameter beenden (`{*Slug}`, der Rest der Adresse mit seinen Schrägstrichen, z. B. `pages/{*Slug}` des CMS); solche Routen werden nach allen anderen geprüft, so wird `pages/new` einer anderen Seite nie zum Slug `new`.
+So funktioniert es: Eine Catch-all-Seite der Bibliothek (`CoworkeePageHost`, Route `/{*Path}`) zeigt die Seiten der Bibliothek an. Seiten deiner App haben immer Vorrang, deine eigene Seite `/admin/ai` gerät also nie mit der Bibliothek in Konflikt. Bei einer unbekannten Adresse erscheint die `NotFoundPage` des Routers, wenn du eine gesetzt hast, sonst ein kurzes „Nicht gefunden.“ im Layout.
 
-Schlüssel: `users`, `user`, `user-fields`, `groups`, `roles`, `role`, `custom-permissions`, `clients`, `scopes`, `api-keys`, `sessions`, `settings`, `sign-in`, `ai-settings`, `ai-tool-calls`, `audit`, `security-log`, `request-log`, `backups`, `data-transfer`, `export-schedules`, `editions`, `languages`, `translations`, `mail-settings`, `mail-templates`, `mail-template`, `mail-campaigns`, `mail-log`, `send-notification`, `retention`, `services`, `system-status`, `environment`, `tenants`, `themes`, `header`, `dialog-options`, `webhooks`, `alerts`, `approvals`, `assistant`, `chat`, `chat-app` (der [Chat für sich](../modules/chat.md#der-chat-als-eigene-app) unter `/chat/app`), `person`, `files`, `notifications`, `profile`, `search`, `user-settings`, `developer` (das [Entwicklerportal](../web/developer-portal.md) unter `/developer` und `/api-docs`; abgeschaltet verschwinden auch die Einträge *Übersicht*, *Referenz* und *SDKs* der Navigationsgruppe *API*), `web-components` (die Web-Komponenten des Portals unter `/developer/web-components`, mit der Einstellung *Herkunft der Web-Komponenten* für alle, die Einstellungen verwalten; ihr Eintrag in der Gruppe *API* erscheint, solange die API Web-Komponenten ausliefert), `web-component` (eine Web-Komponente unter `/developer/web-components/{tag}`: Attribute, Live-Vorschau, HTML, Ereignisse), `view` (eine Seite des Servers oder eine andere Website eines Navigationseintrags in einem Rahmen im Layout, `/view?entry=<key>`, siehe [Wie ein Eintrag öffnet](client.md#wie-ein-eintrag-offnet)), mit Reporting dazu `reports`, `report`, `report-new`, `report-subscriptions`, `report-data`, mit Client-Entities `local-copies`, mit CMS-Seiten `cms-page`, `cms-pages`, `cms-page-new`, `cms-page-edit`, mit Dokumentvorlagen `pdf-templates`, `pdf-template`. Ein unbekannter Schlüssel hält die App beim Start an.
+Eine Bibliotheksseite darf ihre Route mit einem Catch-all-Parameter beenden (`{*Slug}`, der Rest der Adresse mit seinen Schrägstrichen, z. B. `pages/{*Slug}` des CMS). Solche Routen werden nach allen anderen geprüft, deshalb wird `pages/new` einer anderen Seite nie zum Slug `new`.
+
+Schlüssel: `users`, `user`, `user-fields`, `groups`, `roles`, `role`, `custom-permissions`, `clients`, `scopes`, `api-keys`, `sessions`, `settings`, `sign-in`, `ai-settings`, `ai-tool-calls`, `audit`, `security-log`, `request-log`, `backups`, `data-transfer`, `export-schedules`, `editions`, `languages`, `translations`, `mail-settings`, `mail-templates`, `mail-template`, `mail-campaigns`, `mail-log`, `send-notification`, `retention`, `services`, `system-status`, `environment`, `tenants`, `themes`, `header`, `dialog-options`, `webhooks`, `alerts`, `approvals`, `assistant`, `chat`, `chat-app` (der [Chat für sich](../modules/chat.md#der-chat-als-eigene-app) unter `/chat/app`), `person`, `files`, `notifications`, `profile`, `search`, `user-settings`, `developer` (das [Entwicklerportal](../web/developer-portal.md) unter `/developer` und `/api-docs`; abgeschaltet verschwinden auch die Einträge *Übersicht*, *Referenz* und *SDKs* der Navigationsgruppe *API*), `web-components` (die Web-Komponenten des Portals unter `/developer/web-components`, mit der Einstellung *Herkunft der Web-Komponenten* für alle, die Einstellungen verwalten; ihr Eintrag in der Gruppe *API* erscheint, solange die API Web-Komponenten ausliefert), `web-component` (eine Web-Komponente unter `/developer/web-components/{tag}`: Attribute, Live-Vorschau, HTML, Ereignisse), `view` (eine Seite des Servers oder eine andere Website eines Navigationseintrags in einem Rahmen im Layout, `/view?entry=<key>`, siehe [Wie ein Eintrag öffnet](client.md#wie-ein-eintrag-offnet)), mit Reporting dazu `reports`, `report`, `report-new`, `report-subscriptions`, `report-data`, mit Client-Entities `local-copies`, mit CMS-Seiten `cms-page`, `cms-pages`, `cms-page-new`, `cms-page-edit`, mit Dokumentvorlagen `pdf-templates`, `pdf-template`. Mit einem unbekannten Schlüssel startet die App nicht.
 
 ### Ein eigenes Personenprofil
 
-Die Personenseite (`/people/{id}`, Schlüssel `person`) ist das Ziel des Eintrags *Profil* in jedem Avatar-Menü und der `@`-Erwähnungen im Chat. Eine App mit eigenem Personenprofil (etwa eine HR-App mit Mitarbeiterakten) schickt sie dorthin:
+Der Eintrag *Profil* in jedem Avatar-Menü und die `@`-Erwähnungen im Chat führen zur Personenseite (`/people/{id}`, Schlüssel `person`). Hat deine App ein eigenes Personenprofil, etwa eine HR-App mit Mitarbeiterakten, leitest du sie dorthin:
 
 ```csharp
 options.Pages.Replace("person", "/hr/people/{Id}");   // Links gehen auf deine Seite; {Id} ist die Benutzer-Id
 ```
 
-Deine Seite nimmt die Benutzer-Id entgegen und sucht ihren eigenen Datensatz. Soll deine Seite selbst unter `/people/{id}` liegen, gib ihr diese Route (`@page "/people/{Id:guid}"`): Seiten der App gewinnen gegen die der Bibliothek, die Links bleiben, wie sie sind. `options.Pages.Replace<MyPerson>("person")` rendert stattdessen deine Komponente unter der Adresse der Bibliothek.
+Deine Seite bekommt die Benutzer-Id und sucht dazu ihren eigenen Datensatz. Soll deine Seite selbst unter `/people/{id}` liegen, gib ihr diese Route (`@page "/people/{Id:guid}"`): Seiten der App haben Vorrang vor denen der Bibliothek, und die Links bleiben, wie sie sind. `options.Pages.Replace<MyPerson>("person")` rendert stattdessen deine Komponente unter der Adresse der Bibliothek.
 
 ## Ersetzen oder beitragen
 
-Nimm die Erweiterungspunkte, wenn sie passen: `INavigationContributor` für Menüeinträge, `IAppBarContributor` für die obere Leiste, `NavigationMenuOptions` zum Ausblenden und Sortieren. Ersetze eine Komponente, wenn du anderes Markup oder Verhalten brauchst.
+Verwende die Erweiterungspunkte, wo sie passen: `INavigationContributor` für Menüeinträge, `IAppBarContributor` für die obere Leiste, `NavigationMenuOptions` zum Ausblenden und Sortieren. Ersetze eine Komponente, wenn du anderes Markup oder Verhalten brauchst.
