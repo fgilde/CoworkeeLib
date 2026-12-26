@@ -1,12 +1,12 @@
 # Anmeldeanbieter
 
-Benutzer melden sich mit einem Konto an, das sie schon haben: Google, Microsoft, Entra ID, Apple, LinkedIn, Auth0, GitHub, Spotify, Discord, Keycloak oder jeder andere OpenID-Connect-Anbieter. Jeder Anmeldeanbieter bekommt einen Button auf der Anmeldeseite des Auth-Servers. Ein Anbieter kommt aus einer von drei Quellen, und alle drei lassen sich mischen:
+Benutzer können sich mit einem Konto anmelden, das sie schon haben: Google, Microsoft, Entra ID, Apple, LinkedIn, Auth0, GitHub, Spotify, Discord, Keycloak oder jeder andere OpenID-Connect-Anbieter. Jeder Anmeldeanbieter bekommt eine Schaltfläche auf der Anmeldeseite des Auth-Servers. Du kannst Anbieter an drei Stellen anlegen und alle drei mischen:
 
-- aus dem **Code** des Auth-Hosts (`AuthServerOptions.External`) oder seiner **Konfiguration** (`Coworkee:Auth:External:Providers`),
-- aus dem **Aspire-App-Host** (`options.UseGoogleSignIn()` und seine Geschwister), der die Zugangsdaten als Parameter weitergibt,
-- von der **Admin-Seite** *Administration > Identität > Anmeldung*, zur Laufzeit und ohne Neustart.
+- im **Code** des Auth-Hosts (`AuthServerOptions.External`) oder in seiner **Konfiguration** (`Coworkee:Auth:External:Providers`),
+- im **Aspire-AppHost** (`options.UseGoogleSignIn()` und ähnliche Methoden), der die Zugangsdaten als Parameter weitergibt,
+- auf der **Admin-Seite** *Administration > Identität > Anmeldung*, zur Laufzeit und ohne Neustart.
 
-Anmeldeanbieter gelten für die ganze Installation, für jeden Mandanten. Welche davon die Anmeldeseite neben dem Passwort anbietet, sind die [Anmeldemethoden](#anmeldemethoden).
+Anmeldeanbieter gelten für die ganze Installation, für jeden Mandanten. Welche davon die Anmeldeseite neben dem Passwort anbietet, bestimmen die [Anmeldemethoden](#anmeldemethoden).
 
 ## Typen
 
@@ -24,19 +24,24 @@ Anmeldeanbieter gelten für die ganze Installation, für jeden Mandanten. Welche
 | `Spotify` | `ClientId`, `ClientSecret` | nie | `Coworkee.Auth.OAuth` | [Spotify](https://developer.spotify.com/documentation/web-api/concepts/apps) |
 | `Discord` | `ClientId`, `ClientSecret` | mit Discords `verified` | `Coworkee.Auth.OAuth` | [Discord](https://discord.com/developers/docs/topics/oauth2) |
 
-Jeder Typ nimmt außerdem `TrustEmail`. Ein Anbieter, dessen Pflichtfeld leer ist, wird nicht angeboten; der Auth-Server protokolliert einmal *Sign-in provider {scheme} is not configured ({fields} empty); it is not offered.*
+Bei jedem Typ kannst du außerdem `TrustEmail` setzen. Ein Anbieter mit einem leeren Pflichtfeld wird nicht angeboten; der Auth-Server protokolliert dann einmal *Sign-in provider {scheme} is not configured ({fields} empty); it is not offered.*
 
-**Das Schema** benennt einen Anbieter: in seiner Callback-Adresse, in der Einstellung der Anmeldemethoden und in den verknüpften Konten der Benutzer. Ein Schema, das auf der Admin-Seite oder im App-Host angelegt wird, ist kleingeschrieben, beginnt mit einem Buchstaben und hat 2 bis 50 Buchstaben, Ziffern und Bindestriche. Code und Konfiguration dürfen jedes Schema verwenden, das bisher funktionierte (`AzureAD`, `my_idp`, `corp.sso`): abgelehnt werden nur ein leeres, eines mit Komma oder Leerzeichen an seinen Enden, `password` und zwei, die sich nur in der Schreibweise unterscheiden; Anmeldemethoden und verknüpfte Konten vergleichen Schemata ohne Rücksicht auf die Schreibweise, und die Admin-Seite speichert sie kleingeschrieben. `password` gehört dem Passwort. Nach dem Speichern ändert es sich nie, denn verknüpfte Konten verweisen darauf.
+**Das Schema** benennt einen Anbieter: in seiner Callback-Adresse, in der Einstellung der Anmeldemethoden und in den verknüpften Konten der Benutzer. Nach dem Speichern ändert es sich nie, denn verknüpfte Konten verweisen darauf.
 
-**Die Callback-Adresse**, die du beim Anbieter einträgst (Redirect-URI), ist `https://<Auth-Server>/signin-<Schema>`, zum Beispiel `https://auth.example.com/signin-google`. Die Admin-Seite zeigt sie mit einem Kopier-Button.
+- Ein Schema, das auf der Admin-Seite oder im AppHost angelegt wird, ist kleingeschrieben, beginnt mit einem Buchstaben und hat 2 bis 50 Buchstaben, Ziffern und Bindestriche.
+- In Code und Konfiguration kannst du jedes Schema verwenden, das bisher funktioniert hat (`AzureAD`, `my_idp`, `corp.sso`). Abgelehnt werden nur ein leeres Schema, eines mit Komma oder mit Leerzeichen am Anfang oder Ende, `password` und zwei Schemata, die sich nur in der Groß- und Kleinschreibung unterscheiden.
+- Anmeldemethoden und verknüpfte Konten vergleichen Schemata ohne Rücksicht auf Groß- und Kleinschreibung, und die Admin-Seite speichert sie kleingeschrieben.
+- `password` ist für das Passwort reserviert.
 
-**Scopes.** Bleibt es beim Standard `openid profile email`, fragt jeder Typ nach dem, was er braucht: GitHub `read:user user:email`, Spotify `user-read-email`, Discord `identify email`, Apple `name email`. Andere `Scopes` ersetzen sie.
+**Die Callback-Adresse**, die du beim Anbieter einträgst (Redirect-URI), ist `https://<Auth-Server>/signin-<Schema>`, zum Beispiel `https://auth.example.com/signin-google`. Die Admin-Seite zeigt sie mit einer Schaltfläche zum Kopieren.
 
-**Bestätigte Adressen.** Eine erste Anmeldung verknüpft sich nur dann mit dem Konto derselben E-Mail, wenn der Anbieter für die Adresse bürgt (Spalte oben) oder mit `TrustEmail` konfiguriert ist; sonst wird die Anmeldung dieser Adresse abgelehnt. GitHub und Spotify bürgen nie: Setz `TrustEmail` nur für Anbieter, denen du die Prüfung der Adressen zutraust, oder lass Benutzer das Konto selbst unter [Verknüpfte Konten](#verknupfte-konten) verknüpfen. Die ganze Regel steht unter [Externe Anmeldung und bestehende Konten](registration.md#externe-anmeldung-und-bestehende-konten).
+**Scopes.** Lässt du den Standard `openid profile email`, fragt jeder Typ nach dem, was er braucht: GitHub `read:user user:email`, Spotify `user-read-email`, Discord `identify email`, Apple `name email`. Setzt du andere `Scopes`, ersetzen sie diese.
+
+**Bestätigte Adressen.** Eine erste Anmeldung wird nur dann mit dem Konto derselben E-Mail verknüpft, wenn der Anbieter für die Adresse bürgt (Spalte oben) oder mit `TrustEmail` konfiguriert ist. Sonst wird die Anmeldung mit dieser Adresse abgelehnt. GitHub und Spotify bürgen nie für eine Adresse. Setz `TrustEmail` nur für Anbieter, denen du die Prüfung der Adressen zutraust, oder lass Benutzer das Konto selbst unter [Verknüpfte Konten](#verknupfte-konten) verknüpfen. Die ganze Regel steht unter [Externe Anmeldung und bestehende Konten](registration.md#externe-anmeldung-und-bestehende-konten).
 
 ## Im Code
 
-`AuthServerOptions.External` hat je Typ eine Hilfsmethode. Jede legt den Anbieter unter seinem Schema an (bei den meisten Typen der Typname in Kleinbuchstaben, wenn keins angegeben ist; `AddOpenIdConnect`, `AddKeycloak` und `AddEntraId` nehmen das Schema als ersten Parameter), setzt den Anzeigenamen auf den Namen des Anbieters und gibt die Optionen für den nächsten zurück; der letzte Parameter ändert alles Weitere:
+`AuthServerOptions.External` hat je Typ eine Hilfsmethode. Jede legt den Anbieter unter seinem Schema an, setzt den Anzeigenamen auf den Namen des Anbieters und gibt die Optionen zurück, sodass du den nächsten direkt anhängen kannst. Bei den meisten Typen ist das Schema der Typname in Kleinbuchstaben, wenn du keins angibst; bei `AddOpenIdConnect`, `AddKeycloak` und `AddEntraId` ist es der erste Parameter. Mit dem letzten Parameter änderst du alles Weitere:
 
 ```csharp
 // Program.cs des Auth-Hosts
@@ -55,29 +60,34 @@ builder.Services.Configure<AuthServerOptions>(o => o.External
 | `AddAuth0` | `domain`, `clientId`, `clientSecret`, `scheme` (Standard `auth0`) |
 | `AddApple` | `clientId`, `teamId`, `keyId`, `privateKey` (PEM), `scheme` (Standard `apple`) |
 
-Secrets kommen aus der Konfiguration, nie aus einer Datei im Repository: in der Entwicklung aus den User Secrets des Auth-Hosts (`dotnet user-secrets init --project src/MyApp.Auth`, dann `dotnet user-secrets set Google:ClientSecret <Secret> --project src/MyApp.Auth`), in einer Bereitstellung aus Umgebungsvariablen oder einem Secret-Speicher.
+Secrets kommen aus der Konfiguration, nie aus einer Datei im Repository. In der Entwicklung kommen sie aus den User Secrets des Auth-Hosts (`dotnet user-secrets init --project src/MyApp.Auth`, dann `dotnet user-secrets set Google:ClientSecret <Secret> --project src/MyApp.Auth`), in einem Deployment aus Umgebungsvariablen oder einem Secret-Speicher.
 
-Der Auth-Server prüft die Anbieter aus Code und Konfiguration beim Start und hält mit einer Meldung an, wenn ein eingeschalteter ein Schema hat, das die Regel oben verletzt (auch nach einem Neuladen der Konfiguration, das dann die letzten gültigen Anbieter behält und einen Fehler protokolliert), oder einen Typ, dessen Paket fehlt (*… is of type GitHub, which needs the package Coworkee.Auth.OAuth*).
+Der Auth-Server prüft die Anbieter aus Code und Konfiguration beim Start. Er hält mit einer Meldung an, wenn ein eingeschalteter Anbieter
+
+- ein Schema hat, das die Regel oben verletzt, oder
+- einen Typ hat, dessen Paket fehlt (*… is of type GitHub, which needs the package Coworkee.Auth.OAuth*).
+
+Auch nach einem Neuladen der Konfiguration wird geprüft. In diesem Fall behält der Auth-Server die letzten gültigen Anbieter und protokolliert einen Fehler.
 
 ### Optionen eines Anbieters
 
 | `ExternalProviderOptions` | Bedeutung |
 |---|---|
-| `Type` | der Typ; leer ist `OpenIdConnect`, wie vor den Typen |
-| `DisplayName` | der Name auf dem Button und unter den verknüpften Konten |
+| `Type` | der Typ; leer bedeutet `OpenIdConnect`, wie früher ohne Typen |
+| `DisplayName` | der Name auf der Schaltfläche und unter den verknüpften Konten |
 | `Authority` | Issuer-Adresse von `OpenIdConnect` und `Keycloak` |
-| `BrowserUrl` | die Adresse, unter der Browser sich anmelden, wenn der Auth-Server den Anbieter woanders erreicht (eine Container-Adresse als `Authority`) |
+| `BrowserUrl` | die Adresse, unter der Browser sich anmelden, wenn der Auth-Server den Anbieter unter einer anderen erreicht (eine Container-Adresse als `Authority`) |
 | `ClientId`, `ClientSecret` | die beim Anbieter registrierte App |
 | `TenantId` | Entra ID: die ID oder Domain des Verzeichnisses (Tenant) |
 | `Domain` | Auth0: die Tenant-Domain, zum Beispiel `example.eu.auth0.com` |
-| `TeamId`, `KeyId`, `PrivateKey` | Apple: das Entwicklerteam, die ID des Signaturschlüssels und der Schlüssel (PEM); der Auth-Server bildet daraus das Client-Secret und bildet ein neues, wenn sich der Schlüssel ändert |
+| `TeamId`, `KeyId`, `PrivateKey` | Apple: das Entwicklerteam, die ID des Signaturschlüssels und der Schlüssel (PEM); der Auth-Server erzeugt daraus das Client-Secret, und ein neues, wenn sich der Schlüssel ändert |
 | `Scopes` | siehe oben |
 | `RequireHttpsMetadata` | `false` nur für einen Anbieter über http im selben Netz |
 | `TrustEmail` | die Adressen des Anbieters gelten als bestätigt |
-| `Enabled` | `false` lässt den Anbieter konfiguriert, aber ganz weg (kein Button, nicht in der Admin-Liste) |
-| `Order` | Position des Buttons; leer sortiert ans Ende |
-| `ButtonLabel` | Text des Buttons; leer ist *Mit … anmelden* mit dem Anzeigenamen |
-| `IconUrl` | ein eigenes Symbol (absolute https-Adresse); leer ist das Symbol des Anbieters |
+| `Enabled` | `false` lässt den Anbieter konfiguriert, aber ganz weg (keine Schaltfläche, nicht in der Admin-Liste) |
+| `Order` | Position der Schaltfläche; leer kommt ans Ende |
+| `ButtonLabel` | Text der Schaltfläche; leer bedeutet *Mit … anmelden* mit dem Anzeigenamen |
+| `IconUrl` | ein eigenes Symbol (absolute https-Adresse); leer bedeutet das Symbol des Anbieters |
 
 ## In der Konfiguration
 
@@ -100,7 +110,7 @@ Die Secrets gehören in Umgebungsvariablen des Auth-Servers (`Coworkee__Auth__Ex
 
 ## Mit dem Aspire-App-Host
 
-Der App-Host richtet die Anbieter am Auth-Server ein und gibt ihre Zugangsdaten als Parameter weiter:
+Der AppHost richtet die Anbieter am Auth-Server ein und gibt ihre Zugangsdaten als Parameter weiter:
 
 ```csharp
 using Coworkee.Contracts.Configuration; // ExternalProviderType
@@ -122,94 +132,100 @@ builder.AddCoworkeeApp("myapp", options =>
 | `UseEntraIdSignIn(scheme, tenantId)` | dieselben und `<Schema>-tenant-id`, wenn `tenantId` fehlt |
 | `UseAuth0SignIn(scheme, domain)` | dieselben und `<Schema>-domain`, wenn `domain` fehlt |
 | `UseAppleSignIn` | `<Schema>-client-id`, `<Schema>-team-id`, `<Schema>-key-id`, Secret `<Schema>-private-key` |
-| `UseSignInProvider(type, scheme, configure)` | wie sein Typ; `configure` setzt `DisplayName`, `ButtonLabel` (der Text seiner Schaltfläche, leer ist *Mit {Name} anmelden*), `TenantId`, `Domain` und `TrustEmail`; wirft bei `OpenIdConnect` und `Keycloak` (Keycloak hat `UseKeycloak`, andere OpenID-Connect-Anbieter gehören in Code oder Konfiguration des Auth-Servers) |
+| `UseSignInProvider(type, scheme, configure)` | wie sein Typ; `configure` setzt `DisplayName`, `ButtonLabel` (der Text seiner Schaltfläche, leer bedeutet *Mit {Name} anmelden*), `TenantId`, `Domain` und `TrustEmail`; löst eine Ausnahme aus bei `OpenIdConnect` und `Keycloak` (Keycloak hat `UseKeycloak`, andere OpenID-Connect-Anbieter gehören in Code oder Konfiguration des Auth-Servers) |
 
-Lokal kommen die Parameter aus den User Secrets des App-Hosts:
+Lokal kommen die Parameter aus den User Secrets des AppHosts:
 
 ```bash
 dotnet user-secrets set "Parameters:google-client-id" "1234.apps.googleusercontent.com" --project src/MyApp.AppHost
 dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project src/MyApp.AppHost
 ```
 
-- **Beim Ausführen** richtet der App-Host einen Anbieter nur ein, wenn alle seine Parameter gesetzt sind; ein Anbieter ohne sie bleibt aus, und die App startet, ohne nachzufragen.
-- **Bereitgestellt** (Docker Compose, Kubernetes, Azure) ist jeder Parameter eines Anbieters optional und wird nie abgefragt. Ein Anbieter, dessen Parameter leer bleiben, wird nicht angeboten; füll sie in der Bereitstellung (`.env`, `values.yaml`), um ihn einzuschalten. In Azure Container Apps braucht ein Secret einen Wert: dort gehört ein Anbieter nur zur Bereitstellung, wenn bei `coworkee deploy azure` alle seine Parameter Werte haben; setz sie und stell erneut bereit, um ihn einzuschalten.
+- **Wenn du die App startest**, richtet der AppHost einen Anbieter nur ein, wenn alle seine Parameter gesetzt sind. Ein Anbieter ohne sie bleibt aus, und die App startet, ohne danach zu fragen.
+- **Wenn du sie deployst** (Docker Compose, Kubernetes, Azure), ist jeder Parameter eines Anbieters optional, und du wirst nie danach gefragt. Ein Anbieter, dessen Parameter leer bleiben, wird nicht angeboten; füll sie im Deployment aus (`.env`, `values.yaml`), um ihn einzuschalten. In Azure Container Apps braucht ein Secret einen Wert. Dort gehört ein Anbieter nur zum Deployment, wenn bei `coworkee deploy azure` alle seine Parameter Werte haben; setz sie und deploy erneut, um ihn einzuschalten.
 - Nur der Auth-Server bekommt die Werte; die API bekommt keinen davon.
-- Schemata werden kleingeschrieben und wie oben geprüft; `keycloak` und `password` sind vergeben. Keycloak hat sein eigenes [`UseKeycloak`](../hosting/aspire.md#keycloak), dessen Anbieter vom Typ `Keycloak` ist.
+- Schemata werden in Kleinbuchstaben umgewandelt und wie oben geprüft; `keycloak` und `password` sind schon vergeben. Keycloak hat sein eigenes [`UseKeycloak`](../hosting/aspire.md#keycloak), dessen Anbieter vom Typ `Keycloak` ist.
 
-`coworkee new Shop --sign-in-providers google,github` schreibt diese Zeilen in den App-Host, stellt die Buttons auf Symbol und Text (`--sign-in-provider-buttons IconOnly` oder `Text` für einen anderen Stil) und nimmt für Apple, GitHub, Spotify und Discord das Paket `Coworkee.Auth.OAuth` dazu (siehe [CLI](../getting-started/cli.md)).
+`coworkee new Shop --sign-in-providers google,github` schreibt diese Zeilen in den AppHost, stellt die Schaltflächen auf Symbol und Text (`--sign-in-provider-buttons IconOnly` oder `Text` für einen anderen Stil) und nimmt für Apple, GitHub, Spotify und Discord das Paket `Coworkee.Auth.OAuth` dazu (siehe [CLI](../getting-started/cli.md)).
 
 ## Auf der Admin-Seite
 
-*Administration > Identität > Anmeldung*, Tab *Methoden*, Karte *Wie sich Benutzer anmelden*, listet das Passwort und jeden Anmeldeanbieter. Den Tab sehen Administratoren des System-Mandanten mit `Settings.Manage`. Jede Zeile zeigt Symbol, Name, Typ und Button-Beschriftung des Anbieters, einen Chip *Aus dem Code* (mit Schloss) oder *Hier hinzugefügt* und einen Schalter, der den Anbieter als [Anmeldemethode](#anmeldemethoden) ein- oder ausschaltet. Zieh eine Zeile am Griff, um ihren Button zu verschieben (oder nimm *Nach oben* und *Nach unten* in ihrem Menü); die Reihenfolge wird sofort gespeichert. Die Liste folgt den Änderungen anderer Administratoren live.
+Die Karte *Wie sich Benutzer anmelden* findest du unter *Administration > Identität > Anmeldung*, Tab *Methoden*. Sie führt das Passwort und jeden Anmeldeanbieter auf. Den Tab sehen Administratoren des System-Mandanten mit `Settings.Manage`.
+
+Jede Zeile zeigt Symbol, Name, Typ und Beschriftung der Schaltfläche des Anbieters, einen Chip *Aus dem Code* (mit Schloss) oder *Hier hinzugefügt* und einen Schalter, der den Anbieter als [Anmeldemethode](#anmeldemethoden) ein- oder ausschaltet. Zieh eine Zeile am Griff, um ihre Schaltfläche zu verschieben (oder nimm *Nach oben* und *Nach unten* in ihrem Menü); die Reihenfolge wird sofort gespeichert. Änderungen anderer Administratoren erscheinen live in der Liste.
 
 ![Die Karte Wie sich Benutzer anmelden: Passwort, Keycloak aus dem Code, Google und GitHub hier hinzugefügt, GitHub ausgeschaltet](../assets/screenshots/sign-in-providers-admin.webp){ .shot loading=lazy }
 ![Dieselbe Karte im Dunkelmodus](../assets/screenshots/sign-in-providers-admin-dark.webp){ .shot loading=lazy }
 
-*Anmeldeanbieter hinzufügen* zeigt die Typen als Kacheln; ein Typ, für den dem Host das Paket fehlt, sagt *Braucht das Paket Coworkee.Auth.OAuth auf dem Auth-Server*. Das Formular fragt dann nach den Feldern des Typs und zeigt:
+*Anmeldeanbieter hinzufügen* zeigt die Typen als Kacheln; fehlt dem Host das Paket für einen Typ, steht auf seiner Kachel *Braucht das Paket Coworkee.Auth.OAuth auf dem Auth-Server*. Das Formular fragt dann nach den Feldern des Typs und zeigt:
 
-- die **Callback-URL**, die du beim Anbieter einträgst, mit Kopier-Button, und den Link *Wo registriere ich die App?* zur Anleitung des Anbieters,
+- die **Callback-URL**, die du beim Anbieter einträgst, mit einer Schaltfläche zum Kopieren, und den Link *Wo registriere ich die App?* zur Anleitung des Anbieters,
 - das **Schema**, mit dem Typ vorbelegt und nach dem Speichern fest,
-- den **Namen** (Liste und verknüpfte Konten), die *Beschriftung der Schaltfläche* (leer ist *Mit … anmelden* mit dem Namen) und *E-Mail-Adressen vertrauen*.
+- den **Namen** (Liste und verknüpfte Konten), die *Beschriftung der Schaltfläche* (leer bedeutet *Mit … anmelden* mit dem Namen) und *E-Mail-Adressen vertrauen*.
 
 ![Anmeldeanbieter hinzufügen: die Typen als Kacheln](../assets/screenshots/sign-in-provider-gallery.webp){ .shot loading=lazy }
 ![Das Formular eines Entra-ID-Anbieters mit der Callback-URL zum Kopieren und dem Link zur Anleitung](../assets/screenshots/sign-in-provider-form.webp){ .shot loading=lazy }
 
-**Secrets** (Client-Secret, Apples privater Schlüssel) werden geschrieben, nie gelesen: Nach dem Speichern zeigt das Feld `••••`, die Antwort der API sagt nur, dass eins gespeichert ist, und ein leeres Feld behält es. Ändert sich der Typ, die Authority, die Domain, die Client-ID oder das Verzeichnis, muss das Secret neu eingegeben werden. Sie werden verschlüsselt gespeichert, mit dem Schlüssel der geschützten Einstellungen, und nie protokolliert.
+**Secrets** (Client-Secret, Apples privater Schlüssel) lassen sich schreiben, aber nie lesen. Nach dem Speichern zeigt das Feld `••••`, und die API sagt nur, dass ein Secret gespeichert ist. Lässt du das Feld leer, bleibt das gespeicherte Secret erhalten. Ändert sich der Typ, die Authority, die Domain, die Client-ID oder das Verzeichnis, musst du das Secret neu eingeben. Secrets werden verschlüsselt gespeichert, mit dem Schlüssel der geschützten Einstellungen, und nie protokolliert.
 
-Anbieter **aus dem Code** sind gesperrt: Ändere sie im Code oder in der Konfiguration. Hier ändern sich nur ihre Button-Beschriftung und ihre Position. *Löschen* gibt es für hier hinzugefügte Anbieter; es wird abgelehnt, wenn danach keine Möglichkeit zur Anmeldung bliebe (*Behalten Sie mindestens eine Möglichkeit, sich anzumelden.*).
+Anbieter **aus dem Code** sind gesperrt; du änderst sie im Code oder in der Konfiguration. Hier kannst du nur die Beschriftung und die Position ihrer Schaltfläche ändern. *Löschen* kannst du nur Anbieter, die hier hinzugefügt wurden, und nicht, wenn danach keine Möglichkeit zur Anmeldung bliebe (*Behalten Sie mindestens eine Möglichkeit, sich anzumelden.*).
 
-**Testen** (im Menü einer Zeile und im Formular eines gespeicherten Anbieters) öffnet `<Auth-Server>/Account/TestProvider?scheme=<Schema>` in einem Fenster: Du meldest dich beim Anbieter an, und die Seite zeigt, was er zurückgeschickt hat: Subject, E-Mail, ob der Anbieter nach der Regel seines Typs für die Adresse bürgt (`TrustEmail` wird hier nicht angewandt), Vor- und Nachname, oder den Fehler des Anbieters. Niemand wird angemeldet, nichts verknüpft oder gespeichert, das Sicherheitsprotokoll bleibt unberührt, und die eigene Sitzung des Administrators bleibt, wie sie ist. Das geht auch für einen ausgeschalteten Anbieter, so probierst du einen aus, bevor du ihn anbietest. Das Menü bietet *Testen* an, wenn die API die Adresse des Auth-Servers kennt (`Coworkee:Account:PublicAuthUrl`, die der App-Host setzt).
+**Testen** (im Menü einer Zeile und im Formular eines gespeicherten Anbieters) öffnet `<Auth-Server>/Account/TestProvider?scheme=<Schema>` in einem Fenster. Du meldest dich beim Anbieter an, und die Seite zeigt, was er zurückgeschickt hat: Subject, E-Mail, ob der Anbieter nach der Regel seines Typs für die Adresse bürgt (`TrustEmail` wird hier nicht angewandt), Vor- und Nachname, oder den Fehler des Anbieters.
+
+Der Test meldet niemanden an, verknüpft und speichert nichts, lässt das Sicherheitsprotokoll unberührt und ändert nichts an der eigenen Sitzung des Administrators. Er funktioniert auch bei einem ausgeschalteten Anbieter, du kannst also einen ausprobieren, bevor du ihn anbietest. Das Menü bietet *Testen* an, wenn die API die Adresse des Auth-Servers kennt (`Coworkee:Account:PublicAuthUrl`, die der AppHost setzt).
 
 ![Das Testfenster zeigt, was der Anbieter zurückgeschickt hat](../assets/screenshots/sign-in-provider-test.webp){ .shot loading=lazy }
 
-Die Seite nutzt diese Endpunkte (System-Mandant, `Settings.Manage`; dem Assistenten und MCP nicht angeboten, denn sie tragen Secrets):
+Die Seite nutzt diese Endpunkte (System-Mandant, `Settings.Manage`; dem Assistenten und MCP werden sie nicht angeboten, denn sie enthalten Secrets):
 
 | Endpunkt | |
 |---|---|
 | `GET /api/v1/identity/sign-in-providers` | die Anbieter, die Typen, die dieser Host hinzufügen kann, die Adresse des Auth-Servers und die geltenden Anmeldemethoden |
 | `POST /api/v1/identity/sign-in-providers` | einen Anbieter hinzufügen (`SignInProviderRequest`) |
 | `PUT /api/v1/identity/sign-in-providers/{id}` | einen hier hinzugefügten Anbieter ändern; das Schema bleibt |
-| `PUT /api/v1/identity/sign-in-providers/{id}/label` | die Button-Beschriftung jedes Anbieters, auch eines aus dem Code |
-| `PUT /api/v1/identity/sign-in-providers/order` | die Reihenfolge aller Buttons |
+| `PUT /api/v1/identity/sign-in-providers/{id}/label` | die Beschriftung der Schaltfläche jedes Anbieters, auch eines aus dem Code |
+| `PUT /api/v1/identity/sign-in-providers/order` | die Reihenfolge aller Schaltflächen |
 | `DELETE /api/v1/identity/sign-in-providers/{id}` | einen hier hinzugefügten Anbieter entfernen |
 
-**Wie schnell eine Änderung wirkt.** Der Auth-Server registriert die Anbieter im laufenden Betrieb als Authentifizierungsschemata: Ein hinzugefügter, geänderter oder entfernter Anbieter wirkt innerhalb von 15 Sekunden, ohne Neustart. Die Anbieter aus Code und Konfiguration erscheinen in der Admin-Liste, sobald der Auth-Server gestartet ist (er schreibt sie ohne ihre Secrets in die Tabelle `cw.SignInProviders`). Vor der Migration, die die Tabelle anlegt, funktionieren die Anbieter aus dem Code weiter.
+**Wie schnell eine Änderung wirkt.** Der Auth-Server registriert die Anbieter im laufenden Betrieb als Authentifizierungsschemata: Ein hinzugefügter, geänderter oder entfernter Anbieter wirkt innerhalb von 15 Sekunden, ohne Neustart. Die Anbieter aus Code und Konfiguration erscheinen in der Admin-Liste, sobald der Auth-Server gestartet ist (er schreibt sie ohne ihre Secrets in die Tabelle `cw.SignInProviders`). Bis die Migration gelaufen ist, die die Tabelle anlegt, funktionieren die Anbieter aus dem Code weiter.
 
 ## Anmeldemethoden
 
-Die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) sagt, was die Anmeldeseite anbietet: `password` und die Schemata der Anbieter, durch Kommas getrennt. Die Schalter der Karte schreiben sie; Änderungen an den Schaltern gelten mit dem Speichern.
+Die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) legt fest, was die Anmeldeseite anbietet: `password` und die Schemata der Anbieter, durch Kommas getrennt. Die Schalter der Karte ändern diese Einstellung; die Änderungen gelten, sobald du speicherst.
 
 | Gespeicherter Wert | Die Anmeldeseite bietet an |
 |---|---|
-| nicht gesetzt | was die Einstellung `Auth.LoginMode` (oder `External:Mode`) bisher sagte, siehe [Anmeldemethoden zur Laufzeit](registration.md#anmeldemethoden-zur-laufzeit) |
+| nicht gesetzt | was die Einstellung `Auth.LoginMode` (oder `External:Mode`) bisher festgelegt hat, siehe [Anmeldemethoden zur Laufzeit](registration.md#anmeldemethoden-zur-laufzeit) |
 | leer | das Passwort und jeden Anbieter, auch später hinzugefügte (das speichert die Seite, solange jeder Schalter an ist) |
 | `password,google` | genau diese |
 
-Niemand kann alle aussperren:
+Mehrere Regeln sorgen dafür, dass niemand alle aussperren kann:
 
-- die Karte lässt den letzten Schalter nicht ausgehen,
+- in der Karte lässt sich der letzte Schalter nicht ausschalten,
 - der Server lehnt einen Wert mit unbekanntem oder fehlerhaftem Schlüssel ab, ebenso einen ohne funktionierende Methode (*Behalten Sie mindestens eine Möglichkeit, sich anzumelden.*), egal welcher Host ihn speichert,
 - funktioniert keine der gespeicherten Methoden mehr (ein Anbieter wurde entfernt), bleibt das Passwort an; die Karte warnt *Keine der gewählten Anmeldemethoden funktioniert, deshalb bleibt das Passwort an.*, und der Auth-Server protokolliert es einmal,
-- die Vorgabe des Betreibers `Coworkee:Auth:External:ModeOverride` gewinnt weiterhin gegen alles; die Karte zeigt dann den festgelegten Modus und sperrt die Schalter.
+- die Vorgabe des Betreibers `Coworkee:Auth:External:ModeOverride` hat weiterhin Vorrang vor allem; die Karte zeigt dann den festgelegten Modus und sperrt die Schalter.
 
 ![Keine der gespeicherten Methoden funktioniert: die Karte warnt, dass das Passwort an bleibt](../assets/screenshots/sign-in-methods-forced-warning.webp){ .shot loading=lazy }
 
-Ohne das Passwort als Methode zeigt die Anmeldeseite kein Passwortformular, keine Registrierung und keine Passkeys.
+Gehört das Passwort nicht zu den Methoden, zeigt die Anmeldeseite kein Passwortformular, keine Registrierung und keine Passkeys.
 
-**Direkt zum Anbieter.** Ist ein einzelner Anbieter die einzige Anmeldemethode, bietet die Karte *Direkt zum einzigen Anmeldeanbieter* an (`Auth.SkipToSingleProvider`, Standard aus): Die Anmeldeseite schickt Besucher dann sofort zum Anbieter. Die [Vorschau](sign-in-pages.md#auf-der-seite-anmeldung) zeigt weiterhin die Seite, und `/Account/Login?direct=0` zeigt sie auch; der Zurück-Link der Fehlerseite trägt `direct=0`, damit eine gescheiterte Anmeldung keine Schleife dreht. Nach dem Abmelden geht die App auf `/`, das nach einer Anmeldung fragt, und eine Sitzung, die der Benutzer beim Anbieter noch hat, meldet ihn sofort wieder an, wie es Single Sign-on tut. Wer sich als jemand anderes anmelden will, meldet sich auch beim Anbieter ab oder öffnet die Anmeldeseite mit `?direct=0`.
+**Direkt zum Anbieter.** Ist ein einzelner Anbieter die einzige Anmeldemethode, bietet die Karte *Direkt zum einzigen Anmeldeanbieter* an (`Auth.SkipToSingleProvider`, standardmäßig aus). Die Anmeldeseite schickt Besucher dann sofort zum Anbieter. Sehen kannst du die Seite weiterhin in der [Vorschau](sign-in-pages.md#auf-der-seite-anmeldung) und mit `/Account/Login?direct=0`. Der Zurück-Link der Fehlerseite enthält `direct=0`, damit eine gescheiterte Anmeldung nicht in einer Schleife endet.
 
-Die Einstellungen erreichen den Auth-Server über den Einstellungs-Cache: innerhalb einer Minute, mit Redis sofort.
+Nach dem Abmelden geht die App auf `/`, und dort wird eine Anmeldung verlangt. Hat der Benutzer beim Anbieter noch eine Sitzung, meldet sie ihn sofort wieder an, wie es bei Single Sign-on üblich ist. Wer sich als jemand anderes anmelden will, meldet sich auch beim Anbieter ab oder öffnet die Anmeldeseite mit `?direct=0`.
 
-## Buttons
+Die Einstellungen erreichen den Auth-Server über den Einstellungs-Cache: mit Redis sofort, sonst innerhalb einer Minute.
 
-Zwei Optionen des Anmeldedesigns bestimmen, wie die Buttons aussehen:
+## Schaltflächen
+
+Zwei Optionen des Anmeldedesigns bestimmen, wie die Schaltflächen aussehen:
 
 | Option | Werte |
 |---|---|
 | `ProviderButtons` | `IconAndText` (empfohlen), `IconOnly`, `Text` |
-| `ProviderButtonColors` | `Neutral` (der Button des Themes), `Brand` (die Farbe des Anbieters; Googles Button bleibt hell, Spotifys Schrift dunkel, wie es ihre Regeln verlangen) |
+| `ProviderButtonColors` | `Neutral` (die Schaltfläche des Themes), `Brand` (die Farbe des Anbieters; Googles Schaltfläche bleibt hell, Spotifys Schrift dunkel, wie es ihre Regeln verlangen) |
 
-Nicht gesetzt behalten beide die Buttons von vorher: nur Text, ohne Symbol, im Stil des Themes. Die Symbole sind in die Bibliothek einkompiliert, nichts lädt von einer anderen Seite; `IconUrl` eines Anbieters nimmt ein eigenes Symbol. Mit `IconOnly` behält jeder Button seine Button-Beschriftung als zugänglichen Namen und Tooltip.
+Sind sie nicht gesetzt, bleiben die Schaltflächen wie bisher: nur Text, ohne Symbol, im Stil des Themes. Die Symbole sind in die Bibliothek einkompiliert, es wird also nichts von einer anderen Seite geladen; mit `IconUrl` gibst du einem Anbieter ein eigenes Symbol. Mit `IconOnly` behält jede Schaltfläche ihre Beschriftung als zugänglichen Namen und Tooltip.
 
 ![Symbol und Text, neutral, im Layout Card](../assets/screenshots/sign-in-buttons-icon-text.webp){ .shot loading=lazy }
 ![Nur Symbol im Layout Spotlight, dunkel](../assets/screenshots/sign-in-buttons-icon-only.webp){ .shot loading=lazy }
@@ -219,23 +235,31 @@ Nicht gesetzt behalten beide die Buttons von vorher: nur Text, ohne Symbol, im S
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }
 ```
 
-Der Button-Stil gehört zu jedem Design: Im Tab *Darstellung* bearbeitet ihn der Abschnitt *Schaltflächen der Anmeldeanbieter* eines Designs (*Wie bisher*, *Symbol und Text*, *Nur Symbol*, *Nur Text*; *Wie bisher*, *Neutral*, *Markenfarben*), ebenso, wo die Buttons stehen (`ProviderPlacement`: *Über dem Passwortformular* oder *Unter dem Passwortformular*, dann nach der Zeile *Oder anmelden mit*). Der Tab *Methoden* verweist mit *Unter Darstellung ändern* dorthin und öffnet das aktive Design bei diesem Abschnitt. Ein [benanntes Design](sign-in-pages.md#designs-je-theme) hat seinen eigenen Button-Stil: `ProviderButtons`, `ProviderButtonColors` und `ProviderPlacement` in seinem Eintrag unter `Design:Designs`. Der App-Host setzt sie mit `options.SignIn.ProviderButtons` und `options.SignIn.ProviderButtonColors`; Apps aus dem Template mit Anmeldeanbietern starten mit `IconAndText`.
+Der Stil der Schaltflächen gehört zu jedem Design. Du bearbeitest ihn im Tab *Darstellung*, im Abschnitt *Schaltflächen der Anmeldeanbieter* eines Designs:
 
-Eine eigene Anmeldeseite rendert die Buttons mit der Partial-View `_Providers` (Modell `ProviderButtonsModel`), siehe [Anmeldeseiten](sign-in-pages.md#eigene-designs).
+- was die Schaltflächen zeigen: *Wie bisher*, *Symbol und Text*, *Nur Symbol*, *Nur Text*
+- ihre Farben: *Wie bisher*, *Neutral*, *Markenfarben*
+- wo sie stehen (`ProviderPlacement`): *Über dem Passwortformular* oder *Unter dem Passwortformular*, dann nach der Zeile *Oder anmelden mit*
+
+*Unter Darstellung ändern* im Tab *Methoden* führt dorthin und öffnet das aktive Design bei diesem Abschnitt. Ein [benanntes Design](sign-in-pages.md#designs-je-theme) hat seinen eigenen Stil: `ProviderButtons`, `ProviderButtonColors` und `ProviderPlacement` in seinem Eintrag unter `Design:Designs`. Im AppHost setzt du den Stil mit `options.SignIn.ProviderButtons` und `options.SignIn.ProviderButtonColors`; Apps aus dem Template mit Anmeldeanbietern starten mit `IconAndText`.
+
+Eine eigene Anmeldeseite rendert die Schaltflächen mit der Partial-View `_Providers` (Modell `ProviderButtonsModel`), siehe [Anmeldeseiten](sign-in-pages.md#eigene-designs).
 
 ## Verknüpfte Konten
 
-Die Kontoseite des Auth-Servers hat *Verknüpfte Konten* (`/Account/Manage/LinkedAccounts`), solange Anbieter angeboten werden oder der Benutzer verknüpfte Konten hat. Benutzer sehen ihre Konten, verknüpfen ein Konto jedes angebotenen Anbieters, von dem sie noch keins haben (*Google verknüpfen*), und trennen eins. Trennen braucht einen anderen Weg hinein: das Passwort (solange es eine Anmeldemethode ist), ein anderes Konto eines angebotenen Anbieters oder einen Passkey; sonst sagt die Seite *Das ist Ihr einziger Weg zur Anmeldung. Legen Sie zuerst ein Passwort fest oder verknüpfen Sie ein anderes Konto.* Ein Konto, das mit einem anderen Benutzer verknüpft ist, wird abgelehnt. Konten von Anbietern, die nicht mehr angeboten werden, erscheinen als *wird nicht mehr angeboten* und lassen sich trennen. Verknüpfen und Trennen landen im [Sicherheitsprotokoll](../modules/auditing.md#sicherheitsprotokoll) als `ExternalLoginLinked` und `ExternalLoginRemoved`.
+Die Kontoseite des Auth-Servers hat den Bereich *Verknüpfte Konten* (`/Account/Manage/LinkedAccounts`), solange Anbieter angeboten werden oder der Benutzer verknüpfte Konten hat. Dort sehen Benutzer ihre verknüpften Konten. Sie können ein Konto jedes angebotenen Anbieters verknüpfen, von dem sie noch keins haben (*Google verknüpfen*), und Konten wieder trennen. Ein Konto, das mit einem anderen Benutzer verknüpft ist, wird abgelehnt.
+
+Trennen geht nur, wenn ein anderer Weg zur Anmeldung bleibt: das Passwort (solange es eine Anmeldemethode ist), ein anderes Konto eines angebotenen Anbieters oder ein Passkey. Sonst sagt die Seite *Das ist Ihr einziger Weg zur Anmeldung. Legen Sie zuerst ein Passwort fest oder verknüpfen Sie ein anderes Konto.* Konten von Anbietern, die nicht mehr angeboten werden, erscheinen als *wird nicht mehr angeboten* und lassen sich trennen. Das [Sicherheitsprotokoll](../modules/auditing.md#sicherheitsprotokoll) hält Verknüpfen und Trennen als `ExternalLoginLinked` und `ExternalLoginRemoved` fest.
 
 ![Verknüpfte Konten im Dunkelmodus](../assets/screenshots/linked-accounts.webp){ .shot loading=lazy }
 
-Das ist auch der Weg für Anbieter, deren Adressen nie als bestätigt gelten (GitHub, Spotify): Ein Benutzer, der mit Passwort angemeldet ist, verknüpft das Konto hier und meldet sich später damit an.
+So nutzt du auch Anbieter, deren Adressen nie als bestätigt gelten (GitHub, Spotify): Ein Benutzer, der mit Passwort angemeldet ist, verknüpft das Konto hier und meldet sich später damit an.
 
 ## Das Paket Coworkee.Auth.OAuth
 
-Apple, GitHub, Spotify und Discord sprechen OAuth 2.0 mit eigenen Regeln; ihre Handler bringt das Paket `Coworkee.Auth.OAuth` mit (auf Basis von [AspNet.Security.OAuth](https://github.com/aspnet-contrib/AspNet.Security.OAuth.Providers)). Die anderen Typen sind in den Auth-Server eingebaut.
+Apple, GitHub, Spotify und Discord verwenden OAuth 2.0 mit eigenen Regeln. Ihre Handler bringt das Paket `Coworkee.Auth.OAuth` mit (auf Basis von [AspNet.Security.OAuth](https://github.com/aspnet-contrib/AspNet.Security.OAuth.Providers)). Die anderen Typen sind in den Auth-Server eingebaut.
 
-Referenziere es in dem Projekt, das beide Hosts teilen, und häng `CoworkeeAuthOAuthModule` an das Modul, das beide Hosts laden: Der Auth-Server meldet mit diesen Anbietern an, die Admin-Seite der API bietet ihre Typen an. Im Template sind das das Infrastrukturprojekt und sein Modul:
+Referenziere es in dem Projekt, das beide Hosts teilen, und häng `CoworkeeAuthOAuthModule` an das Modul, das beide Hosts laden: Der Auth-Server meldet Benutzer dann mit diesen Anbietern an, und die Admin-Seite der API bietet ihre Typen an. Im Template sind das das Infrastrukturprojekt und sein Modul:
 
 ```xml
 <!-- src/MyApp.Infrastructure/MyApp.Infrastructure.csproj -->
@@ -254,4 +278,4 @@ Die Template-Option `signInProviders` erledigt das, wenn sie `apple`, `github`, 
 ## Aktualisieren
 
 - Leg eine Migration für die neue Tabelle `cw.SignInProviders` an: `coworkee migrations add SignInProviders`.
-- Sonst ändert sich nichts von selbst: Das gespeicherte `Auth.LoginMode` behält seine Bedeutung, bis jemand die Anmeldemethoden speichert, und die Buttons sehen aus wie bisher, bis das Design `ProviderButtons` oder `ProviderButtonColors` setzt.
+- Sonst ändert sich nichts von selbst: Das gespeicherte `Auth.LoginMode` behält seine Bedeutung, bis jemand die Anmeldemethoden speichert, und die Schaltflächen sehen aus wie bisher, bis das Design `ProviderButtons` oder `ProviderButtonColors` setzt.
