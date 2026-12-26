@@ -1,6 +1,6 @@
 # Features and editions
 
-`Coworkee.Features` switches parts of the app on and off per tenant. Modules define features, editions bundle feature values, and every tenant gets an edition plus its own overrides. The package also brings the tenant administration of the host.
+`Coworkee.Features` switches parts of the app on and off per tenant. Modules define features, and editions bundle feature values. Every tenant has an edition and can override single values. The package also contains the tenant administration of the host.
 
 ```csharp
 [DependsOn(typeof(CoworkeeFeaturesModule))]
@@ -21,7 +21,7 @@ internal sealed class ReportFeatures : IFeatureDefinitionContributor
 services.AddSingleton<IFeatureDefinitionContributor, ReportFeatures>();
 ```
 
-Types are `Bool` (default `false`), `Int` and `String`. A tenant's value is resolved in this order: its own override, the value of its edition, the default of the definition. Without a tenant the defaults apply.
+A feature is of type `Bool` (default `false`), `Int` or `String`. The value for a tenant is resolved in this order: its own override, the value of its edition, the default of the definition. Without a tenant the defaults apply.
 
 ## Checking features
 
@@ -30,9 +30,9 @@ if (await features.IsEnabledAsync("Reports.Enabled", ct)) { ... }
 var max = await features.GetValueAsync("Reports.MaxPerMonth", ct);
 ```
 
-`IFeatureChecker` reads through HybridCache; saving an edition or the features of a tenant clears the cache at once.
+`IFeatureChecker` caches with HybridCache. Saving an edition or the features of a tenant clears the cache at once.
 
-Commands and queries declare what they need, like permissions; the dispatcher answers `403` with the code `feature.disabled` while the feature is off:
+Commands and queries declare the feature they need the same way as a permission. While the feature is off, the dispatcher answers `403` with the code `feature.disabled`:
 
 ```csharp
 [RequiresFeature("Reports.Enabled")]
@@ -56,7 +56,7 @@ app.MapGet("/api/v1/reports/export", Export).RequireFeature("Reports.Enabled");
 </FeatureGate>
 ```
 
-Navigation items hide while their feature is off:
+Navigation items are hidden while their feature is off:
 
 ```csharp
 new CoworkeeNavItem("Reports", "/reports", Icons.Material.Outlined.Assessment, Feature: "Reports.Enabled")
@@ -64,10 +64,10 @@ new CoworkeeNavItem("Reports", "/reports", Icons.Material.Outlined.Assessment, F
 
 ## Administration
 
-Both pages belong to the system tenant: every admin holds the permissions, the server also checks that the user belongs to the host.
+Both pages belong to the system tenant. Every admin holds the permissions, so the server also checks that the user belongs to the host.
 
-- *Administration > Tenants* (`Features.Tenants`): all tenants with their user count; create (optionally with a first administrator) and edit, activate and deactivate, assign an edition, override single features.
-- *Administration > Editions* (`Features.Editions`): create, rename and delete editions and set their feature values. Deleting an edition puts its tenants back on the defaults.
+- *Administration > Tenants* (`Features.Tenants`) lists all tenants with their user count. Here you create tenants (optionally with a first administrator), edit, activate and deactivate them, assign an edition and override single features.
+- *Administration > Editions* (`Features.Editions`) is where you create, rename and delete editions and set their feature values. When you delete an edition, its tenants go back to the defaults.
 
 | Endpoint | Purpose |
 |---|---|

@@ -1,10 +1,10 @@
 # Document extraction
 
-`Coworkee.Extraction` reads documents and fills fields from them. Apache Tika takes the text out of PDFs, Office files, mails, scans and pictures (scans and pictures with OCR), the app's [AI model](ai.md) extracts the values of a schema with structured output, and every value carries its evidence: how sure the model is, on which page and with which quote. The result is stored next to the document, people correct it, and the import wizard takes PDFs and pictures the same way.
+`Coworkee.Extraction` reads documents and fills fields from them. Apache Tika extracts the text of PDFs, Office files, mails, scans and pictures, using OCR for the last two. The app's [AI model](ai.md) then extracts the values of a schema with structured output. For every value it records the evidence: how sure the model is, the page and the quote. The result is stored next to the document, where people can correct it. The import wizard can read PDFs and pictures the same way.
 
 ![Extracted invoice data with confidence, evidence and line items](../assets/screenshots/extraction-panel-light.webp)
 
-With the CLI: `coworkee new Shop --extraction true --ocr true` or `coworkee add extraction` and `coworkee add ocr` (both off by default; extraction needs the AI option, OCR needs extraction). By hand:
+With the CLI, use `coworkee new Shop --extraction true --ocr true`, or `coworkee add extraction` and `coworkee add ocr` in an existing app. Both are off by default; extraction needs the AI option, and OCR needs extraction. By hand:
 
 ```csharp
 [DependsOn(typeof(CoworkeeExtractionModule))]
@@ -19,23 +19,23 @@ public sealed class MyAppDatabaseModule : CoworkeeModule
 }
 ```
 
-and in the app host:
+And in the app host:
 
 ```csharp
 builder.AddCoworkeeApp("myapp", options => options.UseTextExtraction("eng+deu"));
 ```
 
-The module depends on the identity, background jobs, realtime and OData modules, all part of every generated app. It adds the table `cw.Extractions`: create a migration after adding it (`coworkee migrations add AddExtraction`).
+The module depends on the identity, background jobs, realtime and OData modules, which every generated app has. It adds the table `cw.Extractions`, so create a migration afterwards (`coworkee migrations add AddExtraction`).
 
 ## Schemas
 
-A schema says what to extract: a list of fields with name, label, type and hints, stored as JSON. Three builders make one:
+A schema says what to extract. It is a list of fields with name, label, type and hints, stored as JSON. There are three ways to build one:
 
 | Builder | Fields |
 |---|---|
 | `ExtractionSchema.For<T>("key")` | the public properties of `T`: `[Display]`/`[DisplayName]` for the label, `[Description]`, `[Required]` (or `required`), `[AllowedValues]`, enums with their member names, collections of classes as line items, `[ExtractionHint]` for aliases, examples and format |
 | `ExtractionSchema.Of(import, registry)` | the fields of an [import target](../web/import-export.md); `ExtractionSchema.OfAsync(import, services)` adds the names of the referenced rows as allowed values |
-| `ExtractionSchema.Auto("hint")` | none: the AI proposes the fields and fills them; the result carries them as its schema. Key `auto`, always registered |
+| `ExtractionSchema.Auto("hint")` | none: the AI proposes the fields and fills them, and the result contains them as its schema. The key is `auto`, which is always registered |
 
 ```csharp
 public sealed class Invoice
@@ -57,13 +57,23 @@ public sealed class Invoice
 }
 ```
 
-Field types are `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` and `Items` (line items with fields of their own). `ToJsonSchema()` renders the fields as the JSON schema of the answer: every field listed and nullable, no other properties, as strict structured output wants it. A provider that refuses such a schema as output format (Anthropic allows at most 16 nullable properties, a schema of 30 fields has more) gets it in the instructions instead, and the JSON is read from its answer. Fields can also be written by hand (`new ExtractionSchema { Key = "...", Fields = [...] }`); `Problem()` names the first mistake (an empty schema, a name given twice, a list without fields), and `AddSchema` refuses such a schema at the start.
+Field types are `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` and `Items` (line items with fields of their own).
 
-The panel and the API name a schema by its key. In code you may pass any schema; without a key it is stored under `schema-` and a hash of its fields.
+`ToJsonSchema()` renders the fields as the JSON schema of the answer. As strict structured output requires, every field is listed and nullable, and no other properties are allowed. Some providers refuse such a schema as output format: Anthropic, for example, allows at most 16 nullable properties, and a schema of 30 fields has more. The schema then goes into the instructions instead, and the JSON is read from the model's answer.
+
+You can also write the fields by hand (`new ExtractionSchema { Key = "...", Fields = [...] }`). `Problem()` returns the first mistake (an empty schema, a name given twice, a list without fields), and `AddSchema` refuses such a schema when the app starts.
+
+The panel and the API refer to a schema by its key. In code you can pass any schema; without a key it is stored under `schema-` and a hash of its fields.
 
 ### Reference pictures and known values
 
-A field can carry up to three **reference pictures** (`ExtractionField.References`, `ExtractionField.MaxReferences`): a picture of an earlier document with the place of the value marked. Each is an `ExtractionReference(SourceKind, SourceId, Region, Hint)`: the picture is read through the [source](#sources) of its kind, `Region` is the area in fractions of the picture (`new ExtractionRegion(0.6, 0.05, 0.3, 0.08)`: x, y, width, height from the top left), `Hint` a sentence for the AI. Before the document, the extractor sends each picture with the area framed in red and a label: *Example for the field "Invoice number" (Number). The relevant area is marked red … Do NOT take the values from the example.* The document itself follows with the label *The document to extract from:*. At most eight pictures of up to 2 MB go into a request; only models that read files get them. `Problem()` refuses more than three per field or a region outside the picture.
+A field can have up to three **reference pictures** (`ExtractionField.References`, `ExtractionField.MaxReferences`). A reference picture shows an earlier document with the place of the value marked. It is an `ExtractionReference(SourceKind, SourceId, Region, Hint)`:
+
+- The picture is read through the [source](#sources) of its kind.
+- `Region` is the marked area in fractions of the picture (`new ExtractionRegion(0.6, 0.05, 0.3, 0.08)`: x, y, width, height from the top left).
+- `Hint` is a sentence for the AI.
+
+The extractor sends each picture before the document, with the area framed in red and a label: *Example for the field "Invoice number" (Number). The relevant area is marked red … Do NOT take the values from the example.* The document itself follows with the label *The document to extract from:*. A request contains at most eight pictures of up to 2 MB, and only models that read files get them. `Problem()` reports more than three pictures per field and a region outside the picture.
 
 ```csharp
 new ExtractionField("Number", ExtractionFieldType.Text, "Invoice number")
@@ -72,11 +82,13 @@ new ExtractionField("Number", ExtractionFieldType.Text, "Invoice number")
 }
 ```
 
-`OpenValues = true` makes `AllowedValues` **known values** instead of a choice: the prompt lists them as "Known values" and the answer may hold another text (no `enum` in the JSON schema). The import of [dynamic entities](dynamic-entities.md#import-from-documents) uses it for value lists, so a value the list lacks reaches the review instead of being bent to the closest one. Files sent to the AI can carry a label of their own: `AiChatFile(Name, ContentType, Content, Label)`; the label goes as a text right before the file.
+`OpenValues = true` turns `AllowedValues` from a fixed choice into **known values**: the prompt lists them as "Known values", and the answer may contain another text (there is no `enum` in the JSON schema). The import of [dynamic entities](dynamic-entities.md#import-from-documents) uses this for value lists. A value that is missing from the list then shows up in the review instead of being forced into the closest match.
+
+Files sent to the AI can have a label of their own: `AiChatFile(Name, ContentType, Content, Label)`. The label is sent as text right before the file.
 
 ## Sources
 
-Extractions belong to a document, named by a source kind and an id. The kind `file` is built in: the stored files of [Coworkee.Files](files.md), read with the folder permissions of the current user. An app adds its own kinds with a resolver:
+An extraction belongs to a document, which is identified by a source kind and an id. The kind `file` is built in: these are the stored files of [Coworkee.Files](files.md), read with the folder permissions of the current user. An app adds its own kinds with a resolver:
 
 ```csharp
 internal sealed class HubDocumentSource(IHubClient hub, ICurrentUser user) : IDocumentSourceResolver
@@ -97,11 +109,11 @@ internal sealed class HubDocumentSource(IHubClient hub, ICurrentUser user) : IDo
 context.Services.AddDocumentSource<HubDocumentSource>("hub-document");
 ```
 
-A kind has 1 to 64 characters without a colon. The resolver is scoped and keyed by the kind.
+A kind has 1 to 64 characters and no colon. The resolver is scoped and registered with the kind as its key.
 
 ## Extracting in code
 
-`IDocumentExtractionService` is the entry point. Every call runs as a request of the current user, so the permissions and his access to the document apply:
+`IDocumentExtractionService` is the entry point. Every call runs as a request of the current user, so the user's permissions and access to the document apply:
 
 ```csharp
 public sealed class InvoiceInbox(IDocumentExtractionService extraction)
@@ -128,15 +140,22 @@ public sealed class InvoiceInbox(IDocumentExtractionService extraction)
 | `SaveCorrectionsAsync(source, schemaKey, values)` | stores corrected values and who reviewed them; the extracted values stay |
 | `ReextractAsync(source, schemaKey, options)` | extracts again with the stored schema; corrections are dropped |
 
-A `DocumentExtraction` holds the status (`Queued`, `Running`, `Done`, `Failed`), the extracted `Values` and the `Corrected` ones (`Current` is the corrected values when there are any), the `Evidence` per field (`EvidenceOf("total")`, line items as `lines[0].amount`), warnings, the error, the text engine and the model. `ValuesAs<T>()` reads `Current` into a class; missing and empty values stay at their defaults.
+A `DocumentExtraction` contains:
 
-`ExtractionOptions.File` decides whether the document itself goes to the model next to its text: `Auto` (when the model reads files of its kind and the document fits one request, or when it has no text at all), `Always` or `Never`.
+- the status (`Queued`, `Running`, `Done`, `Failed`)
+- the extracted `Values` and the `Corrected` ones; `Current` is the corrected values if there are any
+- the `Evidence` per field (`EvidenceOf("total")`, line items as `lines[0].amount`)
+- warnings, the error, the text engine and the model
 
-The building blocks are public as well: `IDocumentTextReader` (text and pages of a document), `IDocumentDataExtractor` (the values of a schema from a text) and `IAiStructuredGenerator` in `Coworkee.Application.Ai` (JSON matching a schema from the configured model, with files). Replace one with your own registration.
+`ValuesAs<T>()` reads `Current` into a class; missing and empty values keep their defaults.
+
+`ExtractionOptions.File` decides whether the document itself is sent to the model along with its text: `Always`, `Never` or `Auto`. With `Auto` it is sent when the model reads files of this kind and the document fits into one request, or when the document has no text at all.
+
+You can also use the building blocks on their own: `IDocumentTextReader` (text and pages of a document), `IDocumentDataExtractor` (the values of a schema from a text) and `IAiStructuredGenerator` in `Coworkee.Application.Ai` (JSON matching a schema from the configured model, with files). To replace one, register your own implementation.
 
 ### Long documents
 
-The text goes to the model in parts of at most `PagesPerChunk` pages (8) and `MaxChunkCharacters` characters (60,000). The values of the parts are merged into one record: each value comes from the part that is surest of it, line items are joined in order, and an entry that continues on the next part becomes one entry. A failed part is a warning; the extraction fails only when every part fails.
+The text goes to the model in parts of at most `PagesPerChunk` pages (8) and `MaxChunkCharacters` characters (60,000). The values of the parts are then merged into one record. Each value comes from the part with the highest confidence. Line items are joined in order, and an item that continues in the next part becomes one item. If a part fails, the result has a warning; the extraction only fails if every part fails.
 
 ## API
 
@@ -144,7 +163,7 @@ All under `/api/v1/extractions`, signed in:
 
 | Request | Does | Permission |
 |---|---|---|
-| `GET /status` | what the client may offer: AI configured, text server, OCR, and the user's permissions | everyone |
+| `GET /status` | what the client can offer: whether AI, a text server and OCR are configured, and the user's permissions | everyone |
 | `GET /{kind}/{id}?schema=invoice&text=false` | the stored extraction | `Extraction.View` |
 | `POST /{kind}/{id}?schema=invoice&again=false` | starts it (`again=true` extracts again) | `Extraction.Run` |
 | `PUT /{kind}/{id}/corrections?schema=invoice` | saves corrections, body `{ "values": { ... } }` | `Extraction.Correct` |
@@ -155,11 +174,11 @@ curl -X POST "https://myapp.example/api/v1/extractions/file/3f2a.../?schema=invo
 curl "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "Authorization: Bearer $TOKEN"
 ```
 
-`Extraction.Run` and `Extraction.Correct` imply `Extraction.View`. Every request also needs read access to the document; a document the user may not read answers *404*.
+`Extraction.Run` and `Extraction.Correct` include `Extraction.View`. Every request also needs read access to the document; for a document the user may not read, the answer is *404*.
 
 ## The panel
 
-`ExtractedDataPanel` shows the stored extraction of a document, starts it and takes corrections:
+`ExtractedDataPanel` shows the stored extraction of a document. Users can start the extraction there and correct the values:
 
 ```razor
 <ExtractedDataPanel SourceKind="hub-document" SourceId="@Document.Id" SchemaKey="invoice" />
@@ -178,51 +197,55 @@ curl "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "
 | `FieldLabel` | the label of a field in the user's language (`field => ...`); `null` keeps the schema's label, which is written for the AI |
 | `Changed` | called with the extraction after every change |
 
-Each field gets an input of its type with a chip for the confidence; its tooltip shows the quote and the page. Line items are a table with rows to add and remove. While the job runs the panel shows its progress, and it reloads by itself when the extraction changes, on any instance and by anybody (topic `extractions:{kind}:{id}`, only for users who may read the document). *Extract again* asks first when corrections would be lost.
+Each field has an input of its type and a chip with the confidence; the chip's tooltip shows the quote and the page. Line items are shown as a table in which you can add and remove rows. While the job runs, the panel shows its progress. It reloads by itself whenever the extraction changes, no matter who changed it and on which instance (topic `extractions:{kind}:{id}`, only for users who may read the document). *Extract again* asks first if corrections would be lost.
 
 ![The panel in the dark theme while values are corrected](../assets/screenshots/extraction-panel-dark.webp){ .shot loading=lazy }
 
 ## Importing from PDFs and pictures
 
-When the module is part of the app, an AI model is configured and the user has `Extraction.Run`, the [import wizard](../web/import-export.md#the-wizard) also takes PDFs and pictures (`.pdf`, `.png`, `.jpg`, `.gif`, `.webp`, `.tif`, `.bmp`). The document is extracted with the schema of the import target (`ExtractionSchema.OfAsync`), its records become the rows with the fields' labels as column names, and the wizard goes on as for a CSV file: columns, check, import. Without the text server only the files the model reads itself are offered (pictures; PDFs with Anthropic, OpenAI and Azure OpenAI).
+The [import wizard](../web/import-export.md#the-wizard) also accepts PDFs and pictures (`.pdf`, `.png`, `.jpg`, `.gif`, `.webp`, `.tif`, `.bmp`) if the app has this module and an AI model is configured, and the user has `Extraction.Run`. The document is extracted with the schema of the import target (`ExtractionSchema.OfAsync`). Its records become the rows, with the labels of the fields as column names. From there the wizard continues as for a CSV file: columns, check, import. Without the text server, only files that the model reads itself are accepted (pictures; PDFs with Anthropic, OpenAI and Azure OpenAI).
 
 ![A PDF in the import wizard: the records of the delivery note as rows](../assets/screenshots/extraction-import-light.webp){ .shot loading=lazy }
 
 ## OCR and text extraction (Apache Tika)
 
-`options.UseTextExtraction()` in the app host adds an [Apache Tika](https://tika.apache.org/) server (`apache/tika:3.4.0.0-full`, open source, with Tesseract OCR) and gives every service that uses `Coworkee.Extraction` the connection string `ConnectionStrings:tika` and the OCR languages:
+`options.UseTextExtraction()` in the app host adds an [Apache Tika](https://tika.apache.org/) server (`apache/tika:3.4.0.0-full`, open source, with Tesseract OCR). Every service that uses `Coworkee.Extraction` gets the connection string `ConnectionStrings:tika` and the OCR languages:
 
 ```csharp
 options.UseTextExtraction("eng+deu+fra");                              // the container
 options.UseTextExtraction(builder.AddConnectionString("tika"));        // a Tika server of your own
 ```
 
-In a deployment to Azure Container Apps Tika runs as an internal app (1 CPU, 2 GiB, internal ingress on port 9998); the services reach it at `https://tika.internal.<environment domain>`. Without a text server the module still works: PDFs and pictures go to the model as files where it reads them, other documents fail with a clear error, and `/status` tells the client.
+In a deployment to Azure Container Apps, Tika runs as an internal app (1 CPU, 2 GiB, internal ingress on port 9998). The services reach it at `https://tika.internal.<environment domain>`.
 
-OCR languages are Tesseract codes joined with `+` (`eng`, `deu`, `fra`, `spa`, `ita`, ...); the `full` image brings the common ones.
+The module also works without a text server. PDFs and pictures then go to the model as files, provided it can read them. Other documents fail with a clear error, and `/status` tells the client that there is no text server.
+
+OCR languages are Tesseract codes joined with `+` (`eng`, `deu`, `fra`, `spa`, `ita`, ...). The `full` image contains the common ones.
 
 ## Options
 
-From `Coworkee:Extraction`:
+Set these under `Coworkee:Extraction`:
 
 | Option | Default | |
 |---|---|---|
 | `OcrLanguages` | `eng+deu` | set by the app host |
 | `Ocr` | `true` | `false` reads only the text layer |
 | `PagesPerChunk` | `8` | pages per request to the model |
-| `MaxChunkCharacters` | `60000` | a part ends earlier beyond this |
+| `MaxChunkCharacters` | `60000` | a part ends earlier when it would exceed this |
 | `MaxPages` | `200` | later pages are left out with a warning |
 | `MaxFileBytes` | 50 MB | larger documents are refused |
 | `TextTimeout` | 5 minutes | how long Tika may take for one document |
-| `KeepDays` | `0` | default of the retention; `0` keeps extractions |
+| `KeepDays` | `0` | default for the retention; `0` keeps extractions |
 
 ## Storage, retention and privacy
 
-Stored extractions are tenant data (one per document and schema). The [retention](retention.md) target *Document extractions* deletes finished ones after the days an administrator sets (default `KeepDays`, otherwise kept). They contain what the document contains: the [personal data export](../security/privacy.md) lists the extractions a user reviewed; erasure keeps them (they belong to the tenant's documents) and replaces him as reviewer with the tombstone.
+Stored extractions are tenant data, one per document and schema. The [retention](retention.md) target *Document extractions* deletes finished ones after the number of days an administrator sets. The default is `KeepDays`; without a value they are kept.
+
+Extractions contain what the document contains. The [personal data export](../security/privacy.md) lists the extractions a user reviewed. Erasing the user keeps them, because they belong to the tenant's documents, and replaces the reviewer with the erased-user placeholder.
 
 ## Limits
 
-- The values are as good as the model and the scan. Check low-confidence values; the panel marks them.
-- Handwriting and poor scans read badly with Tesseract.
-- A document's text goes to the configured AI provider. Use a self-hosted model (Ollama) when it must not leave your servers.
-- Each extraction of a long document costs one request per part.
+- The values are only as good as the model and the scan. Check values with low confidence; the panel marks them.
+- Tesseract has trouble with handwriting and poor scans.
+- The text of a document goes to the configured AI provider. Use a self-hosted model (Ollama) if it must not leave your servers.
+- Extracting a long document costs one request per part.

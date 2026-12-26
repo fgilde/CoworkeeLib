@@ -1,6 +1,6 @@
 # Datenbank-Backups
 
-`Coworkee.Backup` sichert die ganze Datenbank als ein Zip im [Dateispeicher](storage.md) und stellt sie wieder her. Das Modul arbeitet mit Postgres und SQL Server (auch Azure SQL); bei SQLite kopierst du die Datei.
+`Coworkee.Backup` sichert die ganze Datenbank als ein Zip im [Dateispeicher](storage.md) und stellt sie wieder her. Das Modul arbeitet mit Postgres und SQL Server (auch Azure SQL). Bei SQLite kopierst du einfach die Datei.
 
 ![Backup-Seite mit zwei Backups, Upload backup und Create backup, dunkel (Code)](../assets/screenshots/backups-dark.webp){ .shot loading=lazy }
 
@@ -9,15 +9,16 @@
 public sealed class MyAppDatabaseModule : CoworkeeModule;
 ```
 
-Das Modul hängt vom Speichermodul ab. Die Vorlage fügt es mit der Option `backup` (standardmäßig an) hinzu, wenn die Datenbank Postgres oder SQL Server ist. Für eine lokale Datenbank außerhalb der App funktionieren `coworkee db backup` und `coworkee db restore` der [CLI](../getting-started/cli.md) mit jeder Datenbank.
+Das Modul hängt vom Storage-Modul ab. Das Template fügt es mit der Option `backup` (standardmäßig an) hinzu, wenn die Datenbank Postgres oder SQL Server ist. Willst du eine lokale Datenbank von außerhalb der App sichern, nimm `coworkee db backup` und `coworkee db restore` der [CLI](../getting-started/cli.md); sie funktionieren mit jeder Datenbank.
 
-- Jede Tabelle des Modells wird mit Postgres `COPY ... (FORMAT BINARY)` geschrieben, auf SQL Server als ihre Zeilen in einer kompakten Binärform (in einer Snapshot-Transaktion gelesen, wenn die Datenbank Snapshot-Isolation erlaubt wie Azure SQL; ohne sie wird jede Tabelle so gelesen, wie sie in dem Moment ist, und eine Sicherung, während die App schreibt, kann Zeilen enthalten, deren Elternzeile erst später kam; die Wiederherstellung lehnt sie dann beim erneuten Prüfen der Fremdschlüssel ab: `ALLOW_SNAPSHOT_ISOLATION` einschalten oder sichern, während niemand schreibt; berechnete und Rowversion-Spalten bleiben weg); ein Manifest hält die Tabellen, die zuletzt angewendete Migration und die Engine fest.
-- Eine Wiederherstellung ersetzt alle Tabellen in einer Transaktion. Sie lehnt Backups ab, die auf einer anderen Migration, mit anderen Tabellen oder von der anderen Engine erstellt wurden. Auf SQL Server schaltet sie die Fremdschlüssel ab, löscht alle Zeilen, lädt die Tabellen mit `SqlBulkCopy` (Identity-Werte bleiben) und prüft vor dem Commit jeden Fremdschlüssel wieder.
-- Ein heruntergeladenes Zip lässt sich mit *Backup hochladen* oder durch Ablegen auf der Liste wieder hochladen (auch in eine andere Installation): Es erscheint in der Liste und wird wie jedes Backup wiederhergestellt. Ein Upload ohne Manifest wird abgelehnt; ob es zur Datenbank passt, prüft die Wiederherstellung.
+- Auf Postgres wird jede Tabelle des Modells mit `COPY ... (FORMAT BINARY)` geschrieben. Auf SQL Server werden die Zeilen in einer kompakten Binärform geschrieben, ohne berechnete und Rowversion-Spalten. Ein Manifest hält die Tabellen, die zuletzt angewendete Migration und die Engine fest.
+- Erlaubt eine SQL-Server-Datenbank Snapshot-Isolation, wie es Azure SQL tut, werden alle Tabellen in einer Snapshot-Transaktion gelesen. Sonst wird jede Tabelle so gelesen, wie sie in diesem Moment ist. Ein Backup, das entsteht, während die App schreibt, kann dann Zeilen enthalten, deren Elternzeile erst später hinzukam, und die Wiederherstellung lehnt es beim Prüfen der Fremdschlüssel ab. Um das zu vermeiden, schalte `ALLOW_SNAPSHOT_ISOLATION` ein oder lege Backups an, während niemand schreibt.
+- Eine Wiederherstellung ersetzt alle Tabellen in einer Transaktion. Sie lehnt Backups ab, die mit einer anderen Migration, anderen Tabellen oder der anderen Engine erstellt wurden. Auf SQL Server schaltet sie die Fremdschlüssel ab, löscht alle Zeilen, lädt die Tabellen mit `SqlBulkCopy` (Identity-Werte bleiben erhalten) und prüft vor dem Commit alle Fremdschlüssel erneut.
+- Ein heruntergeladenes Zip kannst du mit *Backup hochladen* oder durch Ablegen auf der Liste wieder hochladen, auch in eine andere Installation. Es erscheint dann in der Liste und wird wie jedes andere Backup wiederhergestellt. Ein Upload ohne Manifest wird abgelehnt. Ob das Backup zur Datenbank passt, wird erst bei der Wiederherstellung geprüft.
 - Nach einer Wiederherstellung werden die Caches geleert.
-- Backups enthalten alle Mandanten, deshalb sehen sie nur Benutzer des System-Mandanten mit `Backups.Manage`; andere Mandanten bekommen `403` (`backup.system_only`). Die Admin-Seite ist *Administration > System > Backups* (`/cw/admin/backups`).
-- Eine Wiederherstellung auf eine andere Migration oder andere Tabellen antwortet `409` (`backup.mismatch`); ein hochgeladener Dateiname braucht 1 bis 200 Zeichen, der Upload selbst hat keine Größengrenze.
-- Mit dem Modul [Aufbewahrung](retention.md) löscht das Ziel `backups` alte Backups samt Zip; das neueste Backup bleibt immer.
+- Backups enthalten die Daten aller Mandanten. Deshalb sehen sie nur Benutzer des System-Mandanten mit `Backups.Manage`; andere Mandanten bekommen `403` (`backup.system_only`). Die Admin-Seite ist *Administration > System > Backups* (`/cw/admin/backups`).
+- Passen Migration oder Tabellen nicht, antwortet die Wiederherstellung mit `409` (`backup.mismatch`). Der Name einer hochgeladenen Datei muss 1 bis 200 Zeichen haben; die Größe des Uploads ist nicht begrenzt.
+- Mit dem Modul [Aufbewahrung](retention.md) löscht das Ziel `backups` alte Backups samt Zip. Das neueste Backup bleibt immer erhalten.
 
 ![Die Rückfrage vor einer Wiederherstellung, dunkel (Code)](../assets/screenshots/backups-restore-dark.webp){ .shot loading=lazy }
 
@@ -31,6 +32,6 @@ Das Modul hängt vom Speichermodul ab. Die Vorlage fügt es mit der Option `back
 | `DELETE /api/v1/backups/{id}` | löschen |
 
 !!! warning "Datenbankrechte"
-    Auf Postgres lädt die Wiederherstellung Tabellen mit `session_replication_role = replica`, damit Fremdschlüssel beim Laden in beliebiger Reihenfolge nicht geprüft werden. Der Datenbankbenutzer braucht das Recht dazu (Superuser wie im Aspire-Setup oder eine Rolle mit diesem Recht). Auf SQL Server braucht der Benutzer `ALTER` auf den Tabellen (Fremdschlüssel ab- und einschalten), wie der Eigentümer der App-Datenbank es hat.
+    Auf Postgres lädt die Wiederherstellung die Tabellen mit `session_replication_role = replica`. Dadurch werden Fremdschlüssel nicht geprüft, und die Reihenfolge beim Laden ist egal. Der Datenbankbenutzer muss das setzen dürfen: als Superuser, wie im Aspire-Setup, oder über eine Rolle mit diesem Recht. Auf SQL Server braucht der Benutzer `ALTER` auf den Tabellen, um ihre Fremdschlüssel ab- und einzuschalten; der Eigentümer der App-Datenbank hat es.
 
-Die Tabelle `cw.DatabaseBackups` selbst gehört nicht zum Backup, die Liste übersteht also eine Wiederherstellung.
+Die Tabelle `cw.DatabaseBackups` gehört nicht zum Backup, die Liste bleibt also bei einer Wiederherstellung erhalten.
