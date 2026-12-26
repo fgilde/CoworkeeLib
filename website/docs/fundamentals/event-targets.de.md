@@ -148,7 +148,7 @@ meta.Property(f => f.ReviewerId).WithLabel(L["Reviewer"]).RenderWith<UserPickerF
 
 ## Benachrichtigungen aus der Administration senden
 
-Die Seite *Benachrichtigung senden* sendet eine Benachrichtigung an eine Benutzerauswahl. Du findest sie unter Administration → Kommunikation (`/admin/notifications/send`, Seitenschlüssel `send-notification`, Berechtigung `Notifications.Send`). Das Formular hat diese Felder:
+Die Seite *Benachrichtigung senden* sendet eine Benachrichtigung an eine Benutzerauswahl. Du findest sie unter Administration → Kommunikation (`/cw/admin/notifications/send`, Seitenschlüssel `send-notification`, Berechtigung `Notifications.Send`). Das Formular hat diese Felder:
 
 - Titel und Text
 - optionale Argumente, eins pro Zeile: Titel und Text sind dann englische Texte mit `{0}`-Platzhaltern, die jeder in seiner Sprache sieht

@@ -154,7 +154,7 @@ The navigation group **API** collects the entries for developers:
 | *Reference* | `/api-docs?reference`, loaded from the server, which redirects to its default reference UI | while the visitor may read the docs |
 | *SDKs* | `/developer#sdks` | while the visitor may read the docs, and with `Portal` |
 | *API keys* | `/profile/api-keys` | with `ApiKeys.Create` |
-| *Webhooks* | `/admin/webhooks` (formerly under *Administration → System*) | with `Webhooks.Manage` |
+| *Webhooks* | `/cw/admin/webhooks` (formerly under *Administration → System*) | with `Webhooks.Manage` |
 | *MCP* | `/profile/api-keys#mcp` | with `ApiKeys.Create` and `Ai.Chat` |
 | *Web components* | `/developer/web-components` | while the API serves widgets |
 

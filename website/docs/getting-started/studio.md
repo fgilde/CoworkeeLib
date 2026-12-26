@@ -115,7 +115,7 @@ An API key you type here never goes into the spec. After the app is created, the
 
 **Infrastructure** comes next. It starts with the choices that decide how the app runs, each with its consequences right below, followed by Keycloak, the blob storage and Open WebUI:
 
-- **Database**: PostgreSQL (every module, backups from the admin pages), SQL Server (no backups from the admin pages, a heavy container) or SQLite (no container, one file under `.data`, one writer at a time, background jobs in memory, no backups). Without Postgres, the *Database backups* card is disabled and the module is left out of the app.
+- **Database**: PostgreSQL (every module, backups from the admin pages), SQL Server (backups from the admin pages too, a heavy container) or SQLite (no container, one file under `.data`, one writer at a time, background jobs in memory, no backups). With SQLite, the *Database backups* card is disabled and the module is left out of the app.
 - **Redis**: SignalR backplane, shared presence, caches and sign-in sessions across instances; without it everything stays inside each process, which is fine for a single instance.
 - **Grafana** and **WebDataStudio**: Grafana has dashboards for the telemetry of every service and for the app database, WebDataStudio shows the database in the browser. The administrator's sign-in works for both ([Grafana and WebDataStudio](../hosting/observability.md)).
 - **SigNoz** (off by default): traces, metrics, logs, dashboards and alert rules in one UI, next to Grafana or instead of it, signed in through the auth server ([SigNoz](../hosting/observability.md#signoz)).
@@ -138,8 +138,8 @@ Some options only make sense together with another one. They stay visible but di
 - *Kibana* (right after *Search*) and *Search engine* (Elasticsearch, OpenSearch or Meilisearch) on *Search*
 - *Redis Commander* and *RedisInsight* on Redis
 - *Open WebUI* on the Ollama provider
-- *Database backups* on PostgreSQL
-- the media side of the sign-in on a sign-in media, which in turn needs the Split or Slide layout or the loading screen *SignInMedia*
+- *Database backups* on PostgreSQL or SQL Server
+- the sign-in media on the layouts Split, Slide, Poster and Stack or the loading screen *SignInMedia*, and the media side on Split, Slide, Spotlight and Poster
 
 The panel on the right lists what the solution will contain: the projects, the Coworkee packages and the containers of the Aspire app host (PostgreSQL or SQL Server, Redis, Mailpit, Elasticsearch, OpenSearch or Meilisearch, RabbitMQ, Azurite, Keycloak, Ollama, Open WebUI, LibreTranslate, Grafana with Prometheus, Loki, Tempo, the collector and on Postgres `postgres_exporter`, WebDataStudio, Kibana, Redis Commander and RedisInsight each with oauth2-proxy, AspireUI).
 

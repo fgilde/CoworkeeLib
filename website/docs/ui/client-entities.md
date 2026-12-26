@@ -122,7 +122,7 @@ The settings of a set are applied in this order: the defaults, the attribute, th
 
 ## Change it at runtime: the page Local copies
 
-Everything above is decided in code. An administrator can change it afterwards without a deployment under *Administration → System → Data types* (`/admin/local-copies`, `Settings.Manage`, system tenant only; the page comes with `AddCoworkeeClientEntities`). The page lists **every** set that could have a copy (every OData set with a `Guid` `Id`), marked in code or not, with:
+Everything above is decided in code. An administrator can change it afterwards without a deployment under *Administration → System → Data types* (`/cw/admin/local-copies`, `Settings.Manage`, system tenant only; the page comes with `AddCoworkeeClientEntities`). The page lists **every** set that could have a copy (every OData set with a `Guid` `Id`), marked in code or not, with:
 
 | Column | |
 |---|---|

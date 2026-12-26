@@ -301,7 +301,7 @@ Jede Zeile auf einem Pfad wird so gelesen, wie ihr eigenes Set sie dem Benutzer 
 
 Ein Pfad, der bei einem Datensatz endet (`{PortOfLoading}`) oder eine Sammlung wie eine Referenz liest (`{Containers.Number}`), ist ein Fehler; die Meldung sagt, was du stattdessen schreiben sollst.
 
-Ein Beispiel: Eine Speditions-App hat Sendungen (kompiliert, `CalculatedShipment` mit Häfen, Containern und Transportart). Sie werden in ein dynamisches Set `ShipmentRecords` übertragen, mit `Number` als Schlüssel, und danach an einen Carrier geschickt:
+Ein Beispiel: Eine Speditions-App hat Sendungen (kompiliert, `Shipment` mit Häfen, Containern und Transportart). Sie werden in ein dynamisches Set `ShipmentRecords` übertragen, mit `Number` als Schlüssel, und danach an einen Carrier geschickt:
 
 ```csharp
 public sealed class Shipment : AuditedEntity, IMultiTenant
@@ -482,6 +482,6 @@ Die Namen beginnen mit *Demo*, weil Schlüssel und Entity-Set eines Schemas kein
 - Schemas, Wertelisten und Konstanten gelten pro Installation, nicht pro Mandant.
 - Berechnete Werte werden gespeichert. Ein mit dem heutigen Satz berechneter Wert bleibt, bis der Datensatz gespeichert oder neu berechnet wird, und er ändert sich nicht, wenn sich ein verwiesener Datensatz ändert (`{Customer.Name}`).
 - Das Aggregat einer Zeitreihe lässt sich in Listen nicht sortieren oder filtern.
-- Noch nicht: Mappings und Sendungen an externe APIs (spätere Teile), Kommentare und Tags an Datensätzen.
+- Noch nicht: Kommentare und Tags an Datensätzen.
 - Der Import aus Dokumenten speichert innerhalb der Anfrage. Einige hundert Zeilen pro Prüfen und Speichern sind kein Problem; nimm für größere Mengen den Datentransfer des Sets.
 - Das Anheben einer Version schreibt einen Audit-Eintrag am Datensatz, bei dem es begann, nicht einen für jeden geänderten Datensatz.

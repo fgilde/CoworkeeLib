@@ -281,7 +281,7 @@ return query.Where(s => EF.Parameter(ids).Contains(s.GroupId) && (s.GroupId != s
 ```
 
 !!! warning "Realtime and units as customers"
-    `[Realtime]` still broadcasts `type:X` to everyone with the view permission. If your units are customers in one tenant, clients of other units see the ids and changed property names of records they may not open (and reload). Topics per group are planned.
+    `[Realtime]` still broadcasts `type:X` to everyone with the view permission. If your units are customers in one tenant, clients of other units see the ids and changed property names of records they may not open (and reload). Topics per group do not exist yet.
 
 Workflow approvers, mail to a group, resource permissions, group roles and owners use **direct** membership, not the tree.
 
@@ -305,6 +305,6 @@ Modules that store data about a person implement `IPersonalDataContributor`. In 
 
 Above that, *Sites you allowed* lists the sites the user has allowed on the sign-in page of the web components, each with *Revoke*. The list updates live, also when a site is allowed in another tab. Each consent is stored as a client value of the user: the key is `widgets.consent.` plus a hash of the site's origin, the value is the origin itself (`https://shop.example.com`). Revoking deletes the value, and the site asks again at the next sign-in there.
 
-**Status:** version 0.0.1.x, so names in this area can still change between releases; the [changelog](../reference/changelog.md) lists what to adapt.
+**Status:** version 0.1.x, so names in this area can still change between releases; the [changelog](../reference/changelog.md) lists what to adapt.
 
 Reference: [authentication and Keycloak](../security/authentication.md), [permissions](../security/permissions.md), [registration and sign-in rules](../security/registration.md), [clients, sessions and password rules](../security/clients.md), [sign-in pages](../security/sign-in-pages.md), [API keys](../security/api-keys.md), [privacy](../security/privacy.md).

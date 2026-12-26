@@ -84,7 +84,7 @@ context.Services.Configure<ThemingOptions>(themes =>
 });
 ```
 
-The sign-in pages of the auth server take colors, font and logo from the default theme. Layouts are `Card`, `Split` (image or video beside the form) and `Slide`, where a colored panel moves across between sign-in and registration. A layout of your own is a single Razor file in the auth host.
+The sign-in pages of the auth server take colors, font and logo from the default theme. There are [seven layouts](../security/sign-in-pages.md#layouts), among them `Card`, `Split` (image or video beside the form) and `Slide`, where a colored panel moves across between sign-in and registration. A layout of your own is a single Razor file in the auth host.
 
 While WebAssembly downloads, `CoworkeeLoadingScreen` shows a server-rendered screen in the theme's colors, with the real download progress in a ring around the logo. If the start fails, it turns into an error message with *Reload*.
 
@@ -147,7 +147,7 @@ A countdown shows the time left. When it reaches 0, or when the tab was hidden f
 
 The eye icon fetches the value once (`POST /api/v1/admin/environment/{resource}/value` with the resource's `kind` and `purpose: "reveal"`; 404 if the resource no longer has the secret) and keeps it in memory until the page locks. Copying a secret fetches it every time (`purpose: "copy"`), copying a plain value makes no call.
 
-*Copy as .env* on a card copies its variables in `.env` form. A value with `$` is put in single quotes so that nothing expands it. A `'` in such a value is written `'`, the form Docker Compose documents. No form reads the same in Compose and in every dotenv parser: the Node `dotenv` package keeps that backslash. A Key Vault reference is copied as a comment with its URL.
+*Copy as .env* on a card copies its variables in `.env` form. A value with `$` is put in single quotes so that nothing expands it. A `'` in such a value is written `\'`, the form Docker Compose documents. No form reads the same in Compose and in every dotenv parser: the Node `dotenv` package keeps that backslash. A Key Vault reference is copied as a comment with its URL.
 
 The origin column says where a value comes from: *Variable*, *Secret* (a secret of the container app) or *Key Vault* (its URL is shown instead of a value). The page has no realtime updates; the refresh button reloads the listing.
 

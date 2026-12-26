@@ -85,7 +85,7 @@ If it is only about the UI, an entry can decide for itself: `Visible: sp => sp.G
 
 ### Navigation editor
 
-Under *Administration → User interface → Navigation* (`/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. The editor shows the menu as a tree (`MudExTreeEdit` of MudBlazor.Extensions). Its folders are the **sections** (the menu's groups), and nested sections are sub-folders. Every link the contributors provide and every own entry is a leaf with its icon, title, address and *Visible for* summary, plus a sign if the link is hidden or opens in a new tab. The editor says *section* for the menu's groups; *group* always means an identity group.
+Under *Administration → User interface → Navigation* (`/cw/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. The editor shows the menu as a tree (`MudExTreeEdit` of MudBlazor.Extensions). Its folders are the **sections** (the menu's groups), and nested sections are sub-folders. Every link the contributors provide and every own entry is a leaf with its icon, title, address and *Visible for* summary, plus a sign if the link is hidden or opens in a new tab. The editor says *section* for the menu's groups; *group* always means an identity group.
 
 **Moving**: drag links and sections into their order, into a section or out of it, or use the keyboard or the menu of the node:
 
@@ -241,7 +241,7 @@ App items sit between the search and the language menu, ordered by `Order`. `Id`
 
 ### Managed header
 
-Under *Administration → User interface → Header* (`/admin/header`, `Settings.Manage`, system tenant only) an administrator first picks the edge of the window where the app bar sits: top, right, bottom or left (left and right are narrow columns of icons). A second app bar at another edge is optional. A small picture of the window shows the result.
+Under *Administration → User interface → Header* (`/cw/admin/header`, `Settings.Manage`, system tenant only) an administrator first picks the edge of the window where the app bar sits: top, right, bottom or left (left and right are narrow columns of icons). A second app bar at another edge is optional. A small picture of the window shows the result.
 
 Every item of the bars, whether from the library or the apps, then goes into a bar, into its overflow menu (⋮) or nowhere. The items are a tree (`MudExTreeEdit`) whose folders are the fixed areas: *App bar*, *More menu of the app bar*, the same for the second bar, and *Hidden*. An item can be dragged within or between them, moved with Ctrl and the arrow keys, or moved with its menu (*Move up*, *Move down*, an area, *Edit…*, *Visible for…*). Only spacers and own items can be deleted; the areas stay in place. Deleting an own item also deletes its *Visible for*. Menus close before their dialogs open.
 
@@ -353,13 +353,13 @@ Each method returns a new instance. Your own dialogs get the same options with `
 
 ### Dialog options for administrators
 
-With `public override bool AdminEditable => true;` the navigation gets *Administration → User interface → Dialog options* (`/admin/dialog-options`, `Settings.Manage`, system tenant only). The page has one tab per part with all options in an object editor. *Preview* opens a dialog with them, *Reset to the app's options* undoes the changes.
+With `public override bool AdminEditable => true;` the navigation gets *Administration → User interface → Dialog options* (`/cw/admin/dialog-options`, `Settings.Manage`, system tenant only). The page has one tab per part with all options in an object editor. *Preview* opens a dialog with them, *Reset to the app's options* undoes the changes.
 
 Only parts that differ from the app are saved, in the global setting `Dialogs.Options` (JSON per part, e.g. `{"Small":{"maxWidth":"Large"}}`). A saved part replaces the app's part as a whole, but a side sheet still opens on the clicked side. Saved values reach open pages at once. Without `AdminEditable` (the default) the page is not listed and the setting is ignored.
 
 ### Local copies for administrators
 
-Apps with [client entities](client-entities.md) get the page *Administration → System → Data types* (`/admin/local-copies`, page key `local-copies`, `Settings.Manage`, system tenant only). It lists every entity set that could have a copy in the browser, with its copy (server only, memory, SQLite), row limit, batch, parallel pages, refresh interval and default mode. For each value it shows what decided it. You can edit the values per set and reset them to the code. See [Change it at runtime](client-entities.md#change-it-at-runtime-the-page-local-copies).
+Apps with [client entities](client-entities.md) get the page *Administration → System → Data types* (`/cw/admin/local-copies`, page key `local-copies`, `Settings.Manage`, system tenant only). It lists every entity set that could have a copy in the browser, with its copy (server only, memory, SQLite), row limit, batch, parallel pages, refresh interval and default mode. For each value it shows what decided it. You can edit the values per set and reset them to the code. See [Change it at runtime](client-entities.md#change-it-at-runtime-the-page-local-copies).
 
 ## Head script
 

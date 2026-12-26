@@ -19,7 +19,7 @@ internal sealed class OrderMailTemplates : IMailTemplateContributor
 await mails.QueueAsync(customer.Email, "Orders.Shipped", new OrderShippedMail(customer.Name, order.Number), culture: "de", ct);
 ```
 
-Templates use [Scriban](https://github.com/scriban/scriban). The sample model fills the preview and the *Send test* button of the template editor. An `en` default is required. Register the contributor with `services.AddSingleton<IMailTemplateContributor, OrderMailTemplates>()`.
+Templates use [Scriban](https://github.com/scriban/scriban). The sample model fills the preview and the *Send test to me* button of the template editor. An `en` default is required. Register the contributor with `services.AddSingleton<IMailTemplateContributor, OrderMailTemplates>()`.
 
 `QueueAsync` renders the mail and adds it to the caller's unit of work. Inside a command, the pipeline saves it together with the command's changes, so a refused command sends nothing. Other code calls `IUnitOfWork.SaveChangesAsync`. The overload with six parameters also takes a campaign id.
 

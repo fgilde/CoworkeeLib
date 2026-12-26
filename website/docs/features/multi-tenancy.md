@@ -59,7 +59,7 @@ context.Services.AddCoworkeeSettings<MyAppSettings>(context.Configuration, rules
     .Hide(s => s.Billing.WebhookSecret));   // never leaves the server
 ```
 
-**Status:** version 0.0.1.x. Typed app settings apply to the whole installation only (for values per tenant, use plain settings), and MySQL is not supported because there is no EF Core 10 provider for it yet.
+**Status:** version 0.1.x. Typed app settings apply to the whole installation only (for values per tenant, use plain settings), and MySQL is not supported because there is no EF Core 10 provider for it yet.
 
 ## Features and editions
 

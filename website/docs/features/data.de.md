@@ -75,7 +75,7 @@ Jede Tabelle über so einem Set hat einen Schalter mit *Vergleichen und das Schn
 
 Mit `AddExtendedAttributes<T>` hängen Benutzer Schlüssel-Wert-Paare (Text, Dezimalzahl, Datum oder JSON) an jede Entity, ohne Migration; der eigene Code der App liest und schreibt sie mit `IExtendedAttributes`. `CoworkeeBackupModule` schreibt die ganze Datenbank als eine ZIP-Datei in den Dateispeicher und spielt sie in einer Transaktion zurück. Ein Backup aus einem anderen Migrationsstand lehnt es ab.
 
-**Stand:** Backups brauchen PostgreSQL oder SQL Server. MySQL und MariaDB gibt es nicht, weil Pomelo noch kein Release für EF Core 10 hat. Facetten über `bool`-Spalten scheitern auf SQL Server und SQLite bis zum nächsten Nextended-Release. Der Query-Builder kann noch keinen OData-Text importieren, und Regeln lassen sich nicht per Drag and Drop umsortieren.
+**Stand:** Backups brauchen PostgreSQL oder SQL Server. MySQL und MariaDB gibt es nicht, weil Pomelo noch kein Release für EF Core 10 hat. Der Query-Builder kann noch keinen OData-Text importieren.
 
 - [Persistenz](../fundamentals/persistence.md): Provider, Basisklassen, Migrationen und Seed-Daten
 - [OData und Facetten](../web/odata.md), [Query-Builder](../ui/query-builder.md) und [Client-Entities](../ui/client-entities.md) mit allen Messungen

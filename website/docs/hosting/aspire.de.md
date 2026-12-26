@@ -472,6 +472,6 @@ if (app.Deploys(CoworkeeTools.AspireUI))
 
 ## Veröffentlichen
 
-`coworkee deploy compose|azure|k8s` veröffentlicht den AppHost für Docker Compose, Azure Container Apps oder Kubernetes. Öffentliche Adressen, Token-Zertifikate, der erste Administrator und der Mailserver werden zu Parametern, Demo-Benutzer gibt es nicht. Die Tools des AppHosts (Keycloak, Grafana, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI) werden mit deployt, außer du schaltest sie mit `DeployTool` oder `coworkee deploy --without` ab.
+`coworkee deploy compose|azure|k8s` veröffentlicht den AppHost für Docker Compose, Azure Container Apps oder Kubernetes. Öffentliche Adressen, Token-Zertifikate, der erste Administrator und der Mailserver werden zu Parametern, Demo-Benutzer gibt es nicht. Die Tools des AppHosts (siehe [die Liste](deployment.md#tools)) werden mit deployt, außer du schaltest sie mit `DeployTool` oder `coworkee deploy --without` ab.
 
 `PublishToDockerCompose(configure)` konfiguriert weiterhin die Compose-Umgebung (`compose => compose.WithDashboard(false)`). Fügt der AppHost vor `AddCoworkeeApp` selbst eine Umgebung hinzu, ersetzt sie die von `Coworkee:Deploy:Target`. Alles Weitere, auch was geprüft ist, steht unter [Deployment](deployment.md).

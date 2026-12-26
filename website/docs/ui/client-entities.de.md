@@ -122,7 +122,7 @@ Die Einstellungen eines Sets werden in dieser Reihenfolge angewendet: die Standa
 
 ## Zur Laufzeit ändern: die Seite Lokale Kopien
 
-Alles bisher wird im Code festgelegt. Ein Administrator kann es danach ohne Deployment unter *Administration → System → Datentypen* ändern (`/admin/local-copies`, `Settings.Manage`, nur System-Mandant; die Seite kommt mit `AddCoworkeeClientEntities`). Sie listet **jedes** Set auf, das eine Kopie haben könnte (jedes OData-Set mit einer `Guid`-`Id`), ob im Code markiert oder nicht, mit:
+Alles bisher wird im Code festgelegt. Ein Administrator kann es danach ohne Deployment unter *Administration → System → Datentypen* ändern (`/cw/admin/local-copies`, `Settings.Manage`, nur System-Mandant; die Seite kommt mit `AddCoworkeeClientEntities`). Sie listet **jedes** Set auf, das eine Kopie haben könnte (jedes OData-Set mit einer `Guid`-`Id`), ob im Code markiert oder nicht, mit:
 
 | Spalte | |
 |---|---|

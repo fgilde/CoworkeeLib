@@ -43,7 +43,7 @@ Large lists stay fast because the browser keeps [local copies](../ui/client-enti
 
 -   **[Blazor admin UI](blazor-ui.md)**
 
-    A MudBlazor shell with navigation, admin pages, data tables, forms generated from the model, theming and three sign-in designs.
+    A MudBlazor shell with navigation, admin pages, data tables, forms generated from the model, theming and seven sign-in designs.
 
 -   **[Realtime and collaboration](realtime.md)**
 

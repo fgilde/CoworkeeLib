@@ -301,7 +301,7 @@ Every row on a path is read as its own set would show it to the user. If the use
 
 A path that ends at a record (`{PortOfLoading}`) or reads a collection like a reference (`{Containers.Number}`) is an error; the message says what to write instead.
 
-An example: a forwarding app has shipments (compiled, `CalculatedShipment` with ports, containers and a transport mode). They are transferred into a dynamic set `ShipmentRecords`, with `Number` as key, and then sent to a carrier:
+An example: a forwarding app has shipments (compiled, `Shipment` with ports, containers and a transport mode). They are transferred into a dynamic set `ShipmentRecords`, with `Number` as key, and then sent to a carrier:
 
 ```csharp
 public sealed class Shipment : AuditedEntity, IMultiTenant
@@ -482,6 +482,6 @@ The names start with *Demo* because the key and the entity set of a schema must 
 - Schemas, value lists and constants are defined per installation, not per tenant.
 - Computed values are stored. A value computed with today's rate stays until the record is saved or recomputed, and it does not change when a referenced record changes (`{Customer.Name}`).
 - The aggregate of a time series cannot be sorted or filtered in lists.
-- Not yet: mappings and sends to external APIs (later parts), comments and tags on records.
+- Not yet: comments and tags on records.
 - The import from documents saves within the request. A few hundred rows per check and save are fine; use the data transfer of the set for larger amounts.
 - Raising a record writes one audit entry on the record where it started, not one for each record it changed.

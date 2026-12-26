@@ -84,7 +84,7 @@ context.Services.Configure<ThemingOptions>(themes =>
 });
 ```
 
-Die Anmeldeseiten des Auth-Servers übernehmen Farben, Schrift und Logo des Standard-Themes. Zur Wahl stehen `Card`, `Split` (Bild oder Video neben dem Formular) und `Slide`, bei dem ein farbiges Feld zwischen Anmeldung und Registrierung die Seite wechselt. Ein eigenes Layout ist eine einzelne Razor-Datei im Auth-Host.
+Die Anmeldeseiten des Auth-Servers übernehmen Farben, Schrift und Logo des Standard-Themes. Zur Wahl stehen [sieben Layouts](../security/sign-in-pages.md#layouts), darunter `Card`, `Split` (Bild oder Video neben dem Formular) und `Slide`, bei dem ein farbiges Feld zwischen Anmeldung und Registrierung die Seite wechselt. Ein eigenes Layout ist eine einzelne Razor-Datei im Auth-Host.
 
 Solange WebAssembly lädt, zeigt `CoworkeeLoadingScreen` einen vom Server gerenderten Bildschirm in den Farben des Themes, mit dem echten Downloadfortschritt als Ring ums Logo. Klappt der Start nicht, wird daraus eine Fehlermeldung mit *Neu laden*.
 
@@ -147,7 +147,7 @@ Ein Countdown zeigt die verbleibende Zeit. Ist er bei 0 oder war der Tab länger
 
 Das Augen-Symbol holt den Wert einmal (`POST /api/v1/admin/environment/{resource}/value` mit der Art der Ressource (`kind`) und `purpose: "reveal"`; 404, wenn die Ressource das Secret nicht mehr hat) und behält ihn im Speicher, bis die Seite sich sperrt. Beim Kopieren eines Secrets wird der Wert jedes Mal geholt (`purpose: "copy"`), das Kopieren eines Klartextwerts löst keinen Aufruf aus.
 
-*Als .env kopieren* auf einer Karte kopiert ihre Variablen im `.env`-Format. Ein Wert mit `$` steht in einfachen Anführungszeichen, damit ihn nichts expandiert. Ein `'` in so einem Wert wird `'` geschrieben, die Form, die Docker Compose dokumentiert. Keine Form liest sich in Compose und in jedem dotenv-Parser gleich: Das Node-Paket `dotenv` behält diesen Backslash. Eine Key-Vault-Referenz wird als Kommentar mit ihrer URL kopiert.
+*Als .env kopieren* auf einer Karte kopiert ihre Variablen im `.env`-Format. Ein Wert mit `$` steht in einfachen Anführungszeichen, damit ihn nichts expandiert. Ein `'` in so einem Wert wird `\'` geschrieben, die Form, die Docker Compose dokumentiert. Keine Form liest sich in Compose und in jedem dotenv-Parser gleich: Das Node-Paket `dotenv` behält diesen Backslash. Eine Key-Vault-Referenz wird als Kommentar mit ihrer URL kopiert.
 
 Die Spalte Herkunft sagt, woher ein Wert kommt: *Variable*, *Secret* (ein Secret der Container-App) oder *Key Vault* (statt eines Werts steht dort seine URL). Die Seite hat keine Realtime-Updates; die Schaltfläche zum Aktualisieren lädt die Liste neu.
 

@@ -45,7 +45,7 @@ Dein eigener Code braucht nichts Besonderes. Endpunkte sind Minimal APIs, du kan
 
 - Coworkee setzt .NET 10 voraus.
 - Der Stack ist festgelegt. Willst du eine andere UI-Bibliothek oder ein anderes ORM, arbeitest du gegen das Framework.
-- Die Pakete stehen auf 0.0.1.x, und die API ändert sich noch von Release zu Release. Leg die Version fest und lass `coworkee update --dry-run` laufen, bevor du aktualisierst.
+- Die Pakete stehen auf 0.1.x, und die API ändert sich noch von Release zu Release. Leg die Version fest und lass `coworkee update --dry-run` laufen, bevor du aktualisierst.
 - Die Konventionen brauchen etwas Einarbeitung. [Das erste Feature](../getting-started/first-feature.md) zeigt sie an einer Entity.
 
 ```bash

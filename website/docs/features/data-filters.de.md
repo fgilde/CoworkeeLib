@@ -44,7 +44,7 @@ Filter vererben sich nach unten. Zeilen, die über eine Gruppe kommen, müssen d
 
 Die Gruppenebene entfällt für Benutzer mit `Identity.Groups.ScopeAll`, für Benutzer, die laut der Zeilenquelle der App alles sehen, und für Benutzer ohne Gruppen. Sets ohne `IGroupRowSource<T>` nutzen die Regel „sichtbar, wenn der wirksame Filter mindestens einer Gruppe des Benutzers die Zeile durchlässt“. Hat also eine der Gruppen keinen Filter, sind alle Zeilen sichtbar.
 
-**Beispiel.** Ein Systemfilter auf `ShipmentSummary` behält die Status Complete, Delivered und InProcess. Die Gruppe *Kunde A* behält zusätzlich nur Sendungen aus Hamburg oder Bremen. Die Rolle *Dispatcher* behält nur Completed. Ein Mitglied von Kunde A, das in dieser Rolle arbeitet, sieht abgeschlossene Sendungen von Kunde A aus Hamburg oder Bremen und kann sie wie bisher weiter filtern. Ein Kollege in einer anderen Gruppe verliert wegen des Filters von Kunde A keine Zeile.
+**Beispiel.** Ein Systemfilter auf `ShipmentSummary` behält die Status Complete, Delivered und InProcess. Die Gruppe *Kunde A* behält zusätzlich nur Sendungen aus Hamburg oder Bremen. Die Rolle *Dispatcher* behält nur Complete. Ein Mitglied von Kunde A, das in dieser Rolle arbeitet, sieht abgeschlossene Sendungen von Kunde A aus Hamburg oder Bremen und kann sie wie bisher weiter filtern. Ein Kollege in einer anderen Gruppe verliert wegen des Filters von Kunde A keine Zeile.
 
 ## Administratoren: Filter trotzdem anwenden
 
@@ -165,7 +165,7 @@ Hier ist *Datentypen* mit dem Chip *Nur mit Datenfiltern* eingegrenzt. Der Filte
 
 Der Gruppenbaum und die Rollentabelle zeigen, welche Gruppen und Rollen Datenfilter haben, du musst sie also nicht einzeln öffnen. Eine Gruppe oder Rolle mit Filtern hat ein eingefärbtes Filter-Symbol mit einer Zahl (Anzahl der Filter). Bei den anderen erscheint nichts, deshalb bleibt auch ein Baum mit Tausenden Gruppen lesbar.
 
-Das Symbol öffnet den Reiter **Datenfilter** der Gruppe oder Rolle (der Link `?group={id}&tab=data-filters` auf der Gruppenseite, `/admin/roles/{id}?tab=data-filters` auf der Rollenseite). Der Chip **Nur mit Datenfiltern** über dem Baum zeigt nur die gefilterten Gruppen, als flache Liste mit ihrem Pfad („Kunde A / Hamburg“). Über der Rollentabelle grenzt er die Tabelle auf die gefilterten Rollen ein. Symbol und Chip brauchen `DataFilters.ManageGroups` oder `DataFilters.ManageRoles`.
+Das Symbol öffnet den Reiter **Datenfilter** der Gruppe oder Rolle (der Link `?group={id}&tab=data-filters` auf der Gruppenseite, `/cw/admin/roles/{id}?tab=data-filters` auf der Rollenseite). Der Chip **Nur mit Datenfiltern** über dem Baum zeigt nur die gefilterten Gruppen, als flache Liste mit ihrem Pfad („Kunde A / Hamburg“). Über der Rollentabelle grenzt er die Tabelle auf die gefilterten Rollen ein. Symbol und Chip brauchen `DataFilters.ManageGroups` oder `DataFilters.ManageRoles`.
 
 Die Seite lädt die Filter einmal (`GetDataFiltersAsync(layer: Group)` oder `Role`, gezählt nach `LayerKey`), nicht einmal pro Knoten. Sie lädt sie neu, wenn das Realtime-Topic `DataFilterTopics.TenantChanged` ausgelöst wird, und geöffnete Baumknoten bleiben offen.
 

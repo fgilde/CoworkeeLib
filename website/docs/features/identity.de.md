@@ -281,7 +281,7 @@ return query.Where(s => EF.Parameter(ids).Contains(s.GroupId) && (s.GroupId != s
 ```
 
 !!! warning "Realtime und Einheiten als Kunden"
-    `[Realtime]` sendet `type:X` weiterhin an alle mit der Ansichts-Berechtigung. Sind deine Einheiten Kunden in einem Mandanten, sehen Clients anderer Einheiten die IDs und geänderten Eigenschaftsnamen von Datensätzen, die sie nicht öffnen dürfen (und laden neu). Topics pro Gruppe sind geplant.
+    `[Realtime]` sendet `type:X` weiterhin an alle mit der Ansichts-Berechtigung. Sind deine Einheiten Kunden in einem Mandanten, sehen Clients anderer Einheiten die IDs und geänderten Eigenschaftsnamen von Datensätzen, die sie nicht öffnen dürfen (und laden neu). Topics pro Gruppe gibt es noch nicht.
 
 Workflow-Genehmiger, Mail an eine Gruppe, Ressourcenberechtigungen, Gruppenrollen und Besitzer verwenden die **direkte** Mitgliedschaft, nicht den Baum.
 
@@ -305,6 +305,6 @@ Module, die Daten über eine Person speichern, implementieren `IPersonalDataCont
 
 Darüber listet *Erlaubte Websites* die Websites auf, die der Benutzer auf der Anmeldeseite der Web-Komponenten erlaubt hat, jede mit *Widerrufen*. Die Liste aktualisiert sich live, auch wenn eine Website in einem anderen Tab erlaubt wird. Jede Zustimmung wird als Client-Wert des Benutzers gespeichert: Der Schlüssel ist `widgets.consent.` plus ein Hash der Herkunft der Website, der Wert ist die Herkunft selbst (`https://shop.example.com`). Widerrufen löscht den Wert, und die Website fragt bei der nächsten Anmeldung dort erneut.
 
-**Stand:** Version 0.0.1.x. Namen können sich hier zwischen Releases noch ändern; was anzupassen ist, steht im [Änderungsprotokoll](../reference/changelog.md).
+**Stand:** Version 0.1.x. Namen können sich hier zwischen Releases noch ändern; was anzupassen ist, steht im [Änderungsprotokoll](../reference/changelog.md).
 
 Referenz: [Anmeldung und Keycloak](../security/authentication.md), [Berechtigungen](../security/permissions.md), [Registrierung und Anmelderegeln](../security/registration.md), [Clients, Sitzungen und Passwortregeln](../security/clients.md), [Anmeldeseiten](../security/sign-in-pages.md), [API-Schlüssel](../security/api-keys.md), [Datenschutz](../security/privacy.md).

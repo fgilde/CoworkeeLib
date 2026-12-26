@@ -2,7 +2,7 @@
 
 Der AppHost, der die App auf deinem Rechner startet, beschreibt auch ihr Deployment. `coworkee deploy` veröffentlicht ihn für ein Ziel: Docker Compose für einen einzelnen Linux-Host, Azure Container Apps als Bicep, Kubernetes als Helm-Chart.
 
-Die Tools, die dein AppHost nutzt, werden mit deployt (Keycloak, Grafana mit Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, die Management-Oberfläche von RabbitMQ, n8n, Midway). Ein Tool, das Daten speichert, bekommt ein Volume, eines mit Weboberfläche eine öffentliche Adresse.
+Die Tools, die dein AppHost nutzt, werden mit deployt (Keycloak, Grafana mit Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, die Management-Oberfläche von RabbitMQ, n8n, Midway, Uptime Kuma, Stirling-PDF, Elsa Studio). Ein Tool, das Daten speichert, bekommt ein Volume, eines mit Weboberfläche eine öffentliche Adresse.
 
 | Ziel | Befehl | Stand |
 |---|---|---|

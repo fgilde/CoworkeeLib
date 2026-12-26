@@ -45,7 +45,7 @@ Your own code needs nothing special. Endpoints are minimal APIs, so you can add 
 
 - Coworkee targets .NET 10 only.
 - The stack is fixed. If you want another UI library or ORM, you will be working against the framework.
-- The packages are on 0.0.1.x and the API still changes between releases. Pin the version and run `coworkee update --dry-run` before you update.
+- The packages are on 0.1.x and the API still changes between releases. Pin the version and run `coworkee update --dry-run` before you update.
 - The conventions take some getting used to. [Your first feature](../getting-started/first-feature.md) shows them on one entity.
 
 ```bash

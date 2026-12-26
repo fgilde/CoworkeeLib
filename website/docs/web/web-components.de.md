@@ -484,6 +484,6 @@ Ohne `PublicUrl` kommen die Adressen in `GET /api/v1/widgets`, in den Snippets u
 
 - [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md)
 - [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel)
-- [Ratenlimits](../security/rate-limiting.md)
+- [Ratenlimits](../security/rate-limiting.md#partitionen-und-algorithmen)
 - [CMS-Seiten](../modules/cms.md#web-komponenten-auf-seiten)
 - [Entwicklerportal](developer-portal.md)

@@ -154,7 +154,7 @@ Die Navigationsgruppe **API** sammelt die Einträge für Entwickler:
 | *Referenz* | `/api-docs?reference`, vom Server geladen, der zu seiner Standardreferenz weiterleitet | solange der Besucher die Doku lesen darf |
 | *SDKs* | `/developer#sdks` | solange der Besucher die Doku lesen darf, und mit `Portal` |
 | *API-Schlüssel* | `/profile/api-keys` | mit `ApiKeys.Create` |
-| *Webhooks* | `/admin/webhooks` (früher unter *Administration → System*) | mit `Webhooks.Manage` |
+| *Webhooks* | `/cw/admin/webhooks` (früher unter *Administration → System*) | mit `Webhooks.Manage` |
 | *MCP* | `/profile/api-keys#mcp` | mit `ApiKeys.Create` und `Ai.Chat` |
 | *Web-Komponenten* | `/developer/web-components` | solange die API Widgets ausliefert |
 

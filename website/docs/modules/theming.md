@@ -90,9 +90,9 @@ Each theme has a light and a dark palette. The names only hint at what inspired 
 | Ember | amber on charcoal, dark header; logo in the header only | Inter / Segoe UI | 6 px |
 | Mint | fresh mint and teal, roomy; logo in the header only | Trebuchet MS / Lato | 12 px |
 
-![The eight newer built-in themes in light mode](../assets/screenshots/themes-builtin-light.webp){ .shot }
+![Eight of the newer built-in themes in light mode](../assets/screenshots/themes-builtin-light.webp){ .shot }
 
-![The eight newer built-in themes in dark mode](../assets/screenshots/themes-builtin-dark.webp){ .shot }
+![Eight of the newer built-in themes in dark mode](../assets/screenshots/themes-builtin-dark.webp){ .shot }
 
 To pick one for a new app, use `coworkee new --theme Octo` (or `theme` in the spec) or the Branding page in Coworkee Studio. Later you can change the tenant's default under *Administration > User interface > Themes*.
 

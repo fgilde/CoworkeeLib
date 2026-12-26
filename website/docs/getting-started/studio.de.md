@@ -115,7 +115,7 @@ Ein API-Schlüssel, den du hier eingibst, kommt nie in die Spezifikation. Nach d
 
 Danach kommt **Infrastruktur**. Zuerst stehen dort die Entscheidungen, die bestimmen, wie die App läuft, jede mit ihren Folgen direkt darunter, dann Keycloak, der Blob-Speicher und Open WebUI:
 
-- **Datenbank**: PostgreSQL (jedes Modul, Backups über die Admin-Seiten), SQL Server (keine Backups über die Admin-Seiten, ein schwerer Container) oder SQLite (kein Container, eine Datei unter `.data`, nur ein Schreiber gleichzeitig, Hintergrundjobs im Speicher, keine Backups). Ohne Postgres ist die Karte *Datenbank-Backups* deaktiviert, und das Modul fehlt in der App.
+- **Datenbank**: PostgreSQL (jedes Modul, Backups über die Admin-Seiten), SQL Server (ebenfalls Backups über die Admin-Seiten, ein schwerer Container) oder SQLite (kein Container, eine Datei unter `.data`, nur ein Schreiber gleichzeitig, Hintergrundjobs im Speicher, keine Backups). Mit SQLite ist die Karte *Datenbank-Backups* deaktiviert, und das Modul fehlt in der App.
 - **Redis**: SignalR-Backplane, gemeinsame Anwesenheit, Caches und Anmeldesitzungen über Instanzen hinweg; ohne Redis bleibt alles im jeweiligen Prozess, was für eine einzelne Instanz reicht.
 - **Grafana** und **WebDataStudio**: Grafana hat Dashboards für die Telemetrie aller Dienste und für die App-Datenbank, WebDataStudio zeigt die Datenbank im Browser. Für beide gilt die Anmeldung des Administrators ([Grafana und WebDataStudio](../hosting/observability.md)).
 - **SigNoz** (standardmäßig aus): Traces, Metriken, Logs, Dashboards und Alert-Regeln in einer Oberfläche, neben oder statt Grafana, Anmeldung über den Auth-Server ([SigNoz](../hosting/observability.md#signoz)).
@@ -138,8 +138,8 @@ Manche Optionen ergeben nur zusammen mit einer anderen Sinn. Sie bleiben sichtba
 - *Kibana* (direkt nach *Suche*) und die *Suchmaschine* (Elasticsearch, OpenSearch oder Meilisearch) von *Suche*
 - *Redis Commander* und *RedisInsight* von Redis
 - *Open WebUI* vom Anbieter Ollama
-- *Datenbank-Backups* von PostgreSQL
-- die Medienseite der Anmeldung von einem Anmeldemedium, das wiederum das Layout Split oder Slide oder den Ladebildschirm *SignInMedia* braucht
+- *Datenbank-Backups* von PostgreSQL oder SQL Server
+- das Medium der Anmeldung von den Layouts Split, Slide, Poster und Stack oder dem Ladebildschirm *SignInMedia*, und die Medienseite von Split, Slide, Spotlight und Poster
 
 Das Panel rechts zeigt, was die Solution enthalten wird: die Projekte, die Coworkee-Pakete und die Container des Aspire-AppHosts (PostgreSQL oder SQL Server, Redis, Mailpit, Elasticsearch, OpenSearch oder Meilisearch, RabbitMQ, Azurite, Keycloak, Ollama, Open WebUI, LibreTranslate, Grafana mit Prometheus, Loki, Tempo, Collector und bei Postgres `postgres_exporter`, WebDataStudio, Kibana, Redis Commander und RedisInsight je mit oauth2-proxy, AspireUI).
 

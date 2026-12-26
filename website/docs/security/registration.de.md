@@ -13,7 +13,7 @@ Der Browser prüft die Datei sofort gegen die echten Regeln des Slots und sagt u
 
 Jeder Schritt prüft seine Felder, bevor sich der nächste öffnet; *Zurück* behält die Eingaben. Zwischen den Schritten stehen die Eingaben verschlüsselt (ASP.NET Core Data Protection, zwei Stunden) in einem versteckten Feld, der Server braucht also keine Sitzung. Das letzte Absenden prüft alle Schritte noch einmal.
 
-Der letzte Schritt kann ein Captcha verlangen (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha oder Friendly Captcha). Du wählst es auf der Seite *Anmeldung*. Der Server prüft es, bevor er validiert, scannt oder etwas anlegt, und der Browser behält das Formular (und die gewählten Dateien), solange das Widget ungelöst ist. Eine über einen Anmeldeanbieter abgeschlossene Registrierung überspringt es. Siehe [Captcha](captcha.md).
+Der letzte Schritt kann ein Captcha verlangen (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha, Friendly Captcha oder der selbst gehostete Proof of Work). Du wählst es auf der Seite *Anmeldung*. Der Server prüft es, bevor er validiert, scannt oder etwas anlegt, und der Browser behält das Formular (und die gewählten Dateien), solange das Widget ungelöst ist. Eine über einen Anmeldeanbieter abgeschlossene Registrierung überspringt es. Siehe [Captcha](captcha.md).
 
 ![Der letzte Schritt der Registrierung: die Zusammenfassung vor Create account](../assets/screenshots/registration-summary-light.webp){ .shot loading=lazy }
 

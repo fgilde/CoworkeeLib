@@ -90,9 +90,9 @@ Jedes Theme hat eine helle und eine dunkle Palette. Die Namen deuten nur an, was
 | Ember | Bernstein auf Anthrazit, dunkler Header; Logo nur im Header | Inter / Segoe UI | 6 px |
 | Mint | frisches Mint und Petrol, luftig; Logo nur im Header | Trebuchet MS / Lato | 12 px |
 
-![Die acht neueren eingebauten Themes im hellen Modus](../assets/screenshots/themes-builtin-light.webp){ .shot }
+![Acht der neueren eingebauten Themes im hellen Modus](../assets/screenshots/themes-builtin-light.webp){ .shot }
 
-![Die acht neueren eingebauten Themes im dunklen Modus](../assets/screenshots/themes-builtin-dark.webp){ .shot }
+![Acht der neueren eingebauten Themes im dunklen Modus](../assets/screenshots/themes-builtin-dark.webp){ .shot }
 
 Für eine neue App wählst du eins mit `coworkee new --theme Octo` (oder `theme` in der Spezifikation) oder in Coworkee Studio auf der Seite Branding. Später änderst du den Standard des Mandanten unter *Administration > Benutzeroberfläche > Themes*.
 

@@ -111,9 +111,9 @@ Die Definitionen (`GET /api/v1/settings/definitions`, `/definitions/user`) lasse
 
 `context.Group(name, displayName, page: "/admin/ai-settings")` legt fest, dass eine Gruppe auf einer eigenen Admin-Seite gepflegt wird. Die Einstellungs-Tabs lassen sie weg; **Meine Einstellungen** des Benutzers zeigen weiter jede Gruppe ohne `page`. Die Bibliothek nutzt das für:
 
-- KI: Die Einstellungen, auch der MCP-Schalter, stehen auf `/admin/ai-settings`.
-- Mail: Anbieter, Zugangsdaten und der Schalter für den eigenen Server eines Mandanten stehen auf `/admin/mail-settings`, siehe [Mailversand](mailing.md#die-seite-mail-einstellungen).
-- Aufbewahrung: Die Tage stehen auf `/admin/retention`, siehe [Aufbewahrung](retention.md).
+- KI: Die Einstellungen, auch der MCP-Schalter, stehen auf `/cw/admin/ai-settings`.
+- Mail: Anbieter, Zugangsdaten und der Schalter für den eigenen Server eines Mandanten stehen auf `/cw/admin/mail-settings`, siehe [Mailversand](mailing.md#die-seite-mail-einstellungen).
+- Aufbewahrung: Die Tage stehen auf `/cw/admin/retention`, siehe [Aufbewahrung](retention.md).
 
 ### Ein Thema auf eigener Seite
 

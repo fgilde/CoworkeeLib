@@ -44,7 +44,7 @@ Filters are inherited downwards. Rows that come through a group must pass the fi
 
 The group layer is skipped for users with `Identity.Groups.ScopeAll`, for users who see everything according to the app's row source, and for users without groups. Sets without an `IGroupRowSource<T>` use the rule "visible when the effective filter of at least one of the user's groups lets the row through". So if one of the groups has no filter, every row is visible.
 
-**Example.** A system filter on `ShipmentSummary` keeps the states Complete, Delivered and InProcess. The group *Customer A* additionally keeps only shipments from Hamburg or Bremen. The role *Dispatcher* keeps only Completed. A member of Customer A who acts in that role sees completed shipments of Customer A from Hamburg or Bremen, and can filter these further as before. A colleague in another group does not lose any row because of the filter of Customer A.
+**Example.** A system filter on `ShipmentSummary` keeps the states Complete, Delivered and InProcess. The group *Customer A* additionally keeps only shipments from Hamburg or Bremen. The role *Dispatcher* keeps only Complete. A member of Customer A who acts in that role sees completed shipments of Customer A from Hamburg or Bremen, and can filter these further as before. A colleague in another group does not lose any row because of the filter of Customer A.
 
 ## Administrators: apply the filters anyway
 
@@ -165,7 +165,7 @@ Here *Data types* is narrowed with the chip *With data filters only*. The filter
 
 The group tree and the roles table show which groups and roles have data filters, so you do not have to open them one by one. A group or role with filters has a colored filter icon with a badge (the number of filters). The others show nothing, which keeps a tree of thousands of groups readable.
 
-The icon opens the **Data filters** tab of the group or role (the link `?group={id}&tab=data-filters` on the groups page, `/admin/roles/{id}?tab=data-filters` on the role page). The chip **With data filters only** above the tree lists just the filtered groups, as a flat list with their path ("Customer A / Hamburg"). Above the roles table it narrows the table to the filtered roles. Icon and chip need `DataFilters.ManageGroups` or `DataFilters.ManageRoles`.
+The icon opens the **Data filters** tab of the group or role (the link `?group={id}&tab=data-filters` on the groups page, `/cw/admin/roles/{id}?tab=data-filters` on the role page). The chip **With data filters only** above the tree lists just the filtered groups, as a flat list with their path ("Customer A / Hamburg"). Above the roles table it narrows the table to the filtered roles. Icon and chip need `DataFilters.ManageGroups` or `DataFilters.ManageRoles`.
 
 The page loads the filters once (`GetDataFiltersAsync(layer: Group)` or `Role`, counted by `LayerKey`), not once per node. It reloads them when the realtime topic `DataFilterTopics.TenantChanged` fires, and open tree nodes stay open.
 

@@ -13,7 +13,7 @@ The browser checks the file against the slot's real rules right away and says un
 
 Every step checks its fields before the next one opens; *Back* keeps what was entered. Between the steps the input is kept in an encrypted hidden field (ASP.NET Core data protection, two hours), so the server needs no session. The last submit checks all steps again.
 
-The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha). You choose it on the page *Sign-in*. The server checks it before it validates, scans or creates anything, and the browser keeps the form (and the chosen files) while the widget is unsolved. A sign-up completed with a sign-in provider skips it. See [Captcha](captcha.md).
+The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha, Friendly Captcha or the self-hosted proof of work). You choose it on the page *Sign-in*. The server checks it before it validates, scans or creates anything, and the browser keeps the form (and the chosen files) while the widget is unsolved. A sign-up completed with a sign-in provider skips it. See [Captcha](captcha.md).
 
 ![The last step of the registration: the summary before Create account](../assets/screenshots/registration-summary-light.webp){ .shot loading=lazy }
 

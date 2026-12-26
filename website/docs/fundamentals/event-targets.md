@@ -148,7 +148,7 @@ meta.Property(f => f.ReviewerId).WithLabel(L["Reviewer"]).RenderWith<UserPickerF
 
 ## Sending notifications from the administration
 
-The page *Send notification* sends a notification to a user selection. You find it under Administration → Communication (`/admin/notifications/send`, page key `send-notification`, permission `Notifications.Send`). The form has these fields:
+The page *Send notification* sends a notification to a user selection. You find it under Administration → Communication (`/cw/admin/notifications/send`, page key `send-notification`, permission `Notifications.Send`). The form has these fields:
 
 - title and text
 - optional arguments, one per line: title and text are then English texts with `{0}` placeholders, and all readers see them in their own language

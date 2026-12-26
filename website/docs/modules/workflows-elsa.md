@@ -55,7 +55,7 @@ services.AddCoworkeeElsa(elsa => elsa.Watch<StockItem>("StockItems"));
 
 As triggers, *Workflow state reached* and *Entity changed* start on a transition or change of any tenant, and the workflow runs in that tenant. Later in a workflow they wait for a transition or change of the instance's own tenant only.
 
-Waits created before an app updated to this version are moved to their instance's tenant when the API starts (in batches, and only one instance does it). If the tenant of a wait cannot be determined, the wait stays as it was and a warning is logged: it goes on with a transition or change of any tenant until it finishes.
+Waits created before an app updated to this version are moved to their instance's tenant when the API starts (in batches, each wait once, however many instances start). If the tenant of a wait cannot be determined, the wait stays as it was and a warning is logged: it goes on with a transition or change of any tenant until it finishes.
 
 Triggers are fed after the commit through the outbox. They react to workflow transitions and decisions (the domain events of the workflows module) and to changes of watched entities, which are written to the outbox in the same transaction. Nothing is lost when Elsa is busy, and a failing workflow does not roll back the user's change.
 
@@ -200,7 +200,7 @@ internal sealed class DelaySignals(IWorkflowSignals signals, CoworkeeDbContext d
 
 ## Switching workflows on and off
 
-*Administration > System > Automated workflows* (`/admin/workflows`, permission `Workflows.Elsa.Manage`, system tenant only) lists every Elsa workflow. For each one it shows:
+*Administration > System > Automated workflows* (`/cw/admin/workflows`, permission `Workflows.Elsa.Manage`, system tenant only) lists every Elsa workflow. For each one it shows:
 
 - name and description, and whether it is written in C# or drawn in the designer
 - its latest version (and the published one when they differ)

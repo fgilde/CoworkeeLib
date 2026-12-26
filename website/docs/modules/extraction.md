@@ -170,7 +170,7 @@ All under `/api/v1/extractions`, signed in:
 | `GET /{kind}/{id}/text` | the text of the document as Tika read it | `Extraction.View` |
 
 ```bash
-curl -X POST "https://myapp.example/api/v1/extractions/file/3f2a.../?schema=invoice" -H "Authorization: Bearer $TOKEN"
+curl -X POST "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "Authorization: Bearer $TOKEN"
 curl "https://myapp.example/api/v1/extractions/file/3f2a...?schema=invoice" -H "Authorization: Bearer $TOKEN"
 ```
 

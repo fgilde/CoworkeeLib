@@ -2,7 +2,7 @@
 
 The app host that runs the app on your machine also describes its deployment. `coworkee deploy` publishes it for a target: Docker Compose for a single Linux host, Azure Container Apps as Bicep, Kubernetes as a Helm chart.
 
-The tools your app host uses are deployed too (Keycloak, Grafana with Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, RabbitMQ's management UI, n8n, Midway). A tool that keeps data gets a volume, and one with a web interface gets a public address.
+The tools your app host uses are deployed too (Keycloak, Grafana with Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, RabbitMQ's management UI, n8n, Midway, Uptime Kuma, Stirling-PDF, Elsa Studio). A tool that keeps data gets a volume, and one with a web interface gets a public address.
 
 | Target | Command | Status |
 |---|---|---|

@@ -55,7 +55,7 @@ services.AddCoworkeeElsa(elsa => elsa.Watch<StockItem>("StockItems"));
 
 Als Trigger starten *Workflow state reached* und *Entity changed* bei einem Übergang oder einer Änderung jedes Mandanten, und der Workflow läuft in diesem Mandanten. Weiter hinten im Workflow warten sie nur auf einen Übergang oder eine Änderung des eigenen Mandanten der Instanz.
 
-Wartepunkte, die vor dem Update einer App auf diese Version entstanden, werden beim Start der API dem Mandanten ihrer Instanz zugeordnet (in Portionen, und nur eine API-Instanz erledigt das). Lässt sich der Mandant nicht bestimmen, bleibt der Wartepunkt, wie er war, und eine Warnung wird protokolliert: Er geht bei einem Übergang oder einer Änderung jedes Mandanten weiter, bis er endet.
+Wartepunkte, die vor dem Update einer App auf diese Version entstanden, werden beim Start der API dem Mandanten ihrer Instanz zugeordnet (in Portionen, jeder Wartepunkt nur einmal, egal wie viele Instanzen starten). Lässt sich der Mandant nicht bestimmen, bleibt der Wartepunkt, wie er war, und eine Warnung wird protokolliert: Er geht bei einem Übergang oder einer Änderung jedes Mandanten weiter, bis er endet.
 
 Die Trigger werden nach dem Commit über die Outbox ausgelöst. Sie reagieren auf Übergänge und Entscheidungen (die Domain-Events des Workflow-Moduls) und auf Änderungen beobachteter Entities, die in derselben Transaktion in die Outbox geschrieben werden. Nichts geht verloren, wenn Elsa beschäftigt ist, und ein fehlschlagender Workflow rollt die Änderung des Benutzers nicht zurück.
 
@@ -200,7 +200,7 @@ internal sealed class DelaySignals(IWorkflowSignals signals, CoworkeeDbContext d
 
 ## Workflows ein- und ausschalten
 
-*Administration > System > Automatisierte Workflows* (`/admin/workflows`, Berechtigung `Workflows.Elsa.Manage`, nur im System-Mandanten) listet alle Elsa-Workflows auf. Für jeden zeigt die Seite:
+*Administration > System > Automatisierte Workflows* (`/cw/admin/workflows`, Berechtigung `Workflows.Elsa.Manage`, nur im System-Mandanten) listet alle Elsa-Workflows auf. Für jeden zeigt die Seite:
 
 - Name und Beschreibung und ob er in C# geschrieben oder im Designer gezeichnet ist
 - seine neueste Version (und die veröffentlichte, wenn sie abweicht)

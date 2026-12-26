@@ -111,9 +111,9 @@ The definitions (`GET /api/v1/settings/definitions`, `/definitions/user`) leave 
 
 `context.Group(name, displayName, page: "/admin/ai-settings")` marks a group as maintained on its own admin page. The settings tabs leave it out; the user's **My settings** keep every group that has no page. The library uses this for:
 
-- AI: its settings, including the MCP switch, are on `/admin/ai-settings`.
-- Mail: provider, credentials and the own-server switch of a tenant are on `/admin/mail-settings`, see [Mailing](mailing.md#the-mail-settings-page).
-- Retention: the days are on `/admin/retention`, see [Retention](retention.md).
+- AI: its settings, including the MCP switch, are on `/cw/admin/ai-settings`.
+- Mail: provider, credentials and the own-server switch of a tenant are on `/cw/admin/mail-settings`, see [Mailing](mailing.md#the-mail-settings-page).
+- Retention: the days are on `/cw/admin/retention`, see [Retention](retention.md).
 
 ### One topic on a page of its own
 

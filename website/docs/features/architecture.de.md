@@ -67,6 +67,6 @@ Wer lieber klickt, öffnet mit `coworkee ui` Coworkee Studio, einen Desktop-Assi
 
 Für Coding-Agenten gibt es `coworkee mcp`, einen Model-Context-Protocol-Server über stdio. In Claude Code trägst du ihn mit `claude mcp add coworkee -- coworkee mcp` ein. Der Agent liest dann die Optionen, schreibt eine Spezifikation, prüft sie und ruft dieselben Befehle auf, die du sonst tippst.
 
-**Stand:** Coworkee ist bei Version 0.0.1.x. Entity-Spezifikationen unterstützen noch keine Many-to-many-Beziehungen. Von den Deployment-Zielen ist bisher nur Docker Compose durchgehend geprüft (siehe [Deployment](../hosting/deployment.md)).
+**Stand:** Coworkee ist bei Version 0.1.x. Entity-Spezifikationen unterstützen noch keine Many-to-many-Beziehungen. Von den Deployment-Zielen ist bisher nur Docker Compose durchgehend geprüft (siehe [Deployment](../hosting/deployment.md)).
 
 Referenz: [Module](../fundamentals/modules.md), [Messaging und Pipeline](../fundamentals/messaging.md), [Events und Sperren](../fundamentals/events.md), [Kommandozeile](../getting-started/cli.md), [Coworkee Studio](../getting-started/studio.md), [MCP-Server der CLI](../getting-started/mcp.md).

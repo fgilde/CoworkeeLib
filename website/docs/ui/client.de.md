@@ -85,7 +85,7 @@ Geht es nur um die Oberfläche, kann ein Eintrag selbst entscheiden: `Visible: s
 
 ### Navigationseditor
 
-Unter *Administration → Benutzeroberfläche → Navigation* (`/admin/navigation`, dieselbe Berechtigung wie die Kopfzeilen-Seite) ordnet ein Administrator das Menü ohne Code. Der Editor zeigt das Menü als Baum (`MudExTreeEdit` aus MudBlazor.Extensions). Seine Ordner sind die **Bereiche** (die Gruppen des Menüs), verschachtelte Bereiche sind Unterordner. Jeder Link aus dem Code und jeder eigene Eintrag ist ein Blatt mit Symbol, Titel, Adresse und der Zusammenfassung von *Sichtbar für*, dazu ein Zeichen, wenn der Link ausgeblendet ist oder sich in einem neuen Tab öffnet. Der Editor sagt *Bereich* für die Gruppen des Menüs; *Gruppe* meint immer eine Identitätsgruppe.
+Unter *Administration → Benutzeroberfläche → Navigation* (`/cw/admin/navigation`, dieselbe Berechtigung wie die Kopfzeilen-Seite) ordnet ein Administrator das Menü ohne Code. Der Editor zeigt das Menü als Baum (`MudExTreeEdit` aus MudBlazor.Extensions). Seine Ordner sind die **Bereiche** (die Gruppen des Menüs), verschachtelte Bereiche sind Unterordner. Jeder Link aus dem Code und jeder eigene Eintrag ist ein Blatt mit Symbol, Titel, Adresse und der Zusammenfassung von *Sichtbar für*, dazu ein Zeichen, wenn der Link ausgeblendet ist oder sich in einem neuen Tab öffnet. Der Editor sagt *Bereich* für die Gruppen des Menüs; *Gruppe* meint immer eine Identitätsgruppe.
 
 **Verschieben**: Zieh Links und Bereiche an ihren Platz, in einen Bereich hinein oder aus ihm heraus, oder nutz die Tastatur oder das Menü des Knotens:
 
@@ -241,7 +241,7 @@ App-Elemente stehen zwischen Suche und Sprachmenü, sortiert nach `Order`. `Id` 
 
 ### Verwaltete Kopfzeile
 
-Unter *Administration → Benutzeroberfläche → Kopfzeile* (`/admin/header`, `Settings.Manage`, nur System-Mandant) wählt ein Administrator zuerst den Fensterrand für die App-Leiste: oben, rechts, unten oder links (links und rechts sind es schmale Spalten aus Symbolen). Auf Wunsch gibt es eine zweite App-Leiste an einem anderen Rand. Ein kleines Bild des Fensters zeigt das Ergebnis.
+Unter *Administration → Benutzeroberfläche → Kopfzeile* (`/cw/admin/header`, `Settings.Manage`, nur System-Mandant) wählt ein Administrator zuerst den Fensterrand für die App-Leiste: oben, rechts, unten oder links (links und rechts sind es schmale Spalten aus Symbolen). Auf Wunsch gibt es eine zweite App-Leiste an einem anderen Rand. Ein kleines Bild des Fensters zeigt das Ergebnis.
 
 Danach kommt jedes Element der Leisten, ob aus der Bibliothek oder aus den Apps, in eine Leiste, in deren Überlaufmenü (⋮) oder nirgendwohin. Die Elemente bilden einen Baum (`MudExTreeEdit`), dessen Ordner die festen Bereiche sind: *App-Leiste*, *Mehr-Menü der App-Leiste*, dasselbe für die zweite Leiste und *Ausgeblendet*. Ein Element lässt sich innerhalb der Bereiche und zwischen ihnen ziehen, mit Strg und den Pfeiltasten verschieben oder über sein Menü (*Nach oben*, *Nach unten*, ein Bereich, *Bearbeiten…*, *Sichtbar für…*). Löschen lassen sich nur Abstandhalter und eigene Elemente; die Bereiche bleiben an ihrem Platz. Mit einem eigenen Element wird auch sein *Sichtbar für* gelöscht. Menüs schließen sich, bevor sich ihre Dialoge öffnen.
 
@@ -353,13 +353,13 @@ Jede Methode liefert eine neue Instanz. Eigene Dialoge bekommen dieselben Option
 
 ### Dialogoptionen für Administratoren
 
-Mit `public override bool AdminEditable => true;` bekommt die Navigation *Administration → Benutzeroberfläche → Dialogoptionen* (`/admin/dialog-options`, `Settings.Manage`, nur System-Mandant). Die Seite hat je Teil einen Tab mit allen Optionen in einem Objekteditor. *Vorschau* öffnet einen Dialog damit, *Auf die Optionen der App zurücksetzen* macht die Änderungen rückgängig.
+Mit `public override bool AdminEditable => true;` bekommt die Navigation *Administration → Benutzeroberfläche → Dialogoptionen* (`/cw/admin/dialog-options`, `Settings.Manage`, nur System-Mandant). Die Seite hat je Teil einen Tab mit allen Optionen in einem Objekteditor. *Vorschau* öffnet einen Dialog damit, *Auf die Optionen der App zurücksetzen* macht die Änderungen rückgängig.
 
 Gespeichert werden nur Teile, die von der App abweichen, in der globalen Einstellung `Dialogs.Options` (JSON je Teil, z. B. `{"Small":{"maxWidth":"Large"}}`). Ein gespeicherter Teil ersetzt den Teil der App ganz, ein Side-Sheet öffnet sich trotzdem auf der angeklickten Seite. Gespeicherte Werte erreichen offene Seiten sofort. Ohne `AdminEditable` (Standard) erscheint die Seite nicht im Menü, und die Einstellung wird ignoriert.
 
 ### Lokale Kopien für Administratoren
 
-Apps mit [Client-Entities](client-entities.de.md) bekommen die Seite *Administration → System → Datentypen* (`/admin/local-copies`, Seitenschlüssel `local-copies`, `Settings.Manage`, nur System-Mandant). Sie listet jedes Entity-Set auf, das eine Kopie im Browser haben könnte, mit Kopie (nur Server, Speicher, SQLite), Zeilenlimit, Paketgröße, parallelen Seiten, Aktualisierungsintervall und Standardmodus. Zu jedem Wert steht dabei, wodurch er festgelegt ist. Du kannst die Werte je Set bearbeiten und auf den Code zurücksetzen. Siehe [Zur Laufzeit ändern](client-entities.de.md#zur-laufzeit-andern-die-seite-lokale-kopien).
+Apps mit [Client-Entities](client-entities.de.md) bekommen die Seite *Administration → System → Datentypen* (`/cw/admin/local-copies`, Seitenschlüssel `local-copies`, `Settings.Manage`, nur System-Mandant). Sie listet jedes Entity-Set auf, das eine Kopie im Browser haben könnte, mit Kopie (nur Server, Speicher, SQLite), Zeilenlimit, Paketgröße, parallelen Seiten, Aktualisierungsintervall und Standardmodus. Zu jedem Wert steht dabei, wodurch er festgelegt ist. Du kannst die Werte je Set bearbeiten und auf den Code zurücksetzen. Siehe [Zur Laufzeit ändern](client-entities.de.md#zur-laufzeit-andern-die-seite-lokale-kopien).
 
 ## Head-Skript
 

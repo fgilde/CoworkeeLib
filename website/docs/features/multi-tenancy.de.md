@@ -59,7 +59,7 @@ context.Services.AddCoworkeeSettings<MyAppSettings>(context.Configuration, rules
     .Hide(s => s.Billing.WebhookSecret));   // never leaves the server
 ```
 
-**Stand:** Version 0.0.1.x. Typisierte App-Einstellungen gelten nur für die ganze Installation (für Werte pro Mandant nimmst du normale Einstellungen), und MySQL wird nicht unterstützt, weil es dafür noch keinen EF-Core-10-Provider gibt.
+**Stand:** Version 0.1.x. Typisierte App-Einstellungen gelten nur für die ganze Installation (für Werte pro Mandant nimmst du normale Einstellungen), und MySQL wird nicht unterstützt, weil es dafür noch keinen EF-Core-10-Provider gibt.
 
 ## Features und Editionen
 
