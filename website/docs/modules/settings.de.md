@@ -8,7 +8,7 @@ Coworkee kennt zwei Arten von Konfiguration, die Administratoren zur Laufzeit ä
 | Definiert durch | `ISettingDefinitionContributor` | eine C#-Klasse, optional aus JSON erzeugt |
 | Gespeichert in | Einstellungstabelle, Geheimnisse verschlüsselt | `cw.ConfigurationEntries`, gelesen über `IConfiguration` |
 | Gelesen mit | `ISettingProvider` | `IOptionsMonitor<T>` |
-| Admin-Seite | Einstellungen, Tabs System und Mandant | Einstellungen, ein Tab pro Klasse (nur System-Mandant) |
+| Admin-Seite | Einstellungen, Reiter System und Mandant | Einstellungen, ein Reiter pro Klasse (nur System-Mandant) |
 
 ## Einstellungen
 
@@ -39,11 +39,11 @@ Der Blazor-Client (`SettingsLiveUpdates` in `CoworkeeLayout`) lädt dann seine C
 
 Auf dem Server speichert `ISettingProvider` die Werte je Prozess eine Minute lang zwischen. Beim Speichern einer Einstellung wird der Zwischenspeicher dieses Prozesses sofort geleert, mit Redis auch der der anderen Prozesse (Auth-Server, weitere Instanzen). Ohne Redis sehen sie einen gespeicherten Wert innerhalb dieser Minute.
 
-Der Abschnitt **Cloud-Dateiauswahl** im Tab System enthält die IDs von Google Drive, OneDrive und Dropbox. Sie gelten für jedes Upload-Feld, siehe [Dateien](files.md#cloud-dateiauswahl).
+Der Abschnitt **Cloud-Dateiauswahl** im Reiter System enthält die IDs von Google Drive, OneDrive und Dropbox. Sie gelten für jedes Upload-Feld, siehe [Dateien](files.md#cloud-dateiauswahl).
 
 ### Eigene Einstellungen auf der Admin-Seite
 
-Die Tabs **System** (Bereich `Global`) und **Mandant** (Bereich `Tenant`) sowie **Meine Einstellungen** des Benutzers (Bereich `User`) enthalten keinen Formularcode für einzelne Einstellungen. Sie laden die Definitionen und zeigen sie mit `MudExObjectEditForm`. Eine Einstellung deines Moduls erscheint dort deshalb, sobald ihr Contributor registriert ist:
+Die Reiter **System** (Bereich `Global`) und **Mandant** (Bereich `Tenant`) sowie **Meine Einstellungen** des Benutzers (Bereich `User`) enthalten keinen Formularcode für einzelne Einstellungen. Sie laden die Definitionen und zeigen sie mit `MudExObjectEditForm`. Eine Einstellung deines Moduls erscheint dort deshalb, sobald ihr Contributor registriert ist:
 
 ```csharp title="Server-Modul"
 internal sealed class BillingSettingDefinitions : ISettingDefinitionContributor
@@ -67,14 +67,14 @@ context.Services.AddSingleton<ISettingDefinitionContributor, BillingSettingDefin
 | `Bool` | ein Kontrollkästchen mit dem gespeicherten Wert oder dem Standard |
 | `Choice` | eine Auswahl der `choices`; jeder Wert erscheint übersetzt, wenn die Übersetzungen einen Eintrag dafür haben, sonst unverändert |
 | `MultiChoice` | eine Auswahl der `choices` mit mehreren Werten, kommagetrennt gespeichert (`Reading,Writing`); ist nichts gewählt, wird ein leerer Wert gespeichert; anders als ein fehlender Wert fällt er nicht auf den Standard zurück. Lies ihn mit `SettingDefinition.SplitChoices(value)` |
-| `Language` | eine Auswahl der Sprachen der App; leer heißt erben, angezeigt als *Configured default* im Tab System und *Inherited* in Mandant und Meine Einstellungen (dort beschriftet mit *Language*) |
+| `Language` | eine Auswahl der Sprachen der App; leer heißt erben, angezeigt als *Konfigurierter Standard* im Reiter System und *Geerbt* in Mandant und Meine Einstellungen (dort beschriftet mit *Language*) |
 | `Secret` | ein Passwortfeld, das leer bleibt; der Hilfetext sagt, ob ein Wert gespeichert ist, und nur ein eingetippter Wert wird gesendet |
 | `enabledWhen` | das Feld ist deaktiviert, solange der Wert der anderen Einstellung nicht zu den Werten der Bedingung gehört |
 | `fixedValue` | der Host legt den Wert in seiner Konfiguration fest (z. B. `ModeOverride` für `Auth.LoginMode`): Das Feld ist deaktiviert, der Hilfetext nennt den festen Wert; der gespeicherte Wert gilt, sobald der Host ihn nicht mehr festlegt |
-| Gruppe mit `page` | erscheint nicht in den Einstellungs-Tabs; siehe unten |
-| Bereiche | eine Einstellung erscheint im Tab jedes ihrer Bereiche |
+| Gruppe mit `page` | erscheint nicht in den Einstellungsreitern; siehe unten |
+| Bereiche | eine Einstellung erscheint im Reiter jedes ihrer Bereiche |
 
-Beim Speichern werden nur geänderte Werte gesendet. Der Server prüft sie (`Expected a whole number.` usw.), und die Meldung erscheint in der Snackbar. Benutzer sehen die Tabs, wenn sie die Berechtigung `Settings.Manage` haben; **System** erscheint nur im System-Mandanten.
+Beim Speichern werden nur geänderte Werte gesendet. Der Server prüft sie (`Expected a whole number.` usw.), und die Meldung erscheint in der Snackbar. Benutzer sehen die Reiter, wenn sie die Berechtigung `Settings.Manage` haben; **System** erscheint nur im System-Mandanten.
 
 Das Formular bearbeitet eine zur Laufzeit erzeugte Klasse mit einer Eigenschaft je Einstellung (`Mail.Smtp.Host` wird `Mail_Smtp_Host`), es verhält sich also wie jedes andere Objektformular. Felder haben keine Schaltfläche zum Zurücksetzen: Leere ein Text- oder Zahlenfeld, um zum Standard zurückzukehren.
 
@@ -96,20 +96,20 @@ Das erleichtert nur die Bedienung des Formulars; der Server erzwingt es nicht. B
 
 ### Einstellungen mit eigener Berechtigung
 
-`Settings.Manage` öffnet die Einstellungs-Tabs. Soll eine Einstellung mehr verlangen, nenne in ihrer Definition eine Berechtigung (`SettingDefinition.Permission`):
+`Settings.Manage` öffnet die Einstellungsreiter. Soll eine Einstellung mehr verlangen, nenne in ihrer Definition eine Berechtigung (`SettingDefinition.Permission`):
 
 ```csharp
 context.Group("Support", "Support")
     .Add("Support.Banner", "Banner text", SettingType.Text, [SettingScope.Global, SettingScope.Tenant], permission: SupportPermissions.Banner);
 ```
 
-Um die Einstellung zu ändern, braucht ein Benutzer dann diese Berechtigung zusätzlich zu dem, was der Bereich verlangt. Das gilt überall: in den Einstellungs-Tabs, bei `PUT /api/v1/settings/global`, `PUT /api/v1/settings/tenant` und `PUT /api/v1/settings/user`. Ohne sie wird das ganze Speichern mit `403` abgelehnt (`settings.permission`, *Changing 'Support.Banner' needs the permission ...*).
+Um die Einstellung zu ändern, braucht ein Benutzer dann diese Berechtigung zusätzlich zu dem, was der Bereich verlangt. Das gilt überall: in den Einstellungsreitern, bei `PUT /api/v1/settings/global`, `PUT /api/v1/settings/tenant` und `PUT /api/v1/settings/user`. Ohne sie wird das ganze Speichern mit `403` abgelehnt (`settings.permission`, *Changing 'Support.Banner' needs the permission ...*).
 
 Die Definitionen (`GET /api/v1/settings/definitions`, `/definitions/user`) lassen die Einstellung für Benutzer weg, denen die Berechtigung fehlt; das Formular zeigt also kein Feld, das sie nicht speichern könnten. Das Lesen der Werte ist nicht eingeschränkt. Das Head-Skript unten ist so gebaut.
 
 ### Gruppen auf eigener Seite
 
-`context.Group(name, displayName, page: "/admin/ai-settings")` legt fest, dass eine Gruppe auf einer eigenen Admin-Seite gepflegt wird. Die Einstellungs-Tabs lassen sie weg; **Meine Einstellungen** des Benutzers zeigen weiter jede Gruppe ohne `page`. Die Bibliothek nutzt das für:
+`context.Group(name, displayName, page: "/admin/ai-settings")` legt fest, dass eine Gruppe auf einer eigenen Admin-Seite gepflegt wird. Die Einstellungsreiter lassen sie weg; **Meine Einstellungen** des Benutzers zeigen weiter jede Gruppe ohne `page`. Die Bibliothek nutzt das für:
 
 - KI: Die Einstellungen, auch der MCP-Schalter, stehen auf `/cw/admin/ai-settings`.
 - Mail: Anbieter, Zugangsdaten und der Schalter für den eigenen Server eines Mandanten stehen auf `/cw/admin/mail-settings`, siehe [Mailversand](mailing.md#die-seite-mail-einstellungen).
@@ -124,13 +124,13 @@ Du kannst auch eine Seite bauen, die ein Thema aus Einstellungen und App-Konfigu
 <AppConfigurationEditor T="CoworkeeAppSettings" Registration="appSettings" Only="@(["Registration"])" />
 ```
 
-`Groups` zeigt nur die Einstellungsgruppen, die du nennst (auch Gruppen mit `page`); in den Einstellungs-Tabs bleiben sie ebenfalls. `Only` zeigt nur die Eigenschaftspfade eines Abschnitts, die du nennst (`"Registration"`, `"Texts.Title"`); die übrigen Eigenschaften behalten ihre Werte und werden unverändert gespeichert.
+`Groups` zeigt nur die Einstellungsgruppen, die du nennst (auch Gruppen mit `page`); in den Einstellungsreitern bleiben sie ebenfalls. `Only` zeigt nur die Eigenschaftspfade eines Abschnitts, die du nennst (`"Registration"`, `"Texts.Title"`); die übrigen Eigenschaften behalten ihre Werte und werden unverändert gespeichert.
 
 Beide aktualisieren sich live. Eine gespeicherte Einstellung lädt ein `SettingsForm` ihres Bereichs neu, außer es hat ungespeicherte Änderungen. Ein gespeicherter Konfigurationswert lädt den `AppConfigurationEditor` seines Abschnitts neu (Realtime-Topic `type:ConfigurationEntry`, nur für `Settings.Manage`, mit dem Schlüssel als Id und nie mit dem Wert). Das Speichern eines Abschnitts lässt einen darin registrierten Abschnitt unberührt (die App-Einstellungen `Coworkee` behalten `Coworkee:Auth:Design`).
 
 ### Spracheinstellungen
 
-`SettingType.Language` passt für Einstellungen, die eine Kultur enthalten. `Localization.Culture` (**Default language**) ist die Sprache, in der die App startet: Ein Mandant überschreibt den Systemwert, ein Benutzer überschreibt beide. Ein leerer Wert erbt.
+`SettingType.Language` passt für Einstellungen, die eine Kultur enthalten. `Localization.Culture` (**Standardsprache**) ist die Sprache, in der die App startet: Ein Mandant überschreibt den Systemwert, ein Benutzer überschreibt beide. Ein leerer Wert erbt.
 
 ![Einstellungsseite](../assets/screenshots/settings.png){ .shot }
 
@@ -146,7 +146,7 @@ context.Services.AddCoworkeeHeadScript(perOrganisation: true);    // jeder Manda
 | | |
 |---|---|
 | Einstellungen | `HeadScript.Enabled` (*Head-Skript an*) und `HeadScript.Value` (*Head-Skript*, HTML mit `<script>`-Tags) in der Gruppe *Head-Skript*, Bereiche `Global` (und `Tenant` mit `perOrganisation`); einen Standardwert trägst du unter `Coworkee:Settings:Defaults:HeadScript.Value` ein |
-| Berechtigung | `Settings.HeadScript` (*Head-Skript ändern*). Jede Änderung braucht sie, auch über die Einstellungs-Tabs und `PUT /api/v1/settings/{scope}`, wo zusätzlich `Settings.Manage` nötig ist |
+| Berechtigung | `Settings.HeadScript` (*Head-Skript ändern*). Jede Änderung braucht sie, auch über die Einstellungsreiter und `PUT /api/v1/settings/{scope}`, wo zusätzlich `Settings.Manage` nötig ist |
 | Lesen | `GET /api/v1/settings/head-script` antwortet `{ enabled, value }` ohne Anmeldung (das Skript der Installation), angemeldet mit dem Skript des Mandanten des Benutzers, sonst dem der Installation. Angemeldete Clients bekommen beide Werte mit den Client-Einstellungen |
 | Ändern | `PUT /api/v1/settings/head-script` mit `{ enabled, value }`: aus dem System-Mandanten das Skript der Installation, aus jedem anderen Mandanten sein eigenes (mit `perOrganisation`, sonst `403`); höchstens 50.000 Zeichen. Der KI-Assistent und MCP können es nicht aufrufen |
 | Blazor-App | das Layout fügt das Skript ein, sobald die App gestartet ist: Inline-JavaScript läuft im globalen Bereich, `<script src>` lädt als Tag, `<noscript>` und `<iframe>` kommen ans Ende des Body. Ein geändertes Skript gilt nach dem Neuladen |
@@ -162,7 +162,7 @@ Ein Skript von einem anderen Host (`https://www.googletagmanager.com` für den G
 
 | Route | Wer |
 |---|---|
-| `GET /api/v1/settings/definitions` | `Settings.Manage`: die Gruppen und Definitionen der Tabs |
+| `GET /api/v1/settings/definitions` | `Settings.Manage`: die Gruppen und Definitionen der Reiter |
 | `GET`/`PUT /api/v1/settings/global` | `Settings.Manage`, nur aus dem System-Mandanten |
 | `GET`/`PUT /api/v1/settings/tenant` | `Settings.Manage`: die Werte des Mandanten des Benutzers |
 | `GET /api/v1/settings/definitions/user`, `GET`/`PUT /api/v1/settings/user` | jeder angemeldete Benutzer: Definitionen und Werte des Bereichs `User` (*Meine Einstellungen*) |
@@ -346,11 +346,11 @@ public sealed class BillingSettings
 }
 ```
 
-Ein Registrierungsdokument ist ein Beispiel dafür. Sein Dialog hat die Abschnitte *Für den Benutzer sichtbar* (Name und Hinweis, gültig in jeder Sprache), *Übersetzungen (optional)* (Name und Hinweis für einzelne Sprachen, jede Zeile beschriftet mit *Übersetzung für Deutsch* usw.) und *Upload* (Pflicht, erlaubte Dateitypen, größte Datei).
+Ein Registrierungsdokument ist ein Beispiel dafür. Sein Dialog hat die Abschnitte *Für den Benutzer sichtbar* (Name und Hinweis, gültig in jeder Sprache), *Übersetzungen (optional)* (Name und Hinweis für einzelne Sprachen, jede Zeile beschriftet mit *Übersetzung für Deutsch* usw.) und *Hochladen* (Pflicht, erlaubte Dateitypen, größte Datei).
 
 ### Weitere Abschnitte
 
-Wenn du weitere Klassen registrierst, erscheinen sie als Tabs neben den App-Einstellungen:
+Wenn du weitere Klassen registrierst, erscheinen sie als Reiter neben den App-Einstellungen:
 
 ```csharp title="Server"
 builder.Configuration

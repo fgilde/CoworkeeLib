@@ -43,7 +43,7 @@ Große Listen bleiben schnell, weil der Browser [lokale Kopien](../ui/client-ent
 
 -   **[Blazor-Admin-Oberfläche](blazor-ui.md)**
 
-    Eine MudBlazor-Shell mit Navigation, Admin-Seiten, Datentabellen, Formularen aus dem Modell, Themes und sieben Anmelde-Designs.
+    Eine MudBlazor-Shell mit Navigation, Admin-Seiten, Datentabellen, Formularen aus dem Modell, Themes und sieben Anmeldedesigns.
 
 -   **[Realtime und Zusammenarbeit](realtime.md)**
 

@@ -72,7 +72,7 @@ Eine Instanz, die mit *Workflow state reached*, *Entity changed*, *Wait for appr
 
 Ein in Elsa Studio gezeichneter Workflow startet mit den Coworkee-Triggern wie einer in C#. Drei Dinge entscheiden, ob er startet:
 
-- **Der Start**: Der erste Trigger, den du auf ein Flowchart ziehst, ist sein Start (Studio setzt den Haken *Trigger workflow* auf dem Tab *Common* der Aktivität). Ein Trigger ohne den Haken startet den Workflow nicht; er wartet nur, wenn der Workflow ihn erreicht. In JSON an die API ist das `"customProperties": { "canStartWorkflow": true }` an der Aktivität.
+- **Der Start**: Der erste Trigger, den du auf ein Flowchart ziehst, ist sein Start (Studio setzt den Haken *Trigger workflow* auf dem Reiter *Common* der Aktivität). Ein Trigger ohne den Haken startet den Workflow nicht; er wartet nur, wenn der Workflow ihn erreicht. In JSON an die API ist das `"customProperties": { "canStartWorkflow": true }` an der Aktivität.
 - **Die Namen**: Groß- und Kleinschreibung zählen.
     - *Entity type* von *Entity changed* ist genau der Name aus `Watch<T>("Products")`.
     - *Entity type* von *Workflow state reached* ist der Name aus `AddCoworkeeWorkflows` (`workflows.Entity<Product>("Products", ...)`), und *State* ist der Name des Zustands.
@@ -249,10 +249,10 @@ app.Run();
 
 Das Projekt verwendet `Microsoft.NET.Sdk.Web` mit `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>` und das Paket `Coworkee.Workflows.Elsa.Studio`. Die Eigenschaft ist nötig, weil das Projekt keine eigenen `.razor`-Dateien hat und die Skripte des Frameworks deshalb anfordern muss.
 
-- **Anmeldung**: Der Host meldet sich wie die Web-App am Auth-Server der App an, als eigener OIDC-Client (`Coworkee:Bff`, dieselben Einstellungen wie die Web-App, siehe [Clients und Scopes](../security/authentication.md#clients-und-scopes)). Benutzer und Anmeldeseite sind dieselben, auch mit Keycloak. Die Tokens bleiben auf dem Server, der Browser speichert nur ein Sitzungscookie.
+- **Anmeldung**: Der Host meldet sich wie die Web-App am Auth-Server der App an, als eigener OIDC-Client (`Coworkee:Bff`, dieselben Einstellungen wie die Web-App, siehe [Clients und Scopes](../security/authentication.md#clients-und-scopes)). Benutzer und Anmeldeseite sind dieselben, auch mit Keycloak. Die Tokens bleiben auf dem Server, der Browser speichert nur ein Sitzungs-Cookie.
 - **Berechtigung**: Studio ruft die Elsa-API der App-API (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, z. B. `https://api.example.com/api/elsa`) serverseitig mit dem Access Token des Benutzers auf, die API entscheidet also. Wer `Workflows.Elsa.Manage` nicht hat oder nicht zum System-Mandanten gehört, sieht statt des Designers eine Seite, die das sagt.
 - **Aktivitäten**: Die Palette zeigt die Kategorie *Coworkee* mit den Aktivitäten und Triggern von oben; ihre Ein- und Ausgaben kommen von der API.
-- **Link**: Der Navigationseintrag *Workflow designer* der App (Gruppe System, für `Workflows.Elsa.Manage` im System-Mandanten) führt zu `/api/v1/workflows/elsa/studio`, das auf `Coworkee:Workflows:Elsa:StudioUrl` weiterleitet.
+- **Link**: Der Navigationseintrag *Workflow-Designer* der App (Gruppe System, für `Workflows.Elsa.Manage` im System-Mandanten) führt zu `/api/v1/workflows/elsa/studio`, das auf `Coworkee:Workflows:Elsa:StudioUrl` weiterleitet.
 
 ![Elsa Studio: die Workflow-Definitionen mit neuester und veröffentlichter Version](../assets/screenshots/elsa-studio-definitions-light.webp){ .shot loading=lazy }
 
@@ -267,7 +267,7 @@ app.AddElsaStudio<Projects.MyApp_ElsaStudio>();   // oder AddProjects(), das *_E
 `AddElsaStudio` erledigt Folgendes. Rufe es auf, nachdem du die API hinzugefügt hast.
 
 - Es registriert den Client `{app}-elsastudio` am Auth-Server (Redirect `/signin-oidc`, API-Scope).
-- Es gibt dem Host ein eigenes Sitzungscookie und die Adresse der Elsa-API der ersten API.
+- Es gibt dem Host ein eigenes Sitzungs-Cookie und die Adresse der Elsa-API der ersten API.
 - Es setzt `Coworkee:Workflows:Elsa:StudioUrl` der APIs auf die Adresse des Designers.
 
 In einem Deployment ist der Designer ein Tool wie Grafana: `coworkee deploy --without elsastudio` lässt ihn weg, und seine öffentliche Adresse ist der Parameter `<app>-elsastudio-url` (siehe [Deployment](../hosting/deployment.md#tools)).
@@ -276,6 +276,6 @@ Ohne laufenden Designer antwortet der Link mit 404. Du kannst Workflows weiterhi
 
 ## In einer neuen App
 
-`coworkee new MyApp --workflows --elsa` (oder die Karte *Elsa workflows* im Studio) fügt das Paket der API hinzu. `--elsa-studio` (Karte *Workflow-Designer*) fügt das Projekt `MyApp.ElsaStudio` und seine Zeile im AppHost hinzu.
+`coworkee new MyApp --workflows --elsa` (oder die Karte *Elsa-Workflows* im Studio) fügt das Paket der API hinzu. `--elsa-studio` (Karte *Workflow-Designer*) fügt das Projekt `MyApp.ElsaStudio` und seine Zeile im AppHost hinzu.
 
 Mit den Beispielen benachrichtigt `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` die Produktmanager, wenn ein Produkt genehmigt ist. Die API beobachtet außerdem Produkte und Marken (`Watch<Product>("Products").Watch<Brand>("Brands")`), sodass *Entity changed* auf `Products` oder `Brands` im Designer gezeichnete Workflows startet.

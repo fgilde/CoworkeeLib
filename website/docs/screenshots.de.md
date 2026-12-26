@@ -295,8 +295,8 @@ Hier siehst du die Demo-App im Ocean-Theme und Apps aus dem Template in weiteren
 </figure>
 
 <figure markdown>
-![Themes und Anmelde-Design](assets/screenshots/themes-light.webp){ loading=lazy }
-<figcaption>Themes und Anmelde-Design</figcaption>
+![Themes und Anmeldedesign](assets/screenshots/themes-light.webp){ loading=lazy }
+<figcaption>Themes und Anmeldedesign</figcaption>
 </figure>
 
 <figure markdown>
@@ -525,8 +525,8 @@ Hier siehst du die Demo-App im Ocean-Theme und Apps aus dem Template in weiteren
 </figure>
 
 <figure markdown>
-![Einen Kunden bearbeiten, Gruppen als Tabs, Forest dunkel](assets/screenshots/dynamic-entities-dialog-dark.webp){ loading=lazy }
-<figcaption>Einen Kunden bearbeiten, Gruppen als Tabs, Forest dunkel</figcaption>
+![Einen Kunden bearbeiten, Gruppen als Reiter, Forest dunkel](assets/screenshots/dynamic-entities-dialog-dark.webp){ loading=lazy }
+<figcaption>Einen Kunden bearbeiten, Gruppen als Reiter, Forest dunkel</figcaption>
 </figure>
 
 <figure markdown>
@@ -535,8 +535,8 @@ Hier siehst du die Demo-App im Ocean-Theme und Apps aus dem Template in weiteren
 </figure>
 
 <figure markdown>
-![Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
-<figcaption>Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel</figcaption>
+![Der Reiter Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
+<figcaption>Der Reiter Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel</figcaption>
 </figure>
 
 <figure markdown>

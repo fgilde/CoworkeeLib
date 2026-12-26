@@ -1,6 +1,6 @@
 ---
 title: "Dateiablage, Dateimanager und Suche für .NET"
-description: "Blob-Speicher auf Festplatte, S3 oder Azure, ein Blazor-Dateimanager mit Vorschau und Ordnerrechten, öffentliche Dateilinks und Suche mit Elasticsearch."
+description: "Blob-Speicher auf Festplatte, S3 oder Azure, ein Blazor-Dateimanager mit Vorschau und Ordnerberechtigungen, öffentliche Dateilinks und Suche mit Elasticsearch."
 ---
 
 # Dateien und Suche
@@ -16,7 +16,7 @@ Für Downloads aus einer Mail erzeugt `BlobLinks` einen signierten Link, der abl
 
 ## Die Seite Dateien
 
-Das Files-Modul ergänzt eine Dateiablage für den Mandanten: Ordnerbaum, Kacheln oder Details, Hochladen und Verschieben per Drag and Drop. Ein Doppelklick öffnet die Vorschau in einem Seitenblatt. Rollen kannst du pro Ordner berechtigen, das gilt dann für alles darunter. Uploads werden direkt in den Speicher gestreamt, standardmäßig bis 2 GB pro Datei. Eine hochgeladene HTML- oder SVG-Datei kannst du ansehen, ihre Skripte laufen aber nicht.
+Das Files-Modul ergänzt eine Dateiablage für den Mandanten: Ordnerbaum, Kacheln oder Details, Hochladen und Verschieben per Drag and Drop. Ein Doppelklick öffnet die Vorschau in einem Sheet. Rollen kannst du pro Ordner berechtigen, das gilt dann für alles darunter. Uploads werden direkt in den Speicher gestreamt, standardmäßig bis 2 GB pro Datei. Eine hochgeladene HTML- oder SVG-Datei kannst du ansehen, ihre Skripte laufen aber nicht.
 
 Die Seite ist live: Wenn jemand anderes eine Datei oder einen Ordner hochlädt, umbenennt, verschiebt oder löscht, siehst du das nach einem Moment, und der Ordner, in dem du bist, bleibt offen. Wird ein Upload abgelehnt, nennt die Seite den Grund, etwa den Virenscanner.
 

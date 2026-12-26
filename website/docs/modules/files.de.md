@@ -9,7 +9,7 @@ Stell es dir als gemeinsames Laufwerk des Mandanten vor. Das Beispiel *Documents
 public sealed class MyAppDatabaseModule : CoworkeeModule;
 ```
 
-- Die Seite `/files` (`Files.View`) nutzt `MudExFileManager`: ein Ordnerbaum, Dateien als Kacheln oder Liste, Drag-and-drop zum Verschieben und Hochladen. Ein Doppelklick öffnet die Datei in `MudExFileDisplay` in einem Seitenblatt.
+- Die Seite `/files` (`Files.View`) nutzt `MudExFileManager`: ein Ordnerbaum, Dateien als Kacheln oder Liste, Drag-and-drop zum Verschieben und Hochladen. Ein Doppelklick öffnet die Datei in `MudExFileDisplay` in einem Sheet.
 - `Files.View` erlaubt das Lesen, `Files.Upload` das Hochladen und Anlegen von Ordnern, `Files.Manage` das Umbenennen, Verschieben und Löschen. Dateien, die sie selbst hochgeladen haben, dürfen Benutzer immer umbenennen, verschieben und löschen.
 - Zugriff auf einzelne Ordner gibst du, indem du eine Rolle auf den Ressourcentyp `FileFolder` vergibst (`ResourcePermissionsPanel ResourceType="FileFolder"`). Die Freigabe gilt auch für alle Unterordner. Die oberste Ebene braucht eine globale Berechtigung; wer keine hat, sieht dort die für ihn freigegebenen Ordner.
 - Globale Berechtigungen gelten nicht für den Baum *Registrations* mit den Registrierungsdokumenten. Ihn öffnet nur `Files.Registrations.View` (Administratoren), dazu die Freigabe, die jeder Benutzer auf seinen eigenen Ordner hat. Benutzer mit `Files.View` sehen *Registrations* auf der obersten Ebene, darin aber nur ihren eigenen Ordner. Die OData-Sets lassen den Baum aus.
@@ -50,7 +50,7 @@ Es streamt mit Range-Unterstützung und setzt immer `nosniff` und `Cache-Control
 <CoworkeeFilePicker Multiple="true" @bind-Values="_attachmentIds" />
 ```
 
-Die Schaltfläche öffnet ein Seitenblatt mit dem Dateimanager, in dem der Benutzer Dateien auswählt oder hochlädt. Du kannst die Komponente auch als Editor in `MudExObjectEdit` verwenden:
+Die Schaltfläche öffnet ein Sheet mit dem Dateimanager, in dem der Benutzer Dateien auswählt oder hochlädt. Du kannst die Komponente auch als Editor in `MudExObjectEdit` verwenden:
 
 ```csharp
 meta.Property(p => p.LogoId).RenderWith<CoworkeeFilePicker, Guid?>(p => p.Value)
@@ -59,7 +59,7 @@ meta.Property(p => p.LogoId).RenderWith<CoworkeeFilePicker, Guid?>(p => p.Value)
 
 `IFilesApi` ist der typisierte Client. `FileUrls.FileUrl(navigation, id)` liefert die absolute Adresse, die `MudExFileDisplay` braucht; es lädt mit einem eigenen `HttpClient`, deshalb funktioniert eine relative Adresse nicht.
 
-`FilePreviewDialog.ShowAsync(dialogs, file)` zeigt eine gespeicherte Datei in einem Seitenblatt. `FilePreviewDialog.ShowAsync(dialogs, url, contentType, name)` zeigt jeden anderen Inhalt der App über seine Adresse, zum Beispiel die Dokumente deines eigenen Moduls; eine relative Adresse wird dabei in eine absolute umgewandelt.
+`FilePreviewDialog.ShowAsync(dialogs, file)` zeigt eine gespeicherte Datei in einem Sheet. `FilePreviewDialog.ShowAsync(dialogs, url, contentType, name)` zeigt jeden anderen Inhalt der App über seine Adresse, zum Beispiel die Dokumente deines eigenen Moduls; eine relative Adresse wird dabei in eine absolute umgewandelt.
 
 ### Dateien anzeigen
 
@@ -92,7 +92,7 @@ Die Tokens kommen von `IAccessTokens` (`Coworkee.Infrastructure.Tokens`, Tabelle
 
 Abgelaufene Tokens entfernt das Aufbewahrungsziel `access-tokens`. In Apps ohne das Modul Aufbewahrung werden sie einen Tag nach Ablauf entfernt, sobald ein anderes Token eingelöst wird.
 
-Für die anonymen Routen gilt ein Ratenlimit pro Adresse (Policy `tokens`, 120 pro Minute). Das Token erscheint nie in Logs oder Traces, weder in der API noch im BFF, der die Links weiterleitet. Stattdessen steht dort `/token/***/` und `/downloads/***`:
+Für die anonymen Routen gilt ein Ratenlimit pro Adresse (Richtlinie `tokens`, 120 pro Minute). Das Token erscheint nie in Logs oder Traces, weder in der API noch im BFF, der die Links weiterleitet. Stattdessen steht dort `/token/***/` und `/downloads/***`:
 
 - in den Logs von ASP.NET Core, HttpClient und YARP (Meldungen, Werte und Scopes wie `RequestPath`),
 - in den Activities eingehender, weitergeleiteter und ausgehender Anfragen (`url.path`, `url.full`, `url.query` und ihre Namen).
@@ -105,7 +105,7 @@ Ersetzt ein Host nach `AddCoworkee` die Logger-Factory, wie es manche Logging-Bi
 
 ## Cloud-Dateiauswahl
 
-Jedes `MudExUploadEdit` der App kann Dateien auch aus Google Drive, OneDrive und Dropbox übernehmen: der Upload des Dateimanagers (auf der Seite Dateien und im Seitenblatt von `CoworkeeFilePicker`), der Dokument-Upload des Templates und die Upload-Felder deiner eigenen Seiten. Die Auswahl eines Anbieters erscheint, sobald seine Client-ID oder sein App-Key gesetzt ist.
+Jedes `MudExUploadEdit` der App kann Dateien auch aus Google Drive, OneDrive und Dropbox übernehmen: der Upload des Dateimanagers (auf der Seite Dateien und im Sheet von `CoworkeeFilePicker`), der Dokument-Upload des Templates und die Upload-Felder deiner eigenen Seiten. Die Auswahl eines Anbieters erscheint, sobald seine Client-ID oder sein App-Key gesetzt ist.
 
 Administratoren tragen die IDs unter **Einstellungen**, Reiter **System** (nur im System-Mandanten), Abschnitt **Cloud-Dateiauswahl** ein. Jeder Anbieter hat einen Schalter, so lässt sich seine Auswahl abschalten, ohne dass die ID verloren geht. Vorgaben kommen wie bei jeder Einstellung aus der Konfiguration:
 
@@ -128,7 +128,7 @@ Jeder angemeldete Browser bekommt die IDs mit den Client-Einstellungen und wende
 | Anbieter | Wo | Schritte |
 |---|---|---|
 | Google Drive | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) | die [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com) und die Google Drive API aktivieren, den OAuth-Zustimmungsbildschirm einrichten, dann **Anmeldedaten erstellen > OAuth-Client-ID** vom Typ *Webanwendung* mit der Adresse der App (`https://localhost:7300` in der Entwicklung) als autorisiertem JavaScript-Ursprung. Die Client-ID endet auf `.apps.googleusercontent.com`. [Picker-Anleitung](https://developers.google.com/drive/picker/guides/overview) |
-| OneDrive | [App-Registrierungen in Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) | **Neue Registrierung** für Konten in beliebigen Mandanten und persönliche Microsoft-Konten, Plattform *Single-Page-Anwendung* mit der Adresse der App als Umleitungs-URI (die Auswahl kehrt zum Ursprung der Seite zurück). Die *Anwendungs-ID (Client)* ist die ID. [Anleitung zur Dateiauswahl](https://learn.microsoft.com/onedrive/developer/controls/file-pickers/) |
+| OneDrive | [App-Registrierungen in Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) | **Neue Registrierung** für Konten in beliebigen Mandanten und persönliche Microsoft-Konten, Plattform *Single-Page-Anwendung* mit der Adresse der App als Umleitungs-URI (die Auswahl kehrt zum Origin der Seite zurück). Die *Anwendungs-ID (Client)* ist die ID. [Anleitung zur Dateiauswahl](https://learn.microsoft.com/onedrive/developer/controls/file-pickers/) |
 | Dropbox | [Dropbox App Console](https://www.dropbox.com/developers/apps) | **Create app** mit Scoped Access, dann die Domain der App (`localhost` in der Entwicklung) unter *Chooser / Saver / Embedder domains* eintragen. Der *App key* ist der Key. [Chooser-Anleitung](https://www.dropbox.com/developers/chooser) |
 
 Die Dateiauswahl lädt ihre Skripte von den Anbietern (`apis.google.com`, `accounts.google.com`, `js.live.net`, `login.microsoftonline.com`, `onedrive.live.com`, `www.dropbox.com`). Die Content-Security-Policy von `UseCoworkeeSecurityHeaders` erlaubt keinen dieser Hosts. Ergänze sie für Skripte und Frames, wie in [Sicherheits-Header der Web-App](../security/authentication.md#sicherheits-header-der-web-app) beschrieben.

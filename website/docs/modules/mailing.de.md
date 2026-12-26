@@ -40,11 +40,11 @@ Die Dateien liegen mit der Mail in `cw.OutgoingMailAttachments`, bis sie versend
 |---|---|
 | `Layout` | der Rahmen jeder Mail (Kopf, Fuß, `unsubscribe_url`) |
 | `Identity.ConfirmEmail`, `Identity.ResetPassword`, `Identity.RegistrationPending`, `Identity.RegistrationApproved`, `Identity.Welcome`, `Identity.Invitation`, `Identity.ChangeEmail`, `Identity.EmailChangeNotice` | dem Konto und der Benutzerverwaltung |
-| `Notifications.Notification`, `Notifications.Digest` | einer Benachrichtigung per Mail und der täglichen Zusammenfassung, siehe [Echtzeit und Benachrichtigungen](realtime.md) |
+| `Notifications.Notification`, `Notifications.Digest` | einer Benachrichtigung per Mail und der täglichen Zusammenfassung, siehe [Realtime und Benachrichtigungen](realtime.md) |
 | `Data.Export` | einem per Mail verschickten oder geplanten Export (`IExportMailer`); die Datei hängt an, wenn sie in 10 MB passt, sonst bleibt sie in der Jobliste des Eigentümers, siehe [Import und Export](../web/import-export.md) |
 | `Reports.Subscription` | Bericht-Abos, siehe [Berichte](reporting.md#abos-per-mail) |
 
-Administratoren ändern sie unter *Mail templates*, genau wie eigene Vorlagen.
+Administratoren ändern sie unter *Mail-Vorlagen*, genau wie eigene Vorlagen.
 
 ## Zustellung und Mail-Log
 
@@ -71,7 +71,7 @@ Stoppt ein Sender zwischen der Übergabe an den Anbieter und dem Speichern des E
 
 Mit dem Standard wird keine Mail doppelt gesendet, es kann aber eine verloren gehen: Suche im Mail-Log nach *Delivery unknown* und sende sie von Hand neu. Schalte `RetryStuckSending` ein, wo eine verlorene Mail schlimmer ist als eine doppelte (Anmeldecodes, Passwort-Resets). `SendingTimeout` sollte über der längsten Zeit liegen, die dein Anbieter für eine Mail braucht.
 
-**Administration > Communication > Mail log** (`/cw/admin/mail/log`, Berechtigung `Mail.Log.View`) listet die Mails deines eigenen Mandanten mit Status, Versuchen und Fehler auf. Du kannst nach Status oder Kampagne filtern (`?campaign=<id>`). API: `GET /api/v1/mail/outgoing?status=Failed&campaignId=...` (seitenweise) und das OData-Set `Mails` (ohne den Inhalt).
+**Administration > Kommunikation > Mail-Log** (`/cw/admin/mail/log`, Berechtigung `Mail.Log.View`) listet die Mails deines eigenen Mandanten mit Status, Versuchen und Fehler auf. Du kannst nach Status oder Kampagne filtern (`?campaign=<id>`). API: `GET /api/v1/mail/outgoing?status=Failed&campaignId=...` (seitenweise) und das OData-Set `Mails` (ohne den Inhalt).
 
 Mit dem Modul [Aufbewahrung](retention.md) löscht das Ziel `mail-log` alte Mails. Es hat keinen Standard: Mails werden aufbewahrt, bis du eine Anzahl Tage setzt. Wartende und gerade sendende Mails bleiben immer.
 
@@ -88,7 +88,7 @@ Fehlgeschlagene Mails lassen sich erneut senden:
 - **N ausgewählte erneut senden** für die angekreuzten Zeilen (nur deren fehlgeschlagene zählen)
 - **Alle fehlgeschlagenen erneut senden** (fragt vorher; bei einem auf eine Kampagne gefilterten Log nur die Mails dieser Kampagne)
 
-Eine erneut gesendete Mail geht mit allen Versuchen und ohne Fehler zurück auf *Queued*, und der Versand nimmt sie wie eine neue Mail auf. Das Log jedes Administrators wird sofort aktualisiert. Der Server sendet nur `Failed`-Mails deines eigenen Mandanten erneut und ignoriert andere IDs.
+Eine erneut gesendete Mail geht mit allen Versuchen und ohne Fehler zurück auf *In Warteschlange*, und der Versand nimmt sie wie eine neue Mail auf. Das Log jedes Administrators wird sofort aktualisiert. Der Server sendet nur `Failed`-Mails deines eigenen Mandanten erneut und ignoriert andere IDs.
 
 API: `GET /api/v1/mail/outgoing/{id}` (`RenderedMailDto`) und `POST /api/v1/mail/outgoing/retry` mit `{ "ids": [...] }` (höchstens 1000), `{ "campaignId": "..." }` oder `{}` für alle fehlgeschlagenen Mails. Die Antwort ist die Zahl der eingereihten Mails (`ICoworkeeApi.GetOutgoingMailAsync`, `RetryOutgoingMailsAsync`).
 
@@ -112,9 +112,9 @@ Die HTTP-Anbieter rufen die REST-API des Dienstes direkt über `IHttpClientFacto
 
 ## Die Seite Mail-Einstellungen
 
-**Administration > Communication > Mail settings** (`/cw/admin/mail-settings`, Berechtigung `Settings.Manage`) ersetzt den Mail-Tab der Einstellungsseite. Du wählst den Anbieter, füllst seine Felder aus, trägst Absender und Whitelist ein und speicherst. Änderungen gelten ab der nächsten Mail, ohne Neustart.
+**Administration > Kommunikation > Mail-Einstellungen** (`/cw/admin/mail-settings`, Berechtigung `Settings.Manage`) ersetzt den Mail-Reiter der Einstellungsseite. Du wählst den Anbieter, füllst seine Felder aus, trägst Absender und Whitelist ein und speicherst. Änderungen gelten ab der nächsten Mail, ohne Neustart.
 
-**Send test mail** schickt eine Mail an deine eigene Adresse mit den Werten, die gerade im Formular stehen, gespeichert oder nicht, und zeigt das Ergebnis. Bei einem leeren Feld für ein Geheimnis gilt der gespeicherte Schlüssel weiter, du kannst also testen, ohne ihn neu einzutippen. Schlägt der Test fehl, siehst du die Antwort des Anbieters. Mandanten (siehe unten) sehen nur eine kurze Meldung: Ein Mandant wählt seinen Host selbst und darf die Netzwerkfehler des Servers nicht lesen.
+**Testmail senden** schickt eine Mail an deine eigene Adresse mit den Werten, die gerade im Formular stehen, gespeichert oder nicht, und zeigt das Ergebnis. Bei einem leeren Feld für ein Geheimnis gilt der gespeicherte Schlüssel weiter, du kannst also testen, ohne ihn neu einzutippen. Schlägt der Test fehl, siehst du die Antwort des Anbieters. Mandanten (siehe unten) sehen nur eine kurze Meldung: Ein Mandant wählt seinen Host selbst und darf die Netzwerkfehler des Servers nicht lesen.
 
 ## Eigener Server je Mandant
 
@@ -172,11 +172,11 @@ Lokal zeigen die SMTP-Einstellungen durch den AppHost auf Mailpit (`Coworkee:Set
 
 ## Eigene Vorlagen
 
-Neben den Vorlagen der Module können Administratoren unter **Administration > Communication > Mail templates** (`/cw/admin/mail/templates`, Berechtigung `Mail.Templates.Manage`) eigene anlegen.
+Neben den Vorlagen der Module können Administratoren unter **Administration > Kommunikation > Mail-Vorlagen** (`/cw/admin/mail/templates`, Berechtigung `Mail.Templates.Manage`) eigene anlegen.
 
 - **Neue Vorlage** fragt nach einem Namen, einem Anzeigenamen und einer Beschreibung; danach öffnet sich der Editor. Der Name darf Buchstaben, Ziffern, ., _ und - enthalten. Er lässt sich später nicht ändern und muss sich von allen Vorlagen des Systems und des Mandanten unterscheiden.
 - Die Kopieren-Schaltfläche neben einer Vorlage legt aus ihrem Text in allen Sprachen eine eigene Vorlage an, unter einem freien Namen wie Identity.Welcome.copy.
-- Eigene Vorlagen tragen die Markierung *custom*. Nur sie lassen sich löschen, dabei werden auch ihre Texte entfernt.
+- Eigene Vorlagen tragen die Markierung *eigene*. Nur sie lassen sich löschen, dabei werden auch ihre Texte entfernt.
 - Benutzer des System-Mandanten können **Global** ankreuzen: Die Vorlage steht dann jedem Mandanten zur Verfügung.
 
 ### Vorlage bearbeiten
@@ -213,7 +213,7 @@ Auch die HTML-Seiten des [CMS](cms.md#seiten-schreiben) werden in diesem Editor 
 
 - `Placeholders="false"` bearbeitet schlichtes HTML: Es gibt keine Platzhalterliste und keine `{`-Vorschläge, und der Editor nutzt die volle Breite. Der visuelle Modus behält dann Layout-Markup, statt es in Chips zu verwandeln (Container, Listen, Inline-Elemente und Bilder mit class, `role`, `aria-*` und ihren übrigen Attributen; `TiptapLayoutModule`, immer TipTap).
 - `ContentClass` setzt CSS-Klassen auf den Textbereich, damit die Styles des Inhalts schon beim Schreiben greifen (das CMS übergibt `cw-cms-content`).
-- `Label` benennt den Quelltext-Editor (Standard *Body*), `Height` setzt seine Höhe.
+- `Label` benennt den Quelltext-Editor (Standard *Inhalt*), `Height` setzt seine Höhe.
 
 `InsertHtmlAsync(html)` fügt Markup an der Cursorposition ein, im visuellen Modus als geschützten Chip:
 
@@ -282,7 +282,7 @@ API: `POST /api/v1/mail/templates/{name}/{culture}` mit `{ "from": "en", "transl
 
 ## Kampagnen
 
-**Administration > Communication > Mail campaigns** (`/cw/admin/mail/campaigns`, Berechtigung `Mail.Campaigns.Send`) versendet eine eigene Vorlage an viele Benutzer deines Mandanten. Eine Kampagne erreicht immer nur Benutzer aus dem Mandanten des Absenders; das gilt auch für den System-Mandanten. Eingebaute Vorlagen lassen sich nicht versenden, weil sie ein eigenes Modell brauchen; kopiere eine, um zuerst eine eigene Vorlage zu erhalten.
+**Administration > Kommunikation > Mail-Kampagnen** (`/cw/admin/mail/campaigns`, Berechtigung `Mail.Campaigns.Send`) versendet eine eigene Vorlage an viele Benutzer deines Mandanten. Eine Kampagne erreicht immer nur Benutzer aus dem Mandanten des Absenders; das gilt auch für den System-Mandanten. Eingebaute Vorlagen lassen sich nicht versenden, weil sie ein eigenes Modell brauchen; kopiere eine, um zuerst eine eigene Vorlage zu erhalten.
 
 **Neue Kampagne** öffnet einen Assistenten mit drei Schritten:
 
@@ -295,7 +295,7 @@ Empfänger stammen aus einer dieser Quellen:
 - **Intelligente Liste** bietet drei Wege, die Empfänger festzulegen:
     - eine Voreinstellung: alle aktiven Benutzer; seit mehr als N Tagen nicht angemeldet, Standard 30; noch nie angemeldet; in den letzten N Tagen registriert; E-Mail nicht bestätigt; Mitglieder von Rollen; deaktivierte Benutzer
     - eine **gespeicherte Liste**
-    - eine **eigene Abfrage**, gebaut mit demselben Abfrage-Editor wie der erweiterte Filter der Benutzertabelle. **Als Liste speichern** legt sie unter einem Namen für spätere Kampagnen ab.
+    - eine **eigene Abfrage**, gebaut mit demselben Query-Builder wie der erweiterte Filter der Benutzertabelle. **Als Liste speichern** legt sie unter einem Namen für spätere Kampagnen ab.
 
     Eine gespeicherte Liste wird in die Kampagne kopiert. Änderst oder löschst du sie später, bleibt eine bereits geplante Kampagne also unverändert.
 - **Manuelle Auswahl** ist die Benutzertabelle mit Kontrollkästchen. Suche, Facetten und der erweiterte Filter grenzen sie vorab ein. **Alle Treffer auswählen** wechselt von den angekreuzten Zeilen zu allen Benutzern, die dem aktuellen Filter entsprechen, auch auf anderen Seiten. Die Auswahl folgt danach dem Filter: Suchst oder filterst du weiter, sind andere Benutzer ausgewählt, bis du eine Zeile an- oder abwählst.
@@ -322,8 +322,8 @@ Die Liste zeigt jede Kampagne mit Status, `Gesendet/Gesamt` und einer roten Zahl
 
 | Berechtigung | Erlaubt |
 |---|---|
-| `Mail.Templates.Manage` | *Mail templates*: eigene Vorlagen, Texte, Sprachen, Vorschau und Testmails |
-| `Mail.Log.View` | *Mail log*, `GET /api/v1/mail/outgoing`, OData `Mails` |
+| `Mail.Templates.Manage` | *Mail-Vorlagen*: eigene Vorlagen, Texte, Sprachen, Vorschau und Testmails |
+| `Mail.Log.View` | *Mail-Log*, `GET /api/v1/mail/outgoing`, OData `Mails` |
 | `Mail.Log.Manage` | (schließt `Mail.Log.View` ein) Inhalt geloggter Mails und erneutes Senden fehlgeschlagener, `GET /api/v1/mail/outgoing/{id}`, `POST /api/v1/mail/outgoing/retry` |
-| `Mail.Campaigns.Send` | *Mail campaigns*: anlegen, planen, abbrechen; eigene Abfragen und manuelle Auswahl brauchen zusätzlich `Identity.Users.View`; mit `Mail.Templates.Manage` und `Identity.Users.View` eine Vorlage wirklich senden |
-| `Settings.Manage` | *Mail settings*: Anbieter, Zugangsdaten, Absender, Whitelist, Testmail |
+| `Mail.Campaigns.Send` | *Mail-Kampagnen*: anlegen, planen, abbrechen; eigene Abfragen und manuelle Auswahl brauchen zusätzlich `Identity.Users.View`; mit `Mail.Templates.Manage` und `Identity.Users.View` eine Vorlage wirklich senden |
+| `Settings.Manage` | *Mail-Einstellungen*: Anbieter, Zugangsdaten, Absender, Whitelist, Testmail |

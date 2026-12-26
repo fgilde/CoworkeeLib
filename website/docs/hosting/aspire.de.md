@@ -172,7 +172,7 @@ Bevor Coworkee einen Dienst verdrahtet, liest es dessen `obj/project.assets.json
 | `Coworkee.Search.Elasticsearch` | Elasticsearch (Connection-String `elasticsearch`) |
 | `Coworkee.Search.OpenSearch` | OpenSearch (Connection-String `opensearch`), siehe [Suche](../modules/search.md#opensearch) |
 | `Coworkee.Search.Meilisearch` | Meilisearch mit Master-Key (Connection-String `meilisearch`), siehe [Suche](../modules/search.md#meilisearch) |
-| `Coworkee.Pdf` | Gotenberg (ein Container `gotenberg`, auch im Deployment) als `ConnectionStrings:gotenberg` (nicht die Migrationen); `options.ConfigureGotenberg(...)` ändert den Container, `options.UseGotenberg(...)` verwendet ein eigenes Gotenberg, siehe [Dokumentvorlagen](../modules/pdf.md#gotenberg-im-app-host) |
+| `Coworkee.Pdf` | Gotenberg (ein Container `gotenberg`, auch im Deployment) als `ConnectionStrings:gotenberg` (nicht die Migrationen); `options.ConfigureGotenberg(...)` ändert den Container, `options.UseGotenberg(...)` verwendet ein eigenes Gotenberg, siehe [Dokumentvorlagen](../modules/pdf.md#gotenberg-im-apphost) |
 | `Coworkee.Notifications` | Links in Zusammenfassungsmails zeigen auf die Web-App; mit `options.UsePush()` das Web-Push-Schlüsselpaar (Parameter `{name}-push-public-key` und `-private-key`, beim ersten Start erzeugt, siehe [Smartphones und Push](../ui/phones-and-pwa.md)) |
 | `Coworkee.Localization` | der Übersetzungsdienst aus `options.UseTranslation(...)` oder `options.UseLibreTranslate([...])` (ein LibreTranslate-Container) und `options.TranslationSource` als Vorgaben der Einstellungen, siehe [Lokalisierung](../modules/localization.md) |
 | `Coworkee.Extraction` | mit `options.UseTextExtraction()` die Adresse des Apache-Tika-Servers `ConnectionStrings:tika` und `Coworkee:Extraction:OcrLanguages` (nicht die Migrationen), siehe [Dokumentextraktion](../modules/extraction.md#ocr-und-textextraktion-apache-tika) |
@@ -360,7 +360,7 @@ Der Realm wird bei **jedem Start** auf den aktuellen Stand gebracht, sobald Keyc
 
 Der Auth-Server bekommt die Anbieter-Einstellungen und bietet **Sign in with Keycloak** an. `LoginMode` legt fest, ob die Anmeldung auf beiden Wegen, nur extern oder nur intern möglich ist. Es ist der Standard der Einstellung `Auth.LoginMode`, die gilt, bis Administratoren die Anmeldemethoden zur Laufzeit wählen (`Auth.SignInMethods`, siehe [Anmeldemethoden zur Laufzeit](../security/registration.md#anmeldemethoden-zur-laufzeit)). `Port` legt den Host-Port fest, wenn du eine feste URL willst.
 
-Google, Microsoft, GitHub und die anderen Anmeldeanbieter haben eigene Methoden (`options.UseGoogleSignIn()`, ...), siehe [Anmeldeanbieter](../security/sign-in-providers.md#mit-dem-aspire-app-host).
+Google, Microsoft, GitHub und die anderen Anmeldeanbieter haben eigene Methoden (`options.UseGoogleSignIn()`, ...), siehe [Anmeldeanbieter](../security/sign-in-providers.md#mit-dem-aspire-apphost).
 
 Die Einstellung wird von den API-Hosts ausgeliefert und muss deshalb auch dort definiert sein. Darum bekommen auch sie `Coworkee:Auth:External:Mode` und den Anzeigenamen des Anbieters. Das Client-Secret und die übrigen Anbieter-Einstellungen bleiben beim Auth-Server.
 

@@ -210,7 +210,7 @@ await events.PublishAsync(EventTarget.Permission(OrderPermissions.View), new Ord
 In Blazor, `RealtimeClient.On<T>` subscribes and deserializes the event for you. It handles reference counting, reconnects and resubscribes the way `SubscribeAsync` does:
 
 ```csharp
-// an event of the server: on every topic a target reaches this user on (his own, tenant:events, global:events, his session)
+// an event of the server: on every topic a target reaches this user on (their own, tenant:events, global:events, their session)
 await using var approved = await Realtime.On<OrderApproved>(e => InvokeAsync(() => Snackbar.Add(L["Order {0} approved", e.Number])));
 
 // entity changes: OrderDto follows type:Order (the name without "Dto"), with who and when; skipOwn leaves out the user's own changes

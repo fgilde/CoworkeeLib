@@ -202,8 +202,8 @@ Jede Version bekommt ein eigenes Dokument, etwa `/openapi/v2.json`, und einen Ei
 
 `AddCoworkee` und `UseCoworkee` begrenzen Anfragen nach der Authentifizierung:
 
-- Es gibt eingebaute Regeln für die benannten Policies (`auth`, `ai`, `apiKeys`, `upload`, `tokens`, optional `global`).
-- Administratoren können zur Laufzeit Regeln für eine Route, eine Policy oder alle Routen anlegen und ausgewählten Rollen und Gruppen mehr erlauben.
+- Es gibt eingebaute Regeln für die benannten Richtlinien (`auth`, `ai`, `apiKeys`, `upload`, `tokens`, optional `global`).
+- Administratoren können zur Laufzeit Regeln für eine Route, eine Richtlinie oder alle Routen anlegen und ausgewählten Rollen und Gruppen mehr erlauben.
 - Eine Anfrage über dem Limit bekommt ein `429` mit `Retry-After` und den `RateLimit`-Headern.
 
-Ein Endpunkt verwendet eine Policy mit `.RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload)`. Alles Weitere, auch die Konfigurationsschlüssel und die Admin-Seite, steht unter [Rate Limiting](../security/rate-limiting.md).
+Ein Endpunkt verwendet eine Richtlinie mit `.RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload)`. Alles Weitere, auch die Konfigurationsschlüssel und die Admin-Seite, steht unter [Rate Limiting](../security/rate-limiting.md).

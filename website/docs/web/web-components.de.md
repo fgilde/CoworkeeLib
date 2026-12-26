@@ -241,7 +241,7 @@ Benutzer mit `ApiKeys.CreatePublishable` legen ihn unter *Mein Profil › API-Sc
 
 Eine Komponente, die persönliche Daten des Besuchers zeigt (Aufträge, Einstellungen), braucht eine Anmeldung. Sie öffnet sich in einem Popup und startet mit `RequireLoginAsync()` aus einem Klick, mit `cw-sign-in` oder mit `cw.login()` von der Seite aus.
 
-1. Das Popup (`/widgets/login`, neben `cw.js`) fragt die API, ob sich die Website anmelden darf. Sie muss unter *Herkunft der Web-Komponenten* stehen, zu einem aktiven veröffentlichbaren Schlüssel irgendeines Mandanten gehören (dessen Besitzer und Organisation aktiv sind) oder die eigene der App sein. Sonst zeigt das Popup *Diese Website darf sich nicht bei {App} anmelden* und bricht ab. Beachte: Ein Benutzer eines Mandanten mit `ApiKeys.CreatePublishable` kann eine Website damit für die Benutzer aller Mandanten zulassen. Diese schützt ihre eigene Zustimmung in Schritt 3.
+1. Das Popup (`/widgets/login`, neben `cw.js`) fragt die API, ob sich die Website anmelden darf. Sie muss unter *Herkunft der Web-Komponenten* stehen, zu einem aktiven veröffentlichbaren Schlüssel irgendeines Mandanten gehören (dessen Besitzer und Mandant aktiv sind) oder die eigene der App sein. Sonst zeigt das Popup *Diese Website darf sich nicht bei {App} anmelden* und bricht ab. Beachte: Ein Benutzer eines Mandanten mit `ApiKeys.CreatePublishable` kann eine Website damit für die Benutzer aller Mandanten zulassen. Diese schützt ihre eigene Zustimmung in Schritt 3.
 2. Es meldet den Benutzer mit Code und PKCE am Auth-Server an (öffentlicher Client `widgets`), zuerst ohne Rückfrage, dann mit der Anmeldeseite im selben Fenster.
 3. Beim ersten Mal je Website fragt es *{Website} möchte {App} als {Nutzer} verwenden* mit *Erlauben* und *Ablehnen*. Die Zustimmung gilt nur für diesen Benutzer. Niemand kann für andere zustimmen, auch kein Administrator. Benutzer sehen die erlaubten Websites in ihrem Profil unter *Erlaubte Websites* und können sie dort widerrufen. Eine widerrufene Website fragt bei der nächsten Anmeldung erneut.
 4. Es schickt das Token nur an das Fenster dieser Website und schließt sich.
@@ -268,7 +268,7 @@ protected override async Task OnSessionChangedAsync()
 }
 ```
 
-`SubscribeAsync` liefert null, wenn niemand angemeldet ist, der Host kein Realtime bietet oder der Hub nicht erreichbar ist. Ein Abmelden verwirft alle Themen, abonniere sie also in `OnSessionChangedAsync` neu. Eine Verbindung mit einem veröffentlichbaren Schlüssel kann nur Themen mit `type:` und `entity:` folgen.
+`SubscribeAsync` liefert null, wenn niemand angemeldet ist, der Host kein Realtime bietet oder der Hub nicht erreichbar ist. Ein Abmelden verwirft alle Topics, abonniere sie also in `OnSessionChangedAsync` neu. Eine Verbindung mit einem veröffentlichbaren Schlüssel kann nur Topics mit `type:` und `entity:` folgen.
 
 Über den Loader öffnen die Komponenten einen WebSocket zum Hub mit dem Token in der Query (`access_token`, nur auf dem Pfad des Hubs gelesen). Das Token ist dann Teil von Anfrage-URLs, halte `access_token` also aus Proxy- und Zugriffsprotokollen heraus. Die SignalR-Assemblies werden mit dem ersten Abonnement heruntergeladen.
 

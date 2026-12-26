@@ -45,7 +45,7 @@ await notifier.NotifyAsync([reviewerId], "review.requested", "Review requested",
 - Kategorien und Einstellungen pro Benutzer, in der App und per E-Mail
 - das Verfolgen von Datensätzen (`Followable<T>`, `CoworkeeFollowButton`)
 - `INotifier.PublishAsync` für Empfänger, Verfolgende und eine Zielgruppe
-- Mails pro Benachrichtigung mit Verzögerung, Bündelung und einer Mailvorlage pro Typ
+- Mails pro Benachrichtigung mit Verzögerung, Bündelung und einer Mail-Vorlage pro Typ
 
 Wer etwas bekommt, beschreibst du mit einem [Event-Ziel](../fundamentals/event-targets.md). Es funktioniert für Benachrichtigungen, Toasts, Mails und Realtime-Events gleich. Die Empfänger werden in der Datenbank ermittelt, bei Live-Nachrichten nur unter den Benutzern, die gerade online sind:
 
@@ -84,7 +84,7 @@ jobs.Enqueue<RenderPreviewJob, RenderPreview>(new RenderPreview(asset.Id), queue
 services.AddRecurringJob<CleanupJob>("cleanup", "0 3 * * *");
 ```
 
-Eine Instanz braucht nichts weiter. Bei mehreren API-Instanzen schaltet ein Connection-String `redis` die SignalR-Backplane ein und teilt Präsenz und Cache-Invalidierung zwischen ihnen. Den Redis-Container legt der Aspire-App-Host selbst an; `UseRedis(...)` nutzt einen vorhandenen Server, `WithoutRedis()` lässt ihn weg. Antwortet Redis nicht mehr, schreiben die Dienste eine Warnung ins Log und arbeiten mit dem lokalen Stand weiter.
+Eine Instanz braucht nichts weiter. Bei mehreren API-Instanzen schaltet ein Connection-String `redis` die SignalR-Backplane ein und teilt Präsenz und Cache-Invalidierung zwischen ihnen. Den Redis-Container legt der AppHost von Aspire selbst an; `UseRedis(...)` nutzt einen vorhandenen Server, `WithoutRedis()` lässt ihn weg. Antwortet Redis nicht mehr, schreiben die Dienste eine Warnung ins Log und arbeiten mit dem lokalen Stand weiter.
 
 **Stand:** Fährt der Worker mitten in einer Kampagne herunter, bleibt sie auf `Sending` stehen und wird nicht fortgesetzt. Die Präsenzabfrage liest einen Redis-Hash pro Instanz und ist damit für eine Handvoll Instanzen gedacht.
 

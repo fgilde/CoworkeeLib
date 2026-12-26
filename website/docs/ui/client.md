@@ -387,7 +387,7 @@ protected override void OnParametersSet() => Layout.SetBare(true);   // only thi
 
 Some pages only know after loading whether they want the layout; a CMS page, for example, asks the server. Such a page gets `[LayoutAfterLoad]` (a page of the app or of the library; what counts is the page the router renders at the address). When the app starts on it, the layout shows only the page until it calls `SetBare`. A page without layout therefore never starts the app bar and the navigation, nor what they load. If the user reaches the page later inside the app, the chrome stays until the page decides.
 
-When nobody is signed in (a public CMS page), the layout does not ask the server for anything that needs a sign-in: no client settings, no themes to choose from, no permissions (`PermissionStore` returns none), no groups (`GroupScopeState`) and no realtime hub (`RealtimeClient` neither connects nor retries; signing in reloads the app). The organisation's theme (`/api/v1/themes/current`) and the anonymous reads of a page still load, so a public page has the tenant's look.
+When nobody is signed in (a public CMS page), the layout does not ask the server for anything that needs a sign-in: no client settings, no themes to choose from, no permissions (`PermissionStore` returns none), no groups (`GroupScopeState`) and no realtime hub (`RealtimeClient` neither connects nor retries; signing in reloads the app). The tenant's theme (`/api/v1/themes/current`) and the anonymous reads of a page still load, so a public page has the tenant's look.
 
 ## Calling your API
 

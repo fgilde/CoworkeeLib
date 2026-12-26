@@ -8,10 +8,10 @@ Audit-Log, Realtime, Webhooks und Elsa-Workflows arbeiten alle mit diesen Änder
 // die Form (Coworkee.Application.Events)
 public record EntityChange : IDomainEvent
 {
-    string EntityType;                       // Name des CLR-Wurzeltyps, wie in Realtime-Themen: type:{EntityType}
+    string EntityType;                       // Name des CLR-Wurzeltyps, wie in Realtime-Topics: type:{EntityType}
     string EntityId;                         // der Schlüssel, Teile durch Kommas getrennt
     ChangeAction Action;                     // Created | Updated | Deleted (auch weich) | Restored (weiches Löschen zurückgenommen)
-    IReadOnlyList<PropertyChange> Changes;   // (Property, OldValue, NewValue) als JSON, maskiert wie im Audit-Protokoll
+    IReadOnlyList<PropertyChange> Changes;   // (Property, OldValue, NewValue) als JSON, maskiert wie im Audit-Log
     ActorInfo? Actor;                        // (UserId, Name, ImpersonatorId); null für das System und anonyme Datensätze
     DateTimeOffset At; string? Reason; string? CorrelationId; Guid? TenantId;
 }

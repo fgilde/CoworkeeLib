@@ -108,7 +108,7 @@ Dieselben Optionen als Abschnitt je Schema unter `Coworkee:Auth:External:Provide
 
 Die Secrets gehören in Umgebungsvariablen des Auth-Servers (`Coworkee__Auth__External__Providers__google__ClientSecret`) oder einen Secret-Speicher, nicht in `appsettings.json`.
 
-## Mit dem Aspire-App-Host
+## Mit dem Aspire-AppHost
 
 Der AppHost richtet die Anbieter am Auth-Server ein und gibt ihre Zugangsdaten als Parameter weiter:
 
@@ -150,7 +150,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project s
 
 ## Auf der Admin-Seite
 
-Die Karte *Wie sich Benutzer anmelden* findest du unter *Administration > Identität > Anmeldung*, Tab *Methoden*. Sie führt das Passwort und jeden Anmeldeanbieter auf. Den Tab sehen Administratoren des System-Mandanten mit `Settings.Manage`.
+Die Karte *Wie sich Benutzer anmelden* findest du unter *Administration > Identität > Anmeldung*, Reiter *Methoden*. Sie führt das Passwort und jeden Anmeldeanbieter auf. Den Reiter sehen Administratoren des System-Mandanten mit `Settings.Manage`.
 
 Jede Zeile zeigt Symbol, Name, Typ und Beschriftung der Schaltfläche des Anbieters, einen Chip *Aus dem Code* (mit Schloss) oder *Hier hinzugefügt* und einen Schalter, der den Anbieter als [Anmeldemethode](#anmeldemethoden) ein- oder ausschaltet. Zieh eine Zeile am Griff, um ihre Schaltfläche zu verschieben (oder nimm *Nach oben* und *Nach unten* in ihrem Menü); die Reihenfolge wird sofort gespeichert. Änderungen anderer Administratoren erscheinen live in der Liste.
 
@@ -235,13 +235,13 @@ Sind sie nicht gesetzt, bleiben die Schaltflächen wie bisher: nur Text, ohne Sy
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }
 ```
 
-Der Stil der Schaltflächen gehört zu jedem Design. Du bearbeitest ihn im Tab *Darstellung*, im Abschnitt *Schaltflächen der Anmeldeanbieter* eines Designs:
+Der Stil der Schaltflächen gehört zu jedem Design. Du bearbeitest ihn im Reiter *Darstellung*, im Abschnitt *Schaltflächen der Anmeldeanbieter* eines Designs:
 
 - was die Schaltflächen zeigen: *Wie bisher*, *Symbol und Text*, *Nur Symbol*, *Nur Text*
 - ihre Farben: *Wie bisher*, *Neutral*, *Markenfarben*
 - wo sie stehen (`ProviderPlacement`): *Über dem Passwortformular* oder *Unter dem Passwortformular*, dann nach der Zeile *Oder anmelden mit*
 
-*Unter Darstellung ändern* im Tab *Methoden* führt dorthin und öffnet das aktive Design bei diesem Abschnitt. Ein [benanntes Design](sign-in-pages.md#designs-je-theme) hat seinen eigenen Stil: `ProviderButtons`, `ProviderButtonColors` und `ProviderPlacement` in seinem Eintrag unter `Design:Designs`. Im AppHost setzt du den Stil mit `options.SignIn.ProviderButtons` und `options.SignIn.ProviderButtonColors`; Apps aus dem Template mit Anmeldeanbietern starten mit `IconAndText`.
+*Unter Darstellung ändern* im Reiter *Methoden* führt dorthin und öffnet das aktive Design bei diesem Abschnitt. Ein [benanntes Design](sign-in-pages.md#designs-je-theme) hat seinen eigenen Stil: `ProviderButtons`, `ProviderButtonColors` und `ProviderPlacement` in seinem Eintrag unter `Design:Designs`. Im AppHost setzt du den Stil mit `options.SignIn.ProviderButtons` und `options.SignIn.ProviderButtonColors`; Apps aus dem Template mit Anmeldeanbietern starten mit `IconAndText`.
 
 Eine eigene Anmeldeseite rendert die Schaltflächen mit der Partial-View `_Providers` (Modell `ProviderButtonsModel`), siehe [Anmeldeseiten](sign-in-pages.md#eigene-designs).
 

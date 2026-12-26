@@ -2,7 +2,7 @@
 
 [n8n](https://n8n.io/) ist Workflow-Automatisierung im Browser. Es hat Hunderte Konnektoren (Mail, Slack, Teams, ERP- und CRM-Systeme, Datenbanken, KI-Modelle), die Administratoren ohne Deployment miteinander verbinden. `options.UseN8n()` startet n8n neben der App, meldet dich über den Auth-Server der App an und gibt n8n die Adressen und Zugangsdaten, die es braucht.
 
-**n8n oder Workflows (Elsa)?** Mit n8n verbindest du *andere* Systeme: eine Mail senden, wenn eine Bestellung verschickt wird, in einen Chat schreiben, Kunden in ein CRM übernehmen, eine KI-Kette über ein Dokument laufen lassen. All das bauen und ändern Administratoren selbst. Die *eigenen* Geschäftsprozesse der App (Freigaben, Zustandsautomaten, lange laufende Prozesse auf ihren Daten, mit Berechtigungen und Audit) gehören in [Workflows](../modules/workflows.md) und Elsa: Sie sind Code der App, mit ihr versioniert und getestet.
+**n8n oder Workflows (Elsa)?** Mit n8n verbindest du *andere* Systeme: eine Mail senden, wenn eine Bestellung verschickt wird, in einen Chat schreiben, Kunden in ein CRM übernehmen, eine KI-Kette über ein Dokument laufen lassen. All das bauen und ändern Administratoren selbst. Die *eigenen* Geschäftsprozesse der App (Genehmigungen, Zustandsautomaten, lange laufende Prozesse auf ihren Daten, mit Berechtigungen und Audit) gehören in [Workflows](../modules/workflows.md) und Elsa: Sie sind Code der App, mit ihr versioniert und getestet.
 
 ## Einschalten
 

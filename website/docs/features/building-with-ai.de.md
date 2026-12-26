@@ -21,7 +21,7 @@ In einer Coworkee-App schreibt der Agent diese Teile nicht. Sie kommen mit den P
 | Realtime | `[Realtime]` an der Entity, und offene Tabellen und Detailseiten laden neu, wenn jemand anderes sie ändert ([Realtime](realtime.md)) |
 | Workflows und Genehmigungen | [Zustände, Übergänge, Genehmigungen](../modules/workflows.md) mit Fristen, Erinnerungen und Eskalation |
 | Suche, Berichte, Dateien | [globale Suche](../web/global-search.md), [Berichte und Dashboards](reporting.md) im Browser gebaut, [Dateiablage](../modules/files.md) mit Vorschau |
-| Benachrichtigungen, Mail, Sprachen | die Glocke mit Push und Sammelmail, Mailvorlagen, die Oberfläche in 23 [Sprachen](localization.md) |
+| Benachrichtigungen, Mail, Sprachen | die Glocke mit Push und Sammelmail, Mail-Vorlagen, die Oberfläche in 23 [Sprachen](localization.md) |
 | Admin-Oberfläche | Benutzer, Rollen, Einstellungen, Themes, Sprachen, Übersetzungen, Audit-Log, Backups, API-Schlüssel |
 | MCP und API-Schlüssel | jede App ist ein [MCP-Server](../modules/mcp.md) unter `/mcp`, angemeldet mit persönlichen [API-Schlüsseln](../security/api-keys.md) |
 

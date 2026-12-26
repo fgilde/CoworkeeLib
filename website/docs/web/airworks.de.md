@@ -133,13 +133,13 @@ Verfügbar sind `inbox`, `web`, `chat`, `sparkles`, `smartToy`, `notifications`,
 
 ### Realtime
 
-`coworkee.realtime` verbindet sich beim ersten Abonnement mit dem Realtime-Hub der App (SignalR über den BFF). Nach einem Wiederverbinden abonniert es alle Themen erneut:
+`coworkee.realtime` verbindet sich beim ersten Abonnement mit dem Realtime-Hub der App (SignalR über den BFF). Nach einem Wiederverbinden abonniert es alle Topics erneut:
 
 ```ts
 const stop = coworkee.realtime.subscribe('type:Order', ({ type, payload }) => reload());
 ```
 
-Der Desktop selbst folgt dem Thema des Benutzers: Neue Benachrichtigungen erscheinen als Hinweis, und eine anderswo beendete Sitzung wird abgemeldet. Außerdem folgt er den Berechtigungs-Themen, sodass Apps sofort erscheinen oder verschwinden, wenn sich Rollen oder Berechtigungen ändern. Chat und Anwesenheit, die Benachrichtigungs-App und `entityApp({ liveType })` folgen ihren Themen, solange ihr Fenster offen ist.
+Der Desktop selbst folgt dem Topic des Benutzers: Neue Benachrichtigungen erscheinen als Hinweis, und eine anderswo beendete Sitzung wird abgemeldet. Außerdem folgt er den Berechtigungs-Topics, sodass Apps sofort erscheinen oder verschwinden, wenn sich Rollen oder Berechtigungen ändern. Chat und Anwesenheit, die Benachrichtigungs-App und `entityApp({ liveType })` folgen ihren Topics, solange ihr Fenster offen ist.
 
 ### Berichtsdesigner
 
@@ -344,7 +344,7 @@ image.append(mudExFrame('mudex-file-display',
 
 ### 8. Realtime
 
-Entities mit `[Realtime]` melden ihre Änderungen auf dem Thema `type:{Entity}` an alle, die sie lesen dürfen. Folge dem Thema, solange das Fenster offen ist. `subscribe` gibt die Funktion zurück, mit der du das Abonnement beendest:
+Entities mit `[Realtime]` melden ihre Änderungen auf dem Topic `type:{Entity}` an alle, die sie lesen dürfen. Folge dem Topic, solange das Fenster offen ist. `subscribe` gibt die Funktion zurück, mit der du das Abonnement beendest:
 
 ```ts
 onClose(coworkee.realtime.subscribe(realtimeTopics.type('Product'), () => void show()));

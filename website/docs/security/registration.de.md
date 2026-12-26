@@ -26,7 +26,7 @@ Du findest diese Einstellungen unter **Administration > Einstellungen > Accounts
 | `Account.AllowRegistration` | `false` | zeigt den Assistenten und den Link *Konto erstellen*; externe Anmeldungen dürfen Konten anlegen |
 | `Account.RegistrationRequiresActivation` | `true` | neue Konten bleiben inaktiv, bis ein Administrator sie freischaltet; Administratoren werden benachrichtigt (wenn `Coworkee.Notifications` im Auth-Host läuft) |
 | `Account.RegistrationRequiresEmailConfirmation` | `true` | der Benutzer bestätigt die Adresse mit dem Link aus der Mail vor der ersten Anmeldung |
-| `Auth.SignInMethods` | nicht gesetzt | das Passwort und die [Anmeldeanbieter](sign-in-providers.md), die die Anmeldeseite anbietet; auf der Seite *Anmeldung*, Tab *Methoden*, siehe [Anmeldemethoden zur Laufzeit](#anmeldemethoden-zur-laufzeit) |
+| `Auth.SignInMethods` | nicht gesetzt | das Passwort und die [Anmeldeanbieter](sign-in-providers.md), die die Anmeldeseite anbietet; auf der Seite *Anmeldung*, Reiter *Methoden*, siehe [Anmeldemethoden zur Laufzeit](#anmeldemethoden-zur-laufzeit) |
 | `Auth.SkipToSingleProvider` | `false` | die Anmeldeseite schickt Besucher direkt zum Anbieter, wenn er die einzige Anmeldemethode ist |
 | `Auth.LoginMode` | `External:Mode` (`Both`) | die frühere Einstellung der Anmeldemethoden, verwendet, solange `Auth.SignInMethods` nicht gesetzt ist; sie ist nur definiert, wenn ein Anbieter in der Konfiguration steht |
 
@@ -60,7 +60,7 @@ Standardwerte für eine neue Installation kommen aus der Konfiguration, zum Beis
 | Einstellung | Bedeutung |
 |---|---|
 | `RequireAddress` | Straße, PLZ, Ort und Land sind in Schritt 2 Pflicht (das ist der Standard der eingebauten Adressfelder; eine Änderung auf der Seite *Benutzerfelder* hat Vorrang) |
-| `NameEntry` | `Separate` (Standard): Vor- und Nachname als zwei Felder; `Single`: ein Feld *Vollständiger Name*, beim ersten Leerzeichen geteilt; auch auf der Seite *Anmeldung*, Tab *Registrierung* |
+| `NameEntry` | `Separate` (Standard): Vor- und Nachname als zwei Felder; `Single`: ein Feld *Vollständiger Name*, beim ersten Leerzeichen geteilt; auch auf der Seite *Anmeldung*, Reiter *Registrierung* |
 | `AllowedEmails` | Muster mit `*`; zu einem davon muss die Adresse passen, damit sich jemand registrieren kann; leer erlaubt alle |
 | `Password` | die `PasswordOptions` von ASP.NET Core Identity; die Standards der [Passwortregel-Einstellungen](clients.md#passwortregeln-und-sperre), die für jedes Passwort gelten, auch für die von Admins gesetzten |
 | `RequireDocuments` | zeigt die Dokument-Uploads |
@@ -70,9 +70,9 @@ Admins bearbeiten dieselben Werte unter **Einstellungen > App-Einstellungen > Re
 
 - *Für den Benutzer sichtbar*: Name und Hinweis, in jeder Sprache.
 - *Übersetzungen (optional)*: nur für mehrsprachige Apps. Es gibt eine Zeile je Sprache, beschriftet mit *Übersetzung für Deutsch* und so weiter; Benutzer dieser Sprache sehen sie statt des Texts darüber.
-- *Upload*: ob das Dokument Pflicht ist, die erlaubten Dateitypen (per Suche über alle bekannten MIME-Typen oder als ganze Gruppe) und die größte Datei.
+- *Hochladen*: ob das Dokument Pflicht ist, die erlaubten Dateitypen (per Suche über alle bekannten MIME-Typen oder als ganze Gruppe) und die größte Datei.
 
-Auf der Admin-Seite **Anmeldung** (Tab *Registrierung*) enthält die Karte *Dokumente bei der Registrierung* dieselben Werte. Der Schalter *Neue Benutzer nach Dokumenten fragen* schaltet den Schritt ein. Darunter stehen die angeforderten Dokumente als Liste von Regeln, eine Zeile je Dokument (*Reisepass · Pflicht · Bild, PDF-Dokument · bis 10 MB*).
+Auf der Admin-Seite **Anmeldung** (Reiter *Registrierung*) enthält die Karte *Dokumente bei der Registrierung* dieselben Werte. Der Schalter *Neue Benutzer nach Dokumenten fragen* schaltet den Schritt ein. Darunter stehen die angeforderten Dokumente als Liste von Regeln, eine Zeile je Dokument (*Reisepass · Pflicht · Bild, PDF-Dokument · bis 10 MB*).
 
 *Dokument anfordern* fügt eines hinzu, ein Klick auf eine Zeile bearbeitet es. Beides öffnet einen Dialog mit Name, Hinweis, erlaubten Dateitypen (eine Liste von Chips, gesucht nach Name, Endung oder MIME-Typ oder als Gruppe hinzugefügt), größter Datei in KB, MB oder GB und den Namen in anderen Sprachen. Ist kein Dokument angefordert, überspringt die Registrierung den Schritt, auch bei eingeschaltetem Schalter. Du lädst hier selbst nichts hoch; du legst nur fest, was neue Benutzer hochladen müssen.
 
@@ -138,7 +138,7 @@ Administratoren finden solche Konten unter **Administration > Benutzer** (Spalte
 
 ### Anmeldemethoden zur Laufzeit
 
-Die Anmeldeseite bietet das Passwort und die Anmeldeanbieter an, die die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) nennt. Administratoren schalten sie ein und aus, und zwar unter **Administration > Identität > Anmeldung**, Tab *Methoden*. Dort können sie auch Anbieter hinzufügen, ordnen und testen: siehe [Anmeldemethoden](sign-in-providers.md#anmeldemethoden). Die Einstellung ist immer definiert; auf der allgemeinen Einstellungsseite erscheint sie nicht mehr.
+Die Anmeldeseite bietet das Passwort und die Anmeldeanbieter an, die die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) nennt. Administratoren schalten sie ein und aus, und zwar unter **Administration > Identität > Anmeldung**, Reiter *Methoden*. Dort können sie auch Anbieter hinzufügen, ordnen und testen: siehe [Anmeldemethoden](sign-in-providers.md#anmeldemethoden). Die Einstellung ist immer definiert; auf der allgemeinen Einstellungsseite erscheint sie nicht mehr.
 
 Solange `Auth.SignInMethods` nicht gesetzt ist, gelten die bisherigen Anmeldemethoden weiter: das gespeicherte `Auth.LoginMode`, sonst `External:Mode`. Eine aktualisierte App bietet also dasselbe an wie vorher, bis jemand die Methoden auf der Seite *Anmeldung* speichert:
 

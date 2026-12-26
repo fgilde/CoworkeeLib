@@ -209,7 +209,7 @@ Example: the manager of group P (sub-group S, sibling top group Q out of reach) 
 
 ```http
 PUT /api/v1/data-filters  { "entitySet": "Shipments", "layer": "Group", "layerKey": "<S>", "query": "…" }  → 200
-PUT /api/v1/data-filters  { "entitySet": "Shipments", "layer": "Group", "layerKey": "<P>", "query": "…" }  → 403 data_filters.forbidden (set above him)
+PUT /api/v1/data-filters  { "entitySet": "Shipments", "layer": "Group", "layerKey": "<P>", "query": "…" }  → 403 data_filters.forbidden (set above them)
 PUT /api/v1/data-filters  { "entitySet": "Shipments", "layer": "Group", "layerKey": "<Q>", "query": "…" }  → 403 data_filters.forbidden (same answer as an unknown id)
 GET /api/v1/data-filters?layer=Group                                                                       → the filters of P and S
 GET /api/v1/data-filters?layer=Role                                                                        → 403 (with ManageRoles only)
@@ -219,7 +219,7 @@ Without the identity module `IDataFilterReach` is tenant-wide (the OData module 
 
 ```csharp
 var reach = await dataFilterReach.GetAsync(ct);                               // read once per request
-if (!reach.TenantWide && !reach.Editable.Contains(groupId)) return Forbidden; // not a group below his top groups
+if (!reach.TenantWide && !reach.Editable.Contains(groupId)) return Forbidden; // not a group below their top groups
 var visible = reach.TenantWide ? filters : filters.Where(f => reach.Readable.Contains(f.GroupId));
 ```
 

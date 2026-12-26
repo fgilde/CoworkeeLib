@@ -74,7 +74,7 @@ services.AddSingleton<IAttachmentScanner, PdfOnlyScanner>();
 
 Ein weich gelöschter Datensatz behält seine Dateien; wird er wiederhergestellt, sind sie wieder da. Ist die Zeile endgültig weg (durch das [Aufbewahrungsziel](retention.md) `soft-deleted` oder ein hartes Löschen), löscht das Aufbewahrungsziel `orphaned-attachments` ihre Dateien samt Blobs. Dateien, die jünger als ein Tag sind, lässt es stehen, weil ihr Datensatz vielleicht gerade erst entsteht. Löscht deine App einen Datensatz endgültig und sollen die Dateien sofort weg, ruf `DeleteAllAsync` auf.
 
-## Echtzeit und personenbezogene Daten
+## Realtime und personenbezogene Daten
 
 Wird ein Anhang hinzugefügt, ersetzt oder gelöscht, geht nach dem Commit eine Nachricht über das Realtime-Topic `attachments:{entityType}:{entityId}` (`AttachmentTopics.Record`). Abonnieren darf es, wer mindestens einen Slot des Datensatzes lesen darf; das ist dieselbe Prüfung wie beim Listen-Endpunkt.
 

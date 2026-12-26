@@ -19,7 +19,7 @@ Jedes Datum stammt aus der Git-Historie der beteiligten Repositories.
 | Mai 2022 | Symvopath startet auf dem Template, mit .NET 6 (erste Commits am 13. und 16. Mai 2022). |
 | November 2022 | .NET 7 im Template und in Symvopath; Symvopath wird auf AWS deployt (28. November 2022). |
 | Dezember 2022 | Die Solution heißt ab jetzt Coworkee (30. Dezember 2022). |
-| 2023 und 2024 | .NET 8 (November 2023), Mailvorlagen (Januar 2024), dann .NET 9, ein Aspire-AppHost und Anmeldung über Keycloak (Dezember 2024). |
+| 2023 und 2024 | .NET 8 (November 2023), Mail-Vorlagen (Januar 2024), dann .NET 9, ein Aspire-AppHost und Anmeldung über Keycloak (Dezember 2024). |
 | 2025 | Erste Pläne, das Template in Module aufzuteilen (September 2025), .NET 10 (November 2025). |
 | Oktober 2026 | Die Pakete, die CLI und Coworkee Studio werden öffentlich; Version 0.0.1.11 ist am 9. Oktober 2026 das erste getaggte Release. |
 

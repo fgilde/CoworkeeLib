@@ -45,7 +45,7 @@ dotnet run --project src/MyApp.AppHost
 
 ![The home page of the demo app](../assets/screenshots/home.png){ .shot }
 
-The migration service applies the migrations and seeds the users before the other services start; users and passwords are listed in the solution's `LOGIN.md` (they come from `src/MyApp.Migrations/DemoUsers.cs`). The sign-in page also offers **Sign in with Keycloak**, with the same users and passwords.
+The migrations service applies the migrations and seeds the users before the other services start; users and passwords are listed in the solution's `LOGIN.md` (they come from `src/MyApp.Migrations/DemoUsers.cs`). The sign-in page also offers **Sign in with Keycloak**, with the same users and passwords.
 
 ![Sign-in page with Keycloak](../assets/screenshots/login.png){ .shot }
 

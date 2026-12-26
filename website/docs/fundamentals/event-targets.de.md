@@ -172,14 +172,14 @@ Dasselbe geht aus Code oder einem anderen Client mit `POST /api/v1/notifications
 
 `IEventTargetResolver` (implementiert in Coworkee.Identity) löst Ziele im aktuellen Mandanten auf. Ein Ziel kann das nur weiter einschränken, nie darüber hinausgehen:
 
-- **Realtime und Toasts** (`TopicsAsync`): `All` geht einmal an das Thema des Mandanten `tenant:events`, `Global` an `global:events`, `Current` an das Thema der Sitzung (`session:{sid}`, oder an das eigene Thema des Benutzers, wenn es keine Sitzung gibt, etwa in einem Job). Bei jedem anderen Ziel fragt Coworkee zuerst die [Anwesenheit](../modules/realtime.md#anwesenheit) nach den Benutzern des Mandanten, die online sind, und wertet das Ziel nur für sie aus. Jeder von ihnen bekommt das Event auf seinem Thema `user:{id}`. Der Aufwand hängt deshalb davon ab, wie viele Benutzer online sind, nicht von der Größe des Mandanten.
+- **Realtime und Toasts** (`TopicsAsync`): `All` geht einmal an das Topic des Mandanten `tenant:events`, `Global` an `global:events`, `Current` an das Topic der Sitzung (`session:{sid}`, oder an das eigene Topic des Benutzers, wenn es keine Sitzung gibt, etwa in einem Job). Bei jedem anderen Ziel fragt Coworkee zuerst die [Anwesenheit](../modules/realtime.md#anwesenheit) nach den Benutzern des Mandanten, die online sind, und wertet das Ziel nur für sie aus. Jeder von ihnen bekommt das Event auf seinem Topic `user:{id}`. Der Aufwand hängt deshalb davon ab, wie viele Benutzer online sind, nicht von der Größe des Mandanten.
 - **Gespeicherte Benachrichtigungen und Mails** (`UsersAsync`): die aktiven Benutzer des Mandanten, in einer Abfrage. Benutzer-IDs (auch mit `Current` und `Except` von IDs) brauchen keine Datenbank und werden unverändert übernommen, wie es `NotifyAsync` schon immer macht.
 
-Benutzer anderer Mandanten und inaktive Benutzer sind nie dabei, auch wenn ein `IAudienceResolver` sie liefert. Themen werden weiterhin beim Abonnieren geprüft: Ein Client kann nur seinem eigenen Benutzer- und Sitzungsthema, `tenant:events` seines Mandanten und `global:events` folgen.
+Benutzer anderer Mandanten und inaktive Benutzer sind nie dabei, auch wenn ein `IAudienceResolver` sie liefert. Topics werden weiterhin beim Abonnieren geprüft: Ein Client kann nur seinem eigenen Benutzer- und Sitzungsthema, `tenant:events` seines Mandanten und `global:events` folgen.
 
 ## Realtime-Events für ein Ziel
 
-`RealtimeEvents` veröffentlicht an ein Ziel statt an ein Thema. In einer Unit of Work mit offenen Änderungen wird das Event nach dem Commit gesendet (bei einem Rollback gar nicht), sonst sofort:
+`RealtimeEvents` veröffentlicht an ein Ziel statt an ein Topic. In einer Unit of Work mit offenen Änderungen wird das Event nach dem Commit gesendet (bei einem Rollback gar nicht), sonst sofort:
 
 ```csharp
 internal sealed class ApproveOrderHandler(AppDbContext db, RealtimeEvents events) : IHandler<ApproveOrder, Result>
@@ -194,7 +194,7 @@ internal sealed class ApproveOrderHandler(AppDbContext db, RealtimeEvents events
 }
 ```
 
-Clients bekommen es auf den Themen, denen sie ohnehin folgen (`user:{id}`, `tenant:events`, `global:events`, `session:{sid}`). Eine Blazor-Seite abonniert eines davon mit `RealtimeClient.SubscribeAsync` und prüft den `Type`. Wie jede Realtime-Nachricht geht es an alle, die zum Ziel gehören. Sende also IDs und was sich geändert hat, aber keine Daten, die einige davon nicht sehen dürfen.
+Clients bekommen es auf den Topics, denen sie ohnehin folgen (`user:{id}`, `tenant:events`, `global:events`, `session:{sid}`). Eine Blazor-Seite abonniert eines davon mit `RealtimeClient.SubscribeAsync` und prüft den `Type`. Wie jede Realtime-Nachricht geht es an alle, die zum Ziel gehören. Sende also IDs und was sich geändert hat, aber keine Daten, die einige davon nicht sehen dürfen.
 
 ## Typisierte Events
 
@@ -210,7 +210,7 @@ await events.PublishAsync(EventTarget.Permission(OrderPermissions.View), new Ord
 In Blazor abonniert `RealtimeClient.On<T>` das Event und deserialisiert es für dich. Referenzzählung, Neuverbinden und erneutes Abonnieren funktionieren wie bei `SubscribeAsync`:
 
 ```csharp
-// ein Event des Servers: auf jedem Thema, auf dem ein Ziel diesen Benutzer erreicht (sein eigenes, tenant:events, global:events, seine Sitzung)
+// ein Event des Servers: auf jedem Topic, auf dem ein Ziel diesen Benutzer erreicht (sein eigenes, tenant:events, global:events, seine Sitzung)
 await using var approved = await Realtime.On<OrderApproved>(e => InvokeAsync(() => Snackbar.Add(L["Order {0} approved", e.Number])));
 
 // Änderungen an Entities: OrderDto folgt type:Order (der Name ohne "Dto"), mit wer und wann; skipOwn lässt eigene Änderungen aus

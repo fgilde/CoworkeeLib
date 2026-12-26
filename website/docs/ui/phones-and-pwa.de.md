@@ -89,7 +89,7 @@ Das Template fügt diese Zeile ein, wenn `pwa` und `notifications` an sind. Ohne
 
 Der öffentliche Schlüssel ist der unkomprimierte P-256-Punkt, der private der 32-Byte-Skalar, beide base64url. `npx web-push generate-vapid-keys` gibt ein Paar in genau diesem Format aus. Behalte das Paar: Mit einem neuen bekommt kein abonniertes Gerät mehr Nachrichten, bis sein Benutzer Push wieder einschaltet. Ohne `Subject` bekommen die Push-Dienste `PublicAppUrl` als Kontakt. Die Seite *App-Einstellungen* zeigt das Paar nicht an.
 
-Benutzer schalten Push pro Gerät auf der Benachrichtigungsseite ein und aus (oder im Tab *Benachrichtigungen* der Kontoseite). Die Karte dort listet ihre Geräte auf, und sie können alte entfernen. Ohne Schlüssel bleibt die Karte verborgen.
+Benutzer schalten Push pro Gerät auf der Benachrichtigungsseite ein und aus (oder im Reiter *Benachrichtigungen* der Kontoseite). Die Karte dort listet ihre Geräte auf, und sie können alte entfernen. Ohne Schlüssel bleibt die Karte verborgen.
 
 Die API dahinter:
 

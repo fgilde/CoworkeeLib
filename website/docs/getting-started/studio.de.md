@@ -40,7 +40,7 @@ Hier beginnst du eine neue App, öffnest eine Spezifikation (eine `.json` aus de
 
 #### Mit einer Vorlage starten
 
-Hier stehen die [Startvorlagen](gallery.md) als Karten, mit Suchfeld und Tag-Filter: ERP, HR-Selfservice, Reparaturwerkstatt, Recruiting, CRM, Helpdesk, Asset-Portal, kleiner Shop, Events und Anträge mit Freigabe, jede mit ihren Abläufen. Ein Klick füllt alle Seiten des Assistenten mit dieser Spezifikation und öffnet *Grundlagen*. Ab da ist es deine App: Benenne sie um und ändere, was du willst.
+Hier stehen die [Startvorlagen](gallery.md) als Karten, mit Suchfeld und Tag-Filter: ERP, HR-Selfservice, Reparaturwerkstatt, Recruiting, CRM, Helpdesk, Asset-Portal, kleiner Shop, Events und Anträge mit Genehmigung, jede mit ihren Abläufen. Ein Klick füllt alle Seiten des Assistenten mit dieser Spezifikation und öffnet *Grundlagen*. Ab da ist es deine App: Benenne sie um und ändere, was du willst.
 
 ![Mit einer Vorlage starten](../assets/screenshots/studio-gallery-light-de.webp)
 

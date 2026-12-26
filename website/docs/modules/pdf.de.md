@@ -20,7 +20,7 @@ Lege für die Tabelle `cw.PdfTemplates` eine Migration an. Das Template erledigt
 
 Der Blazor-Client braucht nichts weiter. Admin-Seite, Navigationseintrag, die Einträge der Export-Menüs und die Aktionen *Herunterladen als…* gehören zu `Coworkee.Client.Blazor` und erscheinen, sobald der Server das Modul hat.
 
-Der [Aspire-AppHost](../hosting/aspire.md#infrastruktur-aus-den-paketen) fügt mit dem ersten Dienst, der `Coworkee.Pdf` verwendet, den Gotenberg-Container `gotenberg` hinzu. Dessen Adresse übergibt er diesen Diensten (nicht den Migrationen) als `ConnectionStrings:gotenberg`. Siehe [Gotenberg im AppHost](#gotenberg-im-app-host).
+Der [Aspire-AppHost](../hosting/aspire.md#infrastruktur-aus-den-paketen) fügt mit dem ersten Dienst, der `Coworkee.Pdf` verwendet, den Gotenberg-Container `gotenberg` hinzu. Dessen Adresse übergibt er diesen Diensten (nicht den Migrationen) als `ConnectionStrings:gotenberg`. Siehe [Gotenberg im AppHost](#gotenberg-im-apphost).
 
 ## Vorlagen im Code
 
@@ -228,7 +228,7 @@ Detailseiten verwenden dasselbe Menü:
 
 Die Komponente liegt in `@using Coworkee.Client.Blazor.Components.Documents`. Die Schaltfläche zeigt nichts an, wenn es keine Vorlage gibt, der Benutzer den Datenbestand nicht sehen darf oder die App kein Pdf-Modul hat. Mit `IconOnly`, `Variant`, `Color`, `Size` und `Class` gestaltest du sie.
 
-## Gotenberg im App-Host
+## Gotenberg im AppHost
 
 | | |
 |---|---|

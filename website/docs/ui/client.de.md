@@ -77,7 +77,7 @@ Die oberste Gruppe `NavigationGroups.Api` (**API**) enthält die Einträge für 
 
 Das Menü ist ein `MudExTreeView`: Gruppen sind Knoten, das Filterfeld hebt Treffer hervor und öffnet ihre Gruppen, und die Ansicht lässt sich zwischen Baum, Liste und flacher Liste umschalten. Ist die Navigation angeheftet, bleibt sie als Symbolstreifen unter der App-Leiste stehen, und die Menüschaltfläche verbreitert sie. Ist sie nicht angeheftet, öffnet sie sich als Overlay und verschwindet wieder. Ein zweiter Schalter legt fest, ob eine oder mehrere Gruppen offen bleiben. Beides speichert der Browser.
 
-Einträge mit `HostOnly: true` betreffen die ganze Installation und erscheinen nur für Benutzer des System-Mandanten. In der Bibliothek sind das Mandanten, Editionen, Anwendungen, Scopes, Dienste und Backups. Auch die Einstellungsseite zeigt ihre typisierten Tabs und den Tab System nur dort. Den Mandanten erfährt der Client aus `/bff/user` (`SystemTenant`, aus dem Claim `system_tenant` des Auth-Servers); Sitzungen aus der Zeit vor diesem Claim zeigen alles wie bisher.
+Einträge mit `HostOnly: true` betreffen die ganze Installation und erscheinen nur für Benutzer des System-Mandanten. In der Bibliothek sind das Mandanten, Editionen, Anwendungen, Scopes, Dienste und Backups. Auch die Einstellungsseite zeigt ihre typisierten Reiter und den Reiter System nur dort. Den Mandanten erfährt der Client aus `/bff/user` (`SystemTenant`, aus dem Claim `system_tenant` des Auth-Servers); Sitzungen aus der Zeit vor diesem Claim zeigen alles wie bisher.
 
 Geht es nur um die Oberfläche, kann ein Eintrag selbst entscheiden: `Visible: sp => sp.GetRequiredService<MyTips>().HasAnyAsync()` blendet ihn aus, wenn der Callback false liefert. Menü und Befehlspalette rufen ihn bei jedem Aufbau auf (nach der Anmeldung, nach Änderungen an Berechtigungen und Features). Er sollte deshalb schnell sein und zwischenspeichern, was er lädt. Das blendet den Eintrag nur aus. Muss der Server die Regel durchsetzen, verwende eine [berechnete Berechtigung](../security/permissions.md#berechnete-berechtigungen).
 
@@ -202,7 +202,7 @@ Jeder Eintrag hat einen Öffnungsmodus (`NavOpenMode`): *Standard*, *Im Layout* 
 
 Aus der Adresse übernimmt die Seite nur den Schlüssel des Eintrags und zeigt dessen Ziel aus der Navigation des aktuellen Benutzers. Eine Adresse aus dem Query-String wird nie in den Rahmen geladen. *Diesen Eintrag der Navigation gibt es nicht, oder Sie dürfen ihn nicht öffnen.* erscheint in diesen Fällen: Der Benutzer darf den Eintrag nicht sehen (*Sichtbar für*, Berechtigungen, ein Ziel, das er nicht öffnen darf), der Schlüssel ist unbekannt, oder der Eintrag öffnet sich nicht im Layout.
 
-Der Rahmen bekommt die Sandbox des Einbettungs-Widgets (`allow-scripts allow-same-origin allow-popups allow-forms`; eine andere Website bekommt außerdem keinen Referrer). Nur eine im Code beigetragene Seite des eigenen Servers der App läuft ohne Sandbox, damit die API-Referenz funktioniert. Eigene Links laufen immer in der Sandbox, auch auf dem Origin der App.
+Der Rahmen bekommt die Sandbox des Einbettungs-Widgets (`allow-scripts allow-same-origin allow-popups allow-forms`; eine andere Website bekommt außerdem keinen Referrer). Nur eine im Code angelegte Seite des eigenen Servers der App läuft ohne Sandbox, damit die API-Referenz funktioniert. Eigene Links laufen immer in der Sandbox, auch auf dem Origin der App.
 
 Die Seite folgt der Navigation: Wird ein Eintrag geändert oder entfernt, aktualisiert sie sich sofort. Wie jede Seite der Bibliothek kannst du sie mit `Pages.Replace("view", "/frame")` verlegen. Mit `Pages.Disable("view")` öffnen sich solche Einträge so, wie sie sind, im selben Tab.
 
@@ -353,7 +353,7 @@ Jede Methode liefert eine neue Instanz. Eigene Dialoge bekommen dieselben Option
 
 ### Dialogoptionen für Administratoren
 
-Mit `public override bool AdminEditable => true;` bekommt die Navigation *Administration → Benutzeroberfläche → Dialogoptionen* (`/cw/admin/dialog-options`, `Settings.Manage`, nur System-Mandant). Die Seite hat je Teil einen Tab mit allen Optionen in einem Objekteditor. *Vorschau* öffnet einen Dialog damit, *Auf die Optionen der App zurücksetzen* macht die Änderungen rückgängig.
+Mit `public override bool AdminEditable => true;` bekommt die Navigation *Administration → Benutzeroberfläche → Dialogoptionen* (`/cw/admin/dialog-options`, `Settings.Manage`, nur System-Mandant). Die Seite hat je Teil einen Reiter mit allen Optionen in einem Objekteditor. *Vorschau* öffnet einen Dialog damit, *Auf die Optionen der App zurücksetzen* macht die Änderungen rückgängig.
 
 Gespeichert werden nur Teile, die von der App abweichen, in der globalen Einstellung `Dialogs.Options` (JSON je Teil, z. B. `{"Small":{"maxWidth":"Large"}}`). Ein gespeicherter Teil ersetzt den Teil der App ganz, ein Side-Sheet öffnet sich trotzdem auf der angeklickten Seite. Gespeicherte Werte erreichen offene Seiten sofort. Ohne `AdminEditable` (Standard) erscheint die Seite nicht im Menü, und die Einstellung wird ignoriert.
 
@@ -387,7 +387,7 @@ protected override void OnParametersSet() => Layout.SetBare(true);   // nur dies
 
 Manche Seiten wissen erst nach dem Laden, ob sie das Layout wollen; eine CMS-Seite zum Beispiel fragt den Server. Eine solche Seite bekommt `[LayoutAfterLoad]` (eine Seite der App oder der Bibliothek; es zählt die Seite, die der Router unter der Adresse rendert). Startet die App auf ihr, zeigt das Layout nur die Seite, bis sie `SetBare` aufruft. Eine Seite ohne Layout startet App-Leiste und Navigation also nie, und auch deren Daten werden nicht geladen. Kommt der Benutzer erst später innerhalb der App auf die Seite, bleibt der Rahmen, bis sie entscheidet.
 
-Ist niemand angemeldet (eine öffentliche CMS-Seite), fragt das Layout beim Server nichts ab, was eine Anmeldung braucht: keine Client-Einstellungen, keine Themes zur Auswahl, keine Berechtigungen (`PermissionStore` liefert keine), keine Gruppen (`GroupScopeState`) und keinen Realtime-Hub (`RealtimeClient` verbindet sich nicht und versucht es auch nicht erneut; eine Anmeldung lädt die App neu). Das Theme der Organisation (`/api/v1/themes/current`) und die anonymen Lesezugriffe einer Seite laden weiterhin, eine öffentliche Seite hat also das Aussehen des Mandanten.
+Ist niemand angemeldet (eine öffentliche CMS-Seite), fragt das Layout beim Server nichts ab, was eine Anmeldung braucht: keine Client-Einstellungen, keine Themes zur Auswahl, keine Berechtigungen (`PermissionStore` liefert keine), keine Gruppen (`GroupScopeState`) und keinen Realtime-Hub (`RealtimeClient` verbindet sich nicht und versucht es auch nicht erneut; eine Anmeldung lädt die App neu). Das Theme des Mandanten (`/api/v1/themes/current`) und die anonymen Lesezugriffe einer Seite laden weiterhin, eine öffentliche Seite hat also das Aussehen des Mandanten.
 
 ## Die eigene API aufrufen
 
@@ -423,7 +423,7 @@ Parse den Claim `sub` nicht selbst.
 
 ## Personen
 
-`UserAvatar` zeigt das Bild eines Benutzers oder seine Initialen mit dem Anwesenheitspunkt (`ShowPresence`), `UserCard` zeigt Bild und Name mit optionaler zweiter Zeile. Bei anderen Personen öffnet der Avatar ein Menü mit *Chat* und *Profil*, wenn der Benutzer chatten darf; setz `OfferChat="false"`, wenn er in etwas steckt, das selbst auf Klicks reagiert. Beide laden gebündelt. Ändert jemand Name oder Bild auf der Profilseite, sehen es alle sofort (Realtime-Thema `tenant:users`).
+`UserAvatar` zeigt das Bild eines Benutzers oder seine Initialen mit dem Anwesenheitspunkt (`ShowPresence`), `UserCard` zeigt Bild und Name mit optionaler zweiter Zeile. Bei anderen Personen öffnet der Avatar ein Menü mit *Chat* und *Profil*, wenn der Benutzer chatten darf; setz `OfferChat="false"`, wenn er in etwas steckt, das selbst auf Klicks reagiert. Beide laden gebündelt. Ändert jemand Name oder Bild auf der Profilseite, sehen es alle sofort (Realtime-Topic `tenant:users`).
 
 Wurde kein Bild hochgeladen, zeigt der Avatar den [Gravatar](https://gravatar.com) des Benutzers, wenn es einen gibt, sonst die Initialen. Der Server schreibt den SHA-256 der getrimmten, kleingeschriebenen E-Mail-Adresse in die Benutzerkarte (`UserCardDto.GravatarHash`, keinen für Benutzer mit Bild), und der Browser lädt `https://gravatar.com/avatar/{hash}?s=256&d=404`. Bei 404 bleiben die Initialen. gravatar.com erfährt dabei diesen Hash und die IP-Adresse des Betrachters. Mit der Einstellung `Theme.Gravatar` (*Gravatar-Bilder*, standardmäßig an; System, Mandant oder Benutzer, siehe [Theming](../modules/theming.md#einstellungen-berechtigung-und-endpunkte)) schaltest du das ab. Dann fragt kein Browser bei gravatar.com an, und offene Seiten übernehmen die Änderung sofort.
 
@@ -440,8 +440,8 @@ Der [Assistent](../modules/ai.md#den-nutzer-fuhren) zeigt dem Benutzer mit einer
 
 - Menüeinträge und -gruppen (`data-nav`, `data-nav-group`; die Navigation und die Gruppen über einem Eintrag öffnen sich zuerst)
 - Elemente der App-Leiste (`appbar:<id>`)
-- die Tabs von Einstellungen, Konto und Benutzerdetail (`data-guide-tabs`, Tab-Schaltflächen `cw-guide-tab-<reiter>`)
-- jedes Feld der Einstellungen (`setting:<reiter>:<name>`; der Tab ist der Abschnitt einer App-Einstellung, `system`, `tenant` oder `user`)
+- die Reiter von Einstellungen, Konto und Benutzerdetail (`data-guide-tabs`, Reiter-Schaltflächen `cw-guide-tab-<reiter>`)
+- jedes Feld der Einstellungen (`setting:<reiter>:<name>`; der Reiter ist der Abschnitt einer App-Einstellung, `system`, `tenant` oder `user`)
 - die Schaltflächen *Neu* der Admin-Seiten (`action:<seite>:new`)
 
 Eigene Stellen markierst du mit `GuideAnchor`. Es rendert `display: contents` und lässt das Layout unverändert:
@@ -456,7 +456,7 @@ Eigene Stellen markierst du mit `GuideAnchor`. Es rendert `display: contents` un
 
 ## Kontoseite
 
-`/profile` enthält die Tabs Profil (Bild, Name, Telefon, Adresse), Sicherheit, Benachrichtigungen, Einstellungen und Datenschutz (Schlüssel `security`, `notifications`, `settings`, `privacy`); `/profile/{key}` öffnet einen direkt. Mit einem `ProfileTab` fügst du eigene hinzu:
+`/profile` enthält die Reiter Profil (Bild, Name, Telefon, Adresse), Sicherheit, Benachrichtigungen, Einstellungen und Datenschutz (Schlüssel `security`, `notifications`, `settings`, `privacy`); `/profile/{key}` öffnet einen direkt. Mit einem `ProfileTab` fügst du eigene hinzu:
 
 ```csharp
 builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(MyDocuments), DocumentPermissions.Documents.View));
@@ -467,14 +467,14 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 | Komponente | Zweck |
 |---|---|
 | `PageHeader` | Titel, Beschreibung, Aktionen rechts; setzt den Browsertitel. Übergib Textschlüssel (`Title="Brands"`), die Komponente übersetzt sie selbst, wie `CoworkeeDataTable` bei `CreateText` |
-| `StickyMergeTabs` | umschließt ein `<MudTabs>`: dessen Tab-Leiste klebt an `--cw-sticky-top` (unter der oberen App-Leiste, ganz oben, wenn die Kopfleiste links, rechts oder unten sitzt, dazu die Notch eines Smartphones), mit der Oberflächenfarbe als Hintergrund und einem Schatten, solange sie klebt. Erreicht eine klebende `MudExObjectEditForm`-Toolbar des offenen Panels dieselbe Linie, schrumpfen die Tabs auf ihre Breite und sitzen am Anfang der Toolbar, so hoch wie sie, die ihnen Platz lässt; auf Smartphones klebt nur diese Toolbar. Inhalt der Tab-Leiste (`<Header>` von `MudTabs`, z. B. eine Speicherleiste) klebt mit |
+| `StickyMergeTabs` | umschließt ein `<MudTabs>`: dessen Reiterleiste klebt an `--cw-sticky-top` (unter der oberen App-Leiste, ganz oben, wenn die Kopfleiste links, rechts oder unten sitzt, dazu die Notch eines Smartphones), mit der Oberflächenfarbe als Hintergrund und einem Schatten, solange sie klebt. Erreicht eine klebende `MudExObjectEditForm`-Toolbar des offenen Panels dieselbe Linie, schrumpfen die Reiter auf ihre Breite und sitzen am Anfang der Toolbar, so hoch wie sie, die ihnen Platz lässt; auf Smartphones klebt nur diese Toolbar. Inhalt der Reiterleiste (`<Header>` von `MudTabs`, z. B. eine Speicherleiste) klebt mit |
 | `StickyActions` | die Schaltflächen Speichern, Verwerfen und Zurücksetzen einer langen Einstellungsseite in einer Toolbar, die am unteren Fensterrand klebt (`Label` benennt sie für Screenreader, `Class` ergänzt Klassen): `<StickyActions Label="@L["Actions"]"><MudButton …>@L["Save"]</MudButton></StickyActions>`. Navigations- und Kopfzeilen-Editor sowie die Seiten für KI, Mail, Dialoge und Webhook-Einstellungen nutzen sie |
 | `SettingField` | eine Einstellung eines `SettingsModel` als Bedienelement ihres Typs für Seiten, die Einstellungen selbst anordnen: Schalter, Zahl mit `Unit`, `Min` und `Max`, Auswahl (`ChoiceLabels`), Text. Rendert nichts, wenn die App die Einstellung für den Bereich nicht definiert; ein vom Host festgelegter Wert erscheint schreibgeschützt mit dem Grund |
 | `PermissionGate`, `PermissionView` | rendern Inhalt nur mit einer Berechtigung |
 | `PermissionPicker` | wählt Berechtigungen aus, siehe unten |
 | `FeatureGate` | rendert Inhalt nur, solange ein boolesches Feature an ist (`Disabled` für den anderen Fall) |
 | `GroupScopePicker` | lässt Benutzer Listen auf einige ihrer Gruppen eingrenzen, siehe [Gruppenbaum und Geltungsbereich](../features/identity.md#gruppenbaum-und-geltungsbereich) |
-| `RealtimeSubscription` | ruft einen Callback auf, wenn der Server auf einem Thema veröffentlicht, z. B. `type:Brand` |
+| `RealtimeSubscription` | ruft einen Callback auf, wenn der Server auf einem Topic veröffentlicht, z. B. `type:Brand` |
 | `EntityWatch` | hält eine Detailseite auf dem Stand ihres Eintrags und geht zurück, wenn er gelöscht wird |
 | `NotAllowed` | was der Router statt einer verbotenen Seite zeigt, mit Wechsel zu einer Rolle, die sie erlaubt |
 | `ActiveRoleMenu` | das Kopfzeilen-Element `role`: die [aktive Rolle](../modules/realtime.md#aktive-rolle) (`Nested` im Überlaufmenü) |
@@ -489,7 +489,7 @@ builder.Services.AddSingleton(new ProfileTab("Documents", "documents", typeof(My
 
 Mit `LocalizedTextField` (`Coworkee.Client.Blazor.Components.Fields`) bearbeiten Benutzer einen Text je Sprache in einem Eingabefeld (`IReadOnlyDictionary<string, string>`, eine Sprache ohne Text hat keinen Eintrag). Es zeigt zuerst die Sprache der Oberfläche. Die Flaggen-Schaltfläche am Anfang öffnet die Sprachen der App und markiert die, die einen Text haben. Mit der Flaggenreihe darunter wechselst du zwischen ihnen; ein Punkt heißt, dass noch kein Text da ist. Eine leere Sprache zeigt grau als Platzhalter den Text, der stattdessen verwendet wird (Englisch, sonst den ersten).
 
-Hat die App einen Übersetzungsdienst (*Einstellungen → Übersetzung*), bietet das Menü *Fehlende übersetzen* an (`POST /api/v1/localization/translate`, für Benutzer mit `Localization.Translate`, in die Sprachen der App, unter der Rate-Limit-Policy `ai`). Mit `Lines` > 1 wird daraus ein mehrzeiliges Feld, das mit dem Text mitwächst; `Required` verlangt mindestens eine Sprache.
+Hat die App einen Übersetzungsdienst (*Einstellungen → Übersetzung*), bietet das Menü *Fehlende übersetzen* an (`POST /api/v1/localization/translate`, für Benutzer mit `Localization.Translate`, in die Sprachen der App, unter der Rate-Limit-Richtlinie `ai`). Mit `Lines` > 1 wird daraus ein mehrzeiliges Feld, das mit dem Text mitwächst; `Required` verlangt mindestens eine Sprache.
 
 ```razor
 <LocalizedTextField @bind-Value="_titles" Label="@L["Title"]" Required="true" />

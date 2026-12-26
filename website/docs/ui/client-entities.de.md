@@ -163,7 +163,7 @@ Die Überschreibungen stehen im Abschnitt `Coworkee:ClientEntities:Sets` der App
 
 Die Überschreibung wirkt nach Attribut, Optionen und Dienst. Sie entscheidet nur, ob und wie Clients kopieren, was ein Benutzer ohnehin lesen darf; Berechtigungen, versteckte Eigenschaften und Zeilenfilter bleiben wie bei jeder Kopie auf dem Server.
 
-Die API liest den Abschnitt live (`IOptionsMonitor`). Eine Änderung wirkt sofort auf dem Server, der sie gespeichert hat, und auf den anderen innerhalb des Neuladeintervalls der Konfiguration (15 Sekunden). Jeder offene Client wird benachrichtigt (Thema `global:client-entities`), lädt das Manifest neu und beginnt nur die Kopien von vorn, deren Einstellungen sich geändert haben. Eine Tabelle, die so ein Set zeigt, fragt erneut, entweder lokal mit den neuen Einstellungen oder auf dem Server.
+Die API liest den Abschnitt live (`IOptionsMonitor`). Eine Änderung wirkt sofort auf dem Server, der sie gespeichert hat, und auf den anderen innerhalb des Neuladeintervalls der Konfiguration (15 Sekunden). Jeder offene Client wird benachrichtigt (Topic `global:client-entities`), lädt das Manifest neu und beginnt nur die Kopien von vorn, deren Einstellungen sich geändert haben. Eine Tabelle, die so ein Set zeigt, fragt erneut, entweder lokal mit den neuen Einstellungen oder auf dem Server.
 
 Engine und Standardmodus kannst du auch im Code festlegen: `o.For<Product>(s => (s.Copy, s.DefaultMode) = (ClientEntityCopy.Sqlite, ClientEntityDefaultMode.Server))`.
 

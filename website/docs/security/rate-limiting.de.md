@@ -1,6 +1,6 @@
 # Rate Limiting
 
-Coworkee begrenzt, wie viele Anfragen ein Aufrufer senden darf. Ein Limit gilt pro Route, pro [Policy](#eingebaute-regeln) oder für alle Routen, in einem festen oder gleitenden Zeitfenster, und wird je Aufrufer oder je IP-Adresse gezählt. Administratoren des System-Mandanten ändern die Limits zur Laufzeit auf der Seite *Ratenlimits*. Dort können sie auch ausgewählten Rollen und Gruppen mehr geben und sehen für jede Route der API, was für wen gilt. Die Regeln liegen in der Datenbank und gelten innerhalb von Sekunden auf jeder Instanz. Mit Redis teilen sich alle Instanzen ein Budget pro Aufrufer.
+Coworkee begrenzt, wie viele Anfragen ein Aufrufer senden darf. Ein Limit gilt pro Route, pro [Richtlinie](#eingebaute-regeln) oder für alle Routen, in einem festen oder gleitenden Zeitfenster, und wird je Aufrufer oder je IP-Adresse gezählt. Administratoren des System-Mandanten ändern die Limits zur Laufzeit auf der Seite *Ratenlimits*. Dort können sie auch ausgewählten Rollen und Gruppen mehr geben und sehen für jede Route der API, was für wen gilt. Die Regeln liegen in der Datenbank und gelten innerhalb von Sekunden auf jeder Instanz. Mit Redis teilen sich alle Instanzen ein Budget pro Aufrufer.
 
 ![Die Seite Ratenlimits: die Regeln für alle Routen und Richtlinien, die Suche über die Routen und die Routen der Produkte mit ihren Limits, eine Anhebung für Partner in Grün](../assets/screenshots/rate-limits-light.webp){ .shot loading=lazy }
 
@@ -11,17 +11,17 @@ Eine **Regel** hat ein Ziel, ein Limit (Anfragen pro Zeitfenster), ein Zeitfenst
 | Ziel | Gilt für |
 |---|---|
 | *Alle API-Routen* | jede Anfrage, zusätzlich zum eigenen Limit der Route; nicht die SignalR-Hubs (Long Polling sendet eine Anfrage pro Nachricht) |
-| *Richtlinie* | die Endpunkte einer benannten Policy, `RequireCoworkeeRateLimit("ai")` |
+| *Richtlinie* | die Endpunkte einer benannten Richtlinie, `RequireCoworkeeRateLimit("ai")` |
 | *Route* | ein Routenmuster, wie die Routenliste es zeigt (`/api/v1/products/{id:guid}`), eine Methode oder alle; ein Schrägstrich am Ende spielt keine Rolle |
 
-Für eine Anfrage gelten bis zu zwei **Limits**: das Limit für alle Routen und das Limit ihrer Route oder ihrer Policy. Sie werden getrennt gezählt, und eine Anfrage muss beide einhalten. Eine Route, die 120 pro Minute erlaubt, stoppt trotzdem einen Aufrufer, der die 1.000 pro Minute für alle Routen verbraucht hat.
+Für eine Anfrage gelten bis zu zwei **Limits**: das Limit für alle Routen und das Limit ihrer Route oder ihrer Richtlinie. Sie werden getrennt gezählt, und eine Anfrage muss beide einhalten. Eine Route, die 120 pro Minute erlaubt, stoppt trotzdem einen Aufrufer, der die 1.000 pro Minute für alle Routen verbraucht hat.
 
 Innerhalb eines Limits gilt für den Aufrufer **die großzügigste Regel, die auf ihn zutrifft**:
 
 - Eine Regel ohne Zielgruppe ist die **Grundregel**: Sie gilt für alle.
-- Eine Regel mit **Zielgruppe** (Rollen, Gruppen) gilt für Benutzer, die eine der Rollen haben oder in einer der Gruppen oder ihren Untergruppen sind. Sie kann eine Grundregel nur **anheben**. Editor und API lehnen eine Zielgruppen-Regel ab, deren Ziel keine Grundregel hat (für alle Routen, die Policy oder die Route bzw. ihre Policy). Wird die Grundregel später entfernt oder abgeschaltet, markiert die Seite die Zielgruppen-Regel.
+- Eine Regel mit **Zielgruppe** (Rollen, Gruppen) gilt für Benutzer, die eine der Rollen haben oder in einer der Gruppen oder ihren Untergruppen sind. Sie kann eine Grundregel nur **anheben**. Editor und API lehnen eine Zielgruppen-Regel ab, deren Ziel keine Grundregel hat (für alle Routen, die Richtlinie oder die Route bzw. ihre Richtlinie). Wird die Grundregel später entfernt oder abgeschaltet, markiert die Seite die Zielgruppen-Regel.
 - **Anonyme Aufrufer** bekommen nur die Grundregel.
-- Eine Routen-Regel ohne Zielgruppe **ersetzt** die Grundregel der Policy der Route; die Zielgruppen-Regeln der Policy gelten weiter für die Route.
+- Eine Routen-Regel ohne Zielgruppe **ersetzt** die Grundregel der Richtlinie der Route; die Zielgruppen-Regeln der Richtlinie gelten weiter für die Route.
 
 Zielgruppen sind **Rollen und Gruppen des System-Mandanten**. Rollen- und Gruppen-Ids gehören zu einem Mandanten, die Regeln gelten aber für die ganze Installation. In einer App mit mehreren Mandanten erreicht eine Regel für die Rolle *Partner* deshalb nur die Partner des System-Mandanten. Für Benutzer anderer Mandanten gilt die Grundregel, auch wenn sie eine gleichnamige Rolle haben. Der Editor weist neben den Auswahlfeldern darauf hin.
 
@@ -71,7 +71,7 @@ RateLimit: "global";r=998;t=41, "ai";r=29;t=60
 
 ## Eingebaute Regeln
 
-Die benannten Policies früherer Versionen sind **eingebaute Regeln**. Wenn du nichts änderst, begrenzt eine App dieselben Endpunkte mit denselben Werten wie bisher:
+Die benannten Richtlinien früherer Versionen sind **eingebaute Regeln**. Wenn du nichts änderst, begrenzt eine App dieselben Endpunkte mit denselben Werten wie bisher:
 
 | Regel | Standard | Gilt für |
 |---|---|---|
@@ -85,23 +85,23 @@ Die benannten Policies früherer Versionen sind **eingebaute Regeln**. Wenn du n
 | `widgetsOrigin` | 600 pro Minute, je Herkunft | dieselben Endpunkte, je Herkunft |
 | `global` | aus | jede Anfrage, sobald `Global` konfiguriert ist |
 
-Einem Endpunkt gibst du eine Policy wie bisher:
+Einem Endpunkt gibst du eine Richtlinie wie bisher:
 
 ```csharp
 uploads.MapPost("/", ...).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload);
 ```
 
-Ein Endpunkt kann mehrere Policies haben; jede Anfrage zählt gegen jede davon, zum Beispiel je Besucher und je Herkunft:
+Ein Endpunkt kann mehrere Richtlinien haben; jede Anfrage zählt gegen jede davon, zum Beispiel je Besucher und je Herkunft:
 
 ```csharp
 quotes.MapPost("/", ...).RequireCoworkeeRateLimits(CoworkeeRateLimitOptions.Widgets, CoworkeeRateLimitOptions.WidgetsOrigin);
 ```
 
-Die Routenseite nennt die erste Policy eines solchen Endpunkts. Eine Zielgruppen-Regel auf der Route findet ihre Grundregel in jeder davon.
+Die Routenseite nennt die erste Richtlinie eines solchen Endpunkts. Eine Zielgruppen-Regel auf der Route findet ihre Grundregel in jeder davon.
 
 Das Budget je Herkunft verlässt sich auf den `Origin`-Header, und den senden nur Browser ehrlich. Ein Skript außerhalb eines Browsers kann die Herkunft einer anderen Website senden und deren Budget nutzen, oder die der App selbst und dann je Adresse zählen. Das Budget je IP-Adresse gilt für das Skript in jedem Fall, deshalb nutzt `AllowWidgetAnonymous` beide.
 
-Die Konfigurationsschlüssel gelten weiter. Sie ändern die eingebauten Regeln oder fügen Policies hinzu:
+Die Konfigurationsschlüssel gelten weiter. Sie ändern die eingebauten Regeln oder fügen Richtlinien hinzu:
 
 ```json title="appsettings.json"
 {
@@ -130,11 +130,11 @@ Auf der Seite hat eine eingebaute Regel eine dieser Kennzeichnungen:
 - *Eingebaut*: die Werte der Bibliothek.
 - *Eingerichtet*: Werte aus der Konfiguration.
 - *Eingebaut, geändert*: Ein Administrator hat sie geändert. *Auf Standard zurücksetzen* holt die Werte der Bibliothek oder der Konfiguration zurück, *Eingebaute Regeln zurücksetzen* macht das für alle; beide fragen vorher.
-- *Verwaist*: eine Änderung einer Policy, die die Konfiguration nicht mehr hat, oder von `global`, nachdem es entfernt wurde. Sie wird nicht angewendet, und du kannst sie löschen.
+- *Verwaist*: eine Änderung einer Richtlinie, die die Konfiguration nicht mehr hat, oder von `global`, nachdem es entfernt wurde. Sie wird nicht angewendet, und du kannst sie löschen.
 
-Administratoren können Limit, Zeitfenster, Algorithmus, Partition, Schalter und Notiz einer eingebauten Regel ändern. Ihr Ziel bleibt, und sie hat keine Zielgruppe: Sollen ausgewählte Rollen mehr bekommen, leg eine eigene Regel auf derselben Policy an. Eine eingebaute Regel lässt sich nicht löschen.
+Administratoren können Limit, Zeitfenster, Algorithmus, Partition, Schalter und Notiz einer eingebauten Regel ändern. Ihr Ziel bleibt, und sie hat keine Zielgruppe: Sollen ausgewählte Rollen mehr bekommen, leg eine eigene Regel auf derselben Richtlinie an. Eine eingebaute Regel lässt sich nicht löschen.
 
-Manche Arbeit kommt nicht als eigene Anfrage an. Du zählst sie mit `RateLimitPolicyCounter.AcquireAsync(services, policy, caller, ct)` gegen eine Policy. Dabei gelten dieselbe Regel und derselbe Zähler wie bei den Endpunkten der Policy für diesen Aufrufer. Zurück kommt `null`, wenn die Arbeit erlaubt ist, sonst die Wartezeit (Regeln für alle Routen zählen dort nicht). Der Chat zählt so jedes `@AI` gegen `ai`:
+Manche Arbeit kommt nicht als eigene Anfrage an. Du zählst sie mit `RateLimitPolicyCounter.AcquireAsync(services, policy, caller, ct)` gegen eine Richtlinie. Dabei gelten dieselbe Regel und derselbe Zähler wie bei den Endpunkten der Richtlinie für diesen Aufrufer. Zurück kommt `null`, wenn die Arbeit erlaubt ist, sonst die Wartezeit (Regeln für alle Routen zählen dort nicht). Der Chat zählt so jedes `@AI` gegen `ai`:
 
 ```csharp
 if (await RateLimitPolicyCounter.AcquireAsync(services, CoworkeeRateLimitOptions.Ai, currentUser, ct) is { } wait)

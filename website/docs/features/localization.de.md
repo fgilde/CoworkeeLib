@@ -11,7 +11,7 @@ Coworkee bringt diese Texte in 23 Sprachen mit. Sprachen und Übersetzungen lieg
 
 ## Die 23 Sprachen
 
-Arabisch, Bulgarisch, Chinesisch (vereinfacht), Dänisch, Deutsch, Englisch, Französisch, Griechisch, Indonesisch, Italienisch, Japanisch, Khmer, Koreanisch, Kroatisch, Niederländisch, Polnisch, Portugiesisch (Brasilien), Russisch, Schwedisch, Spanisch, Tschechisch, Türkisch und Ukrainisch. Das gilt für die Seiten und Komponenten der Module, die Kontoseiten des Auth-Servers und die Mailvorlagen.
+Arabisch, Bulgarisch, Chinesisch (vereinfacht), Dänisch, Deutsch, Englisch, Französisch, Griechisch, Indonesisch, Italienisch, Japanisch, Khmer, Koreanisch, Kroatisch, Niederländisch, Polnisch, Portugiesisch (Brasilien), Russisch, Schwedisch, Spanisch, Tschechisch, Türkisch und Ukrainisch. Das gilt für die Seiten und Komponenten der Module, die Kontoseiten des Auth-Servers und die Mail-Vorlagen.
 
 Schlüssel jedes Textes ist der englische Wortlaut, eine englische Datei musst du also nicht pflegen; die übrigen 22 Sprachen kommen als Übersetzungsdateien mit. Eine frische Installation bietet Englisch und Deutsch an, alle anderen Sprachen schaltest du auf der Seite *Sprachen* zu. Willst du gleich mit einer anderen Auswahl starten, gib sie der CLI mit:
 
@@ -21,7 +21,7 @@ coworkee new Shop --languages en,de,fr --default-language de
 
 Dieselben Werte landen in `Coworkee:Localization` in der `appsettings.json`. Dort kannst du jede Kultur eintragen, nicht nur die 23. Gibt es für eine Kultur keine mitgelieferten Texte, wird sie beim ersten Start maschinell übersetzt.
 
-Das Sprachmenü der App-Leiste, die Seite *Sprachen* und die Sprach-Chips der Mailvorlagen zeigen jede Sprache mit einer Flagge. Sie steht für die eigene Region der Kultur (`de-AT` → Österreich) oder, wenn es keine gibt, für das übliche Land der Sprache (`en` → Vereinigtes Königreich, `pt` → Brasilien, weil die mitgelieferten portugiesischen Texte brasilianisch sind). Ein anderes Land pro Sprache legst du auf dem Client fest:
+Das Sprachmenü der App-Leiste, die Seite *Sprachen* und die Sprach-Chips der Mail-Vorlagen zeigen jede Sprache mit einer Flagge. Sie steht für die eigene Region der Kultur (`de-AT` → Österreich) oder, wenn es keine gibt, für das übliche Land der Sprache (`en` → Vereinigtes Königreich, `pt` → Brasilien, weil die mitgelieferten portugiesischen Texte brasilianisch sind). Ein anderes Land pro Sprache legst du auf dem Client fest:
 
 ```csharp
 builder.Services.AddCoworkeeClient(baseAddress, o => o.LanguageRegions["en"] = "US");
@@ -31,7 +31,7 @@ builder.Services.AddCoworkeeClient(baseAddress, o => o.LanguageRegions["en"] = "
 
 ![Die Seite Sprachen mit nach Sprache gruppierten Kulturen, jede mit Schalter, die Standardsprache mit Stern markiert](../assets/screenshots/languages-light.webp){ .shot loading=lazy }
 
-*Sprachen* zeigt jede Kultur, nach Sprache gruppiert. Schaltest du eine ein, werden ihre fehlenden Texte übersetzt. Schaltest du sie aus, wechseln ihre Benutzer mit einem kurzen Hinweis zur Standardsprache. Offene Browser bekommen die Änderung über die Echtzeitverbindung mit.
+*Sprachen* zeigt jede Kultur, nach Sprache gruppiert. Schaltest du eine ein, werden ihre fehlenden Texte übersetzt. Schaltest du sie aus, wechseln ihre Benutzer mit einem kurzen Hinweis zur Standardsprache. Offene Browser bekommen die Änderung über die Realtime-Verbindung mit.
 
 *Übersetzungen* zeigt jeden Schlüssel mit dem mitgelieferten und dem bearbeiteten Text je Sprache. Eine Änderung dort hat Vorrang vor der Bibliothek und den JSON-Dateien deiner App und braucht kein Deployment. Fragt eine Seite einen Schlüssel ab, für den es keine Übersetzung gibt, meldet ihn der Client, und er erscheint auf derselben Seite. Das hilft, wenn eine neue Maske schnell fertig werden musste. Für beide Seiten brauchst du `Localization.Manage`.
 
@@ -66,7 +66,7 @@ builder.AddCoworkeeApp("myapp", options => options.UseLibreTranslate(["en", "de"
 
 Für die Dienste mit Schlüssel gibt es `UseTranslation`. Ohne AppHost sind das ganz normale Einstellungen wie `Localization.TranslationProvider` und `Localization.TranslatorKey`.
 
-Wenn du der Bibliothek eine Sprache hinzufügst, führ `build/localization-check.ps1 -Lang fr` aus. Das Skript gleicht die Sprache mit den deutschen Dateien ab, bis hin zu Platzhaltern und den Tags in den Mailvorlagen, und endet mit einem Exit-Code ungleich 0, wenn etwas nicht passt.
+Wenn du der Bibliothek eine Sprache hinzufügst, führ `build/localization-check.ps1 -Lang fr` aus. Das Skript gleicht die Sprache mit den deutschen Dateien ab, bis hin zu Platzhaltern und den Tags in den Mail-Vorlagen, und endet mit einem Exit-Code ungleich 0, wenn etwas nicht passt.
 
 **Stand:** 21 der 23 Sprachen sind neu und wurden stichprobenartig geprüft, nicht von Muttersprachlern; am unsichersten sind Khmer und Arabisch. Schaltest du später eine Sprache ein, die nicht in der Liste von `UseLibreTranslate` steht, erweitere die Liste und starte den AppHost neu.
 

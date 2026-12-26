@@ -33,7 +33,7 @@ public IEnumerable<CoworkeeNavItem> Items =>
 
 Das Menü selbst ist ein `MudExTreeView` mit Filterfeld. Benutzer können es als schmale Symbolleiste anheften.
 
-Formulare für einfache Modelle öffnest du mit `Dialogs.ShowEditAsync(title, model, save)`. Das zeigt ein `MudExObjectEditForm` in einem Seitenblatt über die volle Höhe, das von der Seite hereinfährt, auf die geklickt wurde. Lehnt die API das Speichern ab, bleibt der Dialog offen und zeigt die Validierungsmeldungen.
+Formulare für einfache Modelle öffnest du mit `Dialogs.ShowEditAsync(title, model, save)`. Das zeigt ein `MudExObjectEditForm` in einem Sheet über die volle Höhe, das von der Seite hereinfährt, auf die geklickt wurde. Lehnt die API das Speichern ab, bleibt der Dialog offen und zeigt die Validierungsmeldungen.
 
 Für einen Fremdschlüssel bekommst du mit einer Zeile Meta-Konfiguration einen `ODataPicker`. Sein `Filter` (ein OData-Filter, z. B. `IsActive eq true`) schränkt die angebotenen Zeilen ein und wird mit der Suche verknüpft.
 
@@ -72,7 +72,7 @@ Zeiten kommen vom Server in UTC, und eine Tabellenspalte rechnet sie nicht um. M
 
 ## Themes, Anmeldung und Ladebildschirm
 
-![Themes-Seite mit den Anmelde-Layouts Card, Split und Slide und einer Kachel pro Theme](../assets/screenshots/themes-light.webp){ .shot loading=lazy }
+![Themes-Seite mit den Anmeldelayouts Card, Split und Slide und einer Kachel pro Theme](../assets/screenshots/themes-light.webp){ .shot loading=lazy }
 
 Coworkee liefert einundzwanzig Themes mit, Standard ist Ocean. Administratoren bearbeiten sie mit Live-Vorschau und veröffentlichen sie; danach sucht sich jeder Benutzer eins aus, dazu hellen oder dunklen Modus. So ergänzt du die eigenen Farben deiner App:
 

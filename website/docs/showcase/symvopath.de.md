@@ -79,15 +79,15 @@ Administratoren verwalten Benutzer und Rollen und vergeben Berechtigungen pro Ro
 
 </div>
 
-## Audit-Trail
+## Audit-Log
 
 Jede Änderung wird mit den geänderten Spalten, altem und neuem Wert, Benutzer und Zeitpunkt protokolliert; Administratoren filtern nach Benutzer, Zeitraum und Wert und exportieren nach Excel. In Coworkee: [Audit](../modules/auditing.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 
 <figure markdown>
-![Audit-Trail](../assets/showcase/symvopath/audit.webp){ loading=lazy }
-<figcaption>Audit-Trail mit den Details einer Änderung</figcaption>
+![Audit-Log](../assets/showcase/symvopath/audit.webp){ loading=lazy }
+<figcaption>Audit-Log mit den Details einer Änderung</figcaption>
 </figure>
 
 </div>

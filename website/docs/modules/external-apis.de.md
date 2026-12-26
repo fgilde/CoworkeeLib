@@ -31,7 +31,7 @@ Füge `typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).
 
 ## Verbindungen
 
-Verbindungen findest du im Tab *Verbindungen* unter *Administration → System → Externe APIs* (`ExternalApis.Manage`). Eine Verbindung hat einen **Schlüssel** (etwa `ofd`; Buchstaben, Ziffern, `-` und `_`), einen Titel, eine **Basisadresse** und eine **Anmeldung**:
+Verbindungen findest du im Reiter *Verbindungen* unter *Administration → System → Externe APIs* (`ExternalApis.Manage`). Eine Verbindung hat einen **Schlüssel** (etwa `ofd`; Buchstaben, Ziffern, `-` und `_`), einen Titel, eine **Basisadresse** und eine **Anmeldung**:
 
 | Anmeldung | Was gesendet wird |
 |---|---|
@@ -52,7 +52,7 @@ Die Basisadresse darf Platzhalter enthalten, geschrieben als `{setting:Name}` od
 
 Ist ein Name weder Einstellung noch Konstante, lässt sich die Verbindung nicht speichern (*There is no setting or constant 'OFD_URL'.*). Hat eine Konstante für heute keinen Wert, scheitert der Aufruf (*The constant 'OFD_URL' has no value today.*). Eine Konstante braucht keinen Code: Administratoren legen sie unter *Wertelisten → Konstanten* an und können die Adresse dort später ändern.
 
-Statt einer Adresse kann eine Verbindung einen Service der Seite *Services* nennen. Dann gilt dessen Adresse, und die Basisadresse wird zu einem Pfad darunter. Jede Adresse (Basis, Token, aufgelöster Service) durchläuft die URL-Prüfung der Webhooks, beim Speichern und bei jedem Aufruf.
+Statt einer Adresse kann eine Verbindung einen Service der Seite *Dienste* nennen. Dann gilt dessen Adresse, und die Basisadresse wird zu einem Pfad darunter. Jede Adresse (Basis, Token, aufgelöster Service) durchläuft die URL-Prüfung der Webhooks, beim Speichern und bei jedem Aufruf.
 
 Wie bei einem Webhook wird ein lokaler Endpunkt wie `http://127.0.0.1:8799` beim Speichern abgelehnt („The address needs https.“, „The address points into a private network.“).
 
@@ -64,7 +64,7 @@ Um eine Verbindung ohne eigene API auszuprobieren, nimm den Capture-Listener von
 
 ## Operationen
 
-Eine Operation (Tab *Operationen*) ist ein Aufruf einer Verbindung. Sie hat einen **Schlüssel**, einen Titel, eine Methode, einen Pfad unter der Basisadresse und **Parameter**. Im Code sprichst du sie als `<verbindung>.<operation>` an, etwa `ofd.submit`. Ein Parameter hat einen Namen und einen Ort (Pfad, Abfrage, Kopfzeile); er kann Pflicht sein und einen festen Wert haben. `{name}` im Pfad ist ein Pfadparameter.
+Eine Operation (Reiter *Operationen*) ist ein Aufruf einer Verbindung. Sie hat einen **Schlüssel**, einen Titel, eine Methode, einen Pfad unter der Basisadresse und **Parameter**. Im Code sprichst du sie als `<verbindung>.<operation>` an, etwa `ofd.submit`. Ein Parameter hat einen Namen und einen Ort (Pfad, Abfrage, Kopfzeile); er kann Pflicht sein und einen festen Wert haben. `{name}` im Pfad ist ein Pfadparameter.
 
 **OpenAPI importieren** liest ein OpenAPI-3- oder Swagger-2-Dokument als JSON oder YAML (höchstens 5 MB; externe Verweise werden nicht geladen). Es legt pro Pfad und Methode eine Operation an, mit den Pfad-, Abfrage- und Kopfzeilenparametern und den Feldern eines JSON-Inhalts. Der Schlüssel kommt aus der `operationId`, ohne sie aus Methode und Pfad. Importierst du erneut, werden Operationen mit gleichem Schlüssel aktualisiert. Sie behalten ihre Statuseinstellungen, den Idempotenzschlüssel und die festen Werte der Parameter, die es noch gibt.
 
@@ -110,7 +110,7 @@ Eine Operation kann einer anderen **folgen**. Sobald ein Job der ersten Operatio
 
 ## Bindungen
 
-Eine Bindung (Tab *Bindungen*) macht eine Operation auf einem Entity-Set verfügbar (`Orders`, `Customers`, ein dynamisches `Moves`). Ihr Titel ist der Eintrag im Sendemenü. Ihre **Regeln** geben jedem Ziel eine Formel in der [Formelsprache](dynamic-entities.md#formeln), die aus dem Datensatz berechnet wird. Einen Parameter sprichst du über seinen Namen an, ein Feld des Inhalts als `body.<pfad>`:
+Eine Bindung (Reiter *Bindungen*) macht eine Operation auf einem Entity-Set verfügbar (`Orders`, `Customers`, ein dynamisches `Moves`). Ihr Titel ist der Eintrag im Sendemenü. Ihre **Regeln** geben jedem Ziel eine Formel in der [Formelsprache](dynamic-entities.md#formeln), die aus dem Datensatz berechnet wird. Einen Parameter sprichst du über seinen Namen an, ein Feld des Inhalts als `body.<pfad>`:
 
 ```text
 orderId          = {Number}
@@ -149,7 +149,7 @@ In Listen erscheint das Menü nur, wenn die Tabelle Mehrfachauswahl hat; bei all
 
 ## Jobs
 
-Der Tab *Jobs* führt die Jobs auf. Absender sehen ihre eigenen, Benutzer mit `ExternalApis.Manage` alle. Der Status ist *In Warteschlange*, *Läuft*, *Wartet auf das Ergebnis*, *Erfolgreich* oder *Fehlgeschlagen*. Der Job-Dialog zeigt das Ergebnis, die Ergebnis-ID, die Datensätze und jeden **Aufruf** (Senden, Statusfrage, Token) mit Anfrage, Antwort, Statuscode und Dauer. Inhalte werden nach 16.000 Zeichen abgeschnitten, Geheimnisse maskiert.
+Der Reiter *Jobs* führt die Jobs auf. Absender sehen ihre eigenen, Benutzer mit `ExternalApis.Manage` alle. Der Status ist *In Warteschlange*, *Läuft*, *Wartet auf das Ergebnis*, *Erfolgreich* oder *Fehlgeschlagen*. Der Job-Dialog zeigt das Ergebnis, die Ergebnis-ID, die Datensätze und jeden **Aufruf** (Senden, Statusfrage, Token) mit Anfrage, Antwort, Statuscode und Dauer. Inhalte werden nach 16.000 Zeichen abgeschnitten, Geheimnisse maskiert.
 
 ![Die Jobs: gesendete Umzüge, erfolgreich und fehlgeschlagen](../assets/screenshots/external-apis-jobs-dark.webp){ .shot loading=lazy }
 

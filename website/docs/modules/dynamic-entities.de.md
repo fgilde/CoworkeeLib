@@ -47,7 +47,7 @@ Ein Schema hat:
 - ein **Entity-Set** (`Moves`), das OData-Set und die Adresse `/data/Moves`
 - Titel pro Sprache und ein Icon
 - eine Anzeigevorlage (`{{Number}} - {{Customer.Name}}`), den Text, der in Verweisen, Suchen und Titeln für einen Datensatz steht
-- einen Gruppierungsstil für Bearbeiten-Dialog und Datensatzseite: eine Linie, Tabs oder Dock-Panels
+- einen Gruppierungsstil für Bearbeiten-Dialog und Datensatzseite: eine Linie, Reiter oder Dock-Panels
 - einen Berechtigungsmodus und bei Bedarf die Mandanten, auf die es beschränkt ist
 - eine Einstellung, ob es in der Navigation erscheint
 
@@ -90,7 +90,7 @@ Jede Spalte ist nullable, denn Pflicht, Bereiche und Muster sind Regeln der Vers
 - **Kosmetische Änderungen** (Titel, Beschreibungen, Reihenfolge, Gruppen, Anzeigeoptionen) ändern sofort die aktuelle Version. Dabei entstehen kein neuer Typ und keine neuen Spalten.
 - **Veröffentlichen** zeigt zuerst eine Vorschau. Sie führt die Änderungen nach Art auf, die neuen Spalten, die Anzahl der Datensätze und Probleme, die das Veröffentlichen verhindern, etwa Duplikate bei einer Eigenschaft, die jetzt *eindeutig* ist. Für jede Eigenschaft mit neuem Typ zeigt sie, wie viele Werte sich umwandeln lassen, mit Beispielen der übrigen; der Schalter *Werte umwandeln* schaltet die Umwandlung ein. Danach schreibt das Veröffentlichen die nächste Version und ändert die Tabelle in einer Transaktion. Jedes Replikat bekommt das neue Entity-Set ohne Neustart, und offene Listen des Sets zeigen die neuen Spalten binnen Sekunden.
 - **Datensätze behalten ihre Version.** Ein mit Version 1 gespeicherter Datensatz öffnet sich mit den Eigenschaften von Version 1, bis er **angehoben** wird. Dafür hat die Datensatzseite *Version anheben* mit einer Vorschau der Änderungen. Ein Datensatz, der zu einem anderen gehört, wird zusammen mit seinem Besitzer angehoben, ebenso alles unter einem Datensatz. Lehnt die neue Version einen Datensatz ab, zum Beispiel weil ein neuer Pflichtwert fehlt, bleibt er auf seiner Version und sagt, warum.
-- Der Tab **Versionen** zeigt jede Version mit Autor, Zeit und Notiz, verglichen mit der davor.
+- Der Reiter **Versionen** zeigt jede Version mit Autor, Zeit und Notiz, verglichen mit der davor.
 - **Ungenutzte Spalten entfernen** (Menü) löscht die Spalten, die keine genutzte Version mehr braucht, weil ihre Eigenschaft entfernt wurde und kein Datensatz mehr eine alte Version hat. Das geschieht nach einer Bestätigung als Job.
 - **Archivieren** blendet ein Schema und seine Datensätze für Benutzer aus; *Wiederherstellen* bringt beides zurück.
 - **Endgültig löschen** (Menü oder der Hinweis eines archivierten Schemas) entfernt ein archiviertes Schema mit den Datensätzen aller Mandanten, siehe [unten](#ein-schema-endgultig-loschen).
@@ -99,7 +99,7 @@ Jede Spalte ist nullable, denn Pflicht, Bereiche und Muster sind Regeln der Vers
 
 ![Versionen im Vergleich mit der vorherigen](../assets/screenshots/dynamic-entities-versions-dark.webp){ .shot loading=lazy }
 
-Das Anheben von Datensätzen, das Umwandeln von Werten und das Entfernen von Spalten laufen als Jobs (`cw.DynamicSchemaJobs`), die du im Tab *Jobs* des Schemas findest.
+Das Anheben von Datensätzen, das Umwandeln von Werten und das Entfernen von Spalten laufen als Jobs (`cw.DynamicSchemaJobs`), die du im Reiter *Jobs* des Schemas findest.
 
 ### Ein Schema endgültig löschen
 
@@ -112,7 +112,7 @@ Braucht noch etwas das Schema, führt der Dialog stattdessen das auf:
 - den Code der App, der es deklariert
 - einen Job auf seinen Datensätzen, der wartet oder läuft
 
-Das Löschen läuft als Job (Tab *Jobs*, Art *Endgültig löschen*). In einer Transaktion entfernt er die Tabelle, die Dateien, die Versionen, die auf einen Import wartenden Dokumente, die Referenzbilder, die Datenfilter und geplanten Exporte seiner Liste und die Vergaben seiner Berechtigungen. Er schreibt einen Audit-Eintrag mit den Zahlen für jeden Mandanten, der Datensätze oder Dateien verloren hat, und für den Mandanten, der gelöscht hat. Das Audit-Log des Schemas und seiner Datensätze bleibt. Listen und Navigation aktualisieren sich sofort in allen Clients.
+Das Löschen läuft als Job (Reiter *Jobs*, Art *Endgültig löschen*). In einer Transaktion entfernt er die Tabelle, die Dateien, die Versionen, die auf einen Import wartenden Dokumente, die Referenzbilder, die Datenfilter und geplanten Exporte seiner Liste und die Vergaben seiner Berechtigungen. Er schreibt einen Audit-Eintrag mit den Zahlen für jeden Mandanten, der Datensätze oder Dateien verloren hat, und für den Mandanten, der gelöscht hat. Das Audit-Log des Schemas und seiner Datensätze bleibt. Listen und Navigation aktualisieren sich sofort in allen Clients.
 
 REST: `GET /api/v1/dynamic-schemas/{key}/deletion` und `DELETE /api/v1/dynamic-schemas/{key}?confirm={key}` (die Antwort ist der Job), beide mit `DynamicEntities.Schemas.Manage`. Speichert eines deiner Module den Namen eines Entity-Sets, registriere ein `IEntitySetUsage` (Coworkee.OData), damit das Set nicht gelöscht wird, solange das Modul es noch nutzt.
 
@@ -124,18 +124,18 @@ Eine Reference-Eigenschaft zeigt auf ein Schema oder auf ein kompiliertes Entity
 
 Einen Verweis eines Schemas kannst du als **gehört zu** markieren. Das hat folgende Wirkung:
 
-- Die Seite des Besitzers zeigt einen Tab für jedes Schema, das zu ihm gehört. Der Tab enthält die normale Tabelle, gefiltert auf diesen Besitzer, und dort angelegte Datensätze bekommen den Besitzer gesetzt.
+- Die Seite des Besitzers zeigt einen Reiter für jedes Schema, das zu ihm gehört. Der Reiter enthält die normale Tabelle, gefiltert auf diesen Besitzer, und dort angelegte Datensätze bekommen den Besitzer gesetzt.
 - Mit dem Besitzer wird auch alles (weich) gelöscht, was zu ihm gehört, auf jeder Ebene.
 - Ein Kind hat immer die Version, die zu seinem Besitzer passt: Hebst du den Besitzer an, werden seine Kinder mit angehoben.
 - Mit dem Berechtigungsmodus **Owner** hat das Kind-Schema keine eigenen Berechtigungen. Wer einen Besitzer sieht, sieht seine Kinder, mit Bearbeiten am Besitzer darf man auch sie bearbeiten, und die Datenfilter des Besitzers gelten.
 
-Schemas, die mit einem einfachen Verweis auf den Datensatz zeigen, bekommen ebenfalls einen Tab. Sein Titel besteht aus Set und Eigenschaft (*Moves (Helper)*).
+Schemas, die mit einem einfachen Verweis auf den Datensatz zeigen, bekommen ebenfalls einen Reiter. Sein Titel besteht aus Set und Eigenschaft (*Moves (Helper)*).
 
-![Ein Kunde mit seinen Umzügen in einem Tab, und Version anheben](../assets/screenshots/dynamic-entities-detail-light.webp){ .shot loading=lazy }
+![Ein Kunde mit seinen Umzügen in einem Reiter, und Version anheben](../assets/screenshots/dynamic-entities-detail-light.webp){ .shot loading=lazy }
 
 ## Wertelisten
 
-Eine **Werteliste** ist eine Menge von Werten, aus denen Benutzer in einer Eigenschaft wählen und die Formeln lesen können: Länder mit ihrem Mehrwertsteuersatz, Umzugsarten mit einem Preis pro m³, Kostenstellen. *Administration → System → Wertelisten* (`DynamicEntities.Schemas.Manage`, nur Host) hat zwei Tabs: einen für die Listen mit ihren Werten und einen für die [Konstanten](#konstanten).
+Eine **Werteliste** ist eine Menge von Werten, aus denen Benutzer in einer Eigenschaft wählen und die Formeln lesen können: Länder mit ihrem Mehrwertsteuersatz, Umzugsarten mit einem Preis pro m³, Kostenstellen. *Administration → System → Wertelisten* (`DynamicEntities.Schemas.Manage`, nur Host) hat zwei Reiter: einen für die Listen mit ihren Werten und einen für die [Konstanten](#konstanten).
 
 - Eine Liste hat einen **Schlüssel** (`Countries`: ein Großbuchstabe, dann Buchstaben und Ziffern), Titel pro Sprache und **Attribute**. Eigenschaften verweisen über den Schlüssel auf die Liste, er ändert sich nie. Ein Attribut hat einen Namen und einen Typ (Text, Zahl, Datum, Ja/Nein) und kann je Zeitraum einen anderen Wert haben. Es lässt sich als *Match-Schlüssel* markieren, der einen Wert bei späteren Importen kennzeichnet, und kann eine *Zieleigenschaft* haben.
 - Ein **Wert** hat ein Label (den Namen, den Importe und die API verwenden), Titel pro Sprache, Aliasse (andere Namen, über die ein Import ihn findet), einen Gültigkeitszeitraum und eine Reihenfolge. Zu jedem Attribut hat er einen Wert oder einen pro Zeitraum (*ab*, *bis*, beide optional).
@@ -190,7 +190,7 @@ on({Date}, const("Rate"))                                die Konstante, gültig 
 - **Fehler:** Lässt sich eine Formel nicht berechnen (Division durch null, ein Text, wo eine Zahl hingehört), wird das Speichern mit `dynamic.formula_error` an ihrer Eigenschaft abgelehnt. Nichts wird halb berechnet gespeichert.
 - **Berechtigungen:** Eine Formel darf eine Eigenschaft mit Leseberechtigung nur lesen, wenn die berechnete Eigenschaft dieselbe Leseberechtigung hat oder sensibel ist. Ein Schema kann keine eingeschränkten Member eines anderen Schemas lesen. Sonst wird das Veröffentlichen abgelehnt.
 - **Was mitberechnet wird:** Beim Speichern eines Datensatzes werden auch seine Besitzer berechnet, die ganze Kette hinauf, wenn sie sein Set mit `children(...)` zusammenfassen. Danach folgen die Datensätze unter jedem geänderten Besitzer, die `owner.` lesen.
-- **Neuberechnung:** Ändert sich ein verwiesener Datensatz (`{Customer.Name}`), eine Werteliste oder eine Konstante, ändern sich gespeicherte Werte nicht von selbst. Bei einer Werteliste oder Konstante stellt der Server eine **Neuberechnung** der Schemas in die Warteschlange, die sie lesen. *Formeln neu berechnen* im Menü des Schemas (`POST /api/v1/dynamic-schemas/{key}/recompute`) startet eine von Hand. Die Neuberechnung läuft als Job (Tab *Jobs* des Schemas) über die Datensätze aller Mandanten. Sie speichert jeden geänderten Datensatz mit Audit-Eintrag und Realtime-Nachricht. Datensätze, die sie nicht berechnen konnte, werden gezählt und behalten ihre Werte.
+- **Neuberechnung:** Ändert sich ein verwiesener Datensatz (`{Customer.Name}`), eine Werteliste oder eine Konstante, ändern sich gespeicherte Werte nicht von selbst. Bei einer Werteliste oder Konstante stellt der Server eine **Neuberechnung** der Schemas in die Warteschlange, die sie lesen. *Formeln neu berechnen* im Menü des Schemas (`POST /api/v1/dynamic-schemas/{key}/recompute`) startet eine von Hand. Die Neuberechnung läuft als Job (Reiter *Jobs* des Schemas) über die Datensätze aller Mandanten. Sie speichert jeden geänderten Datensatz mit Audit-Eintrag und Realtime-Nachricht. Datensätze, die sie nicht berechnen konnte, werden gezählt und behalten ihre Werte.
 - **Anheben:** Wird ein Datensatz auf eine Version mit neuen Formeln angehoben, werden sie berechnet; die Vorschau führt sie als *Berechnet* auf.
 
 `Coworkee.Formulas` enthält die Sprache als Paket ohne Abhängigkeiten (`Formula.Parse(text).Evaluate(context, FormulaScope.On(today))`). Nutze es, wenn anderer Code deiner App dieselben Ausdrücke braucht.
@@ -211,21 +211,21 @@ Jedes veröffentlichte Schema bekommt:
 
 - eine Liste unter `/data/{Set}` (`CoworkeeDataTable`) mit den Spalten, die du für die Liste gewählt hast, Suche über die durchsuchbaren Texte, Facetten, Sortierung, Export und Import
 - einen Dialog zum Anlegen und Bearbeiten
-- eine Seite pro Datensatz (`/data/{Set}/{id}`), mit den Gruppen als Tabs, Linie oder Dock-Panels und einem Tab für jedes Set, das zu ihm gehört oder auf ihn verweist; der offene Tab steht in der Adresse (`?tab=`)
+- eine Seite pro Datensatz (`/data/{Set}/{id}`), mit den Gruppen als Reiter, Linie oder Dock-Panels und einem Reiter für jedes Set, das zu ihm gehört oder auf ihn verweist; der offene Reiter steht in der Adresse (`?tab=`)
 
 Listen und Seiten aktualisieren sich, wenn jemand anderes einen Datensatz ändert.
 
 ![Die Liste der Demo-Kunden](../assets/screenshots/dynamic-entities-list-light.webp){ .shot loading=lazy }
 
-![Der Bearbeiten-Dialog eines Kunden mit den Gruppen als Tabs](../assets/screenshots/dynamic-entities-dialog-light.webp){ .shot loading=lazy }
+![Der Bearbeiten-Dialog eines Kunden mit den Gruppen als Reiter](../assets/screenshots/dynamic-entities-dialog-light.webp){ .shot loading=lazy }
 
-Die Datensatzseite kann weitere Tabs und Aktionen haben:
+Die Datensatzseite kann weitere Reiter und Aktionen haben:
 
-- einen Tab pro Files-Eigenschaft mit ihren Anhängen (hochladen, ansehen, löschen; Änderungen brauchen Bearbeiten)
-- einen Tab *Verlauf* mit jeder Änderung, aus dem du einen früheren Stand wiederherstellen kannst (braucht die Schema-Einstellung *Verlauf* und `Audit.View`)
+- einen Reiter pro Files-Eigenschaft mit ihren Anhängen (hochladen, ansehen, löschen; Änderungen brauchen Bearbeiten)
+- einen Reiter *Verlauf* mit jeder Änderung, aus dem du einen früheren Stand wiederherstellen kannst (braucht die Schema-Einstellung *Verlauf* und `Audit.View`)
 - *Herunterladen als…* mit den Dokumentvorlagen des Sets (braucht die Schema-Einstellung *Dokumente* und das Pdf-Modul)
 
-![Der Tab Unterlagen eines Umzugs: ein Grundriss und eine Inventarliste angehängt](../assets/screenshots/dynamic-entities-files-light.webp){ .shot loading=lazy }
+![Der Reiter Unterlagen eines Umzugs: ein Grundriss und eine Inventarliste angehängt](../assets/screenshots/dynamic-entities-files-light.webp){ .shot loading=lazy }
 
 ![Der Verlauf eines Umzugs: Status, Volumen und Notizen geändert, jeweils mit Autor und Zeit](../assets/screenshots/dynamic-entities-history-dark.webp){ .shot loading=lazy }
 
@@ -361,12 +361,12 @@ Datensätze sind nach Mandanten getrennt (`TenantId`, der Abfragefilter des Mand
 | Facetten (Werte, Bereich) und Listensuche (`$search` über durchsuchbare Texte) | ja. Bei einem Verweis oder „gehört zu“ sind die Facettenwerte die Anzeigetexte des Ziels, bei einer Werteliste die Titel der Werte. Die Einstellung *Facette* einer Eigenschaft gehört zum Datensatztyp, eine Änderung veröffentlicht also einen neuen Typ |
 | Export und Import von Datensätzen (Datentransfer) | ja, mit den Import- und Export-Berechtigungen des Sets |
 | Realtime (Listen und Datensatzseiten aktualisieren sich) | ja |
-| Audit-Log und [Verlauf](auditing.md) (Änderungen erfasst, sensible Werte maskiert, Wiederherstellen eines früheren Stands) | ja, mit der Einstellung *Verlauf* des Schemas. Die Datensatzseite hat dann einen Tab *Verlauf* für Benutzer mit `Audit.View`. Wiederherstellen zählt als Bearbeitung, es gelten also die Bearbeiten-Berechtigung des Sets sowie Version und Regeln des Datensatzes |
+| Audit-Log und [Verlauf](auditing.md) (Änderungen erfasst, sensible Werte maskiert, Wiederherstellen eines früheren Stands) | ja, mit der Einstellung *Verlauf* des Schemas. Die Datensatzseite hat dann einen Reiter *Verlauf* für Benutzer mit `Audit.View`. Wiederherstellen zählt als Bearbeitung, es gelten also die Bearbeiten-Berechtigung des Sets sowie Version und Regeln des Datensatzes |
 | [Berichte](reporting.md) | ja: der Berichtsdesigner bietet veröffentlichte Sets als Quellen an |
 | [Webhooks](webhooks.md), [Alarme](alerts.md) | ja, mit `AddAllEntities()`: Ereignisse `<set>.created/updated/deleted` (die Einstellung *Webhooks* des Schemas schaltet sie ab) und Regeln für das Set |
 | Export und Löschung personenbezogener Daten | umfasst die Versionen, die ein Benutzer veröffentlicht hat, die Jobs, die er gestartet hat, und die Dokumente, die auf seinen Import warten (die Löschung entfernt diese Dokumente); Werte in Datensätzen sind Daten des Mandanten |
 | [Globale Suche](search.md) | ja, mit der Einstellung *Suche* des Schemas. Titel eines Treffers ist der Anzeigetext oder der erste durchsuchbare Text; ein Klick öffnet die Liste |
-| Files-Eigenschaft | ja: ein [Anhang](attachments.md)-Slot pro Files-Eigenschaft und ein Tab auf der Datensatzseite. Wer den Datensatz sieht, sieht die Dateien; zum Ändern braucht es Bearbeiten |
+| Files-Eigenschaft | ja: ein [Anhang](attachments.md)-Slot pro Files-Eigenschaft und ein Reiter auf der Datensatzseite. Wer den Datensatz sieht, sieht die Dateien; zum Ändern braucht es Bearbeiten |
 | Dokumente aus Vorlagen | ja, mit der Einstellung *Dokumente* des Schemas: Datensatzseite und Liste bieten *Herunterladen als…*, wenn das Pdf-Modul an ist |
 | [Import aus Dokumenten](#import-aus-dokumenten) | ja, mit Extraktionsmodul und KI-Modell: Datensätze aus PDFs und Bildern, vor dem Speichern geprüft |
 | [Zuordnungen](#zuordnungen) | ja: ansehen als und übertragen nach einem anderen Set (dynamisch oder kompiliert) mit einer Formel je Feld |
@@ -458,7 +458,7 @@ services.AddSingleton<IEntitySetNameReservation, MyNames>();
 Mit `--samples` (Standard) und der Option deklariert das Template eine Werteliste und zwei Schemas in `src/MyApp.Infrastructure/DemoSchemas.cs`:
 
 - **MoveTypes** (Werteliste): *Private* und *Office*, jeweils mit einem `Rate` pro m³ pro Zeitraum (*Private* 85 bis Ende 2026, 90 ab 2027).
-- **DemoCustomer** (`DemoCustomers`, Titel *Demo-Kunde*): `Name` (Pflicht, eindeutig), `Email`, `Phone`, `Since`, `Until`, `Revenue` (Zeitreihe von `Since` bis `Until`), `Status` (Active, Paused, Werte-Facette); Gruppen *Kontakt* und *Vertrag* als Tabs; Anzeige `{{Name}}`.
+- **DemoCustomer** (`DemoCustomers`, Titel *Demo-Kunde*): `Name` (Pflicht, eindeutig), `Email`, `Phone`, `Since`, `Until`, `Revenue` (Zeitreihe von `Since` bis `Until`), `Status` (Active, Paused, Werte-Facette); Gruppen *Kontakt* und *Vertrag* als Reiter; Anzeige `{{Name}}`.
 - **DemoMove** (`DemoMoves`, Titel *Demo-Umzug*): `Number` (Pflicht, eindeutig), `Customer` (gehört zu), `Date`, `Type` (Werteliste *MoveTypes*, Werte-Facette), `Volume` (Minimum 0, Bereichs-Facette), `Estimate` (Formel `round({Volume} * {Type.Rate}, 2)`), `Price` (Geld), `Status` (Open, Planned, Done, Werte-Facette), `Notes`, `Papers` (Dateien); `Number`, `Date`, `Type`, `Volume` und `Price` liest der Import aus Dokumenten; Anzeige `{{Number}} - {{Customer.Name}}`; Berechtigungsmodus Owner.
 
 `src/MyApp.Migrations/DemoRecords.cs` legt in einer neuen Entwicklungsdatenbank drei Kunden mit acht Umzügen an. Die gemeinsamen Demo-Rollen bekommen `Dynamic.DemoCustomer.View` und über den Owner-Modus Zugriff auf die Umzüge.

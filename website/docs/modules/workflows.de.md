@@ -92,7 +92,7 @@ Um Erinnerungen und Fristen kümmert sich der wiederkehrende Job `workflow-deadl
 
 Genehmigende bekommen Benachrichtigungen, wenn eine Genehmigung startet, wenn sie überfällig ist und als Erinnerung. Sie haben den Benachrichtigungstyp `workflow` (*Workflow-Nachrichten und Genehmigungen*, Kategorie *Workflows*). Jeder Benutzer legt in seinen Benachrichtigungseinstellungen fest, wie er sie bekommt: in der App (Standard), zusätzlich per Mail oder gar nicht. Im Code heißt der Typ `WorkflowNotifications.Type`.
 
-## Historie, Audit und Echtzeit
+## Historie, Audit und Realtime
 
 Jeder Übergang, jede Entscheidung, Erinnerung, Eskalation und jeder Verfall ist eine Zeile der Historie mit Benutzer, Zeit und Kommentar. Zustandswechsel und Genehmigungen stehen außerdem wie jede andere Änderung im [Audit-Log](auditing.md). Jede Änderung wird über das Realtime-Topic `workflow:{entityType}:{entityId}` (`WorkflowTopics.Entity`) gesendet. Die Genehmigungen eines Benutzers werden über sein eigenes Topic gesendet, deshalb aktualisiert sich der Posteingang live.
 
@@ -185,6 +185,6 @@ Es gibt eine Ausnahme: Die Genehmigenden der offenen Genehmigung sehen Zustand u
 
 ## In einer neuen App
 
-`coworkee new MyApp --workflows` (oder die Karte *Workflows and approvals* im Studio) fügt das Modul hinzu. Mit den Beispielen bekommen Produkte eine kurze Fassung des Workflows von oben: Produktmanager reichen ein, und ein Administrator genehmigt innerhalb von drei Tagen. Die Produkttabelle hat eine Spalte *Freigabe*, nach der du filtern, sortieren und gruppieren kannst.
+`coworkee new MyApp --workflows` (oder die Karte *Workflows und Genehmigungen* im Studio) fügt das Modul hinzu. Mit den Beispielen bekommen Produkte eine kurze Fassung des Workflows von oben: Produktmanager reichen ein, und ein Administrator genehmigt innerhalb von drei Tagen. Die Produkttabelle hat eine Spalte *Freigabe*, nach der du filtern, sortieren und gruppieren kannst.
 
 Du kannst Workflows auch in einer [App-Spezifikation](../getting-started/cli.md#workflows) deklarieren. Mit `workflow` an einer Entity schreibt die CLI die Deklaration, registriert sie und setzt die Zustandsspalte in die Liste. Das geht für eine neue App (`coworkee new --spec`) und für eine bestehende (`coworkee add --spec`, `coworkee entity add`). In Coworkee Studio bearbeitest du ihn auf der Seite *Entities*. Die Abläufe jeder [Startvorlage](../getting-started/gallery.md) sind so deklariert.

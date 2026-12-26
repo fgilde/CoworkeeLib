@@ -27,7 +27,7 @@ app.UseCoworkee();
 
 That is the documents module of the generated template, trimmed to its core (the demo app runs the full one), plus the lines that put it into the API host. A module registers its services, maps its endpoints and names the modules it needs. Coworkee loads every module of this graph once, in dependency order.
 
-The result is a modular monolith on ASP.NET Core: one process per host, one database, code split along features. The API, the auth server and the migration service each name their own root module and get different graphs from the same packages. The auth host, for example, never loads the documents module.
+The result is a modular monolith on ASP.NET Core: one process per host, one database, code split along features. The API, the auth server and the migrations service each name their own root module and get different graphs from the same packages. The auth host, for example, never loads the documents module.
 
 There are no central lists to edit either. A module adds its entity mappings through `IModelContributor` and its menu entries through `INavigationContributor`. When you remove the module, they are gone too.
 

@@ -45,7 +45,7 @@ Die Dienste bekommen die Adressen von Midway vom AppHost (`Coworkee:Midway`):
 | `CaptureUrl` | der Capture-Listener auf dem Port der Oberfläche (`{Url}/capture/capture`) |
 | `RouteOutgoingRequests` | der Standardwert der Einstellung unten (`false`) |
 
-Mit diesen Adressen zeigt der Tab *System* der Einstellungsseite (*Administration > System > App-Einstellungen* in einer generierten App, `/cw/admin/settings`) die Gruppe **Midway** mit der Einstellung **Ausgehende Aufrufe über Midway leiten** (`Midway.RouteOutgoingRequests`, global, standardmäßig aus). Ohne sie (kein Midway im AppHost oder ein Deployment ohne Midway) gibt es die Einstellung nicht, und nichts läuft über Midway.
+Mit diesen Adressen zeigt der Reiter *System* der Einstellungsseite (*Administration > System > App-Einstellungen* in einer generierten App, `/cw/admin/settings`) die Gruppe **Midway** mit der Einstellung **Ausgehende Aufrufe über Midway leiten** (`Midway.RouteOutgoingRequests`, global, standardmäßig aus). Ohne sie (kein Midway im AppHost oder ein Deployment ohne Midway) gibt es die Einstellung nicht, und nichts läuft über Midway.
 
 Ist die Einstellung an, schicken die Clients von `IHttpClientFactory` in jedem Dienst ihre Aufrufe über den Forward-Proxy von Midway: Webhook-Zustellungen, Aufrufe externer APIs, alles, was der Code der App mit einem Client der Factory sendet. Mit `new HttpClient()` erzeugte Clients sind nicht betroffen; `MidwayRouting.Attach(handler)` gibt so einem Handler denselben Schalter.
 
@@ -58,7 +58,7 @@ Die Einstellung wirkt zur Laufzeit, ohne Neustart: Jeder Dienst liest sie alle p
 
 **Vorrang**: Ein Wert, den ein Administrator gespeichert hat, gilt zuerst. Ohne ihn ist `Coworkee:Midway:RouteOutgoingRequests` (Konfiguration, oder `services.Configure<CoworkeeMidwayOptions>(o => o.RouteOutgoingRequests = true)` im Code) der Standardwert, und *Zurücksetzen* kehrt zu ihm zurück. Steht der Standardwert auf `true`, obwohl es im AppHost kein Midway gibt, schreibt der Dienst beim Start eine Warnung ins Log und schickt alles direkt.
 
-![Die Gruppe Midway auf dem Tab System der Einstellungsseite (Forest)](../assets/screenshots/midway-setting-light.webp){ .shot loading=lazy }
+![Die Gruppe Midway auf dem Reiter System der Einstellungsseite (Forest)](../assets/screenshots/midway-setting-light.webp){ .shot loading=lazy }
 
 ### HTTPS
 

@@ -4,7 +4,7 @@ Die Passwort-Anmeldung und die Registrierung des Auth-Servers können ein Captch
 
 Willst du ein Captcha ohne Drittanbieter, nimm den selbst gehosteten [Proof of Work](#proof-of-work). Er läuft auf dem Auth-Server selbst und braucht kein Konto, keine Schlüssel und kein Skript einer fremden Website.
 
-![Der Tab Captcha der Seite Anmeldung mit den beiden Auswahlfeldern, Fail-Open, dem Hinweis zur Notabschaltung und vier Anbietern](../assets/screenshots/captcha-admin-light.webp){ .shot loading=lazy }
+![Der Reiter Captcha der Seite Anmeldung mit den beiden Auswahlfeldern, Fail-Open, dem Hinweis zur Notabschaltung und vier Anbietern](../assets/screenshots/captcha-admin-light.webp){ .shot loading=lazy }
 
 ## Anbieter
 
@@ -41,7 +41,7 @@ Wird das Formular abgeschickt, bevor das Rätsel gelöst ist, wartet es auf die 
 
 ![Der Anbieter-Dialog für einen Proof of Work: keine Schlüssel, die Schwierigkeit mit ihrem Standard](../assets/screenshots/captcha-pow-dialog-light.webp){ .shot loading=lazy }
 
-![Der Tab Captcha mit dem Proof of Work für Anmeldung und Registrierung; statt eines Websiteschlüssels nennt die Liste ihn selbst gehostet](../assets/screenshots/captcha-pow-admin-light.webp){ .shot loading=lazy }
+![Der Reiter Captcha mit dem Proof of Work für Anmeldung und Registrierung; statt eines Websiteschlüssels nennt die Liste ihn selbst gehostet](../assets/screenshots/captcha-pow-admin-light.webp){ .shot loading=lazy }
 
 ![Anmeldung im Layout Card mit dem gelösten Proof of Work, hell](../assets/screenshots/captcha-pow-signin-card-light.webp){ .shot loading=lazy }
 
@@ -65,7 +65,7 @@ request.Headers.Add(WidgetCaptchaDto.Header, ProofOfWorkSolver.Solve(captcha!.Pr
 
 ## Auf der Seite Anmeldung
 
-*Administration > Identität > Anmeldung*, Tab *Captcha* (Systemadministratoren mit `Settings.Manage`; andere Mandanten sehen ihn nicht):
+*Administration > Identität > Anmeldung*, Reiter *Captcha* (Systemadministratoren mit `Settings.Manage`; andere Mandanten sehen ihn nicht):
 
 - **Wo ein Captcha abgefragt wird**: *Captcha bei der Anmeldung* und *Captcha bei der Registrierung*, jeweils *Keine* oder einer der Anbieter, und *Captcha bei Web-Komponenten* für die Formulare [anonymer Web-Komponenten](#bei-web-komponenten). Bei einem ausgeschalteten Anbieter steht *(Aus)*. Gibt es den Anbieter einer gespeicherten Wahl nicht mehr, steht dort *Gelöschter Anbieter*. So siehst du, warum Anmeldungen abgelehnt werden. Die Auswahl und den Schalter *Formulare durchlassen, solange das Captcha nicht prüfbar ist* speicherst du wie jede andere Einstellung der Seite über die Speicherleiste.
 - **Anbieter**: eine Liste mit Name, Anbieter, Websiteschlüssel und Status (*Aktiv* oder *Aus* und *Anmeldung*, *Registrierung* oder *Web-Komponenten*, wo er gewählt ist). *Anbieter hinzufügen* oder ein Klick auf eine Zeile öffnet den Dialog, die Schaltfläche zum Testen öffnet ihn mit laufendem Test. *Löschen* fragt nach. Es wird abgelehnt, solange die Anmeldung, die Registrierung (global oder in einem Mandanten) oder die Web-Komponenten den Anbieter nutzen: Wähl dort einen anderen, speichere und lösch ihn dann.
@@ -93,11 +93,11 @@ Beim Proof of Work zeigt der Frame ein Rätsel für die Aktion `test`, signiert 
 
 ![Das Ergebnis Falsch konfiguriert bei einem falschen geheimen Schlüssel](../assets/screenshots/captcha-test-misconfigured-light.webp){ .shot loading=lazy }
 
-Das Widget des Tests kommt vom Auth-Server, nicht von der App. Der Dialog bettet `/bff/captcha-test?type=&siteKey=&theme=&origin=` ein, und von dort wird der Frame an `/Account/CaptchaTest` des Auth-Servers weitergeleitet. Diese Seite rendert das Widget nur mit dem öffentlichen Websiteschlüssel und schickt jedes gelöste Token an die einbettende Seite (`postMessage` an `origin`), die es an `POST /api/v1/captcha/providers/{id}/test` übergibt. Die Content Security Policy der App braucht so nie die Origins eines Anbieters.
+Das Widget des Tests kommt vom Auth-Server, nicht von der App. Der Dialog bettet `/bff/captcha-test?type=&siteKey=&theme=&origin=` ein, und von dort wird der Frame an `/Account/CaptchaTest` des Auth-Servers weitergeleitet. Diese Seite rendert das Widget nur mit dem öffentlichen Websiteschlüssel und schickt jedes gelöste Token an die einbettende Seite (`postMessage` an `origin`), die es an `POST /api/v1/captcha/providers/{id}/test` übergibt. Die Content-Security-Policy der App braucht so nie die Origins eines Anbieters.
 
 Wie die [Vorschau](sign-in-pages.md#auf-der-seite-anmeldung) antwortet die Seite nur, wenn sie in einem Frame geladen wird (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einbetten. Jeder andere Wert für `origin` bekommt 404, die Tokens gehen also nirgendwo sonst hin, und der Dialog hört nur auf seinen eigenen Frame. Ein Browser, der kein `Sec-Fetch-Dest` sendet (Safari vor 16.4), zeigt einen leeren Frame; teste dann in einem aktuellen Browser.
 
-Änderungen anderer Administratoren erscheinen sofort: Wird ein Anbieter oder eine Wahl gespeichert, lädt der Tab neu, außer er hat ungespeicherte Änderungen.
+Änderungen anderer Administratoren erscheinen sofort: Wird ein Anbieter oder eine Wahl gespeichert, lädt der Reiter neu, außer er hat ungespeicherte Änderungen.
 
 ## Auf den Seiten Anmeldung und Registrierung
 
@@ -155,7 +155,7 @@ Die Komponente holt das Token mit `CaptchaTokenAsync()`: Das Widget des Anbieter
 
 Die Website-Prüfung läuft zuerst, eine abgelehnte Website kostet also nie einen Aufruf beim Anbieter. Aufrufer mit Schlüssel oder Anmeldung überspringen die Website-Prüfung, nicht aber das Captcha.
 
-Trag die Domains der Websites auch beim Anbieter ein, und denk daran, dass die Anbieter externe Dienste sind; das Captcha bleibt optional. Beim Proof of Work musst du weder eine Domain bei einem Anbieter noch eine Origin in der Policy der Website eintragen.
+Trag die Domains der Websites auch beim Anbieter ein, und denk daran, dass die Anbieter externe Dienste sind; das Captcha bleibt optional. Beim Proof of Work musst du weder eine Domain bei einem Anbieter noch einen Origin in der Policy der Website eintragen.
 
 ![Der Dialog einer Web-Komponente mit dem gelösten Proof of Work auf einer fremden Website](../assets/screenshots/captcha-pow-widget-light.webp){ .shot loading=lazy }
 
@@ -192,9 +192,9 @@ Die Einstellungsgruppe *Captcha* gehört zur Seite *Anmeldung*, daher lassen die
 
 **Mandanten.** Die eigene Wahl eines Mandanten gilt überall, wo die Seite den Mandanten kennt. Lässt ein Mandant den Wert leer, erbt er die globale Wahl (ein leerer Wert schaltet das Captcha nie ab). Die Anmeldeseite läuft, bevor jemand angemeldet ist, und kennt keinen Mandanten; sie verwendet daher immer die globale Wahl. Die Registrierung legt Konten im System-Mandanten an und verwendet dessen eigene Wahl, sonst die globale. Für verschiedene Captchas je Mandant auf derselben Anmeldeseite bräuchte die Seite einen Hinweis auf den Mandanten, den sie heute nicht hat (zum Beispiel einen Hostnamen je Mandant).
 
-## Content Security Policy
+## Content-Security-Policy
 
-Die Seiten des Auth-Servers erlauben nur ihre eigenen Skripte. Eine Seite, die ein Widget zeigt, ergänzt die Origins genau dieses Anbieters (Script-, Frame-, Connect- und Style-Quellen, wie seine Dokumentation sie nennt). Seiten ohne Captcha und alle Seiten, solange das Captcha aus ist, nennen gar keinen Anbieter. Der Proof of Work ergänzt keine Origin, denn sein Worker `/auth-assets/pow-worker.js` kommt vom Auth-Server, und den deckt `script-src 'self'` ab. Die Policy der App bleibt, wie sie ist, da der Test in der Verwaltung auf dem Auth-Server läuft.
+Die Seiten des Auth-Servers erlauben nur ihre eigenen Skripte. Eine Seite, die ein Widget zeigt, ergänzt die Origins genau dieses Anbieters (Script-, Frame-, Connect- und Style-Quellen, wie seine Dokumentation sie nennt). Seiten ohne Captcha und alle Seiten, solange das Captcha aus ist, nennen gar keinen Anbieter. Der Proof of Work ergänzt keinen Origin, denn sein Worker `/auth-assets/pow-worker.js` kommt vom Auth-Server, und den deckt `script-src 'self'` ab. Die Policy der App bleibt, wie sie ist, da der Test in der Verwaltung auf dem Auth-Server läuft.
 
 ## API
 

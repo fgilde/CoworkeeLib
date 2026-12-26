@@ -140,7 +140,7 @@ Sollen Entities kein `[ProvideFacet]` haben (ein Modell, das aus einem anderen R
 Facets<Product>(f => f.Facet(x => x.BrandId, o => o.Label("Marke").ValuePath("BrandId").LabelPath("Brand.Name").ValueType<Guid>()));
 ```
 
-Ohne den Generator macht `FacetRegistry.Register(typeof(Product), nameof(Product.BrandId), f => { f.Label = "Marke"; })` (Nextended.Core) dasselbe beim Start. Registrierungen und Attribute werden zusammen gelesen (`FacetRegistry.GetFacets`): Eine Registrierung an einer Property mit `[ProvideFacet]` ändert nur die Werte, die sie setzt, und eine Registrierung an einem Basistyp gilt auch für die abgeleiteten Typen. Entities, die nur Attribute haben, funktionieren wie bisher.
+Ohne den Generator macht `FacetRegistry.Register(typeof(Product), nameof(Product.BrandId), f => { f.Label = "Marke"; })` (Nextended.Core) dasselbe beim Start. Registrierungen und Attribute werden zusammen gelesen (`FacetRegistry.GetFacets`): Eine Registrierung an einer Eigenschaft mit `[ProvideFacet]` ändert nur die Werte, die sie setzt, und eine Registrierung an einem Basistyp gilt auch für die abgeleiteten Typen. Entities, die nur Attribute haben, funktionieren wie bisher.
 
 Auch wie eine Facette aussieht, wie ihre Werte verknüpft und wie sie dargestellt werden, kannst du ohne Attribute festlegen. `ConfigureFacet` setzt das, was `[FacetBehavior]`, `[FacetDisplay]` und `[CountryCode]` setzen:
 

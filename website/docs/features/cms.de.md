@@ -20,7 +20,7 @@ Administratoren mit `Cms.Manage` schreiben dann Seiten unter *Administration →
 
 ## Schreiben, versionieren, wiederherstellen
 
-Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und ihren Inhalt in **Markdown** oder **HTML**. HTML-Seiten schreibst du im selben Editor wie Mailvorlagen, **Visuell** oder **Quelltext**, Markdown-Seiten als Quelltext. Daneben zeigt der Editor eine Live-Vorschau, die der Server genau so rendert, wie Besucher sie bekommen.
+Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und ihren Inhalt in **Markdown** oder **HTML**. HTML-Seiten schreibst du im selben Editor wie Mail-Vorlagen, **Visuell** oder **Quelltext**, Markdown-Seiten als Quelltext. Daneben zeigt der Editor eine Live-Vorschau, die der Server genau so rendert, wie Besucher sie bekommen.
 
 Mit jedem Speichern entsteht eine neue Version. Die Versionsliste zeigt, wer wann gespeichert hat, und du kannst jede Version in der Vorschau ansehen und wiederherstellen. Beim Wiederherstellen wird der alte Inhalt als neueste Version gespeichert, der Verlauf bleibt also vollständig. Zwei Administratoren, die an derselben Seite arbeiten, überschreiben sich nicht: Das zweite Speichern bekommt *Diese Seite wurde von jemand anderem geändert.* und lädt zuerst die neueste Version.
 

@@ -95,7 +95,7 @@ internal sealed class HubDocumentSource(IHubClient hub, ICurrentUser user) : IDo
 {
     public async Task<Result<DocumentContent>> OpenAsync(string id, CancellationToken cancellationToken)
     {
-        // prüft, ob der aktuelle Nutzer das Dokument lesen darf; eines, das er nicht lesen darf, wird nicht gefunden
+        // prüft, ob der aktuelle Benutzer das Dokument lesen darf; eines, das er nicht lesen darf, wird nicht gefunden
         var document = await hub.GetDocumentAsync(id, user.Id, cancellationToken);
         return document is null
             ? Error.NotFound("hub.document_not_found", "The document was not found.")

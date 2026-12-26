@@ -183,7 +183,7 @@ coworkee spec show shop.json         # was die Spezifikation erzeugt: Bibliothek
 coworkee new --spec shop.json
 ```
 
-Die CLI bringt zehn Startvorlagen mit (ERP, HR-Selfservice, Reparaturwerkstatt, Recruiting, CRM, Helpdesk, Asset-Portal, kleiner Shop, Events, Anträge mit Freigabe), jede mit ihren Abläufen als [Workflows](#workflows). `coworkee specs list` zählt sie auf, `coworkee new Sales --template-spec crm` legt eine App daraus an, und `coworkee specs show crm > crm.json` gibt eine aus, damit du sie vorher anpassen kannst. Auf der Seite [Startvorlagen](gallery.md) kannst du sie herunterladen, und ein kleiner Assistent schreibt dort eine Spezifikation im Browser.
+Die CLI bringt zehn Startvorlagen mit (ERP, HR-Selfservice, Reparaturwerkstatt, Recruiting, CRM, Helpdesk, Asset-Portal, kleiner Shop, Events, Anträge mit Genehmigung), jede mit ihren Abläufen als [Workflows](#workflows). `coworkee specs list` zählt sie auf, `coworkee new Sales --template-spec crm` legt eine App daraus an, und `coworkee specs show crm > crm.json` gibt eine aus, damit du sie vorher anpassen kannst. Auf der Seite [Startvorlagen](gallery.md) kannst du sie herunterladen, und ein kleiner Assistent schreibt dort eine Spezifikation im Browser.
 
 ```json title="shop.json"
 {

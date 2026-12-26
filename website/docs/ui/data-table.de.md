@@ -25,13 +25,13 @@
 | `SearchFields` | OData-Pfade, in denen das Suchfeld sucht (`contains`, ohne Groß-/Kleinschreibung, z. B. `Brand/Name`); ohne sie gelten die Felder, die das Set auf dem Server angibt, siehe [Suchfelder](#suchfelder) |
 | `Searchable` | `false` blendet das Suchfeld aus, auch wenn das Set Suchfelder angibt (Standard `true`) |
 | `Facets` | Facettenmenüs anzeigen (Standard `true`) |
-| `MultiSelection` | Checkboxen und eine Schaltfläche *Delete n* |
+| `MultiSelection` | Checkboxen und eine Schaltfläche *{n} löschen* |
 | `OnCreate`, `OnEdit`, `OnDelete` | Callbacks; die Tabelle lädt danach jeweils neu |
 | `CreatePermission`, `EditPermission`, `DeletePermission` | blenden die Schaltflächen ohne Berechtigung aus |
 | `DescribeItem` | Text für die Löschbestätigung |
 | `CreateText` | Beschriftung der Anlegen-Schaltfläche (`New`); übergib einen Textschlüssel, die Tabelle übersetzt ihn |
 | `Exportable`, `ExportFileName` | Export der aktuellen Ansicht (Filter, Sortierung, sichtbare Spalten) als Excel, CSV und JSON mit Fortschrittsdialog (Zeilen, Prozent, Abbrechen); große Exporte laufen als Hintergrundjob, siehe [Import und Export](../web/import-export.md#fortschritts-stream-und-einmaliger-download) |
-| `Importable`, `ImportPermission` | eine Schaltfläche *Import*, die den [Import-Assistenten](../web/import-export.md) öffnet |
+| `Importable`, `ImportPermission` | eine Schaltfläche *Importieren*, die den [Import-Assistenten](../web/import-export.md) öffnet |
 | `ToolBarContent` | zusätzliche Schaltflächen in der Werkzeugleiste |
 | `SearchPlaceholder`, `NoRecordsText` | Platzhalter des Suchfelds (`Search`) und Text einer leeren Liste (`Nothing found.`) |
 | `PageSize` | Zeilen pro Seite (25); beim endlosen Scrollen kommen die Zeilen in Blöcken von mindestens 50 |
@@ -53,7 +53,7 @@
 | `RowActions` | `false` lässt die Aktionsspalte weg (Öffnen, Bearbeiten, Löschen, Verlauf); Zeilen öffnen sich weiterhin per Klick, siehe [Zeilen-Links](#zeilen-links) |
 | `Toolbar`, `ColumnChooserContent`, `ViewMenuContent`, `SearchText`, `Sort`, `FacetsLoaded`, `TotalCountChanged`, `ColumnFilterSort`, `ItemTemplate`, `View` | für einen eigenen Listen-Look der Seite, siehe [Ein eigener Listen-Look](#ein-eigener-listen-look) |
 | `ChildRowContent` | Inhalt unter einer Zeile, den ein Umschalter davor öffnet |
-| `RealtimeTopic` | das Thema, das die Tabelle neu lädt; standardmäßig `type:{T ohne Dto}` (`BrandDto` folgt `Brand`), `""` schaltet es ab; Tabellen über einer `DataSource` hören auf kein Thema |
+| `RealtimeTopic` | das Topic, das die Tabelle neu lädt; standardmäßig `type:{T ohne Dto}` (`BrandDto` folgt `Brand`), `""` schaltet es ab; Tabellen über einer `DataSource` hören auf kein Topic |
 | `SelectedItemsChanged`, `OnLoaded` | die Auswahl hat sich geändert; eine Seite mit Zeilen ist angekommen |
 
 Die Tabelle lädt von selbst neu, wenn sich ihre `[Realtime]`-Entity ändert (siehe [Realtime](../modules/realtime.md#anderungen-an-entities)). `ReloadAsync()` lädt von außen neu, etwa aus einer `RealtimeSubscription`. `Selection` liefert die Facettenauswahl, `CurrentFilter` den OData-Filter, den die Tabelle sendet (fester Filter, Facetten, Spaltenfilter, erweiterter Filter und Suche).

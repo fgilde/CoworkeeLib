@@ -57,11 +57,11 @@ Jede Gruppe kommt vom Server mit einem OData-Filter für genau ihre Zeilen zurü
 
 Ein Bericht ist privat oder für Rollen, für Gruppen (deren Mitglieder und die der Gruppen darüber; eine Gruppenauswahl grenzt die Liste ein) oder für den ganzen Mandanten freigegeben (`Reports.Share`). Andere können ihn duplizieren, ändern darf ihn nur der Besitzer, und eine gespeicherte Änderung erreicht alle, die ihn gerade offen haben. Exportieren kannst du ihn als PNG oder über den Druckdialog als PDF, einzelne Widgets auch als CSV oder Excel.
 
-## Filter über Datenmengen hinweg
+## Filter über Datenbestände hinweg
 
-Mischt ein Bericht Datenmengen (ein Auftrags-Set und zwei berechnete Quellen mit denselben Sendungsfeldern), werden sie gemeinsam gefiltert. Eine in der Filterleiste gewählte Facette gilt für jedes Widget, dessen Datenmenge ein Feld mit **gleichem Pfad und gleicher Art** (`ReportFieldKind`) hat. Die OData-Bedingung wird unverändert übernommen, das Feld muss also in allen Datenmengen gleich heißen.
+Mischt ein Bericht Datenbestände (ein Auftrags-Set und zwei berechnete Quellen mit denselben Sendungsfeldern), werden sie gemeinsam gefiltert. Eine in der Filterleiste gewählte Facette gilt für jedes Widget, dessen Datenbestand ein Feld mit **gleichem Pfad und gleicher Art** (`ReportFieldKind`) hat. Die OData-Bedingung wird unverändert übernommen, das Feld muss also in allen Datenbeständen gleich heißen.
 
-Eine Facette, die zwei Datenmengen gemeinsam haben, erscheint einmal, bei der ersten. Ein Feld, dessen Art sich unterscheidet, gilt nicht als gemeinsam und wird je Datenmenge angezeigt (das wird einmal auf Information-Ebene protokolliert). Ein Klick auf einen Balken oder ein Tortenstück wirkt genauso: Er schränkt die Widgets anderer Datenmengen ein, die das gruppierte Feld haben. Abo-Mails nutzen dieselbe Regel (`ReportFilters.For(query, definition, fields, today, fieldsOf)`, `ReportFilters.Applying(values, entitySet, fieldsOf)`).
+Eine Facette, die zwei Datenbestände gemeinsam haben, erscheint einmal, beim ersten. Ein Feld, dessen Art sich unterscheidet, gilt nicht als gemeinsam und wird je Datenbestand angezeigt (das wird einmal auf Information-Ebene protokolliert). Ein Klick auf einen Balken oder ein Tortenstück wirkt genauso: Er schränkt die Widgets anderer Datenbestände ein, die das gruppierte Feld haben. Abo-Mails nutzen dieselbe Regel (`ReportFilters.For(query, definition, fields, today, fieldsOf)`, `ReportFilters.Applying(values, entitySet, fieldsOf)`).
 
 ```csharp
 // "TransportMode eq 'Air'" bei Orders gewählt schränkt auch ein Costs-Widget ein, dessen Menge TransportMode hat
@@ -71,7 +71,7 @@ var applying = ReportFilters.Applying(values, "Costs", set => fieldsOfSet(set));
 
 Gespeicherte Definitionen ohne `Field` funktionieren weiter. Als Pfad dient dann der Gruppenschlüssel.
 
-Auch die Facettenzahlen hängen voneinander ab, sogar über Datenmengen hinweg. Die Zahlen einer Gruppe in der Filterleiste berücksichtigen jede andere gewählte Facette ihrer Datenmenge, die Facetten anderer Datenmengen, die für sie gelten (gleiche Regel wie bei den Widgets), und die Kreuzfilter aus Klicks, nie aber die eigene Auswahl der Gruppe. Wählst du in einer Gruppe „Nord“, bleiben nur die Reedereien übrig, die es im Norden gibt, und eine bei der ersten Datenmenge gewählte Facette schränkt die Zahlen der zweiten ein. Eine Gruppe ohne Feld wird über ihren Schlüssel zugeordnet, in der Leiste und im Filter (derselbe Ersatz wie bei gespeicherten Werten ohne `Field`).
+Auch die Facettenzahlen hängen voneinander ab, sogar über Datenbestände hinweg. Die Zahlen einer Gruppe in der Filterleiste berücksichtigen jede andere gewählte Facette ihres Datenbestands, die Facetten anderer Datenbestände, die für sie gelten (gleiche Regel wie bei den Widgets), und die Kreuzfilter aus Klicks, nie aber die eigene Auswahl der Gruppe. Wählst du in einer Gruppe „Nord“, bleiben nur die Reedereien übrig, die es im Norden gibt, und eine beim ersten Datenbestand gewählte Facette schränkt die Zahlen des zweiten ein. Eine Gruppe ohne Feld wird über ihren Schlüssel zugeordnet, in der Leiste und im Filter (derselbe Ersatz wie bei gespeicherten Werten ohne `Field`).
 
 ## Datumsfeld
 
@@ -92,15 +92,15 @@ Das gewählte Feld gilt für Zeitraum und Datumsgruppierung jedes Widgets, das d
 }
 ```
 
-Im Designer findest du das unter „Berichtseinstellungen“ als „Datumsfelder zur Auswahl“. Dort stehen die Datumsfelder der Datenmengen, die die Widgets nutzen. Die Reihenfolge, in der du sie auswählst, ist die Reihenfolge in der Filterleiste, und das erste ist der Standard. Ein Widget mit Datumsfeld hat den Schalter „Nur Zeilen mit Datum“.
+Im Designer findest du das unter „Berichtseinstellungen“ als „Datumsfelder zur Auswahl“. Dort stehen die Datumsfelder der Datenbestände, die die Widgets nutzen. Die Reihenfolge, in der du sie auswählst, ist die Reihenfolge in der Filterleiste, und das erste ist der Standard. Ein Widget mit Datumsfeld hat den Schalter „Nur Zeilen mit Datum“.
 
-Eine Definition, die ein Datumsfeld nennt, das keine Datenmenge hat (oder das kein Datum ist), wird beim Speichern abgelehnt.
+Eine Definition, die ein Datumsfeld nennt, das kein Datenbestand hat (oder das kein Datum ist), wird beim Speichern abgelehnt.
 
 ## Felder der Filterleiste
 
-Mit `FacetFields` wählst du die Gruppen der Filterleiste und ihre Reihenfolge. Jeder Eintrag ist ein Feldpfad. Hat die Datenmenge eine Facette zu diesem Feld, erscheint sie wie gewohnt. Ein Feld ohne Facette bekommt seine Werte aus einer Berichtsabfrage (nach dem Feld gruppiert, Anzahl, die ersten 1000), und seine Zahlen hängen wie bei jeder Gruppe von der übrigen Auswahl ab.
+Mit `FacetFields` wählst du die Gruppen der Filterleiste und ihre Reihenfolge. Jeder Eintrag ist ein Feldpfad. Hat der Datenbestand eine Facette zu diesem Feld, erscheint sie wie gewohnt. Ein Feld ohne Facette bekommt seine Werte aus einer Berichtsabfrage (nach dem Feld gruppiert, Anzahl, die ersten 1000), und seine Zahlen hängen wie bei jeder Gruppe von der übrigen Auswahl ab.
 
-Ein solcher Wert wird zu einem gewöhnlichen Berichtsfilter mit dem Pfad des Felds und gilt damit auch für andere Datenmengen mit diesem Feld. Hat eine Datenmenge ein Feld nicht, wird es für sie übersprungen. Eine leere Liste zeigt jede Facette. Unbekannte Felder werden beim Speichern abgelehnt.
+Ein solcher Wert wird zu einem gewöhnlichen Berichtsfilter mit dem Pfad des Felds und gilt damit auch für andere Datenbestände mit diesem Feld. Hat ein Datenbestand ein Feld nicht, wird es für ihn übersprungen. Eine leere Liste zeigt jede Facette. Unbekannte Felder werden beim Speichern abgelehnt.
 
 Im Designer wählst und ordnest du die Felder in den „Berichtseinstellungen“ unter „Felder der Filterleiste“. Ein Feld, dessen Werte sich nicht laden lassen, bleibt mit dem Hinweis „Werte nicht verfügbar“ in der Leiste (und wird als Warnung protokolliert), statt zu verschwinden.
 
@@ -124,11 +124,11 @@ Die Demo-App bringt drei Berichte mit. Die Bilder unten stammen alle aus *Sales 
 
 ![Die Berichtsliste mit drei Berichten und den Filtern All, Favorites, Mine und Shared with me](../assets/screenshots/reporting-list-dark.webp){ .shot loading=lazy }
 
-`/reports` listet jeden Bericht auf, den der Benutzer öffnen darf. Jede Karte zeigt, wer ihn gebaut hat, mit wem er geteilt ist, wie viele Widgets er hat und welche Entity-Sets er liest. Mit *Import* übernimmst du einen Bericht, der in einer anderen Installation als JSON exportiert wurde.
+`/reports` listet jeden Bericht auf, den der Benutzer öffnen darf. Jede Karte zeigt, wer ihn gebaut hat, mit wem er geteilt ist, wie viele Widgets er hat und welche Entity-Sets er liest. Mit *Importieren* übernimmst du einen Bericht, der in einer anderen Installation als JSON exportiert wurde.
 
 ![Bearbeitungsmodus: das Balkendiagramm ist ausgewählt, rechts sind seine Einstellungen offen](../assets/screenshots/reporting-designer-light.webp){ .shot loading=lazy }
 
-Im Bearbeitungsmodus hat jedes Widget einen Griff zum Verschieben und eine Schaltfläche für die Einstellungen. Der Bereich rechts enthält die ganze Definition von *Revenue by region and channel*: Quelle *Sales orders*, gruppiert nach Region, eine Reihe pro Kanal, die Summe von `Total` und das Datumsfeld, auf das der Zeitraum *Last 12 months* des Berichts wirkt. Wählst du ein anderes Gruppierungsfeld, wird das Diagramm sofort neu gezeichnet; gespeichert wird erst mit *Save*.
+Im Bearbeitungsmodus hat jedes Widget einen Griff zum Verschieben und eine Schaltfläche für die Einstellungen. Der Bereich rechts enthält die ganze Definition von *Revenue by region and channel*: Quelle *Sales orders*, gruppiert nach Region, eine Reihe pro Kanal, die Summe von `Total` und das Datumsfeld, auf das der Zeitraum *Letzte 12 Monate* des Berichts wirkt. Wählst du ein anderes Gruppierungsfeld, wird das Diagramm sofort neu gezeichnet; gespeichert wird erst mit *Speichern*.
 
 ![Nach einem Klick auf den Balken Nord zeigt das Pivot nur noch Nord, die Top-Kunden wechseln](../assets/screenshots/reporting-cross-filter-dark.webp){ .shot loading=lazy }
 
@@ -136,7 +136,7 @@ Hier wurde der Balken *Nord* angeklickt. Das Pivot darunter hat nur noch eine Ze
 
 ![Die Auftragsseite, aus dem Widget geöffnet, mit einem Report-Chip über der Tabelle](../assets/screenshots/reporting-drill-down-dark.webp){ .shot loading=lazy }
 
-*Open the data* im Widget-Menü führt zur Auftragsseite. Der Chip *Report: Revenue by region and channel* steht für den Filter des Widgets, Tabelle und Facetten links zeigen also die 33.050 Aufträge der letzten zwölf Monate statt aller 100.000. Entfernst du den Chip, siehst du wieder alles.
+*Daten öffnen* im Widget-Menü führt zur Auftragsseite. Der Chip *Report: Revenue by region and channel* steht für den Filter des Widgets, Tabelle und Facetten links zeigen also die 33.050 Aufträge der letzten zwölf Monate statt aller 100.000. Entfernst du den Chip, siehst du wieder alles.
 
 ![Das Widget Latest orders, von Tabelle auf Karten umgeschaltet](../assets/screenshots/reporting-table-light.webp){ .shot loading=lazy }
 

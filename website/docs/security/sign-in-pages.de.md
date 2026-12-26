@@ -24,7 +24,7 @@ Die Seiten funktionieren ohne Skript. Ein kleines Skript ergänzt, was ein Brows
 
 - eine Schaltfläche, die das Passwort zeigt
 - einen Hinweis bei aktiver Feststelltaste
-- ein Abzeichen *Zuletzt verwendet* an der zuletzt gewählten Anmeldeart (nur wenn es Anmeldeanbieter gibt)
+- ein Badge *Zuletzt verwendet* an der zuletzt gewählten Anmeldeart (nur wenn es Anmeldeanbieter gibt)
 - nur ein Absenden je Formular
 
 Passkeys brauchen ein zweites kleines Skript, `passkey.js`; ohne es bleibt ihre Schaltfläche verborgen (siehe [Passkeys](passkeys.md)).
@@ -115,7 +115,7 @@ Das Design gilt für die ganze Installation, außer ein Theme nennt eines der be
 | Option | Bedeutung |
 |---|---|
 | `Design:Layout` | `Card`, `Split`, `Slide`, `Spotlight`, `Poster`, `Stack`, `Minimal` oder der Name eines eigenen Layouts; bei unbekannten Namen gilt `Slide`, die früheren `Glass` und `Aurora` gelten als `Card` (siehe oben) |
-| `Design:MediaUrl` | ein Bild, bei `.mp4`, `.webm`, `.ogg`, `.ogv` und `.mov` ein Video; ein Pfad auf dem Auth-Server oder eine `http(s)`-Adresse, deren Origin in `img-src` und `media-src` der Content Security Policy aufgenommen wird |
+| `Design:MediaUrl` | ein Bild, bei `.mp4`, `.webm`, `.ogg`, `.ogv` und `.mov` ein Video; ein Pfad auf dem Auth-Server oder eine `http(s)`-Adresse, deren Origin in `img-src` und `media-src` der Content-Security-Policy aufgenommen wird |
 | `Design:MediaSide` | `Left` oder `Right`: die Bildseite von `Split` und die Posterseite von `Poster` (Standard links), die Panelseite von `Slide` und `Spotlight` (Standard rechts); bei `Slide` liegt das Panel auf der Registrierungsseite auf der anderen Seite |
 | `Design:BackgroundUrl` | ein Bild oder Video hinter der ganzen Seite in jedem Layout, mit denselben Regeln wie `MediaUrl` (Pfad oder `http(s)`-Adresse, deren Origin in die Policy aufgenommen wird); leer behält den Hintergrund des Themes |
 | `Design:BackgroundDim` | dunkelt Hintergrund 1 ab, `0` bis `90` Prozent (Standard `0`), in den Layouts, die es anbieten |
@@ -156,7 +156,7 @@ Neben dem Layout und den Hintergründen hat ein Design diese Bausteine. Jeder is
 | `ProviderPlacement` | `Above` oder `Below` dem Passwortformular; darunter steht zuerst die Zeile *Oder anmelden mit* | über dem Passwortformular | nein |
 | `CardWidth` | Breite der Karte mit dem Formular in Pixeln, `360` bis `760` (begrenzt), z. B. `520` für Beschriftungen neben den Feldern; die Seite bekommt sie als CSS-Variable `--card-width`, die die mitgelieferten Layouts für die Karte, den Stapel, das Spotlight-Panel und die Formularspalte verwenden. Schmale Bildschirme und die breiten Seiten (760 Pixel) bleiben, wie sie sind; in einer eigenen Vorlage kannst du die Variable verwenden, wo du willst | Breite des Layouts (420 Pixel; Stack 440, Spotlight 480, Minimal 380) | nein |
 
-Der Auth-Server prüft jeden Baustein wie ein gespeichertes Design, bevor er ihn rendert. Ein unbekannter Wert fällt weg. Eine Adresse muss ein Pfad oder eine `http(s)`-Adresse sein (eine fremde Origin wird in die Content Security Policy aufgenommen), eine Schriftdatei ein Pfad oder eine `https`-Adresse, und ein Akzent muss `#rrggbb` sein.
+Der Auth-Server prüft jeden Baustein wie ein gespeichertes Design, bevor er ihn rendert. Ein unbekannter Wert fällt weg. Eine Adresse muss ein Pfad oder eine `http(s)`-Adresse sein (ein fremder Origin wird in die Content-Security-Policy aufgenommen), eine Schriftdatei ein Pfad oder eine `https`-Adresse, und ein Akzent muss `#rrggbb` sein.
 
 ![Karten-Logo für den Dunkelmodus im Abschnitt Logo des Editors](../assets/screenshots/sign-in-card-logo-dark.webp){ .shot loading=lazy }
 ![Dunkelmodus mit dem Akzent #002c61: die Links bleiben lesbar, das Karten-Logo wechselt zu seiner Datei für den Dunkelmodus](../assets/screenshots/sign-in-dark-accent.webp){ .shot loading=lazy }
@@ -178,7 +178,7 @@ Die acht Schriften kommen mit der Bibliothek (Paket `Coworkee.Theming`, unter de
 Für eine eigene Schrift kann `FontUrl` auf zwei Orte zeigen:
 
 - **Ein Pfad** wird vom Auth-Server geladen. Das funktioniert daher nur für einen Pfad, den der Auth-Host ausliefert: einen eigenen Endpunkt oder eine Datei seines `wwwroot`, das er nur mit registrierten [Vorlagen](#vorlagen) ausliefert.
-- **Eine Adresse auf einer anderen Website** (ein öffentlicher Dateilink, eine Datei der Web-App) ruft der Auth-Server selbst ab und liefert die Schrift unter `/auth-assets/fonts/own/{file}` aus. Der Grund: Browser laden eine Schrift von einer anderen Origin nur, wenn deren Website es erlaubt (CORS), und das tun öffentliche Dateilinks und die Dateien der Web-App nicht. Die Policy braucht so kein `font-src`.
+- **Eine Adresse auf einer anderen Website** (ein öffentlicher Dateilink, eine Datei der Web-App) ruft der Auth-Server selbst ab und liefert die Schrift unter `/auth-assets/fonts/own/{file}` aus. Der Grund: Browser laden eine Schrift von einem anderen Origin nur, wenn deren Website es erlaubt (CORS), und das tun öffentliche Dateilinks und die Dateien der Web-App nicht. Die Policy braucht so kein `font-src`.
 
 Für das Abrufen einer Schrift gelten diese Regeln:
 
@@ -254,9 +254,9 @@ Auch das Keycloak-Login-Theme bekommt die Texte: Sein Skript setzt sie als Text 
 
 ## Auf der Seite Anmeldung
 
-*Administration > Identität > Anmeldung* (`/cw/admin/sign-in`, Seitenschlüssel `sign-in`) fasst die ganze Anmelde- und Registrierungskonfiguration in Tabs zusammen, mit einer Karte je Thema. Sie ist nur eine weitere Ansicht derselben Quellen: Nichts wird anders gespeichert, und unter *Einstellungen* kannst du weiterhin jeden Wert sehen und ändern:
+*Administration > Identität > Anmeldung* (`/cw/admin/sign-in`, Seitenschlüssel `sign-in`) fasst die ganze Anmelde- und Registrierungskonfiguration in Reitern zusammen, mit einer Karte je Thema. Sie ist nur eine weitere Ansicht derselben Quellen: Nichts wird anders gespeichert, und unter *Einstellungen* kannst du weiterhin jeden Wert sehen und ändern:
 
-| Tab | Bedienelemente | Quelle |
+| Reiter | Bedienelemente | Quelle |
 |---|---|---|
 | *Methoden* | das Passwort und jeder Anmeldeanbieter mit je einem Schalter, ihre Reihenfolge, *Anmeldeanbieter hinzufügen*, *Bearbeiten*, *Testen* und *Löschen*; *Direkt zum einzigen Anmeldeanbieter*; der Schalter *Passkeys*; ein Hinweis, dass der Stil der Anbieter-Schaltflächen zum Design gehört, mit *Unter Darstellung ändern* (öffnet das aktive Design bei seinem Abschnitt *Schaltflächen der Anmeldeanbieter*; siehe [Anmeldeanbieter](sign-in-providers.md#auf-der-admin-seite)) | Einstellungen `Auth.SignInMethods`, `Auth.SkipToSingleProvider`, `Account.Passkeys.Enabled`; die Anbieter über die API der Anmeldeanbieter |
 | *Registrierung* | Schalter für Selbstregistrierung, Aktivierung, E-Mail-Bestätigung und Adresse; die Karte *Namenseingabe* (*Vor- und Nachname* oder *Vollständiger Name*); die Karte *Benutzerfelder* mit *Benutzerfelder bearbeiten*, das die Seite [Benutzerfelder](user-fields.md#die-admin-seite) öffnet; erlaubte E-Mails als Chips; die Dokumente als Liste (Name, Hinweis, Pflicht, erlaubte Dateitypen, größte Datei, Übersetzungen) | die Einstellungen `Account.AllowRegistration`, `Account.RegistrationRequiresActivation`, `Account.RegistrationRequiresEmailConfirmation` und der Teil `Registration` der App-Einstellungen (darunter `NameEntry`) |
@@ -265,7 +265,7 @@ Auch das Keycloak-Login-Theme bekommt die Texte: Sein Skript setzt sie als Text 
 | *Darstellung* | die Galerie *Anmeldedesigns*, darunter der Editor des gewählten Designs mit der Live-Vorschau daneben, beide unten beschrieben | der App-Konfigurationsabschnitt `Coworkee:Auth:Design` |
 | *Texte* | *App-Namen anzeigen*; Titel, Untertitel und Hinweis für alle Sprachen und, nach Wahl einer Sprache, für diese Sprache (der Text für alle Sprachen erscheint als Platzhalter); daneben die Live-Vorschau des aktiven Designs | `ShowAppName` und `Texts` desselben Abschnitts |
 
-Eine Speicherleiste speichert alle Tabs. Sie sitzt in der Tab-Leiste, die immer sichtbar bleibt, und zeigt *Ungespeicherte Änderungen*, solange etwas vom geladenen Stand abweicht. *Verwerfen* stellt den geladenen Stand wieder her. *Speichern* sendet nur, was sich geändert hat, in derselben Form wie die allgemeinen Seiten:
+Eine Speicherleiste speichert alle Reiter. Sie sitzt in der Reiterleiste, die immer sichtbar bleibt, und zeigt *Ungespeicherte Änderungen*, solange etwas vom geladenen Stand abweicht. *Verwerfen* stellt den geladenen Stand wieder her. *Speichern* sendet nur, was sich geändert hat, in derselben Form wie die allgemeinen Seiten:
 
 - die geänderten Einstellungen in einem Aufruf
 - die App-Einstellungen mit ersetztem Teil `Registration` und allen übrigen Teilen, so wie sie geladen wurden
@@ -279,9 +279,9 @@ Die Seite ordnet die Einstellungen an, die sie kennt. Jede andere Einstellung de
 - Gesperrte Teile der App-Einstellungen erscheinen schreibgeschützt (*In der Konfiguration festgelegt*), ausgeblendete gar nicht.
 - Die Dokumente brauchen einen Dokumentenspeicher (das Files-Modul oder einen eigenen der App). Definiert die App keine Dateiberechtigung, ist die Liste schreibgeschützt und zeigt einen Hinweis.
 
-Die Seite braucht `Settings.Manage`, und das Menü zeigt sie dem System-Mandanten. Andere Mandanten sehen nur den Tab *Sicherheit* mit ihren eigenen Sitzungseinstellungen und keine App-Konfiguration. Änderungen anderer erscheinen sofort: Eine gespeicherte Einstellung oder ein gespeicherter Konfigurationswert lädt seinen Teil der Seite neu, außer dieser Teil hat ungespeicherte Änderungen. *Administration > Themes* verlinkt auf die Seite.
+Die Seite braucht `Settings.Manage`, und das Menü zeigt sie dem System-Mandanten. Andere Mandanten sehen nur den Reiter *Sicherheit* mit ihren eigenen Sitzungseinstellungen und keine App-Konfiguration. Änderungen anderer erscheinen sofort: Eine gespeicherte Einstellung oder ein gespeicherter Konfigurationswert lädt seinen Teil der Seite neu, außer dieser Teil hat ungespeicherte Änderungen. *Administration > Themes* verlinkt auf die Seite.
 
-*Vorschau* in der Leiste über den Tabs funktioniert auf jedem Tab. Sie öffnet die Anmeldeseite mit dem aktiven Design, wie es gerade ist, gespeichert oder nicht.
+*Vorschau* in der Leiste über den Reitern funktioniert auf jedem Reiter. Sie öffnet die Anmeldeseite mit dem aktiven Design, wie es gerade ist, gespeichert oder nicht.
 
 Die Galerie *Anmeldedesigns* zeigt das Standarddesign und die benannten als Kacheln. Eine Kachel enthält die Vorschau des Layouts in den Farben des aktuellen Themes (eine [Vorlage](#vorlagen) zeigt ihr eigenes Bild), den Namen, die Chips *Aktiv* und *Vorlage* und die Themes, die das Design zeigen.
 
@@ -325,7 +325,7 @@ Die Live-Vorschau zeigt die echten Kontoseiten des Auth-Servers in einem Frame, 
 
 Der Frame lädt `/bff/sign-in-preview?design={json}&page={register|forgot|external}&mode={light|dark}` und wird von dort an `/Account/Preview` des Auth-Servers weitergeleitet (`/Account/Preview/Register`, `/Account/Preview/ForgotPassword`). Diese Adresse rendert die Seite mit dem übergebenen Design nach denselben Prüfungen wie bei einem gespeicherten. Die Vorschau der Registrierung zeigt den ersten Schritt auch bei geschlossener Registrierung, und das Absenden eines Vorschauformulars ergibt ein 404.
 
-Die Adresse antwortet nur auf ein `GET`, das der Browser als Laden eines Frames kennzeichnet (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einbetten (`frame-ancestors`). Ein Link oder eine andere Seite kann deshalb kein untergeschobenes Design unter der Adresse des Auth-Servers zeigen. Der Frame läuft ohne Formulare (`sandbox`), dort meldet sich niemand an, und die Sitzung des Administrators bleibt unberührt. Für die Vorschau erlaubt die Policy der Web-App die Origin des Auth-Servers in `frame-src`.
+Die Adresse antwortet nur auf ein `GET`, das der Browser als Laden eines Frames kennzeichnet (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einbetten (`frame-ancestors`). Ein Link oder eine andere Seite kann deshalb kein untergeschobenes Design unter der Adresse des Auth-Servers zeigen. Der Frame läuft ohne Formulare (`sandbox`), dort meldet sich niemand an, und die Sitzung des Administrators bleibt unberührt. Für die Vorschau erlaubt die Policy der Web-App den Origin des Auth-Servers in `frame-src`.
 
 Läuft die Anmeldung über Keycloak, zeigt die Vorschau trotzdem die Seite des Coworkee-Auth-Servers, die es in Keycloak nicht gibt. In diesem Fall übernimmt die Keycloak-Karte das Design.
 
@@ -383,7 +383,7 @@ Die Layouts sind Razor-Layouts neben den Seiten der Bibliothek: `Pages/_DesignCa
 
 Schreibst du eine eigene `Pages/Account/Login.cshtml`, render die Schaltflächen der Anmeldeanbieter wie die Seite der Bibliothek mit dem Partial `_Providers` in ihrem Formular: `<partial name="_Providers" model="Coworkee.AuthServer.ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />`. Dabei ist `design` `(await BrandingProvider.GetAsync(HttpContext.RequestAborted)).Design`. Wie die Seite der Bibliothek braucht deine `@using static Coworkee.AuthServer.AuthTexts` (für `T`; die `Pages/_ViewImports.cshtml` der Bibliothek bringt es mit) und `@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider`. Die Schaltflächen richten sich nach `ProviderButtons` und `ProviderButtonColors`.
 
-Das Stylesheet definiert diese Variablen, die das Theme füllt: `--paper`, `--surface`, `--ink`, `--ink-2`, `--rule`, `--signal`, `--on-signal`, `--accent`, `--tertiary`, `--error`, `--success`, `--radius` und `--font`. `_Layout.cshtml` ergänzt die Füllungen als `--page-fill` und `--panel-fill` an `<body>` (mit den Klassen `has-background`, `page-dark`/`page-light`, `panel-dark`/`panel-light`), und `AuthBranding.Options` sagt dir, was das Layout zeigt. Die Content Security Policy erlaubt Inline-Styles, Skripte aber nur vom Auth-Server selbst.
+Das Stylesheet definiert diese Variablen, die das Theme füllt: `--paper`, `--surface`, `--ink`, `--ink-2`, `--rule`, `--signal`, `--on-signal`, `--accent`, `--tertiary`, `--error`, `--success`, `--radius` und `--font`. `_Layout.cshtml` ergänzt die Füllungen als `--page-fill` und `--panel-fill` an `<body>` (mit den Klassen `has-background`, `page-dark`/`page-light`, `panel-dark`/`panel-light`), und `AuthBranding.Options` sagt dir, was das Layout zeigt. Die Content-Security-Policy erlaubt Inline-Styles, Skripte aber nur vom Auth-Server selbst.
 
 ## Vorlagen
 

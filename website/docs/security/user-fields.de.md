@@ -79,13 +79,13 @@ Eine Registrierung über einen Anmeldeanbieter hat keinen Kontoschritt. Ihre Fel
 
 ![Der Schritt Persönliche Daten mit den Feldern der App, einem Land und den Einwilligungen (Layout Card)](../assets/screenshots/register-user-fields.webp){ .shot loading=lazy }
 
-`Registration:NameEntry` (`Separate` als Standard, `Single`) fragt den Namen in zwei Feldern ab oder in einem Feld *Vollständiger Name* (`autocomplete="name"`) an der Stelle des Vornamens. Der vollständige Name wird beim ersten Leerzeichen geteilt: Aus *Ada* wird der Vorname Ada ohne Nachname, aus *Ada van Dyk* werden Ada und van Dyk. Administratoren stellen es auf der Seite *Anmeldung*, Tab *Registrierung*, um.
+`Registration:NameEntry` (`Separate` als Standard, `Single`) fragt den Namen in zwei Feldern ab oder in einem Feld *Vollständiger Name* (`autocomplete="name"`) an der Stelle des Vornamens. Der vollständige Name wird beim ersten Leerzeichen geteilt: Aus *Ada* wird der Vorname Ada ohne Nachname, aus *Ada van Dyk* werden Ada und van Dyk. Administratoren stellen es auf der Seite *Anmeldung*, Reiter *Registrierung*, um.
 
 ![Der Schritt Konto mit Vollständiger Name (Layout Split)](../assets/screenshots/register-full-name.webp){ .shot loading=lazy }
 
 ## Profil und Verwaltung
 
-`Profile(...)` legt fest, was Benutzer im eigenen Profil (Tab *Profil*) mit dem Feld tun können: `Editable` (Standard), `ReadOnly` oder `Hidden`. Verborgene Felder fehlen im eigenen Profil des Benutzers, sowohl auf der Seite als auch in `GET /api/v1/identity/me`.
+`Profile(...)` legt fest, was Benutzer im eigenen Profil (Reiter *Profil*) mit dem Feld tun können: `Editable` (Standard), `ReadOnly` oder `Hidden`. Verborgene Felder fehlen im eigenen Profil des Benutzers, sowohl auf der Seite als auch in `GET /api/v1/identity/me`.
 
 Administratoren sehen und bearbeiten jedes Feld immer, auf der Benutzerseite und im Dialog *Neuer Benutzer*, unter *Weitere Angaben*. Eine Ausnahme sind Einwilligungen: Die sehen sie nur (*Akzeptiert am ... (Version 2)* oder *Nicht akzeptiert*). `AdminColumn()` fügt der Benutzertabelle eine Spalte hinzu; eingebaute Felder erscheinen in ihren eigenen Spalten.
 
@@ -96,7 +96,7 @@ Administratoren sehen und bearbeiten jedes Feld immer, auf der Benutzerseite und
 
 Eine Einwilligung ist ein Kontrollkästchen mit Link: Der Teil der Beschriftung in eckigen Klammern wird zum Link auf `Link` (eine Adresse der App wie `/terms` oder eine absolute `https`-Adresse); ohne Klammern folgt ein Link *Text anzeigen*. Nur der Benutzer selbst kann eine Einwilligung geben oder widerrufen: bei der Registrierung, im Profil oder auf der Bestätigungsseite (siehe unten). Der Server speichert, ob, wann und in welcher Version der Benutzer zugestimmt hat, und ignoriert mitgeschickte Datumsangaben und Versionen. Anfragen von Administratoren, die eine Einwilligung enthalten, werden abgelehnt.
 
-Eine Pflicht-Einwilligung ist offen, solange der Benutzer ihre aktuelle Version nicht akzeptiert hat. Erhöh die Version, wenn sich der Text ändert. Bei der nächsten interaktiven Anmeldung zeigt der Auth-Server dann die Seite `/Account/AcceptConsents` (*Bitte akzeptieren Sie die geänderten Bedingungen*), bevor die App Tokens bekommt, und der Benutzer akzeptiert oder meldet sich ab. Refresh-Tokens und *Anmelden als* werden nicht angehalten. Jede Änderung einer Einwilligung steht im Änderungsverlauf des Benutzers, der als Nachweis dient.
+Eine Pflicht-Einwilligung ist offen, solange der Benutzer ihre aktuelle Version nicht akzeptiert hat. Erhöh die Version, wenn sich der Text ändert. Bei der nächsten interaktiven Anmeldung zeigt der Auth-Server dann die Seite `/Account/AcceptConsents` (*Bitte akzeptieren Sie die geänderten Bedingungen*), bevor die App Tokens bekommt, und der Benutzer akzeptiert oder meldet sich ab. Refresh-Tokens und *Anmelden als* werden nicht angehalten. Jede Änderung einer Einwilligung steht im Audit-Log des Benutzers, der als Nachweis dient.
 
 ![Die Anmeldung hält an, bis der Benutzer den geänderten Bedingungen zustimmt (dunkel)](../assets/screenshots/accept-consents.webp){ .shot loading=lazy }
 
@@ -120,11 +120,11 @@ fields.Consent("termsAgreed", "I agree to the [terms of use].", link: "/terms").
 
 Bei Feldern aus dem Code und eingebauten Feldern sperrt der Dialog Schlüssel, Typ und das, was der Typ erlaubt; ein Punkt markiert, was vom Code abweicht. Nur diese Abweichungen werden gespeichert: Ein Wert, der dem im Code gleicht, speichert nichts, und *Auf die Werte des Codes zurücksetzen* entfernt die Zeile.
 
-Auf der Seite hinzugefügte Felder lassen sich löschen. Sie werden dann archiviert: Sie verschwinden überall, behalten aber ihre Werte, und *Gelöschte Felder anzeigen* führt sie zum *Wiederherstellen* auf. *Gespeicherte Werte löschen* entfernt die Werte des Felds bei allen Benutzern (nach Eingabe des Schlüssels) und dann das Feld, sodass der Schlüssel wieder frei ist. Die Werte werden in Paketen über den Change Tracker entfernt, mit Änderungsverlauf und Echtzeit-Nachrichten, was bei sehr vielen Benutzern lange dauert.
+Auf der Seite hinzugefügte Felder lassen sich löschen. Sie werden dann archiviert: Sie verschwinden überall, behalten aber ihre Werte, und *Gelöschte Felder anzeigen* führt sie zum *Wiederherstellen* auf. *Gespeicherte Werte löschen* entfernt die Werte des Felds bei allen Benutzern (nach Eingabe des Schlüssels) und dann das Feld, sodass der Schlüssel wieder frei ist. Die Werte werden in Paketen über den Change Tracker entfernt, mit Audit-Log und Realtime-Nachrichten, was bei sehr vielen Benutzern lange dauert.
 
 ![Ein Feld aus dem Code: gesperrte Teile und Punkte für das, was vom Code abweicht](../assets/screenshots/user-field-dialog-code.webp){ .shot loading=lazy }
 
-Änderungen erreichen jede offene Seite sofort (Echtzeit) und den Auth-Server innerhalb von 15 Sekunden, mit Redis sofort.
+Änderungen erreichen jede offene Seite sofort (Realtime) und den Auth-Server innerhalb von 15 Sekunden, mit Redis sofort.
 
 ## Werte in APIs, Export und Import
 
@@ -132,7 +132,7 @@ Auf der Seite hinzugefügte Felder lassen sich löschen. Sie werden dann archivi
 - `GET /api/v1/identity/user-fields` liefert jedem angemeldeten Benutzer die aktiven Definitionen. Die Admin-Endpunkte darunter (`/admin`, `POST`, `PUT /{key}`, `PUT /order`, `DELETE /{key}/override`, `POST /{key}/archive`, `POST /{key}/restore`, `DELETE /{key}/values`) brauchen *Einstellungen verwalten* im System-Mandanten. Der TypeScript-Client kennt sie.
 - Exporte und Importe von Benutzern haben eine Spalte je aktivem Feld, benannt nach seinem Schlüssel (der Export der Benutzertabelle verwendet die Beschriftung). Archivierte Felder werden nicht exportiert.
     - Zahlen, Datumswerte und Ja/Nein sind typisierte Zellen. Ein Land ist sein ISO-Code (der Import akzeptiert auch den Namen auf Englisch oder in der Sprache des Imports). Eine Einwilligung ist `Accepted on 2026-12-13 10:15:30 UTC, version 2` oder `Not accepted on ..., version 1`.
-    - Eine leere Zelle leert einen Wert, lässt eine Einwilligung aber stehen. Eine Einwilligung wird nur aus der Form oben wiederhergestellt, mit einem Datum, das nicht in der Zukunft liegt, und einer bekannten Version, und der Eintrag im Änderungsverlauf nennt den importierenden Administrator.
+    - Eine leere Zelle leert einen Wert, lässt eine Einwilligung aber stehen. Eine Einwilligung wird nur aus der Form oben wiederhergestellt, mit einem Datum, das nicht in der Zukunft liegt, und einer bekannten Version, und der Eintrag im Audit-Log nennt den importierenden Administrator.
     - Deine eigenen Datensätze bekommen solche Spalten mit `IODataDynamicColumns`.
 - OData liefert `Properties` als Text; nach einem einzelnen Feld filtern oder sortieren kannst du nicht.
 

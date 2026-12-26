@@ -598,7 +598,7 @@ dotnet run --project src/Shop.AppHost
 
 The build finishes without errors. It does show `WASM0001` warnings about SQLite functions in the WebAssembly client; you can ignore them, a generated app has them too.
 
-Docker has to be running. The console prints the address of the Aspire dashboard (`https://localhost:17280` with the launch profile above). The migration service runs first and finishes; then `shop-auth`, `shop-api` and `shop-web` start. Open the address of `shop-web` from the dashboard, choose **Sign in** and use `admin@shop.local` with the password `Admin123!`. You land on the home page of the app; **Administration** has the users, roles, settings and the other pages from the packages.
+Docker has to be running. The console prints the address of the Aspire dashboard (`https://localhost:17280` with the launch profile above). The migrations service runs first and finishes; then `shop-auth`, `shop-api` and `shop-web` start. Open the address of `shop-web` from the dashboard, choose **Sign in** and use `admin@shop.local` with the password `Admin123!`. You land on the home page of the app; **Administration** has the users, roles, settings and the other pages from the packages.
 
 ## In Rider or Visual Studio
 

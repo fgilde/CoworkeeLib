@@ -1,6 +1,6 @@
 # Aufbewahrung
 
-`Coworkee.Retention` legt fest, wie lange Daten aufbewahrt werden. Module melden die Datenarten, die ohne Ende wachsen (Audit-Trail, Outbox, Protokolle, gelöschte Datensätze, Dateien, Tokens). Ein nächtlicher Job löscht, was älter ist als die Tage, die für die Datenart eingestellt sind. Auf der Admin-Seite *Aufbewahrung* (`/cw/admin/retention`) stellst du die Tage ein und kannst sofort löschen.
+`Coworkee.Retention` legt fest, wie lange Daten aufbewahrt werden. Module melden die Datenarten, die ohne Ende wachsen (Audit-Log, Outbox, Protokolle, gelöschte Datensätze, Dateien, Tokens). Ein nächtlicher Job löscht, was älter ist als die Tage, die für die Datenart eingestellt sind. Auf der Admin-Seite *Aufbewahrung* (`/cw/admin/retention`) stellst du die Tage ein und kannst sofort löschen.
 
 Neue Apps enthalten das Modul (Option `retention` in Template, CLI und Studio, standardmäßig an). So fügst du es von Hand hinzu:
 
@@ -36,7 +36,7 @@ Jede Datenart wird über alle Mandanten hinweg gelöscht. Ein Update der Bibliot
 | `backups` | Backup | Datenbank-Backups mit ihrer ZIP-Datei, das neueste Backup bleibt immer | `CreatedAt` | nie |
 | `auth-tokens` | AuthServer | was der Prune von OpenIddict entfernt: Tokens, die weder gültig noch inaktiv sind, zu einer ungültigen Autorisierung gehören oder abgelaufen sind; Autorisierungen ohne Tokens, die ungültig oder ad hoc sind | Erstellung | nie |
 
-- `audit`: Entity-Historie und Wiederherstellen lesen den Audit-Trail. Ältere Änderungen lassen sich dann nicht mehr anzeigen oder rückgängig machen.
+- `audit`: Entity-Historie und Wiederherstellen lesen das Audit-Log. Ältere Änderungen lassen sich dann nicht mehr anzeigen oder rückgängig machen.
 - `snapshots`: Versionshistorie und Wiederherstellen versionierter Entities (etwa Mail-Vorlagen) lesen sie; ältere Versionen lassen sich dann nicht mehr anzeigen oder wiederherstellen.
 - `soft-deleted`: Jeder konkrete weich gelöschte Typ des Modells wird bereinigt, einer nach dem anderen, auch unter einer Wurzel, die nicht weich gelöscht wird. Ein Typ in einer Table-per-Hierarchy löscht genau seine eigenen Zeilen. Manche Typen lassen sich nicht löschen: Ein Fremdschlüssel hält sie noch fest (ein weich gelöschter Besitzer, dessen Kinder bleiben), oder EF kann sie nicht in Masse löschen (Table per Type). Der Lauf meldet das als Fehler und macht mit dem nächsten Typ weiter. Typen, die mit `AddRetentionOwnedType<T>()` registriert sind, und ihre abgeleiteten Typen werden ausgelassen.
 - `access-tokens`: die Tokens temporärer [Datei- und Anhang-Links](files.md#temporare-links) und von Export-Downloads (`cw.AccessTokens`). Ohne das Retention-Modul werden abgelaufene Tokens gelöscht, sobald ein anderes Token eingelöst wird.
@@ -48,7 +48,7 @@ Neue Apps aus dem Template starten mit technischen Standards in `src/MyApp.Api/a
 
 ## Einstellungen
 
-Jede Datenart hat die globale Einstellung `Retention.{key}.Days` (leer oder `0`: alles behalten; höchstens 36500). Die Einstellungen stehen auf der Admin-Seite *Aufbewahrung*, nicht in den Einstellungs-Tabs. Der Standard kommt vom Modul oder aus der Konfiguration:
+Jede Datenart hat die globale Einstellung `Retention.{key}.Days` (leer oder `0`: alles behalten; höchstens 36500). Die Einstellungen stehen auf der Admin-Seite *Aufbewahrung*, nicht in den Einstellungsreitern. Der Standard kommt vom Modul oder aus der Konfiguration:
 
 ```json
 {
@@ -67,7 +67,7 @@ Das Webhook-Modul liest `Coworkee:Webhooks:LogRetentionDays` weiterhin als Stand
 
 ## Die Admin-Seite
 
-*Monitoring → Aufbewahrung*, für Benutzer des System-Mandanten mit `Retention.Manage` (Administratoren bekommen sie wie jede andere Berechtigung). Eine Zeile pro Datenart:
+*Überwachung → Aufbewahrung*, für Benutzer des System-Mandanten mit `Retention.Manage` (Administratoren bekommen sie wie jede andere Berechtigung). Eine Zeile pro Datenart:
 
 - **Behalten (Tage)**: leer behält alles; schon beim Tippen zählt *Betroffen jetzt*, was diese Tage löschen würden. *Speichern* speichert alle geänderten Zeilen.
 - **Letzter Lauf**: wann er lief, wie viele Zeilen er gelöscht hat und gegebenenfalls sein Fehler. Eine laufende Zeile zeigt einen Fortschrittsbalken. Die Seite fragt alle 2 Sekunden den Laufzustand ab (`?counts=false`, ohne Zählung) und zählt neu, sobald der Lauf fertig ist.

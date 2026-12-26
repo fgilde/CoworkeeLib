@@ -31,7 +31,7 @@ var app = builder.Build();
 app.UseCoworkee();                       // exception handler, CORS, request languages, each IWebModule, then authentication, authorization, rate limits
 ```
 
-Hosts without HTTP, such as the migration service, call `services.AddCoworkeeModules<TRoot>(configuration)` instead. A worker host that only runs background jobs calls `AddCoworkee<TRoot>()` and `app.UseCoworkeeWorker()`: the modules' services run, but no endpoints, dashboards or OpenAPI are mapped.
+Hosts without HTTP, such as the migrations service, call `services.AddCoworkeeModules<TRoot>(configuration)` instead. A worker host that only runs background jobs calls `AddCoworkee<TRoot>()` and `app.UseCoworkeeWorker()`: the modules' services run, but no endpoints, dashboards or OpenAPI are mapped.
 
 Different hosts compose different graphs from the same modules. In the template:
 

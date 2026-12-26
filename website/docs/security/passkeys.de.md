@@ -58,7 +58,7 @@ Passkeys hängen am Passwort als [Anmeldemethode](sign-in-providers.md#anmeldeme
 
 Der Browser prüft den Origin der Seite gegen die Relying Party, der Server vergleicht ihn mit dem `Origin`-Header der Anfrage. Der Auth-Server hat immer einen eigenen Origin (Entwicklung `https://localhost:7302`).
 
-## Skript und Content Security Policy
+## Skript und Content-Security-Policy
 
 `passkey.js` (eingebettet, `/auth-assets/passkey.js`) übernimmt den Teil im Browser: Es holt die Optionen von der Seite, ruft `navigator.credentials.create` oder `get` auf und schickt das Ergebnis als Formularfeld. Kennt der Browser `PublicKeyCredential.parseCreationOptionsFromJSON` und `toJSON`, nutzt es sie; sonst kodiert es base64url selbst. Die Policy des Auth-Servers bleibt `script-src 'self'`.
 
