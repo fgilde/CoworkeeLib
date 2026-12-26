@@ -1,10 +1,10 @@
 ---
-description: Startvorlagen für coworkee new, ein CRM, ein Helpdesk, ein Shop und mehr, zum Herunterladen, dazu ein kleiner Assistent, der eine Spec im Browser schreibt.
+description: Startvorlagen für coworkee new, ein CRM, ein Helpdesk, ein Shop und mehr, zum Herunterladen, dazu ein kleiner Assistent, der eine Spezifikation im Browser schreibt.
 ---
 
 # Startvorlagen
 
-Eine leere App passt, wenn du schon weißt, was hinein soll. Oft geht es schneller, mit etwas Ähnlichem anzufangen und zu löschen, was du nicht brauchst. Die meisten Specs hier sind absichtlich klein: ein oder zwei Module, eine Handvoll Entities, ein, zwei Enums; das ERP hat vier Module. Jede bringt einen echten Ablauf als [Workflows](cli.md#workflows) mit: die Zustände, die ein Datensatz durchläuft, die Aktionen der Leute mit ihren Berechtigungen, Genehmigungen mit Frist, Benachrichtigungen und die passenden Rollen. Die Optionen sind die, die ich für so eine App wählen würde. Ändere sie, bevor du die App anlegst, festgelegt ist hier nichts.
+Eine leere App passt, wenn du schon weißt, was hinein soll. Oft geht es schneller, mit etwas Ähnlichem anzufangen und zu löschen, was du nicht brauchst. Die meisten Vorlagen hier sind absichtlich klein: ein oder zwei Module, eine Handvoll Entities, ein, zwei Enums; das ERP hat vier Module. Jede bringt einen echten Ablauf als [Workflows](cli.md#workflows) mit: die Zustände, die ein Datensatz durchläuft, die Aktionen der Benutzer mit ihren Berechtigungen, Genehmigungen mit Frist, Benachrichtigungen und die passenden Rollen. Die Optionen sind die, die ich für so eine App wählen würde. Ändere sie, bevor du die App anlegst, festgelegt ist hier nichts.
 
 <div class="cw-starters" id="cw-starters">
   <div class="cw-starters__bar">
@@ -14,7 +14,7 @@ Eine leere App passt, wenn du schon weißt, was hinein soll. Oft geht es schnell
   <div class="cw-starters__grid"></div>
 </div>
 
-Dieselben Specs stecken auch im CLI und in [Coworkee Studio](studio.md) (*Mit einer Vorlage starten* auf der Startseite), herunterladen musst du also nichts:
+Dieselben Vorlagen stecken auch in der CLI und in [Coworkee Studio](studio.md) (*Mit einer Vorlage starten* auf der Startseite), herunterladen musst du also nichts:
 
 ```bash
 coworkee specs list
@@ -22,9 +22,9 @@ coworkee new Sales --template-spec crm
 coworkee specs show crm > crm.json   # um sie vorher anzupassen
 ```
 
-## Eigene Spec schreiben
+## Eigene Spezifikation schreiben
 
-Nimm eine Vorlage oder fang leer an, gib der App einen Namen und sieh zu, wie sich Spec und Befehl mitändern. Der Assistent deckt nur die Schalter ab, die die meisten zuerst anfassen. Alles andere (Entities, Benutzer, Branding, die übrigen Optionen) kommt danach ins JSON oder ins Studio, das die Datei ebenfalls liest.
+Nimm eine Vorlage oder fang leer an, gib der App einen Namen und sieh zu, wie sich Spezifikation und Befehl mitändern. Der Assistent deckt nur die Schalter ab, die die meisten zuerst anfassen. Alles andere (Entities, Benutzer, Branding, die übrigen Optionen) kommt danach ins JSON oder ins Studio, das die Datei ebenfalls liest.
 
 <form class="cw-wizard" id="cw-wizard" autocomplete="off">
   <div class="cw-wizard__fields">
@@ -64,12 +64,12 @@ Nimm eine Vorlage oder fang leer an, gib der App einen Namen und sieh zu, wie si
     <pre><code id="cw-wizard-json"></code></pre>
     <div class="cw-line" id="cw-wizard-command"><code></code></div>
     <div class="cw-spec__actions">
-      <button type="button" class="cw-btn cw-btn--primary" id="cw-wizard-download">Spec herunterladen</button>
+      <button type="button" class="cw-btn cw-btn--primary" id="cw-wizard-download">Spezifikation herunterladen</button>
       <button type="button" id="cw-wizard-copy">Kopieren</button>
     </div>
   </div>
 </form>
 
-Speichere die Datei dort, wo die App hin soll, und führe den Befehl aus; die App landet in einem Ordner mit ihrem Namen. Die Prüfung oben läuft gegen das [JSON-Schema einer Spec](../assets/spec.schema.json), also die Ausgabe von `coworkee spec schema`. `coworkee spec validate` kennt noch ein paar Regeln mehr, etwa zu Referenzen zwischen Entities, und `coworkee new` ruft es sowieso auf, bevor es irgendetwas anlegt.
+Speichere die Datei dort, wo die App hin soll, und führe den Befehl aus; die App landet in einem Ordner mit ihrem Namen. Die Prüfung oben läuft gegen das [JSON-Schema einer Spezifikation](../assets/spec.schema.json), also die Ausgabe von `coworkee spec schema`. `coworkee spec validate` kennt noch ein paar Regeln mehr, etwa zu Referenzen zwischen Entities, und `coworkee new` ruft es sowieso auf, bevor es irgendetwas anlegt.
 
 

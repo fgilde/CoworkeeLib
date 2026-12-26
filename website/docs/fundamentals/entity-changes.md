@@ -1,6 +1,8 @@
 # Entity changes
 
-Every save is scanned once. Each added, changed or deleted entity becomes an `EntityChange`: what (type, id, action, changed values), who (`Actor`), when (`At`), why (`Reason`), the request's trace (`CorrelationId`) and the tenant (`TenantId`). The audit trail, realtime, webhooks and Elsa workflows are fed by this scan, and your code can listen to it too, durably or in-process.
+On every save, Coworkee goes through the changed entities once. Each added, changed or deleted entity becomes an `EntityChange`. It says what changed (type, id, action, changed values), who changed it (`Actor`), when (`At`) and why (`Reason`), and it holds the request's trace (`CorrelationId`) and the tenant (`TenantId`).
+
+The audit trail, realtime, webhooks and Elsa workflows all use these changes. Your own code can handle them too, either durably through the outbox or in-process.
 
 ```csharp
 // the shape (Coworkee.Application.Events)
@@ -15,11 +17,11 @@ public record EntityChange : IDomainEvent
 }
 ```
 
-`Changes` follow the [audit rules](../modules/auditing.md#audit-trail): `[Sensitive]` values are `"***"`, `[NotAudited]` types and properties carry no values, owned values arrive as one JSON object.
+`Changes` follows the [audit rules](../modules/auditing.md#audit-trail): `[Sensitive]` values are `"***"`, `[NotAudited]` types and properties have no values, and owned values arrive as one JSON object.
 
 ## Durable handlers
 
-Publish the changes of a type, then handle them. Every change of a published type writes one outbox row in the same save; the handler runs after the commit, once, retried when it fails, as the user and tenant that saved it, also on another instance after a restart. Types that are not published cost nothing.
+Publish the changes of a type, then handle them. Every change of a published type writes one outbox row in the same save. The handler runs once after the commit, as the user and tenant that saved the change, and is retried when it fails. After a restart it may also run on another instance. Types you do not publish cost nothing.
 
 ```csharp
 // in the module
@@ -42,14 +44,14 @@ Handlers are found like every other handler (`AddMessagingFromAssembly`). `IEnti
 
 ## In-process subscribers
 
-`IEntityEvents` tells code in this process about every save after its commit: nothing is stored or retried, other instances hear nothing. Good for hosted services, caches, diagnostics and tests:
+Through `IEntityEvents`, code in this process hears about every save after its commit. Nothing is stored or retried, and other instances are not told. This suits hosted services, caches, diagnostics and tests:
 
 ```csharp
 using var subscription = entityEvents.Subscribe<EntityChange<Order>>((change, ct) => cache.EvictAsync(change.EntityId, ct));
 entityEvents.Subscribe<EntityChange>((change, ct) => { metrics.Count(change.EntityType, change.Action); return Task.CompletedTask; });
 ```
 
-A failing subscriber is logged and never fails the save. Without subscribers nothing is kept.
+If a subscriber fails, the error is logged; the save never fails because of it. Without subscribers, the changes are not kept.
 
 ## Why: the change reason
 
@@ -62,11 +64,21 @@ using (ChangeReason.Begin("Import from the ERP"))
 public sealed record CancelOrder(Guid Id, string? Reason) : ICommand<Result>, IHasChangeReason;   // the pipeline opens the scope
 ```
 
-The reason lands on every `EntityChange` and audit entry (`cw.AuditEntries.Reason`, at most 500 characters), in `GET /api/v1/audit` (`AuditEntryDto.Reason`), in the record history (`EntityHistoryEntryDto.Reason`) and below the entries of `AuditTimeline` and `CoworkeeEntityHistory`.
+The reason is stored with every `EntityChange` and audit entry (`cw.AuditEntries.Reason`, at most 500 characters). You find it in `GET /api/v1/audit` (`AuditEntryDto.Reason`), in the record history (`EntityHistoryEntryDto.Reason`) and below the entries of `AuditTimeline` and `CoworkeeEntityHistory`.
 
 ## Sinks
 
-The collector runs where the audit trail always ran (after the soft delete, audit field and tenant interceptors, before snapshots and the outbox). The last interceptor of the save hands the changes to the `IEntityChangeSink`s: inside the save (rows they add are saved with the change), after the commit, or discarded on a failure or rollback. The library's sinks are the audit trail, realtime (`EntityChanged` payloads unchanged), webhooks (`WebhookEntityChanged` unchanged), Elsa (`Watch<T>` writes `Coworkee.Workflows.Elsa.EntityChanged` as before, a soft delete stays `Updated` there) and the two above. A sink of your own:
+The collector runs in the same place as the audit trail always has: after the soft delete, audit field and tenant interceptors, before snapshots and the outbox. The last interceptor of the save hands the changes to every `IEntityChangeSink`. A sink is called inside the save (rows it adds are saved with the change) and again after the commit, or it is told to discard the changes after a failure or rollback.
+
+The library has these sinks:
+
+- the audit trail
+- realtime (`EntityChanged` payloads unchanged)
+- webhooks (`WebhookEntityChanged` unchanged)
+- Elsa (`Watch<T>` writes `Coworkee.Workflows.Elsa.EntityChanged` as before, and a soft delete stays `Updated` there)
+- the durable handlers and the in-process subscribers described above
+
+You can add a sink of your own:
 
 ```csharp
 internal sealed class SearchIndexSink(SearchQueue queue) : IEntityChangeSink
@@ -83,4 +95,4 @@ internal sealed class SearchIndexSink(SearchQueue queue) : IEntityChangeSink
 services.AddScoped<IEntityChangeSink, SearchIndexSink>();
 ```
 
-`ExecuteUpdate` and `ExecuteDelete` skip the change tracker: they produce no change, as before.
+`ExecuteUpdate` and `ExecuteDelete` skip the change tracker, so they still produce no `EntityChange`.

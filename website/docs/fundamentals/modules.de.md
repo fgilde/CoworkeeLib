@@ -1,6 +1,6 @@
 # Module
 
-Ein Modul ist eine Klasse, die Dienste registriert und in Web-Hosts Endpunkte einhängt. Module erklären mit `[DependsOn]`, was sie brauchen; Coworkee lädt den ganzen Graphen einmal, in Abhängigkeitsreihenfolge.
+Ein Modul ist eine Klasse, die Dienste registriert und in Web-Hosts Endpunkte einhängt. Mit `[DependsOn]` gibt ein Modul an, welche anderen Module es braucht. Coworkee lädt den ganzen Graphen einmal, in der Reihenfolge der Abhängigkeiten.
 
 ```csharp
 [DependsOn(typeof(CoworkeeODataModule), typeof(CoworkeeStorageModule))]
@@ -23,7 +23,7 @@ public sealed class MyAppDocumentsModule : CoworkeeModule, IWebModule
 
 ## Ein Root pro Host
 
-Ein Host nennt genau ein Root-Modul, der Rest ergibt sich aus den Abhängigkeiten:
+Ein Host nennt genau ein Root-Modul. Der Rest ergibt sich aus den Abhängigkeiten:
 
 ```csharp
 builder.AddCoworkee<MyAppApiModule>();   // registriert jedes Modul im Graphen
@@ -31,9 +31,14 @@ var app = builder.Build();
 app.UseCoworkee();                       // Exception-Handler, CORS, Request-Sprachen, jedes IWebModule, dann Authentifizierung, Autorisierung, Ratenlimits
 ```
 
-Hosts ohne HTTP, etwa der Migrations-Dienst, rufen stattdessen `services.AddCoworkeeModules<TRoot>(configuration)` auf. Ein Worker-Host, der nur Hintergrundjobs ausführt, ruft `AddCoworkee<TRoot>()` und `app.UseCoworkeeWorker()` auf: Die Dienste der Module laufen, aber Endpunkte, Dashboards und OpenAPI werden nicht eingehängt.
+Hosts ohne HTTP, etwa der Migrationsdienst, rufen stattdessen `services.AddCoworkeeModules<TRoot>(configuration)` auf. Ein Worker-Host, der nur Hintergrundjobs ausführt, ruft `AddCoworkee<TRoot>()` und `app.UseCoworkeeWorker()` auf: Die Dienste der Module laufen, aber Endpunkte, Dashboards und OpenAPI werden nicht eingehängt.
 
-Verschiedene Hosts setzen aus denselben Modulen verschiedene Graphen zusammen. Im Template hängt das API-Root von `MyAppDatabaseModule` ab, das jedes Modul der App mitbringt (mit Beispielen Katalog- und Dokumentenmodul), der Auth-Host nur von der Infrastruktur, `CoworkeeAuthServerModule` und mit Beispielen vom schlanken `MyAppRegistrationDocumentsModule`, das Registrierungsdokumente ohne die Dokumenten-API ablegt. Ein Modul, das nicht im Graphen eines Hosts liegt, kostet diesen Host nichts.
+Verschiedene Hosts setzen aus denselben Modulen verschiedene Graphen zusammen. Im Template sieht das so aus:
+
+- Das Root-Modul der API hängt von `MyAppDatabaseModule` ab, das alle Module der App mitbringt (mit Beispielen auch das Katalog- und das Dokumentenmodul).
+- Der Auth-Host hängt nur von der Infrastruktur und `CoworkeeAuthServerModule` ab. Mit Beispielen kommt das schlanke `MyAppRegistrationDocumentsModule` dazu, das Registrierungsdokumente ohne die Dokumenten-API ablegt.
+
+Ein Modul, das nicht im Graphen eines Hosts liegt, kostet diesen Host nichts.
 
 ## Contributor statt zentraler Listen
 
@@ -48,11 +53,11 @@ Module ändern nie eine zentrale Liste. Sie fügen Contributor hinzu, die das zu
 | `INavigationContributor` | Client.Blazor | Menüeinträge |
 | `IAppBarContributor` | Client.Blazor | Komponenten in der App-Leiste |
 
-Deshalb lässt sich ein Modul hinzufügen oder entfernen, ohne anderswo etwas anzufassen.
+Deshalb kannst du ein Modul hinzufügen oder entfernen, ohne anderswo etwas zu ändern.
 
 ## Registrieren per Attribut
 
-Statt `services.AddScoped<...>()` in `ConfigureServices` kann eine Klasse Nextendeds `[RegisterAs]` tragen. `AddCoworkeeModules` (und damit `AddCoworkee`) registriert die markierten Klassen jeder Modul-Assembly, nachdem die Module ihre Dienste konfiguriert haben:
+Statt `services.AddScoped<...>()` in `ConfigureServices` aufzurufen, kannst du eine Klasse mit dem Attribut `[RegisterAs]` aus Nextended versehen. `AddCoworkeeModules` (und damit `AddCoworkee`) registriert die markierten Klassen jeder Modul-Assembly, nachdem die Module ihre Dienste konfiguriert haben:
 
 ```csharp
 using Nextended.Core.Attributes;
@@ -71,11 +76,15 @@ internal sealed class PriceCalculator : IPriceCalculator { ... }
 | `ServiceKey` | ein Keyed Service |
 | `RegisterAsImplementation` | registriert die Klasse zusätzlich als sich selbst |
 
-Durchsucht werden nur die Assemblies der Module; eine Registrierung, die schon da ist (gleicher Dienst, Key, Klasse und Lebensdauer), kommt nicht doppelt dazu, eine App, die `RegisterAllWithRegisterAsAttribute` selbst aufruft, läuft also weiter. Andere Assemblies rufen `services.AddRegisterAsServices(assembly)` auf (`Coworkee.Core.Modularity`, mit derselben Doppelprüfung); der Blazor-Client, der keine Module hat, ruft Nextendeds `builder.Services.RegisterAllWithRegisterAsAttribute(typeof(Program).Assembly)` auf. Beide Wege lassen sich mischen; `ConfigureServices` bleibt der Ort für Registrierungen mit Optionen oder Factories.
+Durchsucht werden nur die Assemblies der Module. Eine Registrierung, die es schon gibt (gleicher Dienst, Key, Klasse und Lebensdauer), wird nicht doppelt angelegt. Eine App, die `RegisterAllWithRegisterAsAttribute` selbst aufruft, funktioniert also weiter.
+
+Für andere Assemblies rufst du `services.AddRegisterAsServices(assembly)` auf (`Coworkee.Core.Modularity`, ebenfalls ohne doppelte Einträge). Der Blazor-Client hat keine Module und ruft `builder.Services.RegisterAllWithRegisterAsAttribute(typeof(Program).Assembly)` aus Nextended auf.
+
+Beide Wege lassen sich mischen. Registrierungen mit Optionen oder Factories bleiben in `ConfigureServices`.
 
 ## Usings
 
-Der meiste Code braucht wenige Namespaces:
+Meistens reichen wenige Namespaces:
 
 ```csharp
 using Coworkee.Core.Modularity;          // CoworkeeModule, DependsOn, ModuleServiceContext

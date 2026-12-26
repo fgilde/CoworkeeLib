@@ -7,9 +7,9 @@ description: "Eine fertige Admin-Oberfläche mit Blazor WebAssembly und MudBlazo
 
 ![Produkttabelle nach Marke gruppiert, mit dem durchschnittlichen Preis je Gruppe](../assets/screenshots/products-grouped-light.webp){ .shot loading=lazy }
 
-Die Produktliste der Demo, nach Marke gruppiert, unter jeder Gruppe der Durchschnitt. Gruppieren kann jede Tabelle von Haus aus; selbst angegeben hat die Seite nur den Durchschnitt, als Aggregat an der Preisspalte.
+Das ist die Produktliste der Demo, nach Marke gruppiert, mit dem Durchschnitt unter jeder Gruppe. Gruppieren lässt sich jede Tabelle standardmäßig. Die Seite gibt nur den Durchschnitt an, als Aggregat an der Preisspalte.
 
-`Coworkee.Client.Blazor` ist eine Blazor-WebAssembly-Oberfläche auf MudBlazor und MudBlazor.Extensions. Layout, ein Menü, das Berechtigungen beachtet, und die Admin-Seiten (Benutzer, Rollen, Einstellungen, Themes, Übersetzungen, Audit-Log und noch ein paar mehr) sind dabei. Deine App hängt ihre eigenen Seiten daneben.
+`Coworkee.Client.Blazor` ist eine Blazor-WebAssembly-Oberfläche auf MudBlazor und MudBlazor.Extensions. Sie bringt das Layout mit, ein Menü, das Berechtigungen beachtet, und die Admin-Seiten (Benutzer, Rollen, Einstellungen, Themes, Übersetzungen, Audit-Log und einige mehr). Deine App ergänzt ihre eigenen Seiten.
 
 ```csharp
 builder.Services.AddCoworkeeClient(new Uri(builder.HostEnvironment.BaseAddress), options =>
@@ -22,7 +22,7 @@ builder.Services.AddSingleton<INavigationContributor, MyAppNavigation>();
 
 ## Menü und Formulare
 
-Jedes `CoworkeeNavItem` aus einem `INavigationContributor` nennt seine Berechtigung. Im Menü taucht also nur auf, was der Benutzer öffnen darf. Ändert sich eine Rolle, lädt der Client die Berechtigungen neu, und das Menü zieht ohne Neuladen der Seite nach.
+Jedes `CoworkeeNavItem` aus einem `INavigationContributor` nennt seine Berechtigung. Im Menü taucht also nur auf, was der Benutzer öffnen darf. Ändert sich eine Rolle, lädt der Client die Berechtigungen neu, und das Menü passt sich an, ohne dass die Seite neu lädt.
 
 ```csharp
 public IEnumerable<CoworkeeNavItem> Items =>
@@ -31,9 +31,11 @@ public IEnumerable<CoworkeeNavItem> Items =>
 ];
 ```
 
-Das Menü selbst ist ein `MudExTreeView` mit Filterfeld. Wer mag, heftet es als schmale Symbolleiste an.
+Das Menü selbst ist ein `MudExTreeView` mit Filterfeld. Benutzer können es als schmale Symbolleiste anheften.
 
-Formulare für einfache Modelle kommen aus `Dialogs.ShowEditAsync(title, model, save)`: ein `MudExObjectEditForm` in einem Seitenblatt über die volle Höhe, das von der Seite hereinfährt, auf die geklickt wurde. Lehnt die API das Speichern ab, bleibt der Dialog offen und zeigt die Validierungsmeldungen. Ein Fremdschlüssel bekommt mit einer Zeile Meta-Konfiguration einen `ODataPicker`. Sein `Filter` (ein OData-Filter, z. B. `IsActive eq true`) schränkt die angebotenen Zeilen ein und wird mit der Suche verknüpft.
+Formulare für einfache Modelle öffnest du mit `Dialogs.ShowEditAsync(title, model, save)`. Das zeigt ein `MudExObjectEditForm` in einem Sheet über die volle Höhe, das von der Seite hereinfährt, auf die geklickt wurde. Lehnt die API das Speichern ab, bleibt der Dialog offen und zeigt die Validierungsmeldungen.
+
+Für einen Fremdschlüssel bekommst du mit einer Zeile Meta-Konfiguration einen `ODataPicker`. Sein `Filter` (ein OData-Filter, z. B. `IsActive eq true`) schränkt die angebotenen Zeilen ein und wird mit der Suche verknüpft.
 
 ## Die Datentabelle
 
@@ -49,23 +51,30 @@ Formulare für einfache Modelle kommen aus `Dialogs.ShowEditAsync(title, model, 
 </CoworkeeDataTable>
 ```
 
-Aus diesem Markup bekommen Benutzer Facetten (als Pillen über den Zeilen oder in einer Seitenleiste), einen Filter in jeder Spaltenüberschrift, den Abfrage-Editor als *Erweiterten Filter* und Gruppierung per Ziehen einer Überschrift. Hat eine Spalte eine Facette, zeigt ihr Filter deren Optionen samt Anzahl. Die beiden können sich also nie widersprechen.
+Mit diesem Markup bekommen Benutzer Facetten (als Pillen über den Zeilen oder in einer Seitenleiste), einen Filter in jeder Spaltenüberschrift, den Query-Builder als *Erweiterten Filter* und die Gruppierung, indem sie eine Überschrift ziehen. Hat eine Spalte eine Facette, zeigt ihr Filter deren Optionen samt Anzahl. Beide zeigen also immer dasselbe.
 
-Gespeicherte Ansichten merken sich die ganze Anordnung unter einem Namen: Filter, Reihenfolge und Breite der Spalten, Gruppierung, Sortierung. Sie liegen in den Benutzereinstellungen und sind damit auch auf dem nächsten Gerät da. Der Link-Knopf kopiert eine Adresse, die die Tabelle genau so öffnet, wie sie gerade aussieht.
+Eine gespeicherte Ansicht speichert die ganze Anordnung unter einem Namen: Filter, Reihenfolge und Breite der Spalten, Gruppierung, Sortierung. Ansichten liegen in den Benutzereinstellungen und sind damit auch auf anderen Geräten da. Die Link-Schaltfläche kopiert eine Adresse, die die Tabelle genau so öffnet, wie sie gerade aussieht.
 
-Geblättert wird mit Pager oder per endlosem Scrollen; den Standard legen Administratoren fest, Benutzer können ihn überschreiben. Der Export liefert CSV, JSON und Excel mit dem ganzen gefilterten Ergebnis (mit den [Dokumentvorlagen](../modules/pdf.md) auch PDF, Word und HTML), in einem Dialog mit Fortschritt und *Abbrechen*; *Export planen* verschickt ihn regelmäßig per Mail. `RowHref` oder `OnRowClick` öffnen eine Zeile per Klick. Tabellen über `[Realtime]`-Entities laden neu, sobald jemand anderes eine Zeile ändert. Meistens praktisch, manchmal überraschend.
+Geblättert wird mit einem Pager oder per endlosem Scrollen. Den Standard legen Administratoren fest, Benutzer können ihn überschreiben.
 
-Zeiten kommen vom Server in UTC, und eine Tabellenspalte formatiert ihren Wert so, wie er ist: `<PropertyColumn Property="o => o.CreatedAt.Local()" Format="g" />` (`LocalTimes`, Namespace `Coworkee.Client.Blazor`) zeigt sie in der Zeitzone des Browsers.
+Der Export schreibt das ganze gefilterte Ergebnis als CSV, JSON oder Excel (mit den [Dokumentvorlagen](../modules/pdf.md) auch als PDF, Word und HTML), in einem Dialog mit Fortschritt und *Abbrechen*. *Export planen* verschickt ihn regelmäßig per Mail.
+
+Mit `RowHref` oder `OnRowClick` öffnet ein Klick auf eine Zeile den Datensatz. Tabellen über `[Realtime]`-Entities laden neu, sobald jemand anderes eine Zeile ändert.
+
+Zeiten kommen vom Server in UTC, und eine Tabellenspalte rechnet sie nicht um. Mit `<PropertyColumn Property="o => o.CreatedAt.Local()" Format="g" />` (`LocalTimes`, Namespace `Coworkee.Client.Blazor`) zeigst du sie in der Zeitzone des Browsers.
 
 ## Weitere Bausteine
 
-Strg+K öffnet auf jeder Seite die [Befehlspalette](../ui/command-palette.md): Seiten, Datensätze aus der globalen Suche, Aktionen und den Assistenten als Rückfall. `CoworkeeDetailPanel` zeigt die Details eines Listen- oder Board-Eintrags in einer Schublade, gebunden an `?item={id}` ([Detailbereich](../ui/detail-panel.md)). `ResourceCalendar` stellt Ressourcen Tagen gegenüber, mit Balken, halben Tagen, Feiertagen und Tagesauswahl ([Ressourcenkalender](../ui/resource-calendar.md)), und `CoworkeeBarChart`, `CoworkeeDonut` und `CoworkeeSparkline` zeichnen [kleine Diagramme](../ui/charts.md) ohne das Berichtsmodul.
+- Strg+K öffnet auf jeder Seite die [Befehlspalette](../ui/command-palette.md). Sie findet Seiten, Datensätze aus der globalen Suche und Aktionen und gibt alles andere an den Assistenten weiter.
+- `CoworkeeDetailPanel` zeigt die Details eines Listen- oder Board-Eintrags in einem Seitenbereich, gebunden an `?item={id}` ([Detailbereich](../ui/detail-panel.md)).
+- `ResourceCalendar` zeigt Ressourcen nach Tagen, mit Balken, halben Tagen, Feiertagen und Tagesauswahl ([Ressourcenkalender](../ui/resource-calendar.md)).
+- `CoworkeeBarChart`, `CoworkeeDonut` und `CoworkeeSparkline` zeichnen [kleine Diagramme](../ui/charts.md) ohne das Berichtsmodul.
 
 ## Themes, Anmeldung und Ladebildschirm
 
-![Themes-Seite mit den Anmelde-Layouts Card, Split und Slide und einer Kachel pro Theme](../assets/screenshots/themes-light.webp){ .shot loading=lazy }
+![Themes-Seite mit den Anmeldelayouts Card, Split und Slide und einer Kachel pro Theme](../assets/screenshots/themes-light.webp){ .shot loading=lazy }
 
-Einundzwanzig Themes sind eingebaut, Standard ist Ocean. Administratoren bearbeiten sie mit Live-Vorschau und veröffentlichen sie; danach sucht sich jeder Benutzer eins aus, dazu hellen oder dunklen Modus. Eigene Farben bringt die App so mit:
+Coworkee liefert einundzwanzig Themes mit, Standard ist Ocean. Administratoren bearbeiten sie mit Live-Vorschau und veröffentlichen sie; danach sucht sich jeder Benutzer eins aus, dazu hellen oder dunklen Modus. So ergänzt du die eigenen Farben deiner App:
 
 ```csharp
 context.Services.Configure<ThemingOptions>(themes =>
@@ -75,30 +84,42 @@ context.Services.Configure<ThemingOptions>(themes =>
 });
 ```
 
-Die Anmeldeseiten des Auth-Servers übernehmen Farben, Schrift und Logo des Standard-Themes. Zur Wahl stehen `Card`, `Split` (Bild oder Video neben dem Formular) und `Slide`, bei dem ein farbiges Feld zwischen Anmeldung und Registrierung die Seite wechselt. Ein eigenes Layout ist eine einzelne Razor-Datei im Auth-Host.
+Die Anmeldeseiten des Auth-Servers übernehmen Farben, Schrift und Logo des Standard-Themes. Zur Wahl stehen [sieben Layouts](../security/sign-in-pages.md#layouts), darunter `Card`, `Split` (Bild oder Video neben dem Formular) und `Slide`, bei dem ein farbiges Feld zwischen Anmeldung und Registrierung die Seite wechselt. Ein eigenes Layout ist eine einzelne Razor-Datei im Auth-Host.
 
 Solange WebAssembly lädt, zeigt `CoworkeeLoadingScreen` einen vom Server gerenderten Bildschirm in den Farben des Themes, mit dem echten Downloadfortschritt als Ring ums Logo. Klappt der Start nicht, wird daraus eine Fehlermeldung mit *Neu laden*.
 
 Alles in der Oberfläche lässt sich mit `builder.Services.ReplaceComponent<CoworkeeUserMenu, MyUserMenu>()` austauschen. Das Layout ist in Teile wie `CoworkeeAppBar` und `CoworkeeNavMenu` zerlegt, du ersetzt also nur das Stück, das anders sein soll.
 
-Dieselben Apps laufen auf Wunsch auch in einem Web-Desktop: `coworkee new Shop --airworks` legt einen [AirWorks](../web/airworks.md)-Client mit Fenstern und Taskleiste an, der sich am selben Auth-Server anmeldet und mit derselben API spricht.
+Dieselben Apps laufen auf Wunsch auch in einem Web-Desktop: `coworkee new Shop --airworks` legt einen [AirWorks](../web/airworks.md)-Client mit Fenstern und Taskleiste an, der sich am selben Auth-Server anmeldet und dieselbe API nutzt.
 
 ## Systemstatus
 
-*Administration → Überwachung → Systemstatus* (`/cw/admin/system-status`, Berechtigung `Settings.Manage`, nur im System-Mandanten) zeigt die Installation auf einen Blick: Versionen von Bibliothek, App und .NET, die Datenbank mit ausstehenden Migrationen und dem Outbox-Rückstand, Hintergrundjobs mit den letzten Fehlern und einem Link aufs Job-Dashboard, wartende und in den letzten sieben Tagen fehlgeschlagene Mails, Echtzeit-Verbindungen, Redis, Dateispeicher, maschinelle Übersetzung und den KI-Assistenten. Jedes Modul steuert seine eigene Karte über `ISystemStatusContributor` bei (`services.AddSystemStatus<T>()`), deine App kann das auch.
+*Administration → Überwachung → Systemstatus* (`/cw/admin/system-status`, Berechtigung `Settings.Manage`, nur im System-Mandanten) zeigt den Zustand der Installation auf einer Seite:
 
-Karten führen zu den Tools dahinter, nur zu denen, die die App hat (`Coworkee:Services:{tool}:Url`, ein Anmelde-Proxy `{tool}-signin` zuerst): Ein Link ist ein Icon-Button, mehrere öffnen ein kleines Menü mit Icon und Titel je Tool.
+- die Versionen von Bibliothek, App und .NET
+- die Datenbank mit ausstehenden Migrationen und dem Outbox-Rückstand
+- Hintergrundjobs mit den letzten Fehlern und einem Link zum Job-Dashboard
+- Mails, die warten oder in den letzten sieben Tagen fehlgeschlagen sind
+- Realtime-Verbindungen, Redis, Dateispeicher, maschinelle Übersetzung und den KI-Assistenten
+
+Jedes Modul steuert seine eigene Karte über `ISystemStatusContributor` bei (`services.AddSystemStatus<T>()`), deine App kann das auch.
+
+Die Karten verlinken auf die passenden Tools, soweit die App sie hat (`Coworkee:Services:{tool}:Url`; ein Anmelde-Proxy `{tool}-signin` wird zuerst verwendet). Ein einzelner Link ist eine Icon-Schaltfläche. Mehrere Links öffnen ein kleines Menü mit Icon und Titel je Tool.
 
 | Karte | Zeigt | Links |
 |---|---|---|
 | Datenbank | Provider, Server-Version, ausstehende Migrationen, der Outbox-Rückstand (Nachrichten, die noch rausgehen), die nach einem Fehler erneut versuchten und die toten (Versuche aufgebraucht), die letzten fehlerhaften Nachrichten | WebDataStudio |
 | Cache | Redis-Verbindung und ihre Latenz | WebDataStudio, Redis Commander, RedisInsight |
 | Nachrichtenbus (mit `Coworkee.EventBus.RabbitMq`) | verbunden oder nicht, Server-Version, die Queue der App mit wartenden Nachrichten, Consumern und Dead Letters (`{Queue}.dead`) | RabbitMQ-Verwaltung |
-| Virenschutz (mit Virenscan, `ConnectionStrings:antivirus`) | ob clamd antwortet, ClamAV-Version, Signaturdatenbank und ihr Datum; eine Warnung, solange ClamAV nach einem Start seine Signaturen lädt | keine: ClamAV hat keine Weboberfläche, diese Karte ist alles |
+| Virenschutz (mit Virenscan, `ConnectionStrings:antivirus`) | ob clamd antwortet, ClamAV-Version, Signaturdatenbank und ihr Datum; eine Warnung, solange ClamAV nach einem Start seine Signaturen lädt | keine: ClamAV hat keine Weboberfläche |
 
-Eine eigene Karte setzt `Links` (`StatusLink(Title, Url, Icon, External)`, das Icon über einen Namen wie `rabbitmq`); `services.ToolLinks(("rediscommander", "Redis Commander"), ...)` auf `CoworkeeServicesOptions` lässt die Tools weg, die die App nicht hat. Der ältere einzelne `Link` (eine Seite der App, `ExternalLink` für eine außerhalb) funktioniert weiter; `Links` gewinnen, wenn beide gesetzt sind.
+In einer eigenen Karte setzt du `Links` (`StatusLink(Title, Url, Icon, External)`, das Icon gibst du über einen Namen wie `rabbitmq` an). `services.ToolLinks(("rediscommander", "Redis Commander"), ...)` auf `CoworkeeServicesOptions` lässt die Tools weg, die die App nicht hat. Der ältere einzelne `Link` (eine Seite der App, `ExternalLink` für eine außerhalb) funktioniert weiter; sind beide gesetzt, gilt `Links`.
 
-**Aufräumen.** Tote Outbox-Nachrichten und fehlgeschlagene Hintergrund-Jobs bleiben, bis jemand etwas mit ihnen tut, deshalb bieten die Karten Datenbank und Hintergrund-Jobs es an: *Alle toten Nachrichten erneut versuchen* / *Alle toten Nachrichten löschen* und *Alle fehlgeschlagenen Jobs erneut versuchen* / *Alle fehlgeschlagenen Jobs löschen* (mit ihrer Anzahl) sowie *Erneut versuchen* / *Löschen* an jedem aufgeführten Fehler. Jede Aktion fragt vorher nach, braucht `Settings.Manage` im System-Mandanten, schreibt einen Eintrag ins Audit-Log (`SystemStatus.database` oder `SystemStatus.jobs`, die ID der Nachricht oder des Jobs oder `*`, die Anzahl) und lädt jede offene Statusseite neu. Eine erneut versuchte Nachricht kommt mit frischen Versuchen zurück in die Outbox; Jobs gehen über Hangfire (`Requeue` und `Delete`, nie über seine Tabellen). Die API ist `POST /api/v1/system/status/actions` mit `SystemStatusActionRequest(Section, Action, Key)`; eine eigene Karte bietet Aktionen an, indem sie `ISystemStatusActions` implementiert (`Section`, `RunAsync(action, key)`) und `Actions` sowie den `Key` ihrer Probleme setzt.
+**Aufräumen.** Tote Outbox-Nachrichten und fehlgeschlagene Hintergrundjobs bleiben, bis sich jemand darum kümmert. Die Karten Datenbank und Hintergrund-Jobs haben dafür Schaltflächen: *Alle toten Nachrichten erneut versuchen* / *Alle toten Nachrichten löschen* und *Alle fehlgeschlagenen Jobs erneut versuchen* / *Alle fehlgeschlagenen Jobs löschen* (mit ihrer Anzahl) sowie *Erneut versuchen* / *Löschen* an jedem aufgeführten Fehler.
+
+Jede Aktion fragt vorher nach und braucht `Settings.Manage` im System-Mandanten. Sie schreibt einen Eintrag ins Audit-Log (`SystemStatus.database` oder `SystemStatus.jobs`, die ID der Nachricht oder des Jobs oder `*`, die Anzahl) und lädt jede offene Statusseite neu. Eine erneut versuchte Nachricht kommt zurück in die Outbox, und ihre Versuche zählen wieder von vorn. Jobs laufen über Hangfire (`Requeue` und `Delete`, nie direkt über seine Tabellen).
+
+Die API ist `POST /api/v1/system/status/actions` mit `SystemStatusActionRequest(Section, Action, Key)`. Damit eine eigene Karte Aktionen anbietet, implementierst du `ISystemStatusActions` (`Section`, `RunAsync(action, key)`) und setzt `Actions` sowie den `Key` der Probleme.
 
 ![Systemstatus mit dem Tool-Menü der Karte Cache](../assets/screenshots/system-status-tools-light.webp)
 
@@ -106,19 +127,37 @@ Eine eigene Karte setzt `Links` (`StatusLink(Title, Url, Icon, External)`, das I
 
 ## Umgebung
 
-*Administration → Überwachung → Umgebung* (`/cw/admin/environment`) listet jede Umgebungsvariable und jedes Secret der Bereitstellung: eine Karte je Ressource (Projekte, Container, Jobs) mit ihrem Image, einer Tabelle aus Name, Wert und Herkunft, einer Suche über Namen und Klartextwerte und einem Chip je Art. Sie ist nur für die Administratoren des System-Mandanten: Geprüft wird ihre Rolle `admin` im System-Mandanten, keine Berechtigung, die ein Administrator an andere vergeben könnte, und der Navigationseintrag erscheint sonst niemandem. Das Token muss vom eigenen Web-Client der App kommen (`Coworkee:EnvironmentView:Clients`, das der App-Host auf den Client von `AddWeb` setzt): Ein Token, das der Administrator für einen anderen Client bekommen hat, ein API-Schlüssel, ein Service-Client oder "Anmelden als" bekommt 403 mit dem Code `environment.system_admin_only`, wie alle anderen; ein Administrator des System-Mandanten mit einem solchen Token bekommt stattdessen `environment.wrong_client`, und die Seite sagt ihm, sie in der Administrations-App zu öffnen.
+*Administration → Überwachung → Umgebung* (`/cw/admin/environment`) listet alle Umgebungsvariablen und Secrets des Deployments auf. Pro Ressource (Projekte, Container, Jobs) gibt es eine Karte mit ihrem Image und einer Tabelle aus Name, Wert und Herkunft. Du kannst Namen und Klartextwerte durchsuchen und mit einem Chip je Art filtern.
 
-**Eine frische Anmeldung.** Die Seite öffnet gesperrt. *Entsperren* schickt den Browser über `/bff/login?returnUrl=...&prompt=login&max_age=0`: Der Benutzer meldet sich erneut an (Passwort, dann der zweite Faktor oder Passkey, falls eingerichtet; ein externer OpenID-Connect-Anbieter wird mit `max_age=0` gefragt, das auch Google annimmt). Es zählt nur eine Anmeldung, die einen Nachweis geprüft hat: *Anmelden als* und *Zurück zu meinem Konto* bringen keinen neuen Zeitpunkt, letzteres stellt den eigenen des Administrators wieder her. Der Auth-Server schreibt den Zeitpunkt dieser Anmeldung als `auth_time` in Access- und ID-Token (eine Erneuerung behält ihn), und die API antwortet nur, solange er höchstens 5 Minuten alt ist; sonst 401 mit dem Code `environment.step_up_required` und `WWW-Authenticate: Bearer error="insufficient_user_authentication", max_age="300"` (RFC 9470), das der BFF weiterreicht, ohne die Sitzung zu beenden. Ein Countdown zeigt die verbleibende Zeit; bei 0 oder wenn der Tab länger als eine Minute verborgen war, verwirft die Seite alle geladenen Werte aus dem Speicher und sperrt wieder. Eine stille Verlängerung gibt es nicht.
+Die Seite ist nur für Administratoren des System-Mandanten. Es zählt ihre Rolle `admin` im System-Mandanten, nicht eine Berechtigung, die ein Administrator an andere vergeben könnte. Der Navigationseintrag erscheint sonst niemandem.
 
-**Maskierung.** Ein Secret einer Container-App (`secretRef`) und eine Variable, deren Name nach Secret aussieht (`PASSWORD`, `SECRET`, `TOKEN`, `PWD`, `KEY`, `KEYS`, `HEADER`, `URI`, `CONNECTIONSTRING`, `CREDENTIAL`, alles, was mit `IDENTITY_` oder `MSI_` beginnt) und ein Wert mit Zugangsdaten in einer Adresse (`schema://user:pass@host`) kommen ohne Wert: Die Liste trägt nie einen. Das Auge holt den Wert einmal (`POST /api/v1/admin/environment/{resource}/value` mit der Art der Ressource (`kind`) und `purpose: "reveal"`; ein Secret, das die Ressource nicht mehr hat, ist 404) und behält ihn im Speicher, bis die Seite sperrt; Kopieren eines Secrets holt ihn jedes Mal (`purpose: "copy"`), Kopieren eines Klartextwerts ruft nichts auf. *Als .env kopieren* auf einer Karte kopiert ihre Variablen im `.env`-Format (ein Wert mit `$` in einfachen Anführungszeichen, damit ihn nichts expandiert; ein `'` in so einem Wert wird `'` geschrieben, die Form, die Docker Compose dokumentiert. Keine Form liest sich in Compose und in jedem dotenv-Parser gleich: Das Node-Paket `dotenv` behält diesen Backslash), eine Key-Vault-Referenz als Kommentar mit ihrer URL. Die Spalte Herkunft sagt, woher ein Wert kommt: *Variable*, *Secret* (ein Secret der Container-App) oder *Key Vault* (statt eines Werts steht seine URL da). Werte werden bei Bedarf gelesen: kein Echtzeit-Update, der Aktualisieren-Button lädt die Liste neu.
+Außerdem muss das Token vom eigenen Web-Client der App kommen (`Coworkee:EnvironmentView:Clients`, vom AppHost auf den Client von `AddWeb` gesetzt). Anfragen mit einem API-Schlüssel, einem Service-Client, „Anmelden als“ oder einem Token für einen anderen Client bekommen 403 mit dem Code `environment.system_admin_only`, wie alle anderen. Gehört ein solches Token einem Administrator des System-Mandanten, lautet der Code stattdessen `environment.wrong_client`, und die Seite bittet darum, sie in der Administrations-App zu öffnen.
 
-**Sicherheitsprotokoll.** Das Öffnen der Seite schreibt `EnvironmentViewed` (die Quelle und die Zahl der Ressourcen), jeder geholte Wert `EnvironmentValueRead` (Ressource, Name und Zweck, nie den Wert); ein abgewiesener Administrator eines anderen Mandanten schreibt ein fehlgeschlagenes `EnvironmentViewed`. Die Endpunkte bleiben aus dem Anfrageprotokoll heraus und antworten mit `Cache-Control: no-store`.
+**Erneut anmelden.** Die Seite ist beim Öffnen gesperrt. *Entsperren* schickt den Browser über `/bff/login?returnUrl=...&prompt=login&max_age=0`, und der Benutzer meldet sich erneut an: mit dem Passwort, dann mit dem zweiten Faktor oder Passkey, falls eingerichtet. Ein externer OpenID-Connect-Anbieter wird mit `max_age=0` gefragt, das akzeptiert auch Google. Es zählt nur eine Anmeldung, bei der Zugangsdaten geprüft wurden. *Anmelden als* und *Zurück zu meinem Konto* setzen keinen neuen Zeitpunkt; letzteres stellt den eigenen des Administrators wieder her.
 
-**Woher die Werte kommen.** Lokal der eigene Prozess der API; die übrigen Ressourcen stehen im Aspire-Dashboard, das die Seite verlinkt. In Azure Container Apps mit `options.EnvironmentView.Azure = true` im App-Host jede Container-App und jeder Job der Ressourcengruppe der App (siehe [Deployment: die Umgebungsansicht](../hosting/deployment.md#die-umgebungsansicht)); ohne das zeigt die Seite die eigenen Variablen der API und sagt, wie man die Azure-Quelle einschaltet.
+Der Auth-Server schreibt den Zeitpunkt dieser Anmeldung als `auth_time` in Access- und ID-Token, und eine Erneuerung behält ihn. Die API antwortet nur, solange er höchstens 5 Minuten alt ist. Danach liefert sie 401 mit dem Code `environment.step_up_required` und `WWW-Authenticate: Bearer error="insufficient_user_authentication", max_age="300"` (RFC 9470), was der BFF weiterreicht, ohne die Sitzung zu beenden.
 
-![Die Seite Umgebung vor der frischen Anmeldung](../assets/screenshots/environment-locked-light.webp)
+Ein Countdown zeigt die verbleibende Zeit. Ist er bei 0 oder war der Tab länger als eine Minute verborgen, entfernt die Seite alle geladenen Werte aus dem Speicher und sperrt sich wieder. Eine stille Verlängerung gibt es nicht.
 
-![Die Umgebung einer Bereitstellung mit einem aufgedeckten Connection String](../assets/screenshots/environment-dark.webp)
+**Maskierung.** Die Liste enthält nie den Wert eines Secrets. Das gilt für:
+
+- ein Secret einer Container-App (`secretRef`)
+- eine Variable, deren Name nach Secret aussieht (`PASSWORD`, `SECRET`, `TOKEN`, `PWD`, `KEY`, `KEYS`, `HEADER`, `URI`, `CONNECTIONSTRING`, `CREDENTIAL`, alles, was mit `IDENTITY_` oder `MSI_` beginnt)
+- einen Wert mit Zugangsdaten in einer Adresse (`schema://user:pass@host`)
+
+Das Augen-Symbol holt den Wert einmal (`POST /api/v1/admin/environment/{resource}/value` mit der Art der Ressource (`kind`) und `purpose: "reveal"`; 404, wenn die Ressource das Secret nicht mehr hat) und behält ihn im Speicher, bis die Seite sich sperrt. Beim Kopieren eines Secrets wird der Wert jedes Mal geholt (`purpose: "copy"`), das Kopieren eines Klartextwerts löst keinen Aufruf aus.
+
+*Als .env kopieren* auf einer Karte kopiert ihre Variablen im `.env`-Format. Ein Wert mit `$` steht in einfachen Anführungszeichen, damit ihn nichts expandiert. Ein `'` in so einem Wert wird `\'` geschrieben, die Form, die Docker Compose dokumentiert. Keine Form liest sich in Compose und in jedem dotenv-Parser gleich: Das Node-Paket `dotenv` behält diesen Backslash. Eine Key-Vault-Referenz wird als Kommentar mit ihrer URL kopiert.
+
+Die Spalte Herkunft sagt, woher ein Wert kommt: *Variable*, *Secret* (ein Secret der Container-App) oder *Key Vault* (statt eines Werts steht dort seine URL). Die Seite hat keine Realtime-Updates; die Schaltfläche zum Aktualisieren lädt die Liste neu.
+
+**Sicherheitsprotokoll.** Das Öffnen der Seite schreibt den Eintrag `EnvironmentViewed` mit der Quelle und der Zahl der Ressourcen. Jeder geholte Wert schreibt `EnvironmentValueRead` mit Ressource, Name und Zweck, nie mit dem Wert. Wird ein Administrator eines anderen Mandanten abgewiesen, wird ein fehlgeschlagenes `EnvironmentViewed` geschrieben. Die Endpunkte erscheinen nicht im Anfrageprotokoll und antworten mit `Cache-Control: no-store`.
+
+**Woher die Werte kommen.** Lokal zeigt die Seite die Variablen des eigenen API-Prozesses. Die übrigen Ressourcen stehen im Aspire-Dashboard, das die Seite verlinkt. Setzt du in Azure Container Apps `options.EnvironmentView.Azure = true` im AppHost, zeigt sie jede Container-App und jeden Job der Ressourcengruppe der App (siehe [Deployment: die Umgebungsansicht](../hosting/deployment.md#die-umgebungsansicht)). Ohne diese Option zeigt die Seite die eigenen Variablen der API und erklärt, wie du die Azure-Quelle einschaltest.
+
+![Die Seite Umgebung, bevor du dich neu anmeldest](../assets/screenshots/environment-locked-light.webp)
+
+![Die Umgebung eines Deployments mit einem aufgedeckten Connection-String](../assets/screenshots/environment-dark.webp)
 
 **Stand:** Die Admin-Seiten der Bibliothek liegen unter `/cw/admin/...` (siehe [Seiten der Bibliothek](../ui/customizing.md#seiten-der-bibliothek)). Gruppierte Zeilen lassen sich nicht virtualisieren, eine gruppierte Tabelle fällt deshalb auf den Pager zurück.
 

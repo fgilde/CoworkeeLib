@@ -1,6 +1,6 @@
 # Aufbau der Solution
 
-Das Template trennt, was wo läuft. Jeder Dienst ist ein kleiner Host, der Module zusammensetzt; der fachliche Code liegt in Modulprojekten.
+Im Template ist jeder Dienst ein kleiner Host, der Module zusammensetzt. Der fachliche Code selbst liegt in Modulprojekten.
 
 ```mermaid
 flowchart LR
@@ -21,9 +21,9 @@ flowchart LR
 | `MyApp.Api` | Die HTTP-API: Modul-Endpunkte, OData, SignalR-Hub, Hangfire-Dashboard |
 | `MyApp.Web` | Liefert den WebAssembly-Client aus und ist Backend for Frontend (`Coworkee.Bff`) |
 | `MyApp.Web.Client` | Blazor WebAssembly: Seiten, Dialoge, Navigation |
-| `MyApp.Contracts` | DTOs, Requests und Berechtigungsnamen für Server und Client |
-| `MyApp.Catalog`, `MyApp.Documents` | Fachmodule: Domäne, Persistenz, Features, Endpunkte |
-| `MyApp.Application` | Schnittstellen, die Module teilen, etwa die Dashboard-Zähler |
+| `MyApp.Contracts` | DTOs, Requests und Berechtigungsnamen, die Server und Client gemeinsam nutzen |
+| `MyApp.Catalog`, `MyApp.Documents` | Feature-Module: Domäne, Persistenz, Features, Endpunkte |
+| `MyApp.Application` | Interfaces, die mehrere Module nutzen, etwa die Dashboard-Zähler |
 | `MyApp.Infrastructure` | `MyAppDbContext`, Migrationen, die Design-Time-Factory für `dotnet ef` und das Modul, das die Datenbank zusammenführt (`MyAppDatabaseModule`) |
 | `MyApp.ServiceDefaults` | OpenTelemetry, Health Checks, Service Discovery und Resilienz für jeden Dienst |
 | `MyApp.AirWorks`, `MyApp.ElsaStudio` | Nur mit `--airworks` (der [AirWorks-Client](../web/airworks.md)) oder `--elsa-studio` (der [Workflow-Designer](../modules/workflows-elsa.md#elsa-studio)) |
@@ -31,7 +31,7 @@ flowchart LR
 
 Im Wurzelordner: `README.md`, `LOGIN.md` (die Entwicklungsbenutzer), `quickrun.yml` und `AGENTS.md` mit den Regeln für Coding-Agenten (`CLAUDE.md` bindet sie ein), siehe [Mit KI bauen](../features/building-with-ai.md).
 
-## In einem Fachmodul
+## In einem Feature-Modul
 
 ```text
 MyApp.Catalog/
@@ -48,11 +48,11 @@ MyApp.Catalog/
   Endpoints/             BrandEndpoints.cs
 ```
 
-Ein Typ pro Datei, der Anwendungsfall steckt im Ordnernamen. Für Listen braucht es keine Query: Das OData-Set der Entity bedient die Tabellen.
+Jede Datei enthält einen Typ, und der Ordner heißt wie der Anwendungsfall. Für Listen schreibst du keine Query: Die Tabellen lesen aus dem OData-Set der Entity.
 
 ## Wie die Hosts starten
 
-Jeder Server-Host besteht aus denselben wenigen Zeilen; das Root-Modul bestimmt, was der Host enthält.
+Jeder Server-Host besteht aus denselben wenigen Zeilen. Was er enthält, bestimmt sein Root-Modul.
 
 ```csharp title="MyApp.Api/Program.cs"
 var builder = WebApplication.CreateBuilder(args);

@@ -1,6 +1,6 @@
 # HTTP-APIs
 
-Endpunkte sind Minimal-APIs, die einen Request an den Dispatcher geben. `MapCoworkeeApi` legt die Routengruppe an, damit Konventionen der Pakete (etwa [Response-Filter](response-filters.md)) jedes Modul erreichen.
+Endpunkte sind Minimal-APIs, die einen Request an den Dispatcher geben. `MapCoworkeeApi` legt die Routengruppe an, damit Konventionen der Pakete (etwa [Response-Filter](response-filters.md)) in jedem Modul gelten.
 
 ```csharp
 var products = app.MapCoworkeeApi("/api/v1/products").WithTags("Products").RequireAuthorization();
@@ -8,11 +8,11 @@ products.MapGet("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => 
 products.MapPost("/", (AddEditProductRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new AddEditProductCommand(null, body), ct).ToHttpResult());
 ```
 
-Dienste mit vielen Endpunkten können sich das Mapping sparen: [Anwendungsdienste](application-services.md) werden per Konvention bereitgestellt und bekommen einen generierten Blazor-Client.
+Dienste mit vielen Endpunkten brauchen dieses Mapping nicht: [Anwendungsdienste](application-services.md) werden per Konvention bereitgestellt und bekommen einen generierten Blazor-Client.
 
 ## Routen am Request
 
-Ein Request kann seine Route selbst nennen; `UseCoworkee` hängt jeden Request der Modul-Assemblies ein, der `[Get]`, `[Post]`, `[Put]`, `[Patch]`, `[Delete]` (oder `[Endpoint("METHODE", route)]`) trägt, ohne `MapGet` und ohne Endpunkt-Klasse:
+Ein Request kann seine Route auch selbst nennen. `UseCoworkee` hängt jeden Request der Modul-Assemblies ein, der `[Get]`, `[Post]`, `[Put]`, `[Patch]`, `[Delete]` (oder `[Endpoint("METHODE", route)]`) hat. Du brauchst weder `MapGet` noch eine Endpunkt-Klasse:
 
 ```csharp
 [Get("/api/v1/brands/{brandId:guid}/products")]
@@ -28,16 +28,18 @@ public sealed record RenameBrandCommand(Guid Id, RenameBody Body) : ICommand<Res
 | `POST`, `PUT`, `PATCH` ohne Routenwerte | der ganze Request ist der JSON-Body |
 | alles andere | wie `[AsParameters]`: Eigenschaften mit dem Namen eines Routenwerts aus der Route, einfache aus der Query, komplexe aus dem Body |
 
-Die Route ist absolut; `/api/v{n}` davor ordnet sie dieser [Version](#versionen) zu. Die Antwort folgt dem [Result](#aus-results-werden-antworten) (`Result<T>` → 200 mit dem Wert, `Result` → 204, jeder andere Typ → 200). Endpunkte verlangen einen angemeldeten Benutzer, außer mit `AllowAnonymous = true`; die Pipeline prüft `[RequiresPermission]` und validiert wie bei jedem Request. `Tag` setzt die OpenAPI-Gruppe, standardmäßig das erste Routensegment nach der Version (`brands` → *Brands*), der Typname des Requests ist der Endpunktname.
+Die Route ist absolut; `/api/v{n}` am Anfang ordnet sie dieser [Version](#versionen) zu. Die Antwort richtet sich nach dem [Result](#aus-results-werden-antworten) (`Result<T>` → 200 mit dem Wert, `Result` → 204, jeder andere Typ → 200).
 
-## Welcher Weg
+Endpunkte verlangen einen angemeldeten Benutzer, außer du setzt `AllowAnonymous = true`. Die Pipeline prüft `[RequiresPermission]` und validiert wie bei jedem Request. `Tag` setzt die OpenAPI-Gruppe; standardmäßig ist es das erste Routensegment nach der Version (`brands` → *Brands*). Der Typname des Requests ist der Name des Endpunkts.
+
+## Welchen Weg du wählst
 
 | Weg | Wofür |
 |---|---|
 | `[Get]`/`[Post]`/... am Request | ein Anwendungsfall, ein Endpunkt: Request, Handler und Route in einem Ordner |
-| `MapCoworkeeApi(...).MapGet(...)` | eine HTTP-Form, die der Request nicht hat (Uploads, Dateien, Streams, Body und Request unterscheiden sich) |
-| [Anwendungsdienst](application-services.md) | mehrere Operationen einer Sache hinter einem Interface, mit generiertem .NET-Client |
-| MVC-Controller | Code, der MVC braucht (Filter, Model Binding von Formularen); Controller der Modul-Assemblies findet und hängt `UseCoworkee` ein |
+| `MapCoworkeeApi(...).MapGet(...)` | eine HTTP-Form, die der Request nicht hat (Uploads, Dateien, Streams, oder wenn sich Body und Request unterscheiden) |
+| [Anwendungsdienst](application-services.md) | mehrere Operationen zu einem Thema hinter einem Interface, mit generiertem .NET-Client |
+| MVC-Controller | Code, der MVC braucht (Filter, Model Binding von Formularen); `UseCoworkee` findet die Controller der Modul-Assemblies und hängt sie ein |
 
 ## Aus Results werden Antworten
 
@@ -51,7 +53,7 @@ Die Route ist absolut; `/api/v{n}` davor ordnet sie dieser [Version](#versionen)
 
 Jede Problem-Details-Antwort enthält die Meldung des Fehlers als `title` und seinen `code`, damit Clients auf `catalog.brand_name_taken` reagieren können, statt Text auszuwerten.
 
-Eine Anfrage, die der Endpunkt nicht lesen kann, ein Abfragewert vom falschen Typ (`?ruleId=abc` für ein `Guid?`), ein Body, der kein JSON ist, beantwortet `400` Problem Details mit dem Grund als `title` und dem Code `request.invalid` (ein falscher Content-Type `415`), in jeder Umgebung: Coworkee setzt `RouteHandlerOptions.ThrowOnBadRequest`, damit die `BadHttpRequestException` von ASP.NET Core den Exception-Handler erreicht, der daraus in Development bisher eine `500` machte.
+Kann der Endpunkt eine Anfrage nicht lesen, kommt `400` mit Problem Details zurück, mit dem Grund als `title` und dem Code `request.invalid`. Das passiert bei einem Abfragewert vom falschen Typ (`?ruleId=abc` für ein `Guid?`) oder einem Body, der kein JSON ist; ein falscher Content-Type bekommt `415`. Das gilt in jeder Umgebung, weil Coworkee `RouteHandlerOptions.ThrowOnBadRequest` setzt. Die `BadHttpRequestException` von ASP.NET Core erreicht dann den Exception-Handler, der daraus in Development früher eine `500` machte.
 
 ## Konventionen für alle API-Gruppen
 
@@ -69,13 +71,21 @@ Die API prüft die Bearer-Tokens des Coworkee-Auth-Servers:
 context.Services.AddCoworkeeApiAuthentication(context.Configuration, audience: "myapp_api");
 ```
 
-Authority und Audience kommen aus `Coworkee:ApiAuth`; der [AppHost](../hosting/aspire.md) setzt sie. Browser halten diese Tokens nie: Das übernimmt der BFF, siehe [Anmeldung](../security/authentication.md). Eine Single-Page-App auf einem anderen Origin ruft die API mit ihrem eigenen Token auf; die API antwortet ihr nur von den exakten Origins in `Coworkee:Cors:Origins`, ohne Credentials, und ein Endpunkt, der sie braucht, schaltet sie mit `.RequireCors(CoworkeeCors.WithCredentials)` ein, siehe [Aufrufe von anderen Origins](../security/clients.md#aufrufe-von-anderen-origins-cors).
+Authority und Audience kommen aus `Coworkee:ApiAuth`; der [AppHost](../hosting/aspire.md) setzt sie. Der Browser bekommt diese Tokens nie. Sie liegen beim BFF, siehe [Anmeldung](../security/authentication.md).
+
+Eine Single-Page-App auf einem anderen Origin ruft die API mit ihrem eigenen Token auf. Die API antwortet nur den exakten Origins in `Coworkee:Cors:Origins`, und zwar ohne Credentials. Ein Endpunkt, der Credentials braucht, schaltet sie mit `.RequireCors(CoworkeeCors.WithCredentials)` ein, siehe [Aufrufe von anderen Origins](../security/clients.md#aufrufe-von-anderen-origins-cors).
 
 ## OpenAPI
 
-`UseCoworkee` liefert in der Umgebung Development das OpenAPI-Dokument (`/openapi/v1.json`) und die [API-Dokumentation](#api-dokumentation) aus, sonst nur mit `Coworkee:OpenApi:Enabled=true`. Tags und Namen kommen aus den Endpunktdefinitionen (`WithTags`, `WithName`).
+In Development liefert `UseCoworkee` das OpenAPI-Dokument (`/openapi/v1.json`) und die [API-Dokumentation](#api-dokumentation) aus, in anderen Umgebungen nur mit `Coworkee:OpenApi:Enabled=true`. Tags und Namen kommen aus den Endpunktdefinitionen (`WithTags`, `WithName`).
 
-Das Dokument bleibt anonym lesbar, auch wenn die Referenz-Oberflächen eine Anmeldung verlangen: SDK-Generatoren, der OpenAPI-Snapshot-Test in `Api.Tests` des Templates und der Entity-Import von CLI, Studio und MCP (`coworkee entity import --from openapi https://…/openapi/v1.json`) lesen es ohne Zugangsdaten. Es wird nur ausgeliefert, wo die Doku eingeschaltet ist (Development oder `Coworkee:OpenApi:Enabled=true`), ein Produktions-Host ohne Doku hat also keins. Es deklariert zwei Schemata, ein Bearer-Token und einen API-Schlüssel (`X-Api-Key`), sodass *Authorize* mit beidem funktioniert. Seine `servers` nennen nur einen Pfad (`/` oder die Path Base), nie den API-Host: Über den Web-Host gelesen, rufen die Referenzen die Adresse der Seite selbst auf. Ein Web-Host unter einer eigenen Path Base (`app.UsePathBase("/app")`) gibt sie als `X-Forwarded-Prefix` weiter, und das Dokument nennt diesen Pfad, so ruft *Try it out* von Swagger UI `/app/api/...` auf und nicht den Pfad der API. Generierte Clients nehmen ihre Basisadresse aus ihrer eigenen Konfiguration; braucht ein Generator oder ein Import eine absolute im Dokument, setzt ein eigener Dokument-Transformer sie:
+Das Dokument lässt sich anonym lesen, auch wenn die Referenz-Oberflächen eine Anmeldung verlangen. SDK-Generatoren, der OpenAPI-Snapshot-Test in `Api.Tests` des Templates und der Entity-Import von CLI, Studio und MCP (`coworkee entity import --from openapi https://…/openapi/v1.json`) lesen es ohne Zugangsdaten. Es wird nur ausgeliefert, wo die Doku eingeschaltet ist (Development oder `Coworkee:OpenApi:Enabled=true`), ein Produktions-Host ohne Doku hat also keins.
+
+Das Dokument deklariert zwei Schemata, ein Bearer-Token und einen API-Schlüssel (`X-Api-Key`), sodass *Authorize* mit beidem funktioniert.
+
+Seine `servers` enthalten nur einen Pfad (`/` oder die Path Base), nie den API-Host. Über den Web-Host gelesen, rufen die Referenzen deshalb die Adresse der Seite selbst auf. Ein Web-Host unter einer eigenen Path Base (`app.UsePathBase("/app")`) gibt diesen Pfad als `X-Forwarded-Prefix` weiter, und das Dokument verwendet ihn: *Try it out* von Swagger UI ruft `/app/api/...` auf und nicht den Pfad der API.
+
+Generierte Clients nehmen ihre Basisadresse aus ihrer eigenen Konfiguration. Braucht ein Generator oder ein Import eine absolute Adresse im Dokument, setzt du sie in einem eigenen Dokument-Transformer:
 
 ```csharp
 // nach AddCoworkee: eine absolute Basisadresse für Generatoren, die eine brauchen
@@ -88,13 +98,13 @@ builder.Services.Configure<OpenApiOptions>("v1", o => o.AddDocumentTransformer((
 
 ## API-Dokumentation
 
-Bis zu drei Referenz-Oberflächen lesen dieselben Dokumente, jede mit allen API-Versionen:
+Du kannst bis zu drei Referenz-Oberflächen einschalten. Sie lesen dieselben Dokumente, und jede zeigt alle API-Versionen:
 
 | Oberfläche | Adresse | |
 |---|---|---|
-| [Swagger UI](https://swagger.io/tools/swagger-ui/) | `/swagger` | jeder Endpunkt mit seinen Schemas, direkt in der Seite ausprobiert |
+| [Swagger UI](https://swagger.io/tools/swagger-ui/) | `/swagger` | jeder Endpunkt mit seinen Schemas, direkt in der Seite zum Ausprobieren |
 | [Scalar](https://scalar.com/) | `/scalar` | Suche, Codebeispiele für viele Sprachen, ein eigener Request-Client |
-| [Redoc](https://redocly.com/redoc) | `/redoc` | eine ruhige dreispaltige Ansicht zum Lesen; sie sendet keine Anfragen |
+| [Redoc](https://redocly.com/redoc) | `/redoc` | eine dreispaltige Ansicht zum Lesen; sie sendet keine Anfragen |
 
 ![Swagger UI im hellen Modus: GET /api/v1/system/info mit der Sitzung ausprobiert, sein curl mit dem Header X-CSRF und die Antwort](../assets/screenshots/api-swagger-light.webp){ .shot loading=lazy }
 
@@ -112,25 +122,49 @@ Sie werden in der API eingestellt (`Coworkee:OpenApi`):
 
 | Schlüssel | Standard | |
 |---|---|---|
-| `Enabled` | in Development an | Hauptschalter. Aus, antworten `/openapi`, jede Referenz, `/api-docs` und die SDK-Endpunkte mit `404`, und der Navigationseintrag ist weg |
-| `Uis` | `swagger` | Die Referenz-Oberflächen, als Liste oder durch Kommas getrennt; ein unbekannter Name hält die API beim Start an |
+| `Enabled` | in Development an | Hauptschalter. Ist er aus, antworten `/openapi`, jede Referenz, `/api-docs` und die SDK-Endpunkte mit `404`, und der Navigationseintrag ist weg |
+| `Uis` | `swagger` | Die Referenz-Oberflächen, als Liste oder durch Kommas getrennt; ein unbekannter Name verhindert den Start der API |
 | `DefaultUi` | die erste aus `Uis` | Die Referenz, die `/api-docs` und der Navigationseintrag öffnen; muss in `Uis` stehen |
 | `Portal` | `false` | Das [Entwicklerportal](developer-portal.md) unter `/developer`, mit SDK-Downloads, wenn die API `Coworkee.Developer` hat |
 
-Eine App ohne diesen Abschnitt behält Swagger UI genau wie bisher. Die CLI schreibt ihn: `coworkee new MyApp --api-docs swagger,scalar --api-docs-default scalar`, später `coworkee add apiDocs redoc` oder `coworkee add apiDocsDefault redoc`; in Coworkee Studio sind es die Karten *API-Referenzen* und *Standard-API-Referenz*. Swagger UI und Redoc folgen dem Farbmodus des Systems und haben einen eigenen Schalter; Scalar bringt seinen eigenen mit. `?theme=dark` oder `?theme=light` hält jede der drei in diesem Modus, gleich, was das System bevorzugt (so bettet das Entwicklerportal sie ein, im Modus der App). Der Dunkelmodus, den Swagger UI 5 selbst mitbringt, bleibt aus: Es entscheidet der Schalter.
+Eine App ohne diesen Abschnitt behält Swagger UI genau wie bisher. Die CLI schreibt den Abschnitt: `coworkee new MyApp --api-docs swagger,scalar --api-docs-default scalar`, später `coworkee add apiDocs redoc` oder `coworkee add apiDocsDefault redoc`. In Coworkee Studio nimmst du die Karten *API-Referenzen* und *Standard-API-Referenz*.
+
+Swagger UI und Redoc folgen dem Farbmodus des Systems und haben einen eigenen Schalter; auch Scalar hat einen eigenen. `?theme=dark` oder `?theme=light` hält jede der drei in diesem Modus, egal was das System bevorzugt. So bettet das Entwicklerportal sie ein, im Modus der App. Der Dunkelmodus, den Swagger UI 5 selbst mitbringt, bleibt aus, weil der Schalter entscheidet.
 
 ### Wer sie lesen darf
 
 | Einstellung `Developer.PortalAccess` | Wer die Referenzen, das Portal und die SDKs liest |
 |---|---|
-| `SignedIn` (Standard, angezeigt als *Angemeldet*) | angemeldete Benutzer mit der Berechtigung `ApiDocs.View`; ein nicht angemeldeter Besucher geht durch die Anmeldung und zurück, ein Benutzer ohne die Berechtigung bekommt `403` |
+| `SignedIn` (Standard, angezeigt als *Angemeldet*) | angemeldete Benutzer mit der Berechtigung `ApiDocs.View`; nicht angemeldete Besucher werden zur Anmeldung und wieder zurück geleitet, ein Benutzer ohne die Berechtigung bekommt `403` |
 | `Public` | alle, auch ohne Anmeldung |
 
-Die Einstellung ist global (*Administration → Einstellungen → System*, Gruppe *API-Dokumentation*) und gibt es nur auf Hosts mit eingeschalteter Doku. Öffne die Oberflächen unter der Adresse der Web-App: Der Web-Host leitet `/api-docs`, `/swagger`, `/scalar`, `/redoc` und `/openapi` an die API weiter. Angemeldet läuft jede ausprobierte Anfrage in deinem Namen: Die Oberflächen senden das Cookie der Sitzung und den Header `X-CSRF: 1`, der Web-Host ergänzt das Token. Im öffentlichen Modus probiert ein nicht angemeldeter Besucher Anfragen mit einem [API-Schlüssel](../security/api-keys.md#in-der-api-doku) aus, den er eingibt; Anfragen ohne Sitzung gehen ohne Cookies hinaus, und eine Anfrage mit eigenem Schlüssel handelt als dieser Schlüssel, nie mit der Sitzung von jemandem. Der öffentliche Modus zeigt nicht mehr, als das anonyme OpenAPI-Dokument ohnehin zeigt.
+Die Einstellung ist global (*Administration → Einstellungen → System*, Gruppe *API-Dokumentation*). Es gibt sie nur auf Hosts mit eingeschalteter Doku.
+
+Öffne die Oberflächen unter der Adresse der Web-App: Der Web-Host leitet `/api-docs`, `/swagger`, `/scalar`, `/redoc` und `/openapi` an die API weiter. Bist du angemeldet, läuft jede ausprobierte Anfrage in deinem Namen. Die Oberflächen senden das Cookie der Sitzung und den Header `X-CSRF: 1`, und der Web-Host ergänzt das Token.
+
+Im öffentlichen Modus können nicht angemeldete Besucher Anfragen mit einem [API-Schlüssel](../security/api-keys.md#in-der-api-doku) ausprobieren, den sie eingeben. Anfragen ohne Sitzung werden ohne Cookies gesendet, und eine Anfrage mit eigenem Schlüssel läuft als dieser Schlüssel, nie mit der Sitzung von jemandem. Der öffentliche Modus zeigt nicht mehr, als das anonyme OpenAPI-Dokument ohnehin zeigt.
 
 ### Die Navigationsgruppe API
 
-Die Navigationsgruppe **API** sammelt die Einträge für Entwickler: *Übersicht* (`/developer`, das Entwicklerportal), *Referenz* (`/api-docs?reference`, vom Server geladen, der zu seiner Standardreferenz weiterleitet), *SDKs* (`/developer#sdks`), *API-Schlüssel* (`/profile/api-keys`, mit `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, mit `Webhooks.Manage`; früher unter *Administration → System*), *MCP* (`/profile/api-keys#mcp`, mit `ApiKeys.Create` und `Ai.Chat`) und *Web-Komponenten* (`/developer/web-components`, solange die API Widgets ausliefert). Übersicht, Referenz und SDKs erscheinen nur, solange die API den Besucher die Doku lesen lässt (`GET /api/v1/api-docs` antwortet; `404`, solange die Doku aus ist, `401`/`403`, solange er nicht darf); Übersicht und SDKs brauchen außerdem `Portal`. Ein Lesezeichen oder ein harter Aufruf von `/api-docs` geht über den Web-Host an die API, die zum Portal oder zur Standardreferenz weiterleitet; `/api-docs?reference` führt immer zur Standardreferenz. Gespeicherte Navigations-Layouts, `Hide` und Platzierungen des früheren einzelnen Eintrags funktionieren weiter: `/api-docs` gilt für *Übersicht*, `/swagger`, `/scalar` und `/redoc` für *Referenz* (`CoworkeeNavItem.FormerHrefs`). Ein Link auf einen Abschnitt (`/developer#sdks`, `/profile/api-keys#mcp`) scrollt dorthin, sobald die Seite geladen ist; andere Fragmente lassen die Seite, wo sie ist. Der Seitenschlüssel `developer` gilt für Übersicht, Referenz und SDKs: `options.Pages.Disable("developer")` entfernt sie. Übersicht, Referenz und SDKs teilen sich ein Lesen von `GET /api/v1/api-docs` über den scoped `ApiDocsStore`, erneut gelesen, nachdem die Client-Einstellungen neu geladen wurden und nachdem sich die Berechtigungen des Benutzers geändert haben (eine live vergebene Rolle zeigt die Einträge sofort). *Web-Komponenten* fragt den scoped `WidgetsInfoStore` (Namespace `Coworkee.Client.Blazor.Api`), der `GET /api/v1/widgets` einmal für Menü, Befehlspalette, Assistent und Widget-Seiten liest und erneut, nachdem die Client-Einstellungen neu geladen wurden oder ein Lesen fehlschlug:
+Die Navigationsgruppe **API** sammelt die Einträge für Entwickler:
+
+| Eintrag | Adresse | Sichtbar |
+|---|---|---|
+| *Übersicht* | `/developer`, das Entwicklerportal | solange der Besucher die Doku lesen darf, und mit `Portal` |
+| *Referenz* | `/api-docs?reference`, vom Server geladen, der zu seiner Standardreferenz weiterleitet | solange der Besucher die Doku lesen darf |
+| *SDKs* | `/developer#sdks` | solange der Besucher die Doku lesen darf, und mit `Portal` |
+| *API-Schlüssel* | `/profile/api-keys` | mit `ApiKeys.Create` |
+| *Webhooks* | `/cw/admin/webhooks` (früher unter *Administration → System*) | mit `Webhooks.Manage` |
+| *MCP* | `/profile/api-keys#mcp` | mit `ApiKeys.Create` und `Ai.Chat` |
+| *Web-Komponenten* | `/developer/web-components` | solange die API Widgets ausliefert |
+
+Ob der Besucher die Doku lesen darf, entscheidet `GET /api/v1/api-docs`: Es antwortet mit `404`, solange die Doku aus ist, und mit `401`/`403`, solange der Besucher keinen Zugriff hat.
+
+**Weiterleitungen.** Ein Lesezeichen oder ein direkter Aufruf von `/api-docs` geht über den Web-Host an die API, die zum Portal oder zur Standardreferenz weiterleitet. `/api-docs?reference` führt immer zur Standardreferenz. Ein Link auf einen Abschnitt (`/developer#sdks`, `/profile/api-keys#mcp`) scrollt dorthin, sobald die Seite geladen ist; andere Fragmente lassen die Seite, wo sie ist.
+
+**Gespeicherte Layouts.** Gespeicherte Navigations-Layouts, `Hide` und Platzierungen des früheren einzelnen Eintrags funktionieren weiter: `/api-docs` gilt für *Übersicht*, `/swagger`, `/scalar` und `/redoc` gelten für *Referenz* (`CoworkeeNavItem.FormerHrefs`). Der Seitenschlüssel `developer` gilt für Übersicht, Referenz und SDKs: `options.Pages.Disable("developer")` entfernt sie.
+
+**Wie die Einträge geladen werden.** Übersicht, Referenz und SDKs lesen `GET /api/v1/api-docs` nur einmal gemeinsam, über den scoped `ApiDocsStore`. Er liest neu, nachdem die Client-Einstellungen neu geladen wurden oder sich die Berechtigungen des Benutzers geändert haben. Eine live vergebene Rolle zeigt die Einträge also sofort. *Web-Komponenten* nutzt den scoped `WidgetsInfoStore` (Namespace `Coworkee.Client.Blazor.Api`). Er liest `GET /api/v1/widgets` einmal für Menü, Befehlspalette, Assistent und Widget-Seiten, und noch einmal, nachdem die Client-Einstellungen neu geladen wurden oder ein Lesen fehlschlug:
 
 ```razor
 @inject WidgetsInfoStore Widgets
@@ -150,7 +184,7 @@ Die Navigationsgruppe **API** sammelt die Einträge für Entwickler: *Übersicht
 
 ## Versionen
 
-Routen tragen die Version im Pfad. Ein Präfix `/api/v{n}/…` in `MapCoworkeeApi` ordnet die Gruppe der Version `n` zu ([Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning)-Metadaten); Version 1 deklariert `AddCoworkee`, weitere Versionen das Modul, das sie mitbringt:
+Die Version ist Teil des Pfads. Ein Präfix `/api/v{n}/…` in `MapCoworkeeApi` ordnet die Gruppe der Version `n` zu ([Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning)-Metadaten). Version 1 deklariert `AddCoworkee`, weitere Versionen deklariert das Modul, das sie hinzufügt:
 
 ```csharp
 public override void ConfigureServices(ModuleServiceContext context) => context.Services.AddCoworkeeApiVersion(2);
@@ -162,8 +196,14 @@ public void ConfigureApplication(WebApplication app)
 }
 ```
 
-Jede Version bekommt ein eigenes Dokument, `/openapi/v2.json`, und einen Eintrag in der Versionsauswahl jeder Referenz-Oberfläche. `/openapi/v1.json` enthält weiterhin alle Endpunkte ohne Version (einfaches `MapGroup`, `MapGet`) und ändert sich durch die Versionierung nicht; v2 listet nur v2-Endpunkte. Die Pfade bleiben wörtlich, kein Dokument hat einen Parameter `{version}`.
+Jede Version bekommt ein eigenes Dokument, etwa `/openapi/v2.json`, und einen Eintrag in der Versionsauswahl jeder Referenz-Oberfläche. `/openapi/v1.json` enthält weiterhin alle Endpunkte ohne Version (einfaches `MapGroup`, `MapGet`) und ändert sich nicht, wenn du anfängst, Versionen zu nutzen; v2 führt nur v2-Endpunkte auf. In den Dokumenten stehen die tatsächlichen Pfade, ohne einen Parameter `{version}`.
 
 ## Rate Limiting
 
-`AddCoworkee` und `UseCoworkee` begrenzen Anfragen nach der Authentifizierung: eingebaute Regeln für die benannten Policies (`auth`, `ai`, `apiKeys`, `upload`, `tokens`, optional `global`), Regeln, die Administratoren zur Laufzeit für eine Route, eine Policy oder alle Routen anlegen, mehr für ausgewählte Rollen und Gruppen, ein `429` mit `Retry-After` und den `RateLimit`-Headern. Ein Endpunkt bekommt eine Policy mit `.RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload)`. Alles Weitere, auch die Konfigurationsschlüssel und die Admin-Seite: [Rate Limiting](../security/rate-limiting.md).
+`AddCoworkee` und `UseCoworkee` begrenzen Anfragen nach der Authentifizierung:
+
+- Es gibt eingebaute Regeln für die benannten Richtlinien (`auth`, `ai`, `apiKeys`, `upload`, `tokens`, optional `global`).
+- Administratoren können zur Laufzeit Regeln für eine Route, eine Richtlinie oder alle Routen anlegen und ausgewählten Rollen und Gruppen mehr erlauben.
+- Eine Anfrage über dem Limit bekommt ein `429` mit `Retry-After` und den `RateLimit`-Headern.
+
+Ein Endpunkt verwendet eine Richtlinie mit `.RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload)`. Alles Weitere, auch die Konfigurationsschlüssel und die Admin-Seite, steht unter [Rate Limiting](../security/rate-limiting.md).

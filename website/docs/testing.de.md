@@ -1,10 +1,10 @@
 # Tests
 
-`Coworkee.Testing` enthält, was die Tests der Coworkee-Pakete und generierter Apps nutzen: eine Datenbank pro Testlauf, eine Web-Application-Factory und eine Anmeldung per Header. Eine neue App bringt vier Testprojekte mit: `MyApp.Api.Tests` (die API gegen eine echte Datenbank), `MyApp.Web.Client.Tests` (bUnit), `MyApp.Migrations.Tests` und `MyApp.AppHost.Tests`.
+`Coworkee.Testing` enthält, worauf die Tests der Coworkee-Pakete und der erzeugten Apps aufbauen: eine Datenbank pro Testlauf, eine Web-Application-Factory und die Anmeldung über einen Header. Eine neue App bringt vier Testprojekte mit: `MyApp.Api.Tests` (die API gegen eine echte Datenbank), `MyApp.Web.Client.Tests` (bUnit), `MyApp.Migrations.Tests` und `MyApp.AppHost.Tests`.
 
 ## API-Tests gegen eine echte Datenbank
 
-Die Fixture der Vorlage, gekürzt:
+Die Fixture der Template-Tests, gekürzt:
 
 ```csharp
 [assembly: AssemblyFixture(typeof(ApiFixture))]
@@ -38,9 +38,13 @@ public sealed class ApiFactory(DatabaseFixture database) : DatabaseWebApplicatio
 }
 ```
 
-`DatabaseFixture` startet pro Testlauf einen Postgres- oder SQL-Server-Container oder legt eine SQLite-Datei an. Ohne Override kommt `Provider` aus der Umgebungsvariable `COWORKEE_TEST_DATABASE` (`Postgres`, `SqlServer`, `Sqlite`; Standard Postgres), so laufen die Tests der Coworkee-Pakete gegen jeden Provider: `COWORKEE_TEST_DATABASE=SqlServer dotnet test`. `ResetAsync()` leert zwischen den Tests jede Tabelle außer der Migrationshistorie, den Schemas aus `SchemasToExclude` und den Tabellen aus `TablesToKeep`. Hintergrundarbeit der App darf währenddessen weiter schreiben: auf Postgres läuft ein Zurücksetzen, das binnen einer Sekunde keine Sperre bekommt, und auf SQL Server eines, das als Deadlock-Opfer gewählt wurde (es läuft mit `DEADLOCK_PRIORITY LOW`, die Arbeit der App geht also weiter), erneut. `ResetAllAsync()` der Vorlage leert zusätzlich, was die App zwischenspeichert (Systemzustand, Berechtigungen, Einstellungen), und `SetupAsync()` führt die Einrichtung aus und gibt den ersten Administrator und den Mandanten zurück. `DatabaseWebApplicationFactory<TProgram>(fixture, connectionStringName)` reicht Connection-String und Provider an die App weiter.
+`DatabaseFixture` startet pro Testlauf einen Postgres- oder SQL-Server-Container oder legt eine SQLite-Datei an. Wenn du `Provider` nicht überschreibst, kommt der Wert aus der Umgebungsvariable `COWORKEE_TEST_DATABASE` (`Postgres`, `SqlServer`, `Sqlite`; Standard Postgres). So laufen die Tests der Coworkee-Pakete gegen jeden Provider: `COWORKEE_TEST_DATABASE=SqlServer dotnet test`.
 
-`AddTestAuthentication()` ersetzt die Anmeldung durch einen Header, damit ein Test als beliebiger Benutzer handelt:
+`ResetAsync()` leert zwischen den Tests alle Tabellen außer der Migrationshistorie, den Schemas aus `SchemasToExclude` und den Tabellen aus `TablesToKeep`. Es kann sein, dass die App in diesem Moment im Hintergrund noch schreibt. Kommt ihr das Zurücksetzen dabei in die Quere, wird es wiederholt: unter Postgres, wenn es binnen einer Sekunde keine Sperre bekommt, unter SQL Server, wenn es als Deadlock-Opfer ausgewählt wird (es läuft mit `DEADLOCK_PRIORITY LOW`, die Arbeit der App geht also weiter).
+
+`ResetAllAsync()` aus dem Template leert zusätzlich, was die App zwischenspeichert (Systemzustand, Berechtigungen, Einstellungen). `SetupAsync()` führt die Einrichtung aus und gibt den ersten Administrator und den Mandanten zurück. `DatabaseWebApplicationFactory<TProgram>(fixture, connectionStringName)` reicht Connection-String und Provider an die App weiter.
+
+`AddTestAuthentication()` ersetzt die Anmeldung durch einen Header, damit ein Test als beliebiger Benutzer auftreten kann:
 
 ```csharp
 var setup = await api.SetupAsync();
@@ -48,13 +52,13 @@ var admin = api.As(setup.AdminUserId, setup.TenantId);
 (await admin.PostAsJsonAsync("/api/v1/brands", new AddEditBrandRequest { Name = "Acme" }, ct)).EnsureSuccessStatusCode();
 ```
 
-Der Header lautet `Authorization: Test {user};{tenant};{exp}`; `client.AsUser(userId, tenantId)` setzt die ersten beiden Teile. Weitere Teile sind eigene Claims (`Test {user};{tenant};;sid=abc;impersonator={id}`), etwa eine Sitzungs-ID oder ein Anmelden als anderer Benutzer. Für eine neue Funktion belegen die Tests, dass ein Benutzer ohne die Berechtigung `403` bekommt und ein anderer Mandant nichts sieht.
+Der Header lautet `Authorization: Test {user};{tenant};{exp}`; `client.AsUser(userId, tenantId)` setzt die ersten beiden Teile. Jeder weitere Teil ist ein Claim (`Test {user};{tenant};;sid=abc;impersonator={id}`), etwa eine Sitzungs-ID oder die Anmeldung als anderer Benutzer. Schreib für eine neue Funktion Tests, die zeigen, dass ein Benutzer ohne die Berechtigung `403` bekommt und ein anderer Mandant nichts sieht.
 
-Zwei weitere Helfer: `TestCurrentUser`, ein `ICurrentUser` mit setzbarem Benutzer, Mandant und Rollen für Tests ohne HTTP, und `CapturedLogs`, ein Logger-Provider, der jeden Eintrag als eine Zeile mit seinen Werten und Scopes behält (`builder.Logging.AddProvider(logs)`), etwa um zu prüfen, dass nichts Geheimes geloggt wird.
+Dazu kommen zwei Helfer. `TestCurrentUser` ist ein `ICurrentUser`, bei dem du Benutzer, Mandant und Rollen selbst setzt, für Tests ohne HTTP. `CapturedLogs` ist ein Logger-Provider, der jeden Eintrag als eine Zeile mit seinen Werten und Scopes aufhebt (`builder.Logging.AddProvider(logs)`). Damit prüfst du zum Beispiel, dass nichts Geheimes im Log landet.
 
 ### Broker und Suche in API-Tests
 
-Eine App mit `--event-bus rabbitMq` braucht in ihren API-Tests keinen Broker: Die `ApiFactory` der Vorlage setzt `Coworkee:EventBus:RabbitMq:Enabled` (Standard `true`) auf `false`, damit Integration-Events wie ohne Broker direkt aus der Outbox an die Handler der App gehen. Der Elasticsearch-Index verbindet sich erst bei Benutzung; Tests, die suchen, starten einen Container und übergeben seine Adresse als Connection-String `elasticsearch`.
+Eine App mit `--event-bus rabbitMq` braucht in ihren API-Tests keinen Broker: Die `ApiFactory` aus dem Template setzt `Coworkee:EventBus:RabbitMq:Enabled` (Standard `true`) auf `false`, damit Integration-Events wie ohne Broker direkt aus der Outbox an die Handler der App gehen. Der Elasticsearch-Index verbindet sich erst, wenn er gebraucht wird; Tests, die suchen, starten einen Container und übergeben seine Adresse als Connection-String `elasticsearch`.
 
 ```csharp
 builder.UseSetting("Coworkee:EventBus:RabbitMq:Enabled", "false");
@@ -62,7 +66,7 @@ builder.UseSetting("Coworkee:EventBus:RabbitMq:Enabled", "false");
 
 ## Blazor-Komponenten
 
-Seiten und Komponenten werden mit bUnit getestet. API-Clients und `IODataClient` werden ersetzt; Tabelle, Dialoge und Berechtigungs-Gates rendern wie im Browser.
+Seiten und Komponenten werden mit bUnit getestet. Ersetze die API-Clients und `IODataClient` durch Fakes; Tabelle, Dialoge und Berechtigungsprüfungen verhalten sich beim Rendern wie im Browser.
 
 ```csharp
 _odata.With("Brands", new BrandDto(id, "Acme", "Tools", 19));
@@ -72,7 +76,7 @@ page.WaitForAssertion(() => page.Markup.ShouldContain("Acme"));
 
 ## Der Assistent
 
-`FakeClaude` (in `Coworkee.Testing`) spielt die Claude-API: Antworten des Modells einreihen, dem HTTP-Client des Assistenten geben und lesen, was die App gesendet hat. Werkzeuge, Bestätigungen und Links laufen wie im Betrieb, ohne Schlüssel und ohne Netz.
+`FakeClaude` (in `Coworkee.Testing`) vertritt die Claude-API: Du reihst die Antworten des Modells ein, gibst den Fake an den HTTP-Client des Assistenten und liest nach, was deine App gesendet hat. Tools, Bestätigungen und Links laufen wie im Betrieb, ohne Schlüssel und ohne Netz.
 
 ```csharp
 public FakeClaude Claude { get; } = new();
@@ -88,9 +92,9 @@ result["content"]!.GetValue<string>().ShouldContain("/orders/");
 
 ## Migrationen
 
-`MyApp.Migrations.Tests` schlägt fehl, solange das Modell Änderungen ohne Migration hat (`HasPendingModelChanges()`, die Auth-Tabellen eingeschlossen), und prüft, dass der Migrations-Host mit einem Fehlercode endet, wenn die Datenbank nicht erreichbar ist.
+`MyApp.Migrations.Tests` schlägt fehl, solange das Modell Änderungen ohne Migration hat (`HasPendingModelChanges()`, einschließlich der Auth-Tabellen), und prüft, dass der Migrations-Host mit einem Fehlercode endet, wenn die Datenbank nicht erreichbar ist.
 
-Ein [Seed-Contributor](fundamentals/persistence.md#seed-contributors) wird in den API-Tests geprüft: `RunSeedContributorAsync<T>` (`Coworkee.Identity.Setup`) führt ihn so aus wie die Migrationen (eigener Scope und eigene Transaktion, als das System, im Mandanten), auch einen aus dem Migrationsprojekt, den die API nicht registriert. Zweimal ausgeführt zeigt er, dass er idempotent ist:
+Ein [Seed-Contributor](fundamentals/persistence.md#seed-contributors) wird in den API-Tests geprüft: `RunSeedContributorAsync<T>` (`Coworkee.Identity.Setup`) führt ihn so aus wie die Migrationen (eigener Scope und eigene Transaktion, als System, im Mandanten). Das geht auch mit einem aus dem Migrationsprojekt, den die API nicht registriert. Führe ihn zweimal aus, um zu zeigen, dass er idempotent ist:
 
 ```csharp
 var setup = await api.SetupAsync();
@@ -102,7 +106,7 @@ await api.Services.RunSeedContributorAsync<StandardTagsSeed>(context, ct);
 
 ## Das ganze System
 
-`Aspire.Hosting.Testing` startet den echten AppHost mit flüchtiger Infrastruktur (ohne Daten-Volumes). Die Tests der Vorlage warten, bis die API nach den Migrationen gesund ist und `/api/v1/system/info` beantwortet und bis Web-App und Auth-Server antworten (`/bff/user`, `/.well-known/openid-configuration`); sie laufen nacheinander. Sharemee spielt darüber hinaus eine Browser-Reise mit Playwright durch und behält Screenshots, wenn `SHAREME_E2E_SCREENSHOTS` gesetzt ist.
+`Aspire.Hosting.Testing` startet den echten AppHost mit flüchtiger Infrastruktur (ohne Daten-Volumes). Die Tests des Templates laufen nacheinander. Sie warten, bis die API nach den Migrationen gesund ist und `/api/v1/system/info` beantwortet und bis Web-App und Auth-Server antworten (`/bff/user`, `/.well-known/openid-configuration`). Sharemee hat zusätzlich einen Browsertest mit Playwright, der sich durch die App klickt und Screenshots aufhebt, wenn `SHAREME_E2E_SCREENSHOTS` gesetzt ist.
 
 ```csharp
 var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.MyApp_AppHost>(

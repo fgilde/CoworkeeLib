@@ -10,7 +10,7 @@
   "ai_hint": ("Gebaut für KI-Agenten: Sie schreiben die Fachlichkeit, Sicherheit und Admin-Oberfläche bringen die Pakete mit." if de else "Built for AI coding agents: they write the domain, the packages bring security and the admin UI."),
   "release": ("Aktuelles Release" if de else "Latest release"),
   "changelog": ("Änderungen" if de else "Changelog"),
-  "lead": ("Identity, Mandanten, Admin-Oberfläche, Realtime, Workflows, Berichte und KI kommen als NuGet-Pakete und stecken in einer App zusammen. MIT-Lizenz." if de else "Identity, tenants, admin UI, realtime, workflows, reporting and AI ship as NuGet packages that plug into one app. MIT licensed."),
+  "lead": ("Identity, Mandanten, Admin-Oberfläche, Realtime, Workflows, Berichte und KI kommen als NuGet-Pakete, die du in einer App kombinierst. MIT-Lizenz." if de else "Identity, tenants, admin UI, realtime, workflows, reporting and AI come as NuGet packages that you combine in one app. MIT licensed."),
   "search": ("Dokumentation durchsuchen" if de else "Search the documentation"),
   "topics": ("Direkt zu" if de else "Jump to"),
   "start": ("Loslegen" if de else "Get started"),
@@ -23,18 +23,18 @@
     (("Berichtsabfragen, in der Datenbank aggregiert" if de else "report queries, aggregated in the database"), "9–58 ms", "modules/reporting/")
   ],
   "more_shots": ("Alle Screenshots" if de else "More screenshots"),
-  "also": ("Außerdem" if de else "Also in the box"),
+  "also": ("Außerdem" if de else "Also included"),
   "all_features": ("Alle Features" if de else "All features"),
   "why": ("Warum Coworkee" if de else "Why Coworkee"),
-  "brands": ("Was mitläuft" if de else "What it runs with"),
-  "brands_lead": ("Der Aspire-AppHost startet die Container, die App spricht die Dienste über ihre Einstellungen an." if de else "The Aspire app host starts the containers; the app reaches the services through its settings."),
+  "brands": ("Womit es läuft" if de else "What it works with"),
+  "brands_lead": ("Der Aspire-AppHost startet die Container, die App findet die Dienste über ihre Einstellungen." if de else "The Aspire app host starts the containers; the app finds the services through its settings."),
   "more": ("Mehr" if de else "Read more"),
   "gs": ("In drei Befehlen zur eigenen App" if de else "Your own app in three commands"),
-  "gs_lead": ("Das CLI-Tool legt die Solution an, startet den Aspire-AppHost und hilft bei Migrationen, Modulen und Updates." if de else "The CLI creates the solution, starts the Aspire app host and helps with migrations, modules and updates."),
+  "gs_lead": ("Die CLI legt die Solution an, startet den Aspire-AppHost und hilft bei Migrationen, Modulen und Updates." if de else "The CLI creates the solution, starts the Aspire app host and helps with migrations, modules and updates."),
   "step1": ("CLI installieren" if de else "Install the CLI"),
   "step1_t": ("Ein globales .NET-Tool. <code>coworkee doctor</code> prüft SDK, Docker und dotnet-ef." if de else "A global .NET tool. <code>coworkee doctor</code> checks the SDK, Docker and dotnet-ef."),
   "step2": ("App anlegen" if de else "Create the app"),
-  "step2_t": ("Solution mit Auth-Server, API, Blazor-Client, Migrationen, Tests und AppHost auf den NuGet-Paketen." if de else "A solution with auth server, API, Blazor client, migrations, tests and app host on the NuGet packages."),
+  "step2_t": ("Eine Solution mit Auth-Server, API, Blazor-Client, Migrationen, Tests und AppHost, auf Basis der NuGet-Pakete." if de else "A solution with auth server, API, Blazor client, migrations, tests and app host, based on the NuGet packages."),
   "step3": ("Starten" if de else "Run it"),
   "step3_t": ("Startet Postgres, Redis, Mailpit und alle Dienste über Aspire. Das Dashboard zeigt Logs und Traces." if de else "Starts Postgres, Redis, Mailpit and every service through Aspire. The dashboard shows logs and traces."),
   "copy_label": ("Kopieren" if de else "Copy"),
@@ -42,9 +42,9 @@
   "cli_doc": ("Alle Befehle" if de else "All commands"),
   "gallery_doc": ("Startvorlagen und Mini-Assistent" if de else "Starter specs and a mini wizard"),
   "studio": ("Lieber mit Oberfläche? Coworkee Studio" if de else "Prefer a UI? Coworkee Studio"),
-  "studio_t": ("<code>coworkee ui</code> installiert und startet Coworkee Studio, die Desktop-App zum CLI (Tool-Befehl <code>coworkee-ui</code>). Ein Assistent führt durch Name, Logo und Theme, Anmeldung, Module und Infrastruktur und deine Entities, zeigt Vor- und Nachteile jeder Wahl, legt die App an und startet sie. Bestehende Apps öffnet es mit Übersicht, Laufstatus und Deployments. Auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch und Portugiesisch." if de else "<code>coworkee ui</code> installs and starts Coworkee Studio, the desktop app for the CLI (tool command <code>coworkee-ui</code>). A wizard walks through name, logo and theme, sign-in, modules, infrastructure and your entities, shows what each choice brings and costs, creates the app and runs it. Existing apps open with an overview, their run status and deployments. In English, German, French, Spanish, Italian, Dutch, Polish and Portuguese."),
+  "studio_t": ("<code>coworkee ui</code> installiert und startet Coworkee Studio, die Desktop-App zur CLI (Tool-Befehl <code>coworkee-ui</code>). Ein Assistent führt dich durch Name, Logo, Theme, Anmeldung, Module, Infrastruktur und deine Entities, zeigt die Vor- und Nachteile jeder Wahl, legt die App an und startet sie. Bestehende Apps öffnet es mit Übersicht, Laufstatus und Deployments. Auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch und Portugiesisch." if de else "<code>coworkee ui</code> installs and starts Coworkee Studio, the desktop app for the CLI (tool command <code>coworkee-ui</code>). A wizard takes you through name, logo, theme, sign-in, modules, infrastructure and your entities, shows what each choice brings and costs, creates the app and runs it. It opens existing apps with an overview, their run status and deployments. In English, German, French, Spanish, Italian, Dutch, Polish and Portuguese."),
   "deploy": ("Mit einem Schritt nach Azure" if de else "Deploy to Azure in one step"),
-  "deploy_t": ("Der Deploy-Assistent im Studio meldet über die Azure CLI an, fragt Abonnement, Ressourcengruppe und Region und deployt die App mit ihren Tools nach Azure Container Apps, alles in diese eine Ressourcengruppe. Auf der Kommandozeile macht das <code>coworkee deploy azure --apply</code>, und <code>--github</code> schreibt einen GitHub-Workflow, der jeden Branch in eine eigene Ressourcengruppe deployt." if de else "The deploy wizard in the Studio signs in through the Azure CLI, asks for subscription, resource group and region, and deploys the app with its tools to Azure Container Apps, all into that one resource group. On the command line <code>coworkee deploy azure --apply</code> does the same, and <code>--github</code> writes a GitHub workflow that deploys every branch into a resource group of its own."),
+  "deploy_t": ("Der Deploy-Assistent im Studio meldet dich über die Azure CLI an, fragt nach Abonnement, Ressourcengruppe und Region und deployt die App mit ihren Tools nach Azure Container Apps, alles in diese eine Ressourcengruppe. Auf der Kommandozeile macht das <code>coworkee deploy azure --apply</code>, und <code>--github</code> schreibt einen GitHub-Workflow, der jeden Branch in eine eigene Ressourcengruppe deployt." if de else "The deploy wizard in the Studio signs you in through the Azure CLI, asks for subscription, resource group and region, and deploys the app with its tools to Azure Container Apps, all into that one resource group. On the command line <code>coworkee deploy azure --apply</code> does the same, and <code>--github</code> writes a GitHub workflow that deploys every branch into a resource group of its own."),
   "deploy_more": ("Deployment" if de else "Deployment"),
   "mcp": ("Für KI-Assistenten" if de else "For AI assistants"),
   "mcp_t": ("<code>coworkee mcp</code> startet einen MCP-Server: Claude, Copilot und andere Assistenten legen Apps, Module und Migrationen über dieselben Befehle an." if de else "<code>coworkee mcp</code> starts an MCP server: Claude, Copilot and other assistants create apps, modules and migrations through the same commands."),
@@ -53,9 +53,11 @@
   "ide_doc": ("IDE-Erweiterungen" if de else "IDE extensions"),
   "ide_vs": ("Für Visual Studio" if de else "For Visual Studio"),
   "ide_rider": ("Für Rider" if de else "For Rider"),
+  "ide_more": ("Weitere Wege" if de else "Other ways"),
+  "ide_download": ("Direkt herunterladen" if de else "Download directly"),
   "ide_version": ("Version" if de else "Version"),
   "ide_meta": ("Visual Studio 2022 (ab 17.14) und 2026 · Rider ab 2024.3 · im <a href=\"https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee\">Visual Studio Marketplace</a> oder in Coworkee Studio unter <em>Erweiterungen</em>" if de else "Visual Studio 2022 (17.14 or newer) and 2026 · Rider 2024.3 or newer · on the <a href=\"https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee\">Visual Studio Marketplace</a> or in Coworkee Studio under <em>Extensions</em>"),
-  "ide_chips": (["Module", "Entities", "Migrationen", "Texte", "Optionen", "Rechte", "Datenbank", "Start"] if de else ["Modules", "Entities", "Migrations", "Texts", "Options", "Permissions", "Database", "Run"]),
+  "ide_chips": (["Module", "Entities", "Migrationen", "Texte", "Optionen", "Berechtigungen", "Datenbank", "Start"] if de else ["Modules", "Entities", "Migrations", "Texts", "Options", "Permissions", "Database", "Run"]),
   "tour": ("Ein Rundgang durch die Demo-App" if de else "A tour of the demo app"),
   "tour_lead": ("Alles auf diesen Bildern kommt aus den Paketen. Die Demo-App bringt nur Katalog, Dokumente und Aufträge mit. (Die Screenshots sind auf Englisch, die Oberfläche gibt es in 23 Sprachen.)" if de else "Everything in these pictures comes from the packages. The demo app only adds catalog, documents and orders."),
   "gallery": ("Galerie" if de else "Gallery"),
@@ -66,12 +68,12 @@
   "closer": ("Genauer hingeschaut" if de else "A closer look"),
   "closer_lead": ("Sechs Stellen aus der Demo-App. Ein Klick dreht das Bild um und erklärt, was du siehst." if de else "Six places in the demo app. Click a picture to turn it over and read what it shows."),
   "turn": ("Umdrehen" if de else "Turn over"),
-  "ai": ("Gemacht, um mit KI zu bauen" if de else "Made for building with AI"),
-  "ai_lead": ("Lass den Agenten die Fachlichkeit schreiben. Anmeldung, Berechtigungen, Mandanten, Audit und Admin-Oberfläche stecken schon in den Paketen, also beginnt erzeugter Code sicher statt bei null." if de else "Let the agent write the domain. Sign-in, permissions, tenants, audit and the admin UI are already in the packages, so generated code starts out safe instead of starting from zero."),
+  "ai": ("Mit KI-Agenten entwickeln" if de else "Building with AI agents"),
+  "ai_lead": ("Lass den Agenten die Fachlichkeit schreiben. Anmeldung, Berechtigungen, Mandanten, Audit und Admin-Oberfläche stecken schon in den Paketen. Erzeugter Code baut also auf einer sicheren Grundlage auf." if de else "Let the agent write the domain. Sign-in, permissions, tenants, audit and the admin UI are already in the packages. So generated code builds on a secure base."),
   "ai_writes": ("Das schreibt der Agent" if de else "What the agent writes"),
   "ai_has": ("Das ist schon da" if de else "What is already there"),
-  "ai_cli": ("Das CLI als MCP-Server" if de else "The CLI as MCP server"),
-  "ai_cli_t": ("13 Tools, von <code>list_options</code> und <code>validate_spec</code> bis <code>create_app</code> und <code>add_entity</code>. Eine ganze App ist eine JSON-Spec mit Schema, und jede laufende App ist selbst ein MCP-Server unter <code>/mcp</code>." if de else "13 tools, from <code>list_options</code> and <code>validate_spec</code> to <code>create_app</code> and <code>add_entity</code>. A whole app is one JSON spec with a schema, and every running app is an MCP server of its own under <code>/mcp</code>."),
+  "ai_cli": ("Die CLI als MCP-Server" if de else "The CLI as MCP server"),
+  "ai_cli_t": ("19 Tools, von <code>list_options</code> und <code>validate_spec</code> bis <code>create_app</code> und <code>add_entity</code>. Eine JSON-Spezifikation mit Schema beschreibt die ganze App, und jede laufende App ist selbst ein MCP-Server unter <code>/mcp</code>." if de else "19 tools, from <code>list_options</code> and <code>validate_spec</code> to <code>create_app</code> and <code>add_entity</code>. One JSON spec with a schema describes the whole app, and every running app is itself an MCP server under <code>/mcp</code>."),
   "ai_more": ("Mit KI bauen" if de else "Building with AI"),
   "walk": ("Vom Assistenten zur laufenden App" if de else "From the wizard to a running app"),
   "walk_lead": ("Coworkee Studio Schritt für Schritt, dann die App im Browser. Echte Screenshots; die App-Bilder zeigen die Demo-App, die auf denselben Paketen läuft." if de else "Coworkee Studio step by step, then the app in the browser. Real screenshots; the app screens show the demo app, which runs on the same packages."),
@@ -79,23 +81,23 @@
   "walk_pause": ("Anhalten" if de else "Pause"),
   "walk_step": ("Schritt" if de else "Step"),
   "live": ("Einmal ändern, alle sehen es sofort" if de else "Change it once, everyone sees it live"),
-  "live_lead": ("Jeder offene Browser hält eine SignalR-Verbindung. Speichert jemand, ziehen alle anderen nach, während sie hinschauen: kein Neuladen, kein Aktualisieren-Knopf, kein Polling-Code in deinen Seiten. Links der Administrator, rechts John in einem zweiten Browser, auf Deutsch." if de else "Every open browser keeps one SignalR connection. When someone saves, everyone else updates while they look: no reload, no refresh button, no polling code in your pages. Left the administrator, right John in a second browser, working in German."),
+  "live_lead": ("Jeder offene Browser hält eine SignalR-Verbindung. Speichert jemand, sehen alle anderen die Änderung sofort, ohne neu zu laden und ohne Polling-Code in deinen Seiten. Links arbeitet der Administrator, rechts John in einem zweiten Browser, auf Deutsch." if de else "Every open browser keeps one SignalR connection. When someone saves, everyone else sees the change at once, without a reload and without polling code in your pages. The administrator is on the left; John is on the right in a second browser, working in German."),
   "live_video": ("Zwei Browser nebeneinander: Was der Administrator links ändert, erscheint rechts bei John sofort" if de else "Two browsers side by side: what the administrator changes on the left appears at once for John on the right"),
   "live_items": [
     (("Daten" if de else "Data"), ("Neue und geänderte Datensätze erscheinen in jeder offenen Liste und Detailseite." if de else "New and changed records show up in every open list and detail page.")),
-    (("Berechtigungen" if de else "Permissions"), ("Rolle oder Recht geändert: Menü, Schaltflächen und Seitenschutz ziehen nach." if de else "A role or grant changes: menu, buttons and page guards follow.")),
-    ("Themes", ("Ein neues Standard-Theme oder geänderte Farben färben jede offene App um." if de else "A new default theme or edited colours repaint every open app.")),
+    (("Berechtigungen" if de else "Permissions"), ("Ändert sich eine Rolle oder Berechtigung, passen sich Menü, Schaltflächen und Seitenschutz an." if de else "When a role or permission changes, menu, buttons and page guards follow.")),
+    ("Themes", ("Ein neues Standard-Theme und geänderte Farben erscheinen in jeder offenen App." if de else "A new default theme and edited colors show up in every open app.")),
     (("Layout und Einstellungen" if de else "Layout and settings"), ("App-Leisten, Header-Elemente und Einstellungen gelten sofort." if de else "App bars, header items and settings apply at once.")),
-    (("Sprachen" if de else "Languages"), ("Wird eine Sprache abgeschaltet, wechseln ihre Benutzer zur Standardsprache." if de else "Switch a language off and its users move to the default one."))
+    (("Sprachen" if de else "Languages"), ("Schaltest du eine Sprache ab, wechseln ihre Benutzer zur Standardsprache." if de else "If you switch a language off, its users move to the default one."))
   ],
   "live_also": ("Ebenso live: Benachrichtigungen, Chat, Anwesenheit, Kommentare." if de else "Live as well: notifications, chat, presence, comments."),
   "live_more": ("So funktioniert Realtime" if de else "How realtime works"),
-  "trust": ("Sicher und schnell, auch auf der Datenbank, die du schon hast" if de else "Secure and fast, also on the database you already have"),
-  "trust_lead": ("Berechtigungen gelten bis auf einzelne Felder und Zeilen, lokale Kopien im Browser halten große Listen schnell. Das gilt für die eigene Datenbank der App und für eine, die einem anderen System gehört, ohne deren Schema anzufassen." if de else "Permissions reach down to single fields and rows, and local copies in the browser keep large lists fast. That holds for the app's own database and for one another system owns, without touching its schema."),
+  "trust": ("Sicher und schnell, auch mit einer Datenbank, die es schon gibt" if de else "Secure and fast, even on a database you already have"),
+  "trust_lead": ("Berechtigungen gelten bis auf einzelne Felder und Zeilen, lokale Kopien im Browser halten große Listen schnell. Das gilt für die eigene Datenbank der App und auch für eine, die einem anderen System gehört; deren Schema bleibt, wie es ist." if de else "Permissions reach down to single fields and rows, and local copies in the browser keep large lists fast. That is true for the app's own database and for one that belongs to another system, whose schema stays as it is."),
   "trust_more": ("Auf einer bestehenden Datenbank aufbauen" if de else "Building on an existing database"),
   "origin": ("Seit 2022 in Produktion" if de else "In production since 2022"),
   "origin_lead": ("Coworkee ist seit Oktober 2026 öffentlich. Das Template, aus dem es entstanden ist, gibt es seit 2021." if de else "Coworkee has been public since October 2026. The template it grew out of has been around since 2021."),
-  "origin_sv": ("Symvopath, eine Plattform, auf der Pathologen komplexe diagnostische Fälle digital vorstellen und von Spezialisten begutachten lassen, läuft seit 2022 auf dem Coworkee-Template." if de else "Symvopath, a platform where pathologists present complex diagnostic cases digitally and have specialists review them, has run on the Coworkee template since 2022."),
+  "origin_sv": ("Symvopath, eine Plattform, auf der Pathologen komplexe diagnostische Fälle digital vorstellen und von Spezialisten begutachten lassen, läuft seit 2022 auf dem Coworkee-Template." if de else "Symvopath, a platform where pathologists present complex diagnostic cases digitally and have specialists review them, has been running on the Coworkee template since 2022."),
   "origin_show": ("Die Features im Einsatz" if de else "The features in use"),
   "origin_hist": ("Seit 2021" if de else "Since 2021"),
   "origin_more": ("Die ganze Geschichte" if de else "The full history")
@@ -110,19 +112,19 @@
 
 {# icon, title, points, links (label, href) #}
 {% set trust = [
-  ("shield-lock-outline", ("Rechte bis auf Felder und Zeilen" if de else "Permissions down to fields and rows"), [
-      ("Der Server prüft die Berechtigung jedes OData-Sets und jedes Commands, der eine nennt; Assistent und MCP handeln mit den Rechten des Benutzers." if de else "The server checks the permission of every OData set and of every command that names one; the assistant and MCP act with the user's own rights."),
-      ("Felder hinter einer Berechtigung und Zeilenfilter gelten in Listen, Suche, Export, Berichten, lokalen Kopien und Webhooks gleich." if de else "Fields behind a permission and row filters apply alike to lists, search, export, reports, local copies and webhooks."),
+  ("shield-lock-outline", ("Berechtigungen bis auf Felder und Zeilen" if de else "Permissions down to fields and rows"), [
+      ("Der Server prüft die Berechtigung jedes OData-Sets und jedes Commands, für den eine festgelegt ist. Assistent und MCP haben nur die Berechtigungen des Benutzers." if de else "The server checks the permission of every OData set and of every command that names one. The assistant and MCP only have the user's own permissions."),
+      ("Felder hinter einer Berechtigung und Zeilenfilter gelten überall gleich: in Listen, Suche, Export, Berichten, lokalen Kopien und Webhooks." if de else "Fields behind a permission and row filters apply everywhere: in lists, search, export, reports, local copies and webhooks."),
       ("Gestaffelte Datenfilter pro System, Mandant, Gruppe und Rolle; ein Filter, der nicht mehr passt, zeigt keine Zeilen statt aller." if de else "Layered data filters per system, tenant, group and role; a filter that no longer fits shows no rows instead of all.")
     ], [(("Berechtigungen" if de else "Permissions"), "security/permissions/"), (("Datenfilter" if de else "Data filters"), "features/data-filters/")]),
-  ("speedometer", ("Schnell auf großen Mengen" if de else "Fast on large sets"), [
+  ("speedometer", ("Schnell bei großen Datenmengen" if de else "Fast on large sets"), [
       ("Lokale Kopien im Browser, im Speicher oder in SQLite, beantworten Filter, Sortierung und Facetten selbst: 39–56 ms statt 216–236 ms auf dem Server bei 100.000 Aufträgen." if de else "Local copies in the browser, in memory or in SQLite, answer filters, sorting and facets themselves: 39–56 ms instead of 216–236 ms on the server for 100,000 orders."),
       ("Nach dem Neuladen öffnet der Browser die gespeicherte SQLite-Kopie in etwa einer Sekunde, statt Zeilen zu parsen." if de else "After a reload the browser opens the stored SQLite copy in about a second instead of parsing rows."),
-      ("Listen lesen zuerst die Schlüssel der sichtbaren Zeilen, ein teurer Zeilenfilter läuft einmal: 2,5 s statt 66 s auf einer gewachsenen Tabelle." if de else "Lists read the keys of the visible rows first, so a costly row filter runs once: 2.5 s instead of 66 s on a legacy table.")
+      ("Listen lesen zuerst die Schlüssel der sichtbaren Zeilen, deshalb läuft ein teurer Zeilenfilter nur einmal: 2,5 s statt 66 s auf einer gewachsenen Tabelle." if de else "Lists read the keys of the visible rows first, so a costly row filter runs once: 2.5 s instead of 66 s on a legacy table.")
     ], [(("Client-Entities" if de else "Client entities"), "ui/client-entities/"), (("Lesen nach Schlüssel" if de else "Keyed reads"), ("web/odata/#listen-nach-schlussel" if de else "web/odata/#lists-read-by-key"))]),
   ("database-sync-outline", ("Auf einer Datenbank, die dir nicht gehört" if de else "On a database you do not own"), [
-      ("Die Tabellen in einem einfachen EF-Core-Context abbilden; die eigene Datenbank der App hält Benutzer, Einstellungen und Audit, die andere behält ihr Schema." if de else "Map the tables in a plain EF Core context; the app's own database keeps users, settings and audit, the other one keeps its schema."),
-      ("Realtime-Watches machen aus Änderungen anderer Systeme Live-Aktualisierungen, Webhooks, Alarme und Workflow-Trigger." if de else "Realtime watches turn the changes other systems write into live updates, webhooks, alerts and workflow triggers."),
+      ("Du bildest die Tabellen in einem einfachen EF-Core-Context ab. Benutzer, Einstellungen und Audit liegen in der eigenen Datenbank der App, die andere behält ihr Schema." if de else "You map the tables in a plain EF Core context. Users, settings and audit are in the app's own database, and the other one keeps its schema."),
+      ("Realtime-Watches machen aus Änderungen anderer Systeme Live-Aktualisierungen, Webhooks, Alarme und Workflow-Trigger." if de else "Realtime watches turn changes made by other systems into live updates, webhooks, alerts and workflow triggers."),
       ("Migrationen berühren nur die Datenbank der App." if de else "Migrations only ever touch the app's own database.")
     ], [(("Persistenz" if de else "Persistence"), ("fundamentals/persistence/#externe-datenbanken" if de else "fundamentals/persistence/#external-databases"))])
 ] %}
@@ -138,7 +140,7 @@
 
 {% set ai_has = [
   (("Auth-Server und Anmeldung" if de else "Auth server and sign-in"), "features/identity/"),
-  (("Rechte bei jedem Request" if de else "Permissions on every request"), "security/permissions/"),
+  (("Berechtigungen bei jedem Request" if de else "Permissions on every request"), "security/permissions/"),
   (("Mandantenfilter" if de else "Tenant filters"), "features/multi-tenancy/"),
   (("API-Schlüssel" if de else "API keys"), "security/api-keys/"),
   (("Audit, Verlauf, Rückgängig" if de else "Audit, history, undo"), "modules/auditing/"),
@@ -158,9 +160,9 @@
   ("studio-branding", 93.4, 96.4, ("Logo, Farben und eines von einundzwanzig Themes, hell und dunkel in der Vorschau" if de else "Logo, colors and one of twenty-one themes, previewed light and dark")),
   ("studio-signin", 93.4, 96.4, ("Das Design der Anmeldeseite" if de else "The design of the sign-in page")),
   ("studio-architecture", 93.4, 96.4, ("Module und Infrastruktur, mit Vor- und Nachteilen jeder Wahl" if de else "Modules and infrastructure, with what each choice brings and costs")),
-  ("studio-entities", 93.4, 96.4, ("Die Entities: Tabelle, API, Rechte und Seite entstehen für jede" if de else "The entities: each gets a table, API, permissions and a page")),
-  ("studio-review", 89.5, 96.4, ("Die Spec prüfen und die App anlegen" if de else "Check the spec and create the app")),
-  ("studio-generate", 61.8, 27.6, ("Das CLI legt die Solution an, das Studio zeigt die Entwicklungs-Logins (hier maskiert)" if de else "The CLI creates the solution; the Studio lists the development sign-ins (masked here)")),
+  ("studio-entities", 93.4, 96.4, ("Die Entities: Jede bekommt Tabelle, API, Berechtigungen und Seite" if de else "The entities: each gets a table, API, permissions and a page")),
+  ("studio-review", 89.5, 96.4, ("Die Spezifikation prüfen und die App anlegen" if de else "Check the spec and create the app")),
+  ("studio-generate", 61.8, 27.6, ("Die CLI legt die Solution an, das Studio zeigt die Entwicklungs-Logins (hier maskiert)" if de else "The CLI creates the solution; the Studio lists the development sign-ins (masked here)")),
   ("studio-run", 29.7, 80.4, ("Die App läuft im Aspire-AppHost. Web-Client öffnen" if de else "The app runs in the Aspire app host. Open the web client")),
   ("signin", 33.3, 72.6, ("Anmeldung am Auth-Server der App" if de else "Sign in on the app's auth server")),
   ("dashboard", 8.1, 64.2, ("Dashboard, Navigation und Administration aus den Paketen" if de else "Dashboard, navigation and administration from the packages")),
@@ -171,20 +173,20 @@
   ("reporting-overview-light.webp", "a",
     ("Berichte" if de else "Reporting"),
     ("Vertriebsübersicht" if de else "Sales overview"),
-    ("Einer der Berichte, die mit der Demo-App kommen: vier Kennzahlen im Vergleich zu den zwölf Monaten davor, Umsatz pro Monat, Aufträge nach Status und weiter unten Pivot und Tabelle. Solche Berichte bauen die Benutzer selbst im Browser, aus den Entitätsmengen, die du für OData registriert hast, und teilen sie mit Rollen, Gruppen oder der ganzen Organisation. Gerechnet wird in SQL: bei 100.000 Aufträgen braucht ein Widget 9 bis 58 ms." if de else
-     "One of the reports that come with the demo app: four KPIs compared with the twelve months before, revenue by month, orders by status, and a pivot and a table further down. Users build reports like this in the browser from the entity sets you registered for OData, and share them with roles, groups or the whole organisation. The sums run in SQL; on 100,000 orders a widget takes 9 to 58 ms."),
+    ("Einer der Berichte, die mit der Demo-App kommen: vier Kennzahlen im Vergleich zu den zwölf Monaten davor, Umsatz pro Monat, Aufträge nach Status und weiter unten Pivot und Tabelle. Solche Berichte bauen die Benutzer selbst im Browser, aus den OData-Sets, die du registriert hast, und teilen sie mit Rollen, Gruppen oder der ganzen Organisation. Gerechnet wird in SQL: bei 100.000 Aufträgen braucht ein Widget 9 bis 58 ms." if de else
+     "One of the reports that come with the demo app: four KPIs compared with the twelve months before, revenue by month, orders by status, and a pivot and a table further down. Users build reports like this in the browser from the OData sets you registered, and share them with roles, groups or the whole organization. The sums run in SQL; on 100,000 orders a widget takes 9 to 58 ms."),
     "features/reporting/"),
   ("reporting-phone-light.webp", "p",
-    ("Handy" if de else "Phones"),
-    ("Auf dem Handy" if de else "On a phone"),
-    ("Unter 600 px stellt sich das Layout selbst um: die Navigation wird ein Overlay, Tabellen werden zu Karten und die Widgets eines Berichts stehen untereinander. Die App lässt sich wie eine native installieren und schickt Push-Nachrichten, pro Gerät abschaltbar." if de else
-     "Below 600 px the layout changes by itself: the navigation becomes an overlay, tables turn into cards, and the widgets of a report stack in one column. The app installs like a native one and sends push notifications, switchable per device."),
+    ("Smartphone" if de else "Phones"),
+    ("Auf dem Smartphone" if de else "On a phone"),
+    ("Unter 600 px stellt sich das Layout selbst um: Die Navigation wird ein Overlay, Tabellen werden zu Karten und die Widgets eines Berichts stehen untereinander. Die App lässt sich wie eine native installieren und schickt Push-Nachrichten, pro Gerät abschaltbar." if de else
+     "Below 600 px the layout changes by itself: the navigation becomes an overlay, tables turn into cards, and the widgets of a report stack in one column. The app installs like a native one and sends push notifications, which can be switched off per device."),
     "ui/phones-and-pwa/"),
   ("reporting-cross-filter-dark.webp", "x",
     ("Berichte" if de else "Reporting"),
     ("Kreuzfilter" if de else "Cross filter"),
-    ("Hier wurde der Balken Nord angeklickt. Alle anderen Widgets auf den Aufträgen zeigen jetzt nur noch Nord: das Pivot hat eine Zeile, die Top-Kunden sind andere. Über das Widget-Menü geht es mit denselben Zeilen weiter in die Auftragsliste." if de else
-     "Someone clicked the Nord bar. Every other widget on the sales orders now shows only Nord: the pivot has one row, the top customers changed. The widget menu goes on to the order list with the same rows."),
+    ("Hier wurde der Balken Nord angeklickt. Alle anderen Widgets zu den Aufträgen zeigen jetzt nur noch Nord: das Pivot hat eine Zeile, die Top-Kunden sind andere. Über das Widget-Menü geht es mit denselben Zeilen weiter in die Auftragsliste." if de else
+     "Someone clicked the Nord bar. Every other widget on the sales orders now shows only Nord: the pivot has one row, the top customers changed. From the widget menu you get to the order list with the same rows."),
     "features/reporting/"),
   ("palette-dark.webp", "k",
     ("Admin-Oberfläche" if de else "Admin UI"),
@@ -195,13 +197,13 @@
   ("mcp-ai-window-dark.png", "m",
     ("KI" if de else "AI"),
     ("Der Assistent" if de else "The assistant"),
-    ("Der Assistent antwortet aus den Daten der App: für das neueste Produkt hat er die Produkte abgefragt und eine Tabelle gezeigt. Löschen ging erst nach einer Bestätigung, die Chips unter jeder Antwort zeigen, welche Tools liefen. Er arbeitet mit 14 Anbietern, von Anthropic und OpenAI bis zu einem lokalen Ollama." if de else
+    ("Der Assistent antwortet aus den Daten der App: Für das neueste Produkt hat er die Produkte abgefragt und eine Tabelle gezeigt. Löschen ging erst nach einer Bestätigung, die Chips unter jeder Antwort zeigen, welche Tools liefen. Er arbeitet mit 14 Anbietern, von Anthropic und OpenAI bis zu einem lokalen Ollama." if de else
      "The assistant answers from the app's own data: for the newest product it queried the products and showed a table. Deleting one needed a confirmation first, and the chips under each answer show which tools ran. It works with 14 providers, from Anthropic and OpenAI to a local Ollama."),
     "features/ai/"),
   ("import-columns-light.webp", "i",
     ("Daten" if de else "Data"),
     ("Import-Assistent" if de else "Import wizard"),
-    ("Eine CSV mit fünf Spalten, und jede hat ihr Feld über den Namen gefunden. Der Assistent liest CSV, Excel und JSON, erkennt Trennzeichen und Kodierung und prüft die ersten 200 Zeilen, bevor etwas geschrieben wird. Jede Zeile läuft durch deinen eigenen Command, mit derselben Validierung und denselben Rechten wie das Formular." if de else
+    ("Eine CSV mit fünf Spalten, und jede hat ihr Feld über den Namen gefunden. Der Assistent liest CSV, Excel und JSON, erkennt Trennzeichen und Kodierung und prüft die ersten 200 Zeilen, bevor etwas geschrieben wird. Jede Zeile läuft durch deinen eigenen Command, mit derselben Validierung und denselben Berechtigungen wie das Formular." if de else
      "A CSV with five columns, and each one found its field by name. The wizard reads CSV, Excel and JSON, detects separator and encoding, and tries the first 200 rows before anything is written. Every row goes through your own command, with the same validation and permissions as the form."),
     "web/import-export/")
 ] %}
@@ -286,11 +288,11 @@
 ] %}
 
 {% set tour = [
-  ("signin-light", "signin-sliding-light", ("Drei Anmelde-Layouts" if de else "Three sign-in layouts"), ("Der Auth-Server bringt Anmeldung, Registrierung in Schritten, Passwort vergessen und externe Logins mit. Drei Designs, umschaltbar in der Administration, in den Farben des Standard-Themes." if de else "The auth server ships sign-in, step-by-step registration, password reset and external logins. Three designs, switchable in the administration, in the colors of the default theme."), "security/sign-in-pages/"),
-  ("products-grouped-light", "products-filter-dark", ("Gruppierung, Facetten und Summen" if de else "Grouping, facets and totals"), ("Spalte in die Leiste ziehen und gruppieren, Facetten oben, Spaltenfilter mit Anzahlen, Summen und Durchschnitte im Fuß, gespeicherte Ansichten und Export." if de else "Drag a column to group, facets on top, column filters with counts, sums and averages in the footer, saved views and export."), "ui/data-table/"),
-  ("orders-compare-light", "orders-grouped-light", ("100.000 Aufträge im Browser" if de else "100,000 orders in the browser"), ("Eine Client-Entity lädt die Daten einmal und beantwortet danach jede Abfrage lokal. Vergleichen misst dieselben Abfragen auf Server und Browser." if de else "A client entity loads the data once and answers every query locally after that. Compare runs the same queries on the server and in the browser."), "ui/client-entities/"),
-  ("themes-light", "my-settings-light", ("Ein Theme pro Benutzer" if de else "A theme per user"), ("Admins pflegen Themes und den Standard, jeder Benutzer wählt in seinen Einstellungen Theme und Farbmodus." if de else "Admins maintain themes and the default, every user picks a theme and color mode in their settings."), "modules/theming/"),
-  ("app-configuration-dark", "user-dialog-dark", ("Formulare aus dem Modell" if de else "Forms generated from the model"), ("Einstellungen und typisierte App-Konfiguration werden mit MudEx Object Edit bearbeitet, Dialoge gleiten von der Seite herein." if de else "Settings and typed app configuration are edited with MudEx object edit, dialogs slide in from the side."), "modules/settings/")
+  ("signin-light", "signin-sliding-light", ("Sieben Anmeldelayouts" if de else "Seven sign-in layouts"), ("Der Auth-Server bringt Anmeldung, Registrierung in Schritten, Passwort vergessen und externe Logins mit. Sieben Designs, umschaltbar in der Administration, in den Farben des Standard-Themes." if de else "The auth server comes with sign-in, step-by-step registration, password reset and external logins. Seven designs, switchable in the administration, in the colors of the default theme."), "security/sign-in-pages/"),
+  ("products-grouped-light", "products-filter-dark", ("Gruppierung, Facetten und Summen" if de else "Grouping, facets and totals"), ("Zum Gruppieren ziehst du eine Spalte in die Leiste. Dazu gibt es Facetten oben, Spaltenfilter mit Anzahlen, Summen und Durchschnitte im Fuß, gespeicherte Ansichten und Export." if de else "Drag a column to group by it. There are also facets on top, column filters with counts, sums and averages in the footer, saved views and export."), "ui/data-table/"),
+  ("orders-compare-light", "orders-grouped-light", ("100.000 Aufträge im Browser" if de else "100,000 orders in the browser"), ("Eine Client-Entity lädt die Daten einmal und beantwortet danach jede Abfrage lokal. <em>Vergleichen</em> misst dieselben Abfragen auf dem Server und im Browser." if de else "A client entity loads the data once and answers every query locally after that. <em>Compare</em> runs the same queries on the server and in the browser."), "ui/client-entities/"),
+  ("themes-light", "my-settings-light", ("Ein Theme pro Benutzer" if de else "A theme per user"), ("Administratoren pflegen die Themes und legen den Standard fest, Benutzer wählen Theme und Farbmodus in ihren Einstellungen." if de else "Administrators maintain the themes and set the default, users pick a theme and color mode in their settings."), "modules/theming/"),
+  ("app-configuration-dark", "user-dialog-dark", ("Formulare aus dem Modell" if de else "Forms generated from the model"), ("Einstellungen und typisierte App-Konfiguration werden mit MudEx Object Edit bearbeitet, Dialoge gleiten von der Seite herein." if de else "Settings and typed app configuration are edited with MudEx Object Edit, and dialogs slide in from the side."), "modules/settings/")
 ] %}
 
 {% set gallery = [
@@ -555,8 +557,21 @@
           <p>{{ t.ide_t }}</p>
           <ul class="cw-ai__chips cw-ide__chips">{% for c in t.ide_chips %}<li><span>{{ c }}</span></li>{% endfor %}</ul>
           <div class="cw-ide__actions">
-            <a class="cw-btn cw-btn--primary" href="{{ config.extra.ide.vsix }}" download>{% include ".icons/material/microsoft-visual-studio.svg" %}{{ t.ide_vs }}</a>
-            <a class="cw-btn cw-btn--primary" href="{{ config.extra.ide.zip }}" download>{% include ".icons/simple/rider.svg" %}{{ t.ide_rider }}</a>
+            {# the button opens the marketplace page; the direct download is the second entry of its menu #}
+            {% for label, icon, market, market_name, file, kind in [
+              (t.ide_vs, ".icons/material/microsoft-visual-studio.svg", "https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee", "Visual Studio Marketplace", config.extra.ide.vsix, ".vsix"),
+              (t.ide_rider, ".icons/simple/rider.svg", "https://plugins.jetbrains.com/plugin/de.coworkee.ide", "JetBrains Marketplace", config.extra.ide.zip, ".zip")] %}
+            <div class="cw-split">
+              <a class="cw-btn cw-btn--primary" href="{{ market }}">{% include icon %}{{ label }}</a>
+              <details class="cw-split__more">
+                <summary class="cw-btn cw-btn--primary" aria-label="{{ label }}: {{ t.ide_more }}">{% include ".icons/material/chevron-down.svg" %}</summary>
+                <div class="cw-split__menu">
+                  <a href="{{ market }}">{% include ".icons/material/store.svg" %}{{ market_name }}</a>
+                  <a href="{{ file }}" download>{% include ".icons/material/download.svg" %}{{ t.ide_download }} ({{ kind }})</a>
+                </div>
+              </details>
+            </div>
+            {% endfor %}
           </div>
           <p class="cw-ide__meta">{% if config.extra.ide.version %}{{ t.ide_version }} {{ config.extra.ide.version }} · {% endif %}{{ t.ide_meta }}</p>
           <p><a href="{{ (base ~ 'getting-started/ide-extensions/') | url }}">{{ t.ide_doc }} {% include ".icons/material/arrow-right.svg" %}</a></p>
@@ -808,6 +823,9 @@
       };
       flipbox.addEventListener("cancel", e => { e.preventDefault(); closeCard(); });
       flipbox.addEventListener("click", e => { if (e.target === flipbox || e.target.closest(".cw-flipcard__close")) closeCard(); });
+
+      // a click elsewhere closes the menu of a split button
+      document.addEventListener("click", e => document.querySelectorAll(".cw-split__more[open]").forEach(d => d.contains(e.target) || (d.open = false)));
 
       // the contact widgets take the Ocean colors and fade in once when they come into view
       const connect = document.querySelector(".cw-connect");

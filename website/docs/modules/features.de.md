@@ -1,6 +1,6 @@
 # Features und Editionen
 
-`Coworkee.Features` schaltet Teile der App pro Mandant ein und aus. Module definieren Features, Editionen bündeln Feature-Werte, und jeder Mandant erhält eine Edition und eigene Überschreibungen. Das Paket bringt außerdem die Mandantenverwaltung des Hosts mit.
+`Coworkee.Features` schaltet Teile der App pro Mandant ein und aus. Module definieren Features, Editionen bündeln Feature-Werte. Jeder Mandant hat eine Edition und kann einzelne Werte überschreiben. Das Paket enthält außerdem die Mandantenverwaltung des Hosts.
 
 ```csharp
 [DependsOn(typeof(CoworkeeFeaturesModule))]
@@ -21,7 +21,7 @@ internal sealed class ReportFeatures : IFeatureDefinitionContributor
 services.AddSingleton<IFeatureDefinitionContributor, ReportFeatures>();
 ```
 
-Typen sind `Bool` (Standard `false`), `Int` und `String`. Der Wert eines Mandanten ergibt sich in dieser Reihenfolge: seine eigene Überschreibung, der Wert seiner Edition, der Standardwert der Definition. Ohne Mandant gelten die Standardwerte.
+Ein Feature hat den Typ `Bool` (Standard `false`), `Int` oder `String`. Der Wert für einen Mandanten ergibt sich in dieser Reihenfolge: seine eigene Überschreibung, der Wert seiner Edition, der Standardwert der Definition. Ohne Mandant gelten die Standardwerte.
 
 ## Features prüfen
 
@@ -30,16 +30,16 @@ if (await features.IsEnabledAsync("Reports.Enabled", ct)) { ... }
 var max = await features.GetValueAsync("Reports.MaxPerMonth", ct);
 ```
 
-`IFeatureChecker` liest über HybridCache; das Speichern einer Edition oder der Features eines Mandanten leert den Cache sofort.
+`IFeatureChecker` nutzt HybridCache als Cache. Sobald eine Edition oder die Features eines Mandanten gespeichert werden, wird er geleert.
 
-Commands und Queries geben wie bei Berechtigungen an, was sie brauchen; der Dispatcher antwortet mit `403` und dem Code `feature.disabled`, solange das Feature aus ist:
+Commands und Queries geben das Feature, das sie brauchen, genauso an wie eine Berechtigung. Solange das Feature aus ist, antwortet der Dispatcher mit `403` und dem Code `feature.disabled`:
 
 ```csharp
 [RequiresFeature("Reports.Enabled")]
 public sealed record CreateReport(string Name) : ICommand<Result<Guid>>;
 ```
 
-Minimal APIs außerhalb des Dispatchers nutzen den Endpoint-Filter:
+Minimal APIs außerhalb des Dispatchers nutzen den Endpunktfilter:
 
 ```csharp
 app.MapGet("/api/v1/reports/export", Export).RequireFeature("Reports.Enabled");
@@ -56,7 +56,7 @@ app.MapGet("/api/v1/reports/export", Export).RequireFeature("Reports.Enabled");
 </FeatureGate>
 ```
 
-Navigationseinträge verschwinden, solange ihr Feature aus ist:
+Navigationseinträge sind ausgeblendet, solange ihr Feature aus ist:
 
 ```csharp
 new CoworkeeNavItem("Reports", "/reports", Icons.Material.Outlined.Assessment, Feature: "Reports.Enabled")
@@ -64,12 +64,12 @@ new CoworkeeNavItem("Reports", "/reports", Icons.Material.Outlined.Assessment, F
 
 ## Verwaltung
 
-Beide Seiten gehören zum System-Mandanten: Jeder Administrator hat die Berechtigungen, der Server prüft zusätzlich, ob der Benutzer zum Host gehört.
+Beide Seiten gehören zum System-Mandanten. Weil jeder Administrator die Berechtigungen hat, prüft der Server zusätzlich, ob der Benutzer zum Host gehört.
 
-- *Administration > Mandanten* (`Features.Tenants`): alle Mandanten mit Benutzeranzahl; anlegen (optional mit einem ersten Administrator) und bearbeiten, aktivieren und deaktivieren, eine Edition zuweisen, einzelne Features überschreiben.
-- *Administration > Editionen* (`Features.Editions`): Editionen anlegen, umbenennen und löschen und ihre Feature-Werte festlegen. Wird eine Edition gelöscht, gelten für ihre Mandanten wieder die Standardwerte.
+- *Administration > Mandanten* (`Features.Tenants`) führt alle Mandanten mit ihrer Benutzeranzahl auf. Hier legst du Mandanten an (auf Wunsch mit einem ersten Administrator), bearbeitest, aktivierst und deaktivierst sie, weist eine Edition zu und überschreibst einzelne Features.
+- Unter *Administration > Editionen* (`Features.Editions`) legst du Editionen an, benennst sie um, löschst sie und setzt ihre Feature-Werte. Löschst du eine Edition, gelten für ihre Mandanten wieder die Standardwerte.
 
-| Endpoint | Zweck |
+| Endpunkt | Zweck |
 |---|---|
 | `GET /api/v1/features` | Werte des aktuellen Mandanten |
 | `GET /api/v1/features/definitions` | alle Definitionen, gruppiert |
@@ -81,4 +81,4 @@ Beide Seiten gehören zum System-Mandanten: Jeder Administrator hat die Berechti
 
 ## Datenbank
 
-Das Modul ergänzt `cw.Editions` (Werte als JSON, `jsonb` unter PostgreSQL) und `cw.TenantFeatures` (Edition und Überschreibungen je Mandant). Nach dem Hinzufügen des Moduls eine Migration erzeugen.
+Das Modul ergänzt `cw.Editions` (Werte als JSON, `jsonb` unter PostgreSQL) und `cw.TenantFeatures` (Edition und Überschreibungen je Mandant). Lege eine Migration an, nachdem du das Modul hinzugefügt hast.

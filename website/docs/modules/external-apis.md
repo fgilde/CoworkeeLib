@@ -1,8 +1,14 @@
 # External APIs
 
-`Coworkee.ExternalApis` (server) and `Coworkee.Client.Blazor.ExternalApis` (client) send records of the app to the APIs of other systems: an order to a carrier, an invoice to a portal, a filing to an authority. Administrators set up a **connection** (base address and sign-in), its **operations** (imported from an OpenAPI document or entered by hand) and **bindings** of an operation to an entity set, with a formula per parameter and body field. Users then send the selected records from the list or the record page; the server calls the API as a **job** in the background, retries what failed on the way, asks for the status of long-running work and logs every request and answer.
+`Coworkee.ExternalApis` (server) and `Coworkee.Client.Blazor.ExternalApis` (client) send records of the app to the APIs of other systems: an order to a carrier, an invoice to a portal, a filing to an authority. Administrators set this up in three steps:
 
-It works with every entity set, compiled or [dynamic](dynamic-entities.md), and needs neither. Outgoing calls share the protection and plumbing of the [webhooks](webhooks.md#protection-against-ssrf).
+- a **connection** with the base address and the sign-in,
+- its **operations**, imported from an OpenAPI document or entered by hand,
+- **bindings** of an operation to an entity set, with a formula per parameter and body field.
+
+Users then send the selected records from the list, or a single one from its record page. The server calls the API as a **job** in the background. It retries calls that failed on the way, asks for the status of long-running work and logs every request and answer.
+
+It works with every entity set, compiled or [dynamic](dynamic-entities.md); you do not need the dynamic entities module for it. Outgoing calls use the same protection as the [webhooks](webhooks.md#protection-against-ssrf).
 
 ## Turning it on
 
@@ -21,11 +27,11 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 builder.Services.AddCoworkeeExternalApis(baseAddress);
 ```
 
-Add `typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).Assembly` to the router's assemblies (`Routes.Assemblies`), then a migration: it adds `cw.ExternalApiConnections`, `cw.ExternalApiOperations`, `cw.ExternalApiBindings`, `cw.ExternalApiJobs` and `cw.ExternalApiCalls`.
+Add `typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).Assembly` to the router's assemblies (`Routes.Assemblies`). Then create a migration, which adds `cw.ExternalApiConnections`, `cw.ExternalApiOperations`, `cw.ExternalApiBindings`, `cw.ExternalApiJobs` and `cw.ExternalApiCalls`.
 
 ## Connections
 
-*Administration → System → External APIs*, tab *Connections* (`ExternalApis.Manage`). A connection has a **key** (`ofd`, letters, digits, `-` and `_`), a title, a **base address** and a **sign-in**:
+Connections are on the tab *Connections* under *Administration → System → External APIs* (`ExternalApis.Manage`). A connection has a **key** (such as `ofd`; letters, digits, `-` and `_`), a title, a **base address** and a **sign-in**:
 
 | Sign-in | What is sent |
 |---|---|
@@ -33,13 +39,24 @@ Add `typeof(Coworkee.Client.Blazor.ExternalApis.ExternalApisClientExtensions).As
 | Bearer token | `Authorization: Bearer <token>` |
 | API key | the key in a header or a query parameter of the name you give |
 | User and password | `Authorization: Basic ...` |
-| OAuth client credentials | a token from the token address (client id and secret, optional scope), fetched once and kept until shortly before it expires |
+| OAuth client credentials | a token from the token address (client id and secret, optional scope), fetched once and reused until shortly before it expires |
 
-The secret (token, key, password, client secret) is stored protected with ASP.NET Core Data Protection like the secrets of webhooks and is never shown again; an empty field on save keeps it, unless the base address, the service, the token address or the sign-in (kind, name, place of the key) changes: then the secret has to be entered again, so a stored secret never goes to a new destination. In logs it shows as `***`, also a key in the query, and so does every request or answer header whose name looks like a credential (`Authorization`, `Cookie`, `Set-Cookie`, `...-Token`, `...-Key`). Put credentials on the connection, not as fixed header values of an operation.
+The secret (token, key, password, client secret) is stored protected with ASP.NET Core Data Protection, like the secrets of webhooks, and is never shown again. If you leave the field empty when you save, the secret stays as it is. If you change the base address, the service, the token address or the sign-in (kind, name or place of the key), you have to enter it again, so that a stored secret is never sent to a new destination.
 
-The base address may hold `{setting:Name}` placeholders (or `{{Name}}`, as other tools write them), replaced at every call by the value of a [setting](settings.md) (`https://{setting:Ofd.Host}/v1`) or, when no setting has that name, of a [constant](dynamic-entities.md#constants) administrators define with the dynamic entities (`{{OFD_URL}}/v1`: the value of the period that holds today). Settings come first and must not be encrypted; a name that is neither a setting nor a constant is refused when the connection is saved (*There is no setting or constant 'OFD_URL'.*), a constant without a value today fails the call (*The constant 'OFD_URL' has no value today.*). A constant needs no code: an administrator adds it under *Value lists → Constants*, also to change the address later. Instead of an address a connection can name a service of the *Services* page: its address is used and the base address becomes a path below it. Every address (base, token, resolved service) passes the URL guard of the webhooks when saved and again at every call.
+Logs show `***` instead of the secret, also for a key in the query. The same applies to every request or answer header whose name looks like a credential (`Authorization`, `Cookie`, `Set-Cookie`, `...-Token`, `...-Key`). Put credentials on the connection and not into fixed header values of an operation.
 
-A local endpoint such as `http://127.0.0.1:8799` is refused when saved ("The address needs https.", "The address points into a private network."), as it would be for a webhook. To try a connection without an API of your own, give a base address below the capture listener of [Midway](../hosting/midway.md) (the address the webhook dialog offers as *Send to Midway*, with a last segment of your own such as `/carrier`): the URL guard lets exactly that listener through, it answers every call with `200 {"ok":true}` and Midway shows each request with its headers and body. The listener's port changes with every start of the app host, so such a connection is for trying out only.
+The base address may contain placeholders, written `{setting:Name}` or, as in other tools, `{{Name}}`. They are replaced at every call:
+
+- first by the value of a [setting](settings.md) (`https://{setting:Ofd.Host}/v1`), which must not be encrypted;
+- if there is no such setting, by the value of a [constant](dynamic-entities.md#constants) that administrators define with the dynamic entities (`{{OFD_URL}}/v1`). The value of the period that includes today is used.
+
+If a name is neither a setting nor a constant, the connection cannot be saved (*There is no setting or constant 'OFD_URL'.*). If a constant has no value for today, the call fails (*The constant 'OFD_URL' has no value today.*). A constant needs no code: administrators add it under *Value lists → Constants* and can change the address there later.
+
+Instead of an address, a connection can name a service of the *Services* page. The address of the service is then used, and the base address becomes a path below it. Every address (base, token, resolved service) goes through the URL guard of the webhooks, both when it is saved and at every call.
+
+As with a webhook, a local endpoint such as `http://127.0.0.1:8799` is refused when you save it ("The address needs https.", "The address points into a private network.").
+
+To try a connection without an API of your own, use the capture listener of [Midway](../hosting/midway.md). Take the address that the webhook dialog offers as *Send to Midway* and give it a last segment of your own, such as `/carrier`. The URL guard makes an exception for this listener. It answers every call with `200 {"ok":true}`, and Midway shows each request with its headers and body. The listener's port changes with every start of the app host, so such a connection is only good for trying things out.
 
 ![The connections: Carrier with an API key, pointed to the capture listener of Midway](../assets/screenshots/external-apis-connections-light.webp){ .shot loading=lazy }
 
@@ -47,19 +64,19 @@ A local endpoint such as `http://127.0.0.1:8799` is refused when saved ("The add
 
 ## Operations
 
-Tab *Operations*. An operation is one call of a connection: **key** (code names it `<connection>.<operation>`, e.g. `ofd.submit`), title, method, path below the base address and **parameters**: name, where it goes (path, query, header), required, a fixed value. `{name}` in the path is a path parameter.
+An operation (tab *Operations*) is one call of a connection. It has a **key**, a title, a method, a path below the base address and **parameters**. In code you refer to it as `<connection>.<operation>`, e.g. `ofd.submit`. A parameter has a name and a place (path, query, header); it can be required and can have a fixed value. `{name}` in the path is a path parameter.
 
-**Import OpenAPI** reads an OpenAPI 3 or Swagger 2 document as JSON or YAML (at most 5 MB; external references are not loaded) and makes an operation per path and method, the key from the `operationId` or method and path, with its path, query and header parameters and the fields of a JSON body. Importing again updates operations of the same key and keeps their status settings, the idempotency key and the fixed values of parameters that are still there.
+**Import OpenAPI** reads an OpenAPI 3 or Swagger 2 document as JSON or YAML (at most 5 MB; external references are not loaded). It creates one operation per path and method, with the path, query and header parameters and the fields of a JSON body. The key comes from the `operationId` or, without one, from method and path. When you import again, operations with the same key are updated. They keep their status settings, the idempotency key and the fixed values of parameters that still exist.
 
-The dialog takes the document three ways:
+The dialog accepts the document in three ways:
 
 | Source | |
 |---|---|
 | File | a `.json`, `.yaml` or `.yml` file of at most 5 MB, read in the browser; the text stays editable before the import |
-| Address | the server fetches the document (`ExternalApiImportRequest.Url`): an absolute address, or a path such as `/swagger.yaml` below the connection's base address (with its service and settings); `{{Name}}` and `{setting:Name}` take the value of a setting or a constant, as in the base address. The fetch goes through the URL guard of outgoing calls (https, no private networks, allowed ports, no redirects) with the webhooks' timeout and reads at most 5 million characters. *Sign in with the connection* (`WithAuth`) sends the connection's credentials along, only to the host of its base address (scheme, host and port); for another host the import is refused |
+| Address | the server fetches the document (`ExternalApiImportRequest.Url`). Use an absolute address, or a path such as `/swagger.yaml` below the connection's base address (with its service and settings). `{{Name}}` and `{setting:Name}` stand for a setting or a constant, as in the base address. The request goes through the URL guard of outgoing calls (https, no private networks, allowed ports, no redirects) with the timeout of the webhooks and reads at most 5 million characters. *Sign in with the connection* (`WithAuth`) sends the connection's credentials along, but only to the host of its base address (scheme, host and port); for another host the import is refused |
 | Paste | the JSON or YAML text |
 
-An address of another tool such as `{{WAY2OFD_URL}}/API/swagger.yaml` works as it is when the app has a setting or a constant `WAY2OFD_URL`; when the connection's base address is that system already, `/API/swagger.yaml` is enough.
+An address copied from another tool, such as `{{WAY2OFD_URL}}/API/swagger.yaml`, works unchanged if the app has a setting or a constant `WAY2OFD_URL`. If the connection's base address already points to that system, `/API/swagger.yaml` is enough.
 
 ![Import OpenAPI from an address: {{WAY2OFD_URL}}/API/swagger.yaml, signed in with the connection (Mint)](../assets/screenshots/external-apis-import-address-light.webp){ .shot loading=lazy }
 
@@ -72,7 +89,7 @@ An address of another tool such as `{{WAY2OFD_URL}}/API/swagger.yaml` works as i
 await dispatcher.SendAsync(new ImportExternalApiOperationsCommand(new ExternalApiImportRequest(connectionId, null, "/API/swagger.yaml", WithAuth: true)), ct);
 ```
 
-The **body** is one of:
+There are four kinds of **body**:
 
 | Body | Calls | Content |
 |---|---|---|
@@ -81,19 +98,19 @@ The **body** is one of:
 | One call, the records as array | one for all | `[ {...}, {...} ]` |
 | One call, the records in an object | one for all | `{ "data": { "items": [ ... ] } }` for the path `data.items` |
 
-Path, query and header parameters of a call for all records take the values of the first record.
+When one call sends all records, its path, query and header parameters take the values of the first record.
 
-The **answer** is either **direct** (the call's answer is the result) or **waits for a result**: a path in the answer gives the id of the work (`id`, `ticket.id`), the status address (`/jobs/{id}`, `{id}` is that id) is asked by the server until the status field holds one of the values for done or for failed. The first question comes after 10 seconds, then the wait doubles up to 10 minutes; after 24 hours without a final status the job fails.
+The **answer** is either **direct**, so the call's answer is the result, or the operation **waits for a result**. In that case a path in the answer gives the id of the work (`id`, `ticket.id`). The server then asks the status address (`/jobs/{id}`, where `{id}` is that id) until the status field contains one of the values for done or failed. It first asks after 10 seconds, then doubles the wait up to 10 minutes. After 24 hours without a final status the job fails.
 
-**Send an idempotency key** adds `Idempotency-Key: <job id>` to the call, the same id on every try, so an API that supports it recognises a repeated call. Only then is a POST or PATCH tried again after a timeout or a 5xx answer; without it a POST or PATCH that may have reached the API fails at once (*Send again* repeats it by hand). GET, PUT and DELETE are always repeated, and so is any call that never left (blocked, no connection) or answered 429.
+**Send an idempotency key** adds `Idempotency-Key: <job id>` to the call. The id is the same on every try, so an API that supports the header recognises a repeated call. Only with this key is a POST or PATCH tried again after a timeout or a 5xx answer. Without it, a POST or PATCH that may have reached the API fails at once, and *Send again* repeats it by hand. GET, PUT and DELETE are always repeated, and so is any call that was never sent (blocked, no connection) or was answered with 429.
 
 ![An operation imported from OpenAPI: POST /bookings with the header X-Depot, one call per record, an idempotency key](../assets/screenshots/external-apis-operation-dark.webp){ .shot loading=lazy }
 
-An operation can **follow** another: once a job of that operation succeeded, its dialog offers the follow-up (fetch the document of a filing, cancel a booking). The follow-up gets the job's result id as `id` and the top-level members of the result as values of its parameters.
+An operation can **follow** another one. Once a job of the first operation has succeeded, its dialog offers the follow-up, for example to fetch the document of a filing or to cancel a booking. The follow-up receives the result id of the job as `id` and the top-level members of the result as values for its parameters.
 
 ## Bindings
 
-Tab *Bindings*. A binding puts an operation on an entity set (`Orders`, `Customers`, a dynamic `Moves`) under a title, the entry of the send menu. Its **rules** give each target a formula in the [formula language](dynamic-entities.md#formulas) over the record: a parameter by its name, a body field as `body.<path>`:
+A binding (tab *Bindings*) makes an operation available on an entity set (`Orders`, `Customers`, a dynamic `Moves`). Its title is the entry in the send menu. Its **rules** give each target a formula in the [formula language](dynamic-entities.md#formulas), computed from the record. A parameter is addressed by its name, a body field as `body.<path>`:
 
 ```text
 orderId          = {Number}
@@ -102,9 +119,9 @@ body.total       = round({Total} * 1.19, 2)
 X-Reference      = 'APP-' & {Number}
 ```
 
-A rule reads only what the sending user may read (properties with a read permission, data filters, sets the user cannot view), like the rules of [mappings](dynamic-entities.md#mappings): a rule that reads more is refused when the binding is saved by someone who may not read it, and a send fails with the record and the reason when the record cannot be read. Required and path parameters need a rule or a fixed value.
+Like the rules of [mappings](dynamic-entities.md#mappings), a rule only reads what the sending user may read; read permissions of properties, data filters and the view permission of sets all apply. A binding with a rule that reads more cannot be saved by someone who may not read it. If a record cannot be read while sending, the send fails and names the record and the reason. Required parameters and path parameters need a rule or a fixed value.
 
-A binding on a compiled set reads its references and collections the same way ([from a compiled set](dynamic-entities.md#from-a-compiled-set)). Shipments sent in one call, `items` holding a body per shipment (operation with body *Object*, items path `items`; at most 500 records per send):
+A binding on a compiled set reads references and collections the same way ([from a compiled set](dynamic-entities.md#from-a-compiled-set)). The following example sends shipments in one call, with one entry per shipment in `items`. The operation has the body *Object* and the items path `items`; one send takes at most 500 records:
 
 ```text
 body.number      = {Number}
@@ -120,28 +137,28 @@ body.weight      = sum(children("Containers").Weight)
 { "items": [ { "number": "S-1", "pol": "DEHAM", "polName": "Hamburg", "pod": "CNSHA", "mode": "Sea", "containers": 2, "weight": 14.5 }, ... ] }
 ```
 
-A port the sending user may not see is `null` in the body; a user without the permission of the ports cannot send with these rules (the send names the record and the rule).
+If the sending user may not see a port, it is `null` in the body. A user without the permission for ports cannot send with these rules at all; the error names the record and the rule.
 
 ![A binding on moves: a formula per header and body field](../assets/screenshots/external-apis-binding-light.webp){ .shot loading=lazy }
 
 ## Sending
 
-The **send menu** (cloud icon) appears on the list and the record page of a set only where a binding exists and the user has `ExternalApis.Send`. On a list it sends the selected rows (at most 500), on a record page that record; the confirmation names the count and the target and says that it cannot be undone. Each call becomes a job; a message says that the results show under *External APIs*, which the menu's entry *Jobs* opens.
+The **send menu** (cloud icon) appears on the list and the record page of a set if a binding exists for it and the user has `ExternalApis.Send`. On a list it sends the selected rows (at most 500), on a record page that record. The confirmation shows the number of records and the target and warns that sending cannot be undone. Each call becomes a job. A message then says that the results appear under *External APIs*; the menu entry *Jobs* opens that page.
 
-The list shows the menu only on tables with multiple selection (all lists of the library and of dynamic sets have it); an app's own table without it has no send action there, the record page still has one.
+On lists, the menu only appears if the table has multiple selection, as all lists of the library and of dynamic sets do. If a table of your own app does not have it, users can still send from the record page.
 
 ## Jobs
 
-The tab *Jobs* lists the jobs: senders see their own, `ExternalApis.Manage` sees all. Status: *Queued*, *Running*, *Waiting for the result*, *Succeeded*, *Failed*. The job dialog shows the result, the result id, the records and every **call** (send, status question, token) with request, answer, status code and duration; bodies are cut at 16,000 characters, secrets masked.
+The tab *Jobs* lists the jobs. Senders see their own, users with `ExternalApis.Manage` see all. The status is *Queued*, *Running*, *Waiting for the result*, *Succeeded* or *Failed*. The job dialog shows the result, the result id, the records and every **call** (send, status question, token) with request, answer, status code and duration. Bodies are cut at 16,000 characters, and secrets are masked.
 
 ![The jobs: sent moves, succeeded and failed](../assets/screenshots/external-apis-jobs-dark.webp){ .shot loading=lazy }
 
-- **Retries.** A call that fails on the way (network, timeout, 408, 429, 5xx) is tried again after 30 seconds, then 60, at most 3 tries in all; other answers (400, 422, ...) fail the job at once. A POST or PATCH is repeated only with the idempotency key (see [Operations](#operations)). A status question that answers 404 or 425 in its first three tries counts as "not known yet"; it carries the header parameters of the operation.
-- **One run per job.** A job is claimed before it is sent; a second run of the same job (a queue that delivers twice, the sweep, two servers) does nothing. A run that breaks off fails with its message, a status question goes on later.
-- **Left jobs.** Every 5 minutes the server queues again a job that is queued or waiting and has not changed for longer than `MaxDelay` plus 5 minutes (a queue that failed after the save, a scheduled run lost with a restart).
-- **Send again** starts a failed job from the beginning with the request it was made with.
-- **Explain the error** asks the app's [AI model](ai.md) to explain the failed call in the user's language (from the request, answer and status); without an AI model the button is not there.
-- Pages update live: a job's progress reaches its sender and the managers, changes of connections, operations and bindings reach every open page.
+- **Retries.** A call that fails on the way (network, timeout, 408, 429, 5xx) is tried again after 30 seconds and then after 60, with at most 3 tries in all. Any other error (400, 422, ...) fails the job at once. A POST or PATCH is only repeated with the idempotency key (see [Operations](#operations)). If a status question is answered with 404 or 425 in its first three tries, this counts as "not known yet". Status questions are sent with the header parameters of the operation.
+- **One run per job.** A run claims its job before it sends anything. A second run of the same job does nothing, whether it comes from a queue that delivers twice, from the regular sweep or from another server. If a run breaks off, the job fails with the error message; a status question is continued later.
+- **Stuck jobs.** Every 5 minutes the server looks for jobs that are queued or waiting and have not changed for longer than `MaxDelay` plus 5 minutes, and queues them again. This happens when queueing failed after the save or a scheduled run was lost in a restart.
+- **Send again** starts a failed job from the beginning, with its original request.
+- **Explain the error** asks the app's [AI model](ai.md) to explain the failed call in the user's language, based on the request, answer and status. Without an AI model the button is hidden.
+- **Live updates.** Senders and managers see the progress of a job live. Changes to connections, operations and bindings reach every open page.
 
 ![A failed job: three tries to an unknown host, each call with its request, and Send again](../assets/screenshots/external-apis-job-light.webp){ .shot loading=lazy }
 
@@ -155,11 +172,11 @@ public sealed class SubmitOrders(IExternalApis externalApis)
 }
 ```
 
-`SendAsync(operation, records)` serializes each object as JSON: parameters read the member of their name, the body is the object (or all objects, by the body mode). `SendAsync(bindingId, ids)` sends records through a binding as the send menu does. Both run as the current user with `ExternalApis.Send` and return the jobs.
+`SendAsync(operation, records)` serializes each object as JSON. Each parameter reads the member of the same name; the body is the object, or all objects, depending on the kind of body. `SendAsync(bindingId, ids)` sends records through a binding, as the send menu does. Both run as the current user, who needs `ExternalApis.Send`, and return the jobs.
 
-Every operation is a dispatcher request with `[RequiresPermission]`, so the [MCP server](mcp.md), the assistant and workflows reach them too: `GetExternalApiConnectionsQuery`, `SaveExternalApiConnectionCommand`, `DeleteExternalApiConnectionCommand`, `GetExternalApiOperationsQuery`, `SaveExternalApiOperationCommand`, `DeleteExternalApiOperationCommand`, `ImportExternalApiOperationsCommand`, `GetExternalApiBindingsQuery`, `SaveExternalApiBindingCommand`, `DeleteExternalApiBindingCommand`, `GetExternalApiOffersQuery`, `SendExternalApiCommand`, `SendExternalApiRecordsCommand`, `GetExternalApiJobsQuery`, `GetExternalApiJobQuery`, `RetryExternalApiJobCommand`, `StartExternalApiFollowUpCommand`, `ExplainExternalApiJobCommand`. The commands that carry credentials are no AI tools.
+Everything here is a dispatcher request with `[RequiresPermission]`, so the [MCP server](mcp.md), the assistant and workflows can use it too: `GetExternalApiConnectionsQuery`, `SaveExternalApiConnectionCommand`, `DeleteExternalApiConnectionCommand`, `GetExternalApiOperationsQuery`, `SaveExternalApiOperationCommand`, `DeleteExternalApiOperationCommand`, `ImportExternalApiOperationsCommand`, `GetExternalApiBindingsQuery`, `SaveExternalApiBindingCommand`, `DeleteExternalApiBindingCommand`, `GetExternalApiOffersQuery`, `SendExternalApiCommand`, `SendExternalApiRecordsCommand`, `GetExternalApiJobsQuery`, `GetExternalApiJobQuery`, `RetryExternalApiJobCommand`, `StartExternalApiFollowUpCommand`, `ExplainExternalApiJobCommand`. The commands that carry credentials are not available as AI tools.
 
-In an [Elsa workflow](workflows-elsa.md) the activity *Send command* sends `SendExternalApiRecordsCommand` with `{"operation": "ofd.submit", "records": [ ... ]}` as the user it runs as.
+In an [Elsa workflow](workflows-elsa.md), the activity *Send command* sends `SendExternalApiRecordsCommand` with `{"operation": "ofd.submit", "records": [ ... ]}`. It runs as the user of the activity.
 
 REST under `/api/v1/external-apis`: `connections`, `operations` (`?connectionId=`), `operations/import`, `bindings` (`?entitySet=`), each with `POST`, `PUT .../{id}` and `DELETE .../{id}`; `GET offers/{entitySet}`, `POST bindings/{id}/send` (body: the ids), `GET jobs` (`?entitySet=&recordId=&take=`), `GET jobs/{id}`, `POST jobs/{id}/retry`, `POST jobs/{id}/explain`, `POST jobs/{id}/follow-up/{operationId}`.
 
@@ -167,8 +184,8 @@ REST under `/api/v1/external-apis`: `connections`, `operations` (`?connectionId=
 
 | Permission | Allows |
 |---|---|
-| `ExternalApis.Send` | the send menu, sending through bindings and from code, the own jobs, retry and explanation of them. Code and workflows may send any JSON to any operation of the tenant with it (`SendExternalApiRecordsCommand`): give it to roles you trust with every connection |
-| `ExternalApis.Manage` | connections, operations, bindings and every job; implies Send |
+| `ExternalApis.Send` | using the send menu, sending through bindings and from code, seeing one's own jobs, sending them again and having their errors explained. Code and workflows can use it to send any JSON to any operation of the tenant (`SendExternalApiRecordsCommand`), so give it only to roles you trust with every connection |
+| `ExternalApis.Manage` | managing connections, operations and bindings, and seeing every job; includes Send |
 
 Connections, operations, bindings and jobs belong to a tenant: each tenant connects its own systems with its own credentials and sees only its own jobs.
 
@@ -186,12 +203,12 @@ Connections, operations, bindings and jobs belong to a tenant: each tenant conne
 | `LogBodyLimit` | `16000` | characters of a body kept in the log |
 | `MostRecords` | `500` | records of one send |
 
-The network protection is that of the webhooks (`Coworkee:Webhooks`: `RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`, the timeout) and its [settings page](webhooks.md#settings) applies to both. So switching on private networks for a webhook test also lets connections reach the inner network. Tests against a local server set `RequireHttps=false`, `AllowPrivateNetworks=true` and its port in `AllowedPorts`.
+The network protection is that of the webhooks (`Coworkee:Webhooks`: `RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`, the timeout), and the [settings page](webhooks.md#settings) there applies to both. If you allow private networks to test a webhook, connections can reach the internal network too. For tests against a local server, set `RequireHttps=false` and `AllowPrivateNetworks=true` and add its port to `AllowedPorts`.
 
 ## Limits
 
-- JSON APIs only: bodies go out as `application/json`. Answers are read and searched for the result id and status up to 1,000,000 characters; the log keeps the first `LogBodyLimit`. An address with the record's values may have 6000 characters, a body 10,000,000.
-- OpenAPI import takes documents of at most 5 MB (5 million characters from an address), no external references; an address is fetched without redirects.
-- No schedule of its own: sending on a time or an event goes through a [workflow](workflows-elsa.md) or code.
-- Jobs and calls stay until deleted with their tenant; there is no retention rule for them yet.
-- Changes of connections, operations and bindings are not checked for concurrent edits: the last save wins.
+- Only JSON APIs are supported; bodies are sent as `application/json`. Answers are read up to 1,000,000 characters to find the result id and the status; the log keeps the first `LogBodyLimit`. An address, including the values of the record, can have 6000 characters, a body 10,000,000.
+- The OpenAPI import takes documents of at most 5 MB (5 million characters from an address) without external references. When it fetches an address, it does not follow redirects.
+- There is no schedule of its own. To send at a certain time or on an event, use a [workflow](workflows-elsa.md) or code.
+- Jobs and calls stay until they are deleted with their tenant; there is no retention rule for them yet.
+- Connections, operations and bindings are not checked for concurrent edits: the last save wins.

@@ -9,7 +9,11 @@ Sign-in, a user list, roles, a settings page, an audit log, a table with filters
 
 The pages below go through it area by area, with code from the real APIs and screenshots from the demo app (catalog, documents and 100,000 sales orders).
 
-Two things run through every area: security and speed. Permissions are checked on the server and reach down to single fields ([`HideUnless`](../web/odata.md#properties-behind-a-permission)) and rows (row filters and [layered data filters](data-filters.md)); lists, search, export, reports, local copies, the assistant and webhooks read through the same rules. Large lists stay fast because the browser keeps [local copies](../ui/client-entities.md), in memory or in SQLite, and the server [reads the keys](../web/odata.md#lists-read-by-key) of the visible rows first. All of it also works on a database the app does not own: [Building on an existing database](../guides/existing-database.md).
+Two things run through every area: security and speed.
+
+Permissions are checked on the server and reach down to single fields ([`HideUnless`](../web/odata.md#properties-behind-a-permission)) and rows (row filters and [layered data filters](data-filters.md)). The same rules apply to lists, search, export, reports, local copies, the assistant and webhooks.
+
+Large lists stay fast because the browser keeps [local copies](../ui/client-entities.md), in memory or in SQLite, and because the server [reads the keys](../web/odata.md#lists-read-by-key) of the visible rows first. All of it also works on a database the app does not own: [Building on an existing database](../guides/existing-database.md).
 
 <div class="grid cards" markdown>
 
@@ -39,7 +43,7 @@ Two things run through every area: security and speed. Permissions are checked o
 
 -   **[Blazor admin UI](blazor-ui.md)**
 
-    A MudBlazor shell with navigation, admin pages, data tables, forms generated from the model, theming and three sign-in designs.
+    A MudBlazor shell with navigation, admin pages, data tables, forms generated from the model, theming and seven sign-in designs.
 
 -   **[Realtime and collaboration](realtime.md)**
 
@@ -55,7 +59,7 @@ Two things run through every area: security and speed. Permissions are checked o
 
 -   **[Building with AI](building-with-ai.md)**
 
-    Coding agents write the domain: the CLI as MCP server, app specs as JSON and an `AGENTS.md` in every new app.
+    A coding agent only writes the domain code. It gets the CLI as an MCP server, app specs as JSON and an `AGENTS.md` in every new app.
 
 -   **[Reporting and dashboards](reporting.md)**
 

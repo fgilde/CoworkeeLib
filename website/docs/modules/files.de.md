@@ -1,27 +1,28 @@
 # Dateien
 
-`Coworkee.Files` verwaltet Ordner und Dateien eines Mandanten im [Dateispeicher](storage.md): verschachtelte Ordner, Hochladen, Herunterladen, Vorschau für fast jeden Dateityp, Verschieben, Umbenennen und Löschen, mit Berechtigungen pro Ordner.
+`Coworkee.Files` speichert die Ordner und Dateien eines Mandanten im [Blob-Speicher](storage.md). Benutzer legen verschachtelte Ordner an, laden Dateien hoch und herunter, verschieben, benennen um und löschen sie und sehen fast jeden Dateityp in der Vorschau. Berechtigungen lassen sich pro Ordner vergeben.
 
-Dateien sind das Laufwerk des Mandanten. Das Beispiel *Documents* der App-Vorlage ist etwas anderes: eine Liste typisierter Datensätze, jeder mit Besitzer und privat oder öffentlich. Eine App kann beides nebeneinander haben; Code, der eine gespeicherte Datei anderswohin kopiert, liest sie mit `OpenFile` als aktueller Benutzer, die Ordnerberechtigungen gelten also. Dateien, die zu einem Datensatz gehören (eine Bescheinigung, ein Lebenslauf), sind stattdessen [Anhänge an Datensätzen](attachments.md): keine Ordner, der Datensatz entscheidet, wer sie sieht.
+Stell es dir als gemeinsames Laufwerk des Mandanten vor. Das Beispiel *Documents* des App-Templates ist etwas anderes: eine Liste typisierter Datensätze, jeder mit einem Besitzer und entweder privat oder öffentlich. Eine App kann beides nebeneinander haben. Kopiert dein Code eine gespeicherte Datei anderswohin, liest er sie mit `OpenFile` als aktueller Benutzer; die Ordnerberechtigungen gelten also. Für Dateien, die zu einem Datensatz gehören (eine Bescheinigung, ein Lebenslauf), nimmst du stattdessen [Anhänge an Datensätzen](attachments.md): Sie haben keine Ordner, und wer den Datensatz sehen darf, sieht sie.
 
 ```csharp
 [DependsOn(typeof(CoworkeeFilesModule))]
 public sealed class MyAppDatabaseModule : CoworkeeModule;
 ```
 
-- Seite `/files` (`Files.View`) mit `MudExFileManager`: Ordnerbaum, Dateien als Kacheln oder Liste, Drag-and-drop zum Verschieben und Hochladen. Ein Doppelklick öffnet die Datei in `MudExFileDisplay` in einem Seitenblatt.
-- `Files.View` liest, `Files.Upload` lädt hoch und legt Ordner an, `Files.Manage` benennt um, verschiebt und löscht. Wer eine Datei hochgeladen hat, darf sie selbst umbenennen, verschieben und löschen.
-- Pro Ordner: eine Rolle auf den Ressourcentyp `FileFolder` vergeben (`ResourcePermissionsPanel ResourceType="FileFolder"`); die Freigabe gilt für alle Unterordner. Die oberste Ebene braucht eine globale Berechtigung; ohne sie listet sie die für den Benutzer freigegebenen Ordner.
-- Der Baum *Registrations* mit den Registrierungsdokumenten liegt außerhalb globaler Berechtigungen: nur `Files.Registrations.View` (Administratoren) und die Freigabe jedes Benutzers auf seinen eigenen Ordner öffnen ihn. Benutzer mit `Files.View` sehen *Registrations* in der Wurzel, darin nur ihren eigenen Ordner. Die OData-Sets lassen den Baum aus.
-- Löschen ist ein Soft Delete des Ordners mit allem darunter; die Blobs bleiben, bis das [Aufbewahrungs](retention.md)-Ziel `deleted-files` die Zeilen mit ihrem Inhalt entfernt (ohne Standard: aufbewahrt, bis Tage gesetzt sind). Jede Änderung landet im Audit-Log und geht über die Realtime-Topics `type:StoredFile` und `type:FileFolder` raus.
-- OData-Sets `StoredFiles` und `FileFolders` (`Files.View`) für Suche und Filter.
-- Ein Upload ist der rohe Request-Body; er wird in eine temporäre Datei und von dort in den Speicher gestreamt. Die Grenze ist `Coworkee:Files:MaxFileSize` (Bytes, Standard 2 GB); ein Web-Host mit `Coworkee:Bff:MaxRequestBodySize` begrenzt weitergeleitete Uploads zusätzlich. Die `IAttachmentScanner` der [Datensatz-Anhänge](attachments.md#im-app-code) prüfen auch Uploads in die Ablage, mit `EntityType` `StoredFile` (`FileUploads.EntityType`), dem Ordner als `EntityId` (die leere GUID für die Wurzel) und dem Slot `files`; eine abgelehnte Datei antwortet 400 mit der Begründung des Scanners und wird nie gespeichert. Chat-Dateien haben einen eigenen Hook (`IChatAttachmentScanner`). Registrierungsdokumente werden nicht geprüft.
-- Der Export persönlicher Daten listet die Uploads des Benutzers im Abschnitt `files` (nur Metadaten); das Löschen behält die Dateien mit dem Platzhalter für gelöschte Benutzer als hochladender Person und löscht seine Registrierungsunterlagen samt Inhalt und Ordner.
+- Die Seite `/files` (`Files.View`) nutzt `MudExFileManager`: ein Ordnerbaum, Dateien als Kacheln oder Liste, Drag-and-drop zum Verschieben und Hochladen. Ein Doppelklick öffnet die Datei in `MudExFileDisplay` in einem Sheet.
+- `Files.View` erlaubt das Lesen, `Files.Upload` das Hochladen und Anlegen von Ordnern, `Files.Manage` das Umbenennen, Verschieben und Löschen. Dateien, die sie selbst hochgeladen haben, dürfen Benutzer immer umbenennen, verschieben und löschen.
+- Zugriff auf einzelne Ordner gibst du, indem du eine Rolle auf den Ressourcentyp `FileFolder` vergibst (`ResourcePermissionsPanel ResourceType="FileFolder"`). Die Freigabe gilt auch für alle Unterordner. Die oberste Ebene braucht eine globale Berechtigung; wer keine hat, sieht dort die für ihn freigegebenen Ordner.
+- Globale Berechtigungen gelten nicht für den Baum *Registrations* mit den Registrierungsdokumenten. Ihn öffnet nur `Files.Registrations.View` (Administratoren), dazu die Freigabe, die jeder Benutzer auf seinen eigenen Ordner hat. Benutzer mit `Files.View` sehen *Registrations* auf der obersten Ebene, darin aber nur ihren eigenen Ordner. Die OData-Sets lassen den Baum aus.
+- Einen Ordner zu löschen ist ein Soft Delete des Ordners und seines gesamten Inhalts. Die Blobs bleiben, bis das [Aufbewahrungsziel](retention.md) `deleted-files` die Zeilen samt Inhalt entfernt. Es hat keinen Standardwert, entfernt wird also erst etwas, wenn du eine Anzahl Tage einstellst. Jede Änderung steht im Audit-Log und geht über die Realtime-Topics `type:StoredFile` und `type:FileFolder` hinaus.
+- Für Suche und Filter gibt es die OData-Sets `StoredFiles` und `FileFolders` (`Files.View`).
+- Ein Upload ist der rohe Request-Body. Er wird in eine temporäre Datei und von dort in den Speicher gestreamt. Die Grenze ist `Coworkee:Files:MaxFileSize` (Bytes, Standard 2 GB). Setzt der Web-Host `Coworkee:Bff:MaxRequestBodySize`, begrenzt das weitergeleitete Uploads zusätzlich.
+- Die `IAttachmentScanner` der [Anhänge an Datensätzen](attachments.md#im-app-code) prüfen auch diese Uploads. Sie bekommen `StoredFile` (`FileUploads.EntityType`) als `EntityType`, den Ordner als `EntityId` (die leere GUID für die oberste Ebene) und den Slot `files`. Eine abgelehnte Datei wird nie gespeichert, und die API antwortet mit 400 und der Begründung des Scanners. Chat-Dateien haben einen eigenen Hook (`IChatAttachmentScanner`). Registrierungsdokumente werden nicht geprüft.
+- Der Export personenbezogener Daten führt die Uploads des Benutzers im Abschnitt `files` auf (nur Metadaten). Wird ein Benutzer gelöscht, bleiben die Dateien erhalten, mit dem Platzhalter für gelöschte Benutzer als hochladender Person. Seine Registrierungsdokumente werden samt Inhalt und Ordner gelöscht.
 
 | Endpunkt | |
 |---|---|
 | `GET /api/v1/files/folders/content?folderId=` | Unterordner und Dateien, dazu `canUpload` und `canManage` für den Ordner |
-| `POST /api/v1/files/folders` | anlegen `{ "parentId": null, "name": "Docs" }` |
+| `POST /api/v1/files/folders` | anlegen: `{ "parentId": null, "name": "Docs" }` |
 | `PUT /api/v1/files/folders/{id}/name` | Ordner umbenennen |
 | `POST /api/v1/files?name=&folderId=` | hochladen: der Body ist die Datei, `Content-Type` ihr Typ |
 | `GET /api/v1/files/{id}` | Metadaten: Name, Größe, Typ, Besitzer, Erstellungszeit |
@@ -34,13 +35,13 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 | `POST /api/v1/files/{id}/token` | ein temporärer Link, siehe [Temporäre Links](#temporare-links) |
 | `GET /api/v1/files/token/{token}/{name}` | die Datei eines temporären Links, ohne Anmeldung |
 
-Die Inline-Antwort trägt `Content-Security-Policy: sandbox; default-src 'none'; ...` und `X-Content-Type-Options: nosniff`: Eine hochgeladene HTML- oder SVG-Datei lässt sich ansehen, führt aber kein Skript aus und lädt nichts nach. Eigene Endpunkte, die hochgeladene Inhalte ausliefern, geben dieselbe Antwort mit `BlobContentResult` (`Coworkee.AspNetCore.Http`):
+Wird eine Datei inline ausgeliefert, hat die Antwort die Header `Content-Security-Policy: sandbox; default-src 'none'; ...` und `X-Content-Type-Options: nosniff`. Eine hochgeladene HTML- oder SVG-Datei lässt sich dadurch ansehen, führt aber kein Skript aus und lädt nichts nach. Liefern deine eigenen Endpunkte hochgeladene Inhalte aus, gib mit `BlobContentResult` (`Coworkee.AspNetCore.Http`) dieselbe Antwort zurück:
 
 ```csharp
 return new BlobContentResult(content.Stream, content.ContentType, content.FileName, download: download == true);
 ```
 
-Es streamt mit Range-Unterstützung, setzt inline die Sandbox-Policy und immer `nosniff` sowie `Cache-Control: private, no-store` (öffentliche Dateien: siehe unten).
+Es streamt mit Range-Unterstützung und setzt immer `nosniff` und `Cache-Control: private, no-store`, inline zusätzlich die Sandbox-Policy. Für öffentliche Dateien siehe unten.
 
 ## Dateien in Formularen auswählen
 
@@ -49,48 +50,64 @@ Es streamt mit Range-Unterstützung, setzt inline die Sandbox-Policy und immer `
 <CoworkeeFilePicker Multiple="true" @bind-Values="_attachmentIds" />
 ```
 
-Der Button öffnet ein Seitenblatt mit dem Dateimanager, in dem man Dateien auswählt oder hochlädt. Als Editor in `MudExObjectEdit`:
+Die Schaltfläche öffnet ein Sheet mit dem Dateimanager, in dem der Benutzer Dateien auswählt oder hochlädt. Du kannst die Komponente auch als Editor in `MudExObjectEdit` verwenden:
 
 ```csharp
 meta.Property(p => p.LogoId).RenderWith<CoworkeeFilePicker, Guid?>(p => p.Value)
     .WithAdditionalAttribute(nameof(CoworkeeFilePicker.Accept), "image/*");
 ```
 
-`IFilesApi` ist der typisierte Client, `FileUrls.FileUrl(navigation, id)` die absolute Adresse für `MudExFileDisplay` (es lädt mit einem eigenen `HttpClient`, eine relative Adresse funktioniert dort nicht).
+`IFilesApi` ist der typisierte Client. `FileUrls.FileUrl(navigation, id)` liefert die absolute Adresse, die `MudExFileDisplay` braucht; es lädt mit einem eigenen `HttpClient`, deshalb funktioniert eine relative Adresse nicht.
 
-`FilePreviewDialog.ShowAsync(dialogs, file)` zeigt eine gespeicherte Datei in einem Seitenblatt; `FilePreviewDialog.ShowAsync(dialogs, url, contentType, name)` zeigt jede Inhaltsadresse der App, zum Beispiel die Dokumente eines eigenen Moduls (eine relative Adresse wird absolut gemacht).
+`FilePreviewDialog.ShowAsync(dialogs, file)` zeigt eine gespeicherte Datei in einem Sheet. `FilePreviewDialog.ShowAsync(dialogs, url, contentType, name)` zeigt jeden anderen Inhalt der App über seine Adresse, zum Beispiel die Dokumente deines eigenen Moduls; eine relative Adresse wird dabei in eine absolute umgewandelt.
 
 ### Dateien anzeigen
 
-Jede Datei, die die Coworkee-Oberfläche zeigt, läuft über MudEx `MudExFileDisplay`, damit jeder Typ seinen Viewer bekommt: Bilder, Video, Audio, PDF, Word, Excel, PowerPoint, OpenDocument, Code, Markdown, CSV, ZIP, E-Mails, 3D-Modelle und mehr. Dateimanager, Dateiauswahl, Chat-Dateien und ihre Uploads öffnen alle `FilePreviewDialog`; ein kleines Bild in einer Liste (ein Chat-Vorschaubild) ist nur der Einstieg, ein Klick öffnet den Viewer. Mach es in deinen eigenen Seiten genauso: kein eigenes `<img>`, `<iframe>` oder Download-Link für eine gespeicherte Datei, sondern `FilePreviewDialog.ShowAsync`.
+Die Coworkee-Oberfläche zeigt jede Datei mit `MudExFileDisplay` aus MudEx an. Es hat für jeden Typ einen Viewer: Bilder, Video, Audio, PDF, Word, Excel, PowerPoint, OpenDocument, Code, Markdown, CSV, ZIP, E-Mails, 3D-Modelle und mehr. Dateimanager, Dateiauswahl und Chat (auch die Uploads dort) öffnen alle `FilePreviewDialog`. Ein kleines Bild in einer Liste, etwa ein Vorschaubild im Chat, öffnet den Viewer erst beim Klick. Mach es in deinen eigenen Seiten genauso: Ruf für eine gespeicherte Datei `FilePreviewDialog.ShowAsync` auf, statt ein eigenes `<img>`, `<iframe>` oder einen Download-Link zu schreiben.
 
-Der Viewer lädt die Datei von der eigenen Adresse der App mit dem Sitzungs-Cookie, also gelten die Rechte des Endpunkts (Chat-Dateien nur für die Mitglieder). Private Dateien gehen nie an den Online-Office-Viewer von Microsoft; nur öffentliche Dateien dürfen ihn nutzen.
+Der Viewer lädt die Datei mit dem Sitzungs-Cookie von der eigenen Adresse der App. Die Berechtigungsprüfungen des Endpunkts gelten also (Chat-Dateien öffnen sich zum Beispiel nur für die Mitglieder). Private Dateien gehen nie an den Online-Office-Viewer von Microsoft; nur öffentliche Dateien dürfen ihn nutzen.
 
-Manche Viewer laden ihr Skript beim ersten Anzeigen eines Typs von einem CDN (jsDelivr, esm.sh, unpkg), der Karten-Viewer lädt Kacheln von OpenStreetMap. `UseCoworkeeSecurityHeaders` erlaubt sie, siehe [Sicherheits-Header der Web-App](../security/authentication.md#sicherheits-header-der-web-app).
+Manche Viewer laden ihr Skript von einem CDN (jsDelivr, esm.sh, unpkg), wenn sie einen Typ zum ersten Mal anzeigen, und der Karten-Viewer lädt Kacheln von OpenStreetMap. `UseCoworkeeSecurityHeaders` erlaubt diese Quellen, siehe [Sicherheits-Header der Web-App](../security/authentication.md#sicherheits-header-der-web-app).
 
 ## Öffentliche Dateien
 
-Eine Datei kann öffentlich sein: `PUT /api/v1/files/{id}/public` mit `{ "isPublic": true }` (braucht `Files.Manage` auf ihrem Ordner, auch für den Hochladenden, weil sie danach jeder lesen kann). Öffentliche Dateien werden ohne Anmeldung unter `GET /api/v1/files/public/{id}/{name}` ausgeliefert (`FileLinks.Public(id, name)`, auch über `/api` der Web-App), mit Range-Unterstützung und `Cache-Control: public, max-age=300`, sodass eine wieder private Datei innerhalb von fünf Minuten aus den Browsern verschwindet. `StoredFileDto.IsPublic` zeigt, welche Dateien öffentlich sind; die Vorschau einer öffentlichen Datei sagt es und bietet *Privat machen* an.
+Mit `PUT /api/v1/files/{id}/public` und `{ "isPublic": true }` machst du eine Datei öffentlich. Weil sie danach jeder lesen kann, ist dafür `Files.Manage` auf ihrem Ordner nötig, auch wenn man sie selbst hochgeladen hat.
 
-Auf der Seite *Dateien* teilt die Leiste über dem Datei-Manager die ausgewählte Datei: *Öffentlich machen* (nach der Rückfrage; nur mit `Files.Manage` auf dem Ordner) oder *Privat machen* und *Öffentlichen Link kopieren*. Öffentliche Dateien tragen im Dateibereich einen Globus und in der Leiste einen Chip *Öffentlich*. Ordner haben keinen öffentlichen Zustand; jede Datei wird einzeln veröffentlicht. `FilePublishing.SetPublicAsync`, `PublicLink` und `CopyPublicLinkAsync` tun dasselbe in eigenen Seiten.
+Öffentliche Dateien sind ohne Anmeldung unter `GET /api/v1/files/public/{id}/{name}` abrufbar (`FileLinks.Public(id, name)`), auch über `/api` der Web-App. Sie unterstützen Range-Anfragen und werden mit `Cache-Control: public, max-age=300` ausgeliefert. Machst du eine Datei wieder privat, verschwindet sie also innerhalb von fünf Minuten aus den Browsern. `StoredFileDto.IsPublic` sagt dir, welche Dateien öffentlich sind. Die Vorschau einer öffentlichen Datei weist darauf hin und bietet *Privat machen* an.
 
-`PublicFileChooser.ChooseAsync(...)` wählt eine Datei für Seiten, die jeder sieht: Es öffnet die Dateiauswahl, fragt nach, bevor es eine private Datei öffentlich macht, und gibt die absolute öffentliche Adresse zurück. Das Anmeldedesign nutzt es für sein Bild oder Video.
+Auf der Seite *Dateien* enthält die Leiste über dem Dateimanager die Aktionen für die ausgewählte Datei: *Öffentlich machen* (mit Rückfrage und nur mit `Files.Manage` auf dem Ordner), *Privat machen* und *Öffentlichen Link kopieren*. Öffentliche Dateien haben im Dateibereich einen Globus und in der Leiste einen Chip *Öffentlich*. Ordner können nicht öffentlich sein; jede Datei wird einzeln veröffentlicht. In deinen eigenen Seiten nutzt du `FilePublishing.SetPublicAsync`, `PublicLink` und `CopyPublicLinkAsync`.
+
+`PublicFileChooser.ChooseAsync(...)` wählt eine Datei für Seiten aus, die jeder sehen kann. Es öffnet die Dateiauswahl, fragt nach, bevor es eine private Datei öffentlich macht, und gibt die absolute öffentliche Adresse zurück. Das Anmeldedesign nutzt es für sein Bild oder Video.
 
 ## Temporäre Links
 
-Eine Datei, die privat bleibt, lässt sich trotzdem kurz ohne Anmeldung öffnen, etwa von einem Viewer oder einem nativen Download, der kein Cookie mitschickt: `POST /api/v1/files/{id}/token` (wer die Datei öffnen darf) liefert `FileTokenDto(Token, Url, ExpiresAt)`. `GET` oder `HEAD` auf `Url` (`/api/v1/files/token/{token}/{name}`, `FileLinks.Token(token, name)`) liefert die Datei inline, mit `?download=true` als Anhang, fünf Minuten lang und beliebig oft (der Viewer fragt mehrmals). Das Token verrät nichts über die Datei; die Datenbank speichert nur seinen Hash. Auf der Seite *Dateien* kopiert *Temporären Link kopieren* einen solchen Link; `IFilesApi.CreateTokenAsync` und `FilePublishing.CopyTemporaryLinkAsync` tun das in eigenen Seiten.
+Eine private Datei lässt sich für kurze Zeit ohne Anmeldung öffnen, zum Beispiel für einen Viewer oder einen nativen Download, der kein Cookie mitschickt. Wer die Datei öffnen darf, ruft `POST /api/v1/files/{id}/token` auf und bekommt `FileTokenDto(Token, Url, ExpiresAt)`. `GET` oder `HEAD` auf die `Url` (`/api/v1/files/token/{token}/{name}`, `FileLinks.Token(token, name)`) liefert die Datei dann inline, mit `?download=true` als Anhang. Der Link gilt fünf Minuten und lässt sich mehrfach nutzen, weil der Viewer mehrere Anfragen schickt. Das Token verrät nichts über die Datei, und die Datenbank speichert nur seinen Hash.
 
-Die Tokens kommen von `IAccessTokens` (`Coworkee.Infrastructure.Tokens`, Tabelle `cw.AccessTokens`; abgelaufene löscht das Aufbewahrungsziel `access-tokens`, in Apps ohne Retention-Modul einen Tag nach Ablauf, sobald ein anderes Token eingelöst wird): `Issue(purpose, targetId, lifetime, singleUse)` legt ein Token in der Unit of Work an, `RedeemAsync(purpose, token)` liefert das Ziel mit Mandant und Benutzer, die es ausgestellt haben, oder null, wenn das Token unbekannt, abgelaufen oder (einmalig) schon eingelöst ist. Apps nutzen es für eigene anonyme Links.
+Auf der Seite *Dateien* kopiert *Temporären Link kopieren* einen solchen Link. In deinen eigenen Seiten nutzt du `IFilesApi.CreateTokenAsync` und `FilePublishing.CopyTemporaryLinkAsync`.
 
-Die anonymen Routen sind pro Adresse in der Rate begrenzt (Policy `tokens`, 120 pro Minute). Das Token landet nie in Logs oder Traces, weder in der API noch im BFF, der die Links weiterleitet: Die Logs von ASP.NET Core, HttpClient und YARP (Meldungen, Werte und Scopes wie `RequestPath`) und die Activities ein- und ausgehender sowie weitergeleiteter Anfragen (`url.path`, `url.full`, `url.query`, ihre Namen) zeigen `/token/***/` und `/downloads/***`. `AddCoworkee` und `AddCoworkeeBff` schalten das ein; `Coworkee.Core.Diagnostics.SecretPaths` (`Redact(string)`, `Redact(Activity)`, `AddSecretPathRedaction`) dient eigenen Hosts und Logs. Die Activities maskiert ein Listener, den der erste Aufruf vor dem OpenTelemetry-Provider registriert, der beim Start des Hosts entsteht.
+Die Tokens kommen von `IAccessTokens` (`Coworkee.Infrastructure.Tokens`, Tabelle `cw.AccessTokens`), das du auch für eigene anonyme Links nutzen kannst:
 
-Dieselbe Maskierung deckt Geheimnisse in Query-Strings ab: die Werte von `access_token` (so schickt ein SignalR-WebSocket sein Token), `id_token`, `id_token_hint`, `refresh_token`, `token`, `code`, `code_verifier`, `client_secret`, `client_assertion` und `password`, etwa in den Request-Zeilen von `Microsoft.AspNetCore.Hosting.Diagnostics` (`GET /hubs/realtime?access_token=***`). Ein Host, der die Logger-Factory nach `AddCoworkee` ersetzt (manche Logging-Bibliotheken tun das), verliert die Maskierung; lass die Request-Zeilen dort weg mit `"Logging": { "LogLevel": { "Microsoft.AspNetCore.Hosting.Diagnostics": "Warning" } }`.
+- `Issue(purpose, targetId, lifetime, singleUse)` legt ein Token in der Unit of Work an.
+- `RedeemAsync(purpose, token)` liefert das Ziel sowie Mandant und Benutzer, die das Token ausgestellt haben. Ist das Token unbekannt, abgelaufen oder als Einmal-Token schon eingelöst, kommt null zurück.
+
+Abgelaufene Tokens entfernt das Aufbewahrungsziel `access-tokens`. In Apps ohne das Modul Aufbewahrung werden sie einen Tag nach Ablauf entfernt, sobald ein anderes Token eingelöst wird.
+
+Für die anonymen Routen gilt ein Ratenlimit pro Adresse (Richtlinie `tokens`, 120 pro Minute). Das Token erscheint nie in Logs oder Traces, weder in der API noch im BFF, der die Links weiterleitet. Stattdessen steht dort `/token/***/` und `/downloads/***`:
+
+- in den Logs von ASP.NET Core, HttpClient und YARP (Meldungen, Werte und Scopes wie `RequestPath`),
+- in den Activities eingehender, weitergeleiteter und ausgehender Anfragen (`url.path`, `url.full`, `url.query` und ihre Namen).
+
+`AddCoworkee` und `AddCoworkeeBff` schalten das ein. Für eigene Hosts und Logs gibt es `Coworkee.Core.Diagnostics.SecretPaths` (`Redact(string)`, `Redact(Activity)`, `AddSecretPathRedaction`). Die Activities maskiert ein Listener; der erste Aufruf registriert ihn, bevor beim Start des Hosts der OpenTelemetry-Provider entsteht.
+
+Geheimnisse in Query-Strings werden genauso maskiert, zum Beispiel in den Request-Zeilen von `Microsoft.AspNetCore.Hosting.Diagnostics` (`GET /hubs/realtime?access_token=***`). Das betrifft die Werte von `access_token` (so schickt ein SignalR-WebSocket sein Token), `id_token`, `id_token_hint`, `refresh_token`, `token`, `code`, `code_verifier`, `client_secret`, `client_assertion` und `password`.
+
+Ersetzt ein Host nach `AddCoworkee` die Logger-Factory, wie es manche Logging-Bibliotheken tun, geht die Maskierung verloren. Schalte die Request-Zeilen dann mit `"Logging": { "LogLevel": { "Microsoft.AspNetCore.Hosting.Diagnostics": "Warning" } }` ab.
 
 ## Cloud-Dateiauswahl
 
-Jedes `MudExUploadEdit` der App kann Dateien auch aus Google Drive, OneDrive und Dropbox übernehmen: der Upload des Dateimanagers (Seite Dateien und das Seitenblatt von `CoworkeeFilePicker`), der Dokument-Upload der Vorlage und die Upload-Felder eigener Seiten. Eine Auswahl erscheint, sobald ihre Client-ID oder ihr App-Key gesetzt ist; ohne bleibt alles wie bisher.
+Jedes `MudExUploadEdit` der App kann Dateien auch aus Google Drive, OneDrive und Dropbox übernehmen: der Upload des Dateimanagers (auf der Seite Dateien und im Sheet von `CoworkeeFilePicker`), der Dokument-Upload des Templates und die Upload-Felder deiner eigenen Seiten. Die Auswahl eines Anbieters erscheint, sobald seine Client-ID oder sein App-Key gesetzt ist.
 
-Administratoren tragen die IDs unter **Einstellungen**, Reiter **System** (nur im System-Mandanten), Abschnitt **Cloud-Dateiauswahl** ein. Jeder Anbieter hat einen Schalter, so lässt sich eine Auswahl abschalten, ohne die ID zu verlieren. Vorgaben kommen wie bei jeder Einstellung aus der Konfiguration:
+Administratoren tragen die IDs unter **Einstellungen**, Reiter **System** (nur im System-Mandanten), Abschnitt **Cloud-Dateiauswahl** ein. Jeder Anbieter hat einen Schalter, so lässt sich seine Auswahl abschalten, ohne dass die ID verloren geht. Vorgaben kommen wie bei jeder Einstellung aus der Konfiguration:
 
 ```json title="appsettings.json"
 {
@@ -106,16 +123,16 @@ Administratoren tragen die IDs unter **Einstellungen**, Reiter **System** (nur i
 }
 ```
 
-Die IDs erreichen mit den Client-Einstellungen jeden angemeldeten Browser und gelten ab dem Laden der App; eine geänderte ID gilt nach dem Neuladen. Sie kennzeichnen die App beim Anbieter und sind von Natur aus öffentlich; ein Client-Secret ist weder nötig noch gespeichert.
+Jeder angemeldete Browser bekommt die IDs mit den Client-Einstellungen und wendet sie beim Laden der App an; eine geänderte ID wirkt also nach dem Neuladen. Die IDs kennzeichnen die App beim Anbieter und sind nicht geheim. Ein Client-Secret wird weder gebraucht noch gespeichert.
 
 | Anbieter | Wo | Schritte |
 |---|---|---|
 | Google Drive | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) | die [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com) und die Google Drive API aktivieren, den OAuth-Zustimmungsbildschirm einrichten, dann **Anmeldedaten erstellen > OAuth-Client-ID** vom Typ *Webanwendung* mit der Adresse der App (`https://localhost:7300` in der Entwicklung) als autorisiertem JavaScript-Ursprung. Die Client-ID endet auf `.apps.googleusercontent.com`. [Picker-Anleitung](https://developers.google.com/drive/picker/guides/overview) |
-| OneDrive | [App-Registrierungen in Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) | **Neue Registrierung** für Konten in beliebigen Mandanten und persönliche Microsoft-Konten, Plattform *Single-Page-Anwendung* mit der Adresse der App als Umleitungs-URI (die Auswahl kehrt zum Ursprung der Seite zurück). Die *Anwendungs-ID (Client)* ist die ID. [Anleitung zur Dateiauswahl](https://learn.microsoft.com/onedrive/developer/controls/file-pickers/) |
+| OneDrive | [App-Registrierungen in Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) | **Neue Registrierung** für Konten in beliebigen Mandanten und persönliche Microsoft-Konten, Plattform *Single-Page-Anwendung* mit der Adresse der App als Umleitungs-URI (die Auswahl kehrt zum Origin der Seite zurück). Die *Anwendungs-ID (Client)* ist die ID. [Anleitung zur Dateiauswahl](https://learn.microsoft.com/onedrive/developer/controls/file-pickers/) |
 | Dropbox | [Dropbox App Console](https://www.dropbox.com/developers/apps) | **Create app** mit Scoped Access, dann die Domain der App (`localhost` in der Entwicklung) unter *Chooser / Saver / Embedder domains* eintragen. Der *App key* ist der Key. [Chooser-Anleitung](https://www.dropbox.com/developers/chooser) |
 
-Die Auswahlen laden ihre Skripte von den Anbietern (`apis.google.com`, `accounts.google.com`, `js.live.net`, `login.microsoftonline.com`, `onedrive.live.com`, `www.dropbox.com`). Die Content-Security-Policy von `UseCoworkeeSecurityHeaders` erlaubt keinen davon: Ergänze diese Hosts für Skripte und Frames wie in [Sicherheits-Header der Web-App](../security/authentication.md#sicherheits-header-der-web-app).
+Die Dateiauswahl lädt ihre Skripte von den Anbietern (`apis.google.com`, `accounts.google.com`, `js.live.net`, `login.microsoftonline.com`, `onedrive.live.com`, `www.dropbox.com`). Die Content-Security-Policy von `UseCoworkeeSecurityHeaders` erlaubt keinen dieser Hosts. Ergänze sie für Skripte und Frames, wie in [Sicherheits-Header der Web-App](../security/authentication.md#sicherheits-header-der-web-app) beschrieben.
 
 ## Datenbank
 
-Die Tabellen `cw.FileFolders` und `cw.StoredFiles` kommen mit dem Modell; leg in deiner App eine Migration an.
+Die Tabellen `cw.FileFolders` und `cw.StoredFiles` kommen mit dem Modell; lege in deiner App eine Migration an.

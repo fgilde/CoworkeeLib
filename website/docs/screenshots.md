@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, dynamic entities, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), web components on a site of its own, the tools of its app host, Coworkee Studio and the IDE extensions in Visual Studio and Rider. Click a picture to see it large; the arrow keys move on, Esc closes.
+Here you see the demo app in the Ocean theme and apps made from the template in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), with CMS pages, dynamic entities, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components. There are also web components on a separate site, the tools of the app host, Coworkee Studio and the IDE extensions in Visual Studio and Rider. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -215,13 +215,13 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
-![Chats side by side in panels of their own](assets/screenshots/chat-panels-light.webp){ loading=lazy }
-<figcaption>Chats side by side in panels of their own</figcaption>
+![Chats side by side in separate panels](assets/screenshots/chat-panels-light.webp){ loading=lazy }
+<figcaption>Chats side by side in separate panels</figcaption>
 </figure>
 
 <figure markdown>
-![The chat as an app of its own (/chat/app), dark](assets/screenshots/chat-app-dark.webp){ loading=lazy }
-<figcaption>The chat as an app of its own (/chat/app), dark</figcaption>
+![The chat as a separate app (/chat/app), dark](assets/screenshots/chat-app-dark.webp){ loading=lazy }
+<figcaption>The chat as a separate app (/chat/app), dark</figcaption>
 </figure>
 
 <figure markdown>
@@ -365,8 +365,8 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
-![The environment page before the fresh sign-in](assets/screenshots/environment-locked-light.webp){ loading=lazy }
-<figcaption>The environment page before the fresh sign-in</figcaption>
+![The environment page before you sign in again](assets/screenshots/environment-locked-light.webp){ loading=lazy }
+<figcaption>The environment page before you sign in again</figcaption>
 </figure>
 
 <figure markdown>
@@ -475,8 +475,8 @@ The demo app in the Ocean theme, template apps with CMS pages, dynamic entities,
 </figure>
 
 <figure markdown>
-![The app bar editor with a second bar at the right and the sticky save bar, dark](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
-<figcaption>The app bar editor with a second bar at the right and the sticky save bar, dark</figcaption>
+![The app bar editor with a second bar at the right and the save bar that stays in view, dark](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
+<figcaption>The app bar editor with a second bar at the right and the save bar that stays in view, dark</figcaption>
 </figure>
 
 <figure markdown>

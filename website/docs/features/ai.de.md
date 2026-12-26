@@ -1,6 +1,6 @@
 ---
 title: "KI-Assistent und MCP-Server für .NET-Anwendungen"
-description: "Ein KI-Assistent in deiner ASP.NET-Core- und Blazor-App, der über Tools mit den Rechten des Benutzers arbeitet, 14 Modell-Anbieter und ein MCP-Server unter /mcp."
+description: "Ein KI-Assistent in deiner ASP.NET-Core- und Blazor-App, der über Tools mit den Berechtigungen des Benutzers arbeitet, 14 Modell-Anbieter und ein MCP-Server unter /mcp."
 ---
 
 # KI-Assistent und MCP
@@ -11,7 +11,7 @@ Benutzer mit `Ai.Chat` öffnen den Assistenten über die Schaltfläche unten rec
 
 ## Tools sind deine vorhandenen Requests
 
-Eine eigene Tool-Schicht, die du pflegen müsstest, gibt es nicht. Jeder Request eines Moduls, der ein `Result` liefert und `[RequiresPermission]` oder `[AiTool]` trägt, wird zum Tool. Die `[Description]` erklärt dem Modell, was er tut, der Request-Typ ist das Eingabeschema:
+Du musst keine eigene Tool-Schicht pflegen. Jeder Request eines Moduls, der ein `Result` liefert und `[RequiresPermission]` oder `[AiTool]` trägt, wird zum Tool. Die `[Description]` erklärt dem Modell, was er tut, der Request-Typ ist das Eingabeschema:
 
 ```csharp
 [RequiresPermission(CatalogPermissions.Brands.View)]
@@ -19,37 +19,39 @@ Eine eigene Tool-Schicht, die du pflegen müsstest, gibt es nicht. Jeder Request
 public sealed record GetBrandsQuery(string? Search) : IQuery<Result<IReadOnlyList<BrandDto>>>;
 ```
 
-Mit `[AiTool(Exclude = true)]` bleibt ein Request draußen; alles, was Berechtigungen ändert, ist ein naheliegender Kandidat. Mit dem OData-Modul kommen `list_data_sets` und `query_data` dazu, die jede registrierte Entitätsmenge lesen, mit denselben Zeilenfiltern wie die Tabellen. In der Demo beantwortet der Assistent damit Fragen zu den 100.000 Aufträgen, ohne dass jemand ein Tool dafür geschrieben hat.
+Mit `[AiTool(Exclude = true)]` bleibt ein Request draußen. Das bietet sich für alles an, was Berechtigungen ändert. Mit dem OData-Modul kommen `list_data_sets` und `query_data` dazu, die jedes registrierte Entity-Set lesen, mit denselben Zeilenfiltern wie die Tabellen. In der Demo beantwortet der Assistent damit Fragen zu den 100.000 Aufträgen, ohne dass jemand ein Tool dafür geschrieben hat.
 
-Ein Request mit mehreren `[RequiresPermission]`-Attributen ist ein Tool, das alle davon braucht. Module bringen auf demselben Weg eigene Tools mit, etwa `global_search` über die [globale Suche](../web/global-search.md) und `generate_report`, das einen [Bericht aus einer Beschreibung](../modules/reporting.md#einen-bericht-mit-ki-erstellen) baut.
+Trägt ein Request mehrere `[RequiresPermission]`-Attribute, braucht der Benutzer alle davon, um das Tool zu nutzen. Module bringen auf demselben Weg eigene Tools mit, etwa `global_search` über die [globale Suche](../web/global-search.md) und `generate_report`, das einen [Bericht aus einer Beschreibung](../modules/reporting.md#einen-bericht-mit-ki-erstellen) baut.
 
-Abfragen laufen sofort. Commands warten:
+Abfragen laufen sofort. Commands warten auf deine Bestätigung:
 
 ![Der Assistent wartet auf Bestätigung, bevor er einen destruktiven Command ausführt](../assets/screenshots/mcp-ai-confirm-light.png){ .shot loading=lazy }
 
-Das Fenster zeigt, was der Assistent ausführen will, Geheimnisse maskiert, und erst dein Klick auf *Ausführen* startet es. Text, den jemand in einen Datensatz oder in den Chat geschmuggelt hat, kann deshalb nichts von allein ändern. Ein wartender Aufruf liegt verschlüsselt auf dem Server und läuft höchstens einmal, auch wenn zwei Tabs gleichzeitig klicken.
+Das Fenster zeigt, was der Assistent ausführen will, mit maskierten Geheimnissen, und erst dein Klick auf *Ausführen* startet es. Text, den jemand in einen Datensatz oder in den Chat geschmuggelt hat, kann deshalb nichts von allein ändern. Ein wartender Aufruf liegt verschlüsselt auf dem Server und läuft höchstens einmal, auch wenn zwei Tabs gleichzeitig klicken.
 
-Antworten kommen als Markdown, dem die scharfen Kanten fehlen: rohes HTML erscheint als Text, Bilder werden zu Links, und externe Links verlieren ihre Query, damit sie keine Daten hinaustragen.
+Antworten kommen als Markdown, das für die Anzeige entschärft ist: Rohes HTML erscheint als Text, Bilder werden zu Links, und externe Links verlieren ihre Query, damit sie keine Daten hinaustragen.
 
 **Stand:** Bei mehreren API-Instanzen brauchen wartende Assistenten-Aufrufe einen gemeinsamen Data-Protection-Schlüsselring, und die Sperre, die zwei gleichzeitige Antworten für denselben Benutzer verhindert, gilt nur pro Instanz.
 
-## Er zeigt den Weg
+## Der Assistent führt dich durch die App
 
-Frag „Wo ändere ich die Farben?“, und der Assistent öffnet das Menü und setzt eine Markierung auf *Themes*, mit einer kurzen Erklärung und *Verstanden*. „Nur die Produkte von Werkbank“ setzt die Facetten der offenen Liste. „Zeig mir, wie ich ein Produkt anlege“ öffnet den Anlegen-Dialog vorausgefüllt, und du speicherst selbst; „Leg ein Produkt an“ legt es an (nach deiner Bestätigung) und öffnet das Ergebnis. Er findet jede Seite, die du öffnen darfst, auch Detailseiten, und wechselt nur auf eine andere Seite, wenn du dorthin wolltest; sonst bietet er einen Knopf *Dorthin* an.
+Frag „Wo ändere ich die Farben?“, und der Assistent öffnet das Menü und setzt eine Markierung auf *Themes*, mit einer kurzen Erklärung und *Verstanden*. „Nur die Produkte von Werkbank“ setzt die Facetten der offenen Liste. „Zeig mir, wie ich ein Produkt anlege“ öffnet den Anlegen-Dialog vorausgefüllt, und du speicherst selbst. „Leg ein Produkt an“ legt es an (nach deiner Bestätigung) und öffnet das Ergebnis.
+
+Der Assistent findet jede Seite, die du öffnen darfst, auch Detailseiten. Auf eine andere Seite wechselt er nur, wenn du darum gebeten hast; sonst bietet er eine Schaltfläche *Dorthin* an.
 
 ![Markierung des Assistenten auf einem Menüeintrag](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
 
-Apps bekommen das ohne Code; `[EntityPage]` an einem DTO verlinkt angelegte Datensätze auf ihre Seite, `GuideAnchor` markiert eigene Stellen ([Den Nutzer führen](../modules/ai.md#den-nutzer-fuhren)).
+Das funktioniert in jeder App ohne eigenen Code. Mit `[EntityPage]` an einem DTO verlinken angelegte Datensätze auf ihre Seite, und mit `GuideAnchor` markierst du eigene Stellen ([Den Nutzer führen](../modules/ai.md#den-nutzer-fuhren)).
 
 ## In Chats
 
-Wer in einem Chat von Personen `@AI` schreibt, fragt dort den Assistenten: Er antwortet im Chat für alle, mit den Rechten der Person, die ihn erwähnt hat. Eigene KI-Chats stehen in der Chatliste neben den Chats von Personen, öffnen sich als Panels und nehmen Dateien an ([Chat](../modules/chat.md#der-assistent-im-chat)).
+Schreib `@AI` in einen Chat mit anderen Personen, um dort den Assistenten zu fragen. Er antwortet im Chat für alle, mit den Berechtigungen der Person, die ihn erwähnt hat. Deine eigenen KI-Chats stehen in der Chatliste neben den Chats mit Personen. Auch sie öffnen sich als Panels, und du kannst Dateien anhängen ([Chat](../modules/chat.md#der-assistent-im-chat)).
 
-![Der Assistent antwortet in einem Chat von Personen](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
+![Der Assistent antwortet in einem Chat mit mehreren Personen](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
 
 ## 14 Anbieter, zur Laufzeit umschaltbar
 
-Das Modell steckt hinter `IChatClient` aus `Microsoft.Extensions.AI`. Host-Admins wählen es unter **Administration > System > KI**, schon die nächste Nachricht nutzt es, ohne Neustart.
+Das Modell steckt hinter `IChatClient` aus `Microsoft.Extensions.AI`. Host-Admins wählen es unter **Administration > System > KI**. Schon die nächste Nachricht nutzt es, ohne Neustart.
 
 | Anbieter | Id | | Anbieter | Id |
 |---|---|---|---|---|
@@ -61,17 +63,17 @@ Das Modell steckt hinter `IChatClient` aus `Microsoft.Extensions.AI`. Host-Admin
 | Mistral | `mistral` | | Ollama (lokal) | `ollama` |
 | Eigener, OpenAI-kompatibel | `openAICompatible` | | LM Studio (lokal) | `lmStudio` |
 
-Der Schlüssel wird verschlüsselt gespeichert und nie an den Browser zurückgegeben. *Verbindung testen* schickt einen kurzen Prompt und eine Probe für Tool-Aufrufe. Mach das, bevor du am Framework zweifelst: Kleine lokale Modelle rufen Tools weniger zuverlässig auf. Eigene Funktionen, etwa ein Button für Zusammenfassungen, holen sich mit `AiConnections.CreateClientAsync` einen Client auf derselben Verbindung.
+Der Schlüssel wird verschlüsselt gespeichert und nie an den Browser zurückgegeben. *Verbindung testen* schickt einen kurzen Prompt und eine Probe für Tool-Aufrufe. Mach das, bevor du am Framework zweifelst: Kleine lokale Modelle rufen Tools weniger zuverlässig auf. Eigene Funktionen, etwa eine Schaltfläche für Zusammenfassungen, holen sich mit `AiConnections.CreateClientAsync` einen Client auf derselben Verbindung.
 
 ## Die App als MCP-Server
 
-Jede App stellt ihre Tools außerdem unter `/mcp` per Streamable HTTP bereit. Claude Desktop, Claude Code, VS Code oder Cursor verbinden sich mit einem persönlichen API-Schlüssel und handeln als dessen Besitzer; ein KI-Anbieter ist dabei nicht im Spiel.
+Jede App stellt ihre Tools außerdem unter `/mcp` per Streamable HTTP bereit. Claude Desktop, Claude Code, VS Code oder Cursor verbinden sich mit einem persönlichen API-Schlüssel und handeln als dessen Besitzer; ein KI-Anbieter ist dafür nicht nötig.
 
 ```bash
 claude mcp add --transport http myapp https://myapp.example/mcp --header "Authorization: Bearer cwk_..."
 ```
 
-Schlüssel legst du unter *Konto > API-Schlüssel* an, mit einer Laufzeit von 7 bis 365 Tagen und einem Teil deiner eigenen Rechte. Der Server speichert nur einen SHA-256-Hash und prüft bei jeder Anfrage die aktuellen Rechte des Benutzers. `tools/list` zeigt nur, was der Aufrufer nutzen darf, Commands sind als destruktiv markiert, damit der Client vorher nachfragt, und jeder Aufruf landet im Audit der KI-Tool-Aufrufe.
+Schlüssel legst du unter *Konto > API-Schlüssel* an, mit einer Laufzeit von 7 bis 365 Tagen und einem Teil deiner eigenen Berechtigungen. Der Server speichert nur einen SHA-256-Hash und prüft bei jeder Anfrage die aktuellen Berechtigungen des Benutzers. `tools/list` zeigt nur, was der Aufrufer nutzen darf, Commands sind als destruktiv markiert, damit der Client vorher nachfragt, und jeder Aufruf landet im Audit der KI-Tool-Aufrufe.
 
 Die CLI hat mit `coworkee mcp` einen eigenen MCP-Server für den Schritt davor: Ein Agent auf deinem Rechner schreibt und prüft die Spezifikation einer App, legt sie an und ergänzt Module und Entities mit denselben Befehlen, die du tippen würdest.
 

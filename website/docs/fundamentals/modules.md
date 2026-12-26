@@ -23,7 +23,7 @@ public sealed class MyAppDocumentsModule : CoworkeeModule, IWebModule
 
 ## One root per host
 
-A host names one root module, the rest follows from the dependencies:
+A host names one root module. The rest follows from the dependencies:
 
 ```csharp
 builder.AddCoworkee<MyAppApiModule>();   // registers every module in the graph
@@ -31,9 +31,14 @@ var app = builder.Build();
 app.UseCoworkee();                       // exception handler, CORS, request languages, each IWebModule, then authentication, authorization, rate limits
 ```
 
-Hosts without HTTP, such as the migration service, call `services.AddCoworkeeModules<TRoot>(configuration)` instead. A worker host that only runs background jobs calls `AddCoworkee<TRoot>()` and `app.UseCoworkeeWorker()`: the modules' services run, but no endpoints, dashboards or OpenAPI are mapped.
+Hosts without HTTP, such as the migrations service, call `services.AddCoworkeeModules<TRoot>(configuration)` instead. A worker host that only runs background jobs calls `AddCoworkee<TRoot>()` and `app.UseCoworkeeWorker()`: the modules' services run, but no endpoints, dashboards or OpenAPI are mapped.
 
-Different hosts compose different graphs from the same modules. In the template the API root depends on `MyAppDatabaseModule`, which brings every module of the app (with samples the catalog and documents modules), the auth host only on infrastructure, `CoworkeeAuthServerModule` and, with samples, the slim `MyAppRegistrationDocumentsModule` that stores registration documents without the documents API. A module that is not in a host's graph costs that host nothing.
+Different hosts compose different graphs from the same modules. In the template:
+
+- The API root depends on `MyAppDatabaseModule`, which brings every module of the app (with samples also the catalog and documents modules).
+- The auth host depends only on infrastructure and `CoworkeeAuthServerModule`. With samples it also gets the slim `MyAppRegistrationDocumentsModule`, which stores registration documents without the documents API.
+
+A module that is not in a host's graph costs that host nothing.
 
 ## Contributors instead of central lists
 
@@ -71,11 +76,15 @@ internal sealed class PriceCalculator : IPriceCalculator { ... }
 | `ServiceKey` | a keyed service |
 | `RegisterAsImplementation` | also registers the class as itself |
 
-Only the assemblies of modules are scanned; a registration that is there already (same service, key, class and lifetime) is not added twice, so an app that calls `RegisterAllWithRegisterAsAttribute` itself keeps working. Other assemblies call `services.AddRegisterAsServices(assembly)` (`Coworkee.Core.Modularity`, with the same duplicate check); the Blazor client, which has no modules, calls Nextended's `builder.Services.RegisterAllWithRegisterAsAttribute(typeof(Program).Assembly)`. Both ways can be mixed; `ConfigureServices` stays the place for registrations with options or factories.
+Only the assemblies of modules are scanned. A registration that already exists (same service, key, class and lifetime) is not added twice, so an app that calls `RegisterAllWithRegisterAsAttribute` itself keeps working.
+
+For other assemblies call `services.AddRegisterAsServices(assembly)` (`Coworkee.Core.Modularity`, with the same duplicate check). The Blazor client has no modules and calls Nextended's `builder.Services.RegisterAllWithRegisterAsAttribute(typeof(Program).Assembly)`.
+
+You can mix both ways. Registrations that need options or factories stay in `ConfigureServices`.
 
 ## Usings
 
-Most code needs few namespaces:
+Most code needs only a few namespaces:
 
 ```csharp
 using Coworkee.Core.Modularity;          // CoworkeeModule, DependsOn, ModuleServiceContext

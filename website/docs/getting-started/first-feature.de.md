@@ -1,6 +1,6 @@
 # Das erste Feature
 
-Diese Seite baut die Marken (Brands) des Templates von Grund auf: eine Entity, ihre Tabelle, Berechtigungen, ein Command mit Validierung, einen HTTP-Endpunkt, ein OData-Set mit Facetten, die globale Suche, den Import und eine Blazor-Seite. Jedes Beispiel ist echter Code aus dem Template, gekürzt auf die Marken, wo Produkte in derselben Datei stehen.
+Auf dieser Seite baust du die Marken (Brands) des Templates von Grund auf nach: eine Entity, ihre Tabelle, Berechtigungen, einen Command mit Validierung, einen HTTP-Endpunkt, ein OData-Set mit Facetten, die globale Suche, den Import und eine Blazor-Seite. Jedes Beispiel ist echter Code aus dem Template. Wo Marken und Produkte in derselben Datei stehen, siehst du nur die Marken.
 
 ## 1. Contracts
 
@@ -36,7 +36,7 @@ public sealed class AddEditBrandRequest
 }
 ```
 
-Der Request ist bewusst eine Klasse mit Settern: Der Bearbeitungsdialog bindet direkt daran.
+Der Request ist bewusst eine Klasse mit Settern: Der Bearbeitungsdialog bindet seine Felder daran.
 
 ## 2. Entity und Tabelle
 
@@ -56,9 +56,9 @@ public sealed class Brand : AuditedEntity, IMultiTenant
 
 - `AuditedEntity` bringt `Id` (eine GUID Version 7), `CreatedAt`, `CreatedBy`, `ModifiedAt`, `ModifiedBy` mit. Die Werte werden beim Speichern gesetzt.
 - `IMultiTenant` filtert Abfragen auf den Mandanten des aktuellen Benutzers und setzt `TenantId` beim Anlegen.
-- `[Realtime]` meldet jede Änderung an Clients mit der Berechtigung; Tabellen von `BrandDto` laden von selbst neu, siehe [Realtime](../modules/realtime.md).
+- `[Realtime]` schickt jede Änderung einer Marke an die Clients, deren Benutzer die Berechtigung hat. Tabellen von `BrandDto` laden dann von selbst neu, siehe [Realtime](../modules/realtime.md).
 
-Module besitzen keinen eigenen `DbContext`. Sie tragen zu dem der App bei:
+Module haben keinen eigenen `DbContext`. Sie ergänzen den der App um ihre Tabellen:
 
 ```csharp title="MyApp.Catalog/Persistence/CatalogModelContributor.cs"
 internal sealed class CatalogModelContributor : IModelContributor
@@ -75,7 +75,7 @@ internal sealed class CatalogModelContributor : IModelContributor
 }
 ```
 
-Die Migration entsteht im Infrastruktur-Projekt:
+Leg eine Migration im Infrastrukturprojekt an:
 
 ```bash
 dotnet ef migrations add Brands --project src/MyApp.Infrastructure
@@ -99,15 +99,15 @@ internal sealed class CatalogPermissionDefinitions : IPermissionDefinitionContri
 
 Das dritte Argument ist die übergeordnete Berechtigung: Wer im Rolleneditor *Create brands* bekommt, hat damit auch *View brands*.
 
-Die Demo-Rollen eines lokalen Laufs bekommen ihre Berechtigungen im Seed, hier der *Brand Manager*:
+Wenn du die App lokal startest, gibt der Seed den Demo-Rollen ihre Berechtigungen, hier dem *Brand Manager*:
 
 ```csharp title="MyApp.Migrations/DemoSeed.cs"
 seed.Roles.Add(new SeedRole("Brand Manager", "Maintains brands", [.. Shared, CatalogPermissions.Brands.View, CatalogPermissions.Brands.Create, CatalogPermissions.Brands.Edit, CatalogPermissions.Brands.Delete]));
 ```
 
-## 4. Das Command
+## 4. Der Command
 
-Ein Anwendungsfall besteht aus Request, Handler und, wenn es Eingaben gibt, einem Validator.
+Ein Anwendungsfall besteht aus Request, Handler und, falls es Eingaben gibt, einem Validator.
 
 ```csharp title="Features/Brands/Commands/AddEdit/AddEditBrandCommand.cs"
 [AiTool("Creates a brand, or changes it when Id is given.")]
@@ -167,9 +167,9 @@ internal sealed class AddEditBrandHandler(CoworkeeDbContext db, IPermissionCheck
 }
 ```
 
-Was der Handler nicht tut: Er ruft kein `SaveChangesAsync` auf, fängt keine Validierungsfehler ab und schreibt keine Logs. Das erledigt die [Pipeline](../fundamentals/messaging.md) um jeden Request herum. Braucht ein Request genau eine Berechtigung, reicht ein Attribut: `[RequiresPermission(CatalogPermissions.Brands.Delete)]` am Lösch-Command. Ein Request ohne Attribut und ohne Prüfung im Handler steht jedem angemeldeten Benutzer offen.
+Der Handler ruft kein `SaveChangesAsync` auf, fängt keine Validierungsfehler ab und schreibt keine Logs. Das übernimmt bei jedem Request die [Pipeline](../fundamentals/messaging.md). Braucht ein Request genau eine Berechtigung, reicht ein Attribut: `[RequiresPermission(CatalogPermissions.Brands.Delete)]` am Lösch-Command. Ein Request ohne Attribut und ohne Prüfung im Handler steht jedem angemeldeten Benutzer offen.
 
-`IInvalidatesCache` verwirft die zwischengespeicherten Queries mit diesen Tags, hier die Dashboard-Zähler ([Caching](../fundamentals/messaging.md#caching)). `[AiTool]` bietet das Command dem [Assistenten und dem MCP-Server](../modules/ai.md) an, mit denselben Berechtigungsprüfungen wie für einen Menschen.
+`IInvalidatesCache` verwirft die zwischengespeicherten Queries mit diesen Tags, hier die Dashboard-Zähler ([Caching](../fundamentals/messaging.md#caching)). `[AiTool]` stellt den Command dem [Assistenten und dem MCP-Server](../modules/ai.md) zur Verfügung; für sie gelten dieselben Berechtigungsprüfungen wie für einen Menschen.
 
 ## 5. Endpunkt und OData-Set
 
@@ -187,9 +187,9 @@ internal static class BrandEndpoints
 }
 ```
 
-`ToHttpResult` macht aus einem `Result` ein `200`, `204` oder eine Problem-Details-Antwort mit passendem Status (`400` bei Validierung, `403`, `404`, `409`).
+`ToHttpResult` macht aus einem `Result` ein `200`, `204` oder eine Problem-Details-Antwort mit dem passenden Status (`400` bei Validierung, `403`, `404`, `409`).
 
-Fürs Lesen braucht es keinen Endpunkt. Registriere die Entity als OData-Set, und jede Tabelle bekommt Blättern, Sortieren, Filtern, Suche, Export und Facetten:
+Zum Lesen brauchst du keinen Endpunkt. Registriere die Entity als OData-Set, und jede Tabelle bekommt Blättern, Sortieren, Filtern, Suche, Export und Facetten:
 
 ```csharp title="MyApp.Catalog/CatalogModule.cs"
 [DependsOn(typeof(CoworkeeODataModule))]
@@ -209,7 +209,7 @@ public sealed class MyAppCatalogModule : CoworkeeModule, IWebModule
 }
 ```
 
-`GET /odata/Brands?$filter=contains(Name,'a')&$orderby=Name&$count=true` funktioniert jetzt für alle mit *View brands*. `AddGlobalSearch` lässt Strg+K und `/search` Marken finden ([globale Suche](../web/global-search.md)); `AddODataImport` öffnet den Import-Assistenten der Tabelle, und jede Zeile läuft durch `AddEditBrandCommand` ([Import und Export](../web/import-export.md)).
+`GET /odata/Brands?$filter=contains(Name,'a')&$orderby=Name&$count=true` funktioniert jetzt für alle mit *View brands*. Mit `AddGlobalSearch` finden Strg+K und `/search` auch Marken ([globale Suche](../web/global-search.md)). `AddODataImport` gibt der Tabelle den Import-Assistenten; jede importierte Zeile läuft durch `AddEditBrandCommand` ([Import und Export](../web/import-export.md)).
 
 ## 6. Die Blazor-Seite
 
@@ -260,9 +260,11 @@ public partial class Brands
 }
 ```
 
-![Aus dem Request erzeugter Dialog](../assets/screenshots/brand-dialog.png){ .shot }
+![Marken-Dialog, aus dem Request erzeugt](../assets/screenshots/brand-dialog.png){ .shot }
 
-Schaltflächen, für die die Berechtigung fehlt, werden nicht gerendert. `ShowEditAsync` baut das Formular mit MudBlazor.Extensions aus dem Request-Typ; mit einer Speicherfunktion speichert es im Dialog und bleibt mit den Meldungen der API offen, wenn das Speichern fehlschlägt. Für Besonderes schreibst du einen eigenen Dialog wie `ProductDialog` im Template. `PageHeader` und `CreateText` nehmen Textschlüssel und übersetzen sie; andere Texte laufen über `L[...]`, die Übersetzungen stehen in `MyApp.Contracts/Localization/<culture>.json`.
+Schaltflächen, für die dem Benutzer die Berechtigung fehlt, werden nicht gerendert. `ShowEditAsync` baut das Formular mit MudBlazor.Extensions aus dem Request-Typ. Übergibst du eine Speicherfunktion, speichert der Dialog, bevor er schließt; schlägt das Speichern fehl, bleibt er offen und zeigt die Meldungen der API. Brauchst du etwas Besonderes, schreib einen eigenen Dialog wie `ProductDialog` im Template.
+
+`PageHeader` und `CreateText` nehmen Textschlüssel und übersetzen sie. Andere Texte laufen über `L[...]`, die Übersetzungen stehen in `MyApp.Contracts/Localization/<culture>.json`.
 
 Zum Schluss der Navigationseintrag:
 
@@ -278,11 +280,11 @@ internal sealed class MyAppNavigation : INavigationContributor
 
 ## Was du nicht schreiben musstest
 
-Logging, Transaktionen, Antworten bei Validierungsfehlern, die Berechtigungsprüfung der Liste, Blättern und Filtern auf dem Server, Export nach Excel, CSV und JSON, der Import-Assistent, die Löschbestätigung, das Neuladen, wenn jemand anderes eine Marke ändert, das Audit. Das kommt aus den Paketen.
+Logging, Transaktionen, Antworten bei Validierungsfehlern, die Berechtigungsprüfung der Liste, Blättern und Filtern auf dem Server, Export nach Excel, CSV und JSON, der Import-Assistent, die Löschbestätigung, das Neuladen, wenn jemand anderes eine Marke ändert, das Audit: All das kommt aus den Paketen.
 
 ## Wie es weitergeht
 
-- [Anwendungsdienste](../web/application-services.md): Statt Endpunkte zu mappen und einen API-Client zu schreiben, deklarierst du ein Interface in den Contracts; Server-Endpunkte und Blazor-Client werden generiert. Die *Aufträge* der [Demo-App](installation.md#die-demo-anwendung) sind so gebaut.
-- [Client-Entities](../ui/client-entities.md): Markiere eine Entity mit `[ClientEntity]`, und der Browser hält ihre Zeilen vor; die Tabelle filtert, sortiert und gruppiert ohne Roundtrip. Die Demo-App macht es mit 100.000 Aufträgen.
-- [Tests](../testing.md): Die `MyApp.Api.Tests` des Templates belegen die Berechtigungsprüfungen der Marken gegen eine echte Datenbank (`Catalog_needs_its_permissions`: `200` mit *View brands*, `403` ohne).
-- [Kommandozeile](cli.md): `coworkee entity add` schreibt Entity, Tabelle, Berechtigungen, Commands, Endpunkte, OData-Set und Seite einer neuen Entity in einem Rutsch.
+- [Anwendungsdienste](../web/application-services.md): Statt Endpunkte zu mappen und einen API-Client zu schreiben, deklarierst du ein Interface in den Contracts, aus dem Server-Endpunkte und Blazor-Client generiert werden. Die *Aufträge* der [Demo-App](installation.md#die-demo-anwendung) sind so gebaut.
+- [Client-Entities](../ui/client-entities.md): Markiere eine Entity mit `[ClientEntity]`, und der Browser hält eine Kopie ihrer Zeilen. Die Tabelle filtert, sortiert und gruppiert dann, ohne den Server zu fragen. Die Demo-App macht es mit 100.000 Aufträgen.
+- [Tests](../testing.md): Die `MyApp.Api.Tests` des Templates testen die Berechtigungsprüfungen der Marken gegen eine echte Datenbank (`Catalog_needs_its_permissions`: `200` mit *View brands*, `403` ohne).
+- [Kommandozeile](cli.md): `coworkee entity add` schreibt das alles für eine neue Entity: Klasse, Tabelle, Berechtigungen, Commands, Endpunkte, OData-Set und Seite.

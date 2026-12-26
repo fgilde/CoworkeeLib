@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), Web-Komponenten auf einer eigenen Website, die Werkzeuge ihres AppHosts, Coworkee Studio und die IDE-Erweiterungen in Visual Studio und Rider. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Hier siehst du die Demo-App im Ocean-Theme und Apps aus dem Template in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), mit CMS-Seiten, dynamischen Entitäten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten. Dazu kommen Web-Komponenten auf einer eigenen Website, die Tools des AppHosts, Coworkee Studio und die IDE-Erweiterungen in Visual Studio und Rider. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -35,8 +35,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Captcha auf dem Telefon, dunkel](assets/screenshots/captcha-phone-dark.webp){ loading=lazy }
-<figcaption>Captcha auf dem Telefon, dunkel</figcaption>
+![Captcha auf dem Smartphone, dunkel](assets/screenshots/captcha-phone-dark.webp){ loading=lazy }
+<figcaption>Captcha auf dem Smartphone, dunkel</figcaption>
 </figure>
 
 <figure markdown>
@@ -110,8 +110,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Anmeldung am Telefon](assets/screenshots/signin-phone-light.webp){ loading=lazy }
-<figcaption>Anmeldung am Telefon</figcaption>
+![Anmeldung auf dem Smartphone](assets/screenshots/signin-phone-light.webp){ loading=lazy }
+<figcaption>Anmeldung auf dem Smartphone</figcaption>
 </figure>
 
 <figure markdown>
@@ -170,8 +170,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Drill-down auf die Aufträge hinter einem Widget](assets/screenshots/reporting-drill-down-dark.webp){ loading=lazy }
-<figcaption>Drill-down auf die Aufträge hinter einem Widget</figcaption>
+![Drill-down zu den Aufträgen hinter einem Widget](assets/screenshots/reporting-drill-down-dark.webp){ loading=lazy }
+<figcaption>Drill-down zu den Aufträgen hinter einem Widget</figcaption>
 </figure>
 
 <figure markdown>
@@ -185,8 +185,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Ein Bericht auf dem Handy](assets/screenshots/reporting-phone-light.webp){ loading=lazy }
-<figcaption>Ein Bericht auf dem Handy</figcaption>
+![Ein Bericht auf dem Smartphone](assets/screenshots/reporting-phone-light.webp){ loading=lazy }
+<figcaption>Ein Bericht auf dem Smartphone</figcaption>
 </figure>
 
 <figure markdown>
@@ -295,8 +295,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Themes und Anmelde-Design](assets/screenshots/themes-light.webp){ loading=lazy }
-<figcaption>Themes und Anmelde-Design</figcaption>
+![Themes und Anmeldedesign](assets/screenshots/themes-light.webp){ loading=lazy }
+<figcaption>Themes und Anmeldedesign</figcaption>
 </figure>
 
 <figure markdown>
@@ -365,13 +365,13 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Die Seite Umgebung vor der frischen Anmeldung](assets/screenshots/environment-locked-light.webp){ loading=lazy }
-<figcaption>Die Seite Umgebung vor der frischen Anmeldung</figcaption>
+![Die Seite Umgebung, bevor du dich neu anmeldest](assets/screenshots/environment-locked-light.webp){ loading=lazy }
+<figcaption>Die Seite Umgebung, bevor du dich neu anmeldest</figcaption>
 </figure>
 
 <figure markdown>
-![Die Umgebung einer Bereitstellung mit einem aufgedeckten Connection String](assets/screenshots/environment-dark.webp){ loading=lazy }
-<figcaption>Die Umgebung einer Bereitstellung mit einem aufgedeckten Connection String</figcaption>
+![Die Umgebung eines Deployments mit einem aufgedeckten Connection-String](assets/screenshots/environment-dark.webp){ loading=lazy }
+<figcaption>Die Umgebung eines Deployments mit einem aufgedeckten Connection-String</figcaption>
 </figure>
 
 <figure markdown>
@@ -425,8 +425,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Entwicklerportal auf dem Handy, Forest](assets/screenshots/dev-portal-phone-light.webp){ loading=lazy }
-<figcaption>Entwicklerportal auf dem Handy, Forest</figcaption>
+![Entwicklerportal auf dem Smartphone, Forest](assets/screenshots/dev-portal-phone-light.webp){ loading=lazy }
+<figcaption>Entwicklerportal auf dem Smartphone, Forest</figcaption>
 </figure>
 
 <figure markdown>
@@ -475,8 +475,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Der Editor der App-Leiste mit einer zweiten Leiste rechts und der klebenden Speicherleiste, dunkel](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
-<figcaption>Der Editor der App-Leiste mit einer zweiten Leiste rechts und der klebenden Speicherleiste, dunkel</figcaption>
+![Der Editor der App-Leiste mit einer zweiten Leiste rechts und der Speicherleiste, die immer sichtbar bleibt, dunkel](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
+<figcaption>Der Editor der App-Leiste mit einer zweiten Leiste rechts und der Speicherleiste, die immer sichtbar bleibt, dunkel</figcaption>
 </figure>
 
 <figure markdown>
@@ -525,8 +525,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Einen Kunden bearbeiten, Gruppen als Tabs, Forest dunkel](assets/screenshots/dynamic-entities-dialog-dark.webp){ loading=lazy }
-<figcaption>Einen Kunden bearbeiten, Gruppen als Tabs, Forest dunkel</figcaption>
+![Einen Kunden bearbeiten, Gruppen als Reiter, Forest dunkel](assets/screenshots/dynamic-entities-dialog-dark.webp){ loading=lazy }
+<figcaption>Einen Kunden bearbeiten, Gruppen als Reiter, Forest dunkel</figcaption>
 </figure>
 
 <figure markdown>
@@ -535,8 +535,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, dynamischen Entitäte
 </figure>
 
 <figure markdown>
-![Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
-<figcaption>Der Tab Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel</figcaption>
+![Der Reiter Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel](assets/screenshots/dynamic-entities-files-dark.webp){ loading=lazy }
+<figcaption>Der Reiter Unterlagen eines Umzugs mit zwei Anhängen, Forest dunkel</figcaption>
 </figure>
 
 <figure markdown>

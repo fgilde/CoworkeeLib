@@ -1,6 +1,6 @@
 # Kommentare, Tags, Bewertungen und Reaktionen
 
-`Coworkee.Social` hängt Kommentare, Tags, Sternebewertungen und Emoji-Reaktionen an jede Entität, angesprochen über Entitätstyp und Id, ähnlich dem CMS-Kit anderer Frameworks. Entitätstypen werden ausdrücklich freigeschaltet: Eine App nennt die Typen, die den jeweiligen Baustein bekommen.
+`Coworkee.Social` hängt Kommentare, Tags, Sternebewertungen und Emoji-Reaktionen an jede Entity, angesprochen über Entity-Typ und Id, ähnlich dem CMS-Kit anderer Frameworks. Entity-Typen werden ausdrücklich freigeschaltet: Eine App nennt für jeden dieser Bausteine die Typen, die ihn bekommen.
 
 ```csharp
 [DependsOn(typeof(CoworkeeSocialModule))]
@@ -16,9 +16,11 @@ public sealed class MyAppProductsModule : CoworkeeModule
 }
 ```
 
-Mit der Entitätsklasse gibt es die Social-Daten einer Zeile nur für Benutzer, die die Zeile sehen: hat der Typ ein [OData-Set](../web/odata.md), so wie dieses Set sie zeigt (Berechtigung des Sets, Mandant, Soft Delete und jeder Zeilenfilter `IODataEntityFilter<T>`); ohne Set jede Zeile des eigenen Mandanten. Alle anderen bekommen 404 auf Kommentare, Tags, Bewertungen und Reaktionen und dürfen den Echtzeit-Topics nicht folgen; Tag-Zähler und `tags/{entityType}/entities` zählen nur sichtbare Zeilen. Ohne die Entitätsklasse (`Comments("Products")`) wird jede Id angenommen. `AddCoworkeeSocial` darf von mehreren Modulen aufgerufen werden.
+Registrierst du die Entity-Klasse, bekommen Benutzer nur die Social-Daten der Zeilen, die sie sehen dürfen. Hat der Typ ein [OData-Set](../web/odata.md), sind das die Zeilen, die dieses Set ihnen zeigt (Berechtigung des Sets, Mandant, Soft Delete und jeder Zeilenfilter `IODataEntityFilter<T>` gelten). Ohne Set sind es alle Zeilen des eigenen Mandanten. Bei jeder anderen Zeile antworten Kommentare, Tags, Bewertungen und Reaktionen mit 404, und die Realtime-Topics lassen sich nicht abonnieren. Tag-Zähler und `tags/{entityType}/entities` zählen nur sichtbare Zeilen.
 
-Ein optionaler Hook entscheidet zusätzlich, ob der Benutzer die Daten einer Entität sehen (`Write == false`) oder ändern darf, z. B. für einen Entitätstyp ohne OData-Set:
+Ohne die Entity-Klasse (`Comments("Products")`) wird jede Id angenommen. Mehrere Module dürfen `AddCoworkeeSocial` aufrufen.
+
+Mit einem optionalen Hook kannst du zusätzlich entscheiden, ob der Benutzer die Social-Daten einer Entity sehen (`Write == false`) oder ändern darf, z. B. für einen Entity-Typ ohne OData-Set:
 
 ```csharp
 social.Authorize(async (services, access, ct) =>
@@ -27,17 +29,19 @@ social.Authorize(async (services, access, ct) =>
 
 ## Datenbank
 
-Das Modul bringt die Tabellen `cw.Comments` (mit `Status` und `Properties`), `cw.Tags`, `cw.EntityTags`, `cw.Ratings` und `cw.Reactions` mit; erzeuge in der App nach dem Hinzufügen und nach Updates, die sie ändern, eine Migration.
+Das Modul bringt die Tabellen `cw.Comments` (mit `Status` und `Properties`), `cw.Tags`, `cw.EntityTags`, `cw.Ratings` und `cw.Reactions` mit. Erzeuge in der App eine Migration, nachdem du das Modul hinzugefügt hast, und nach Updates, die diese Tabellen ändern.
 
 ## Kommentare
 
-Kommentare bilden über `ParentId` einen Thread. Wer einen Kommentar löscht, löscht seine Antworten mit. Jede Änderung geht über das Realtime-Topic `comments:{entityType}:{entityId}` (`SocialTopics.Comments`) hinaus, offene Threads laden also live nach. Ist `Coworkee.Notifications` in der App, bekommen der Ersteller einer auditierten Entität und alle bisherigen Kommentatoren eine Benachrichtigung mit dem Pfad aus der Registrierung.
+Kommentare bilden über `ParentId` einen Thread. Mit einem Kommentar werden auch seine Antworten gelöscht. Jede Änderung wird über das Realtime-Topic `comments:{entityType}:{entityId}` (`SocialTopics.Comments`) gesendet, offene Threads laden also live nach. Nutzt die App `Coworkee.Notifications`, bekommen der Ersteller einer auditierten Entity und alle, die vorher kommentiert haben, eine Benachrichtigung. Sie verlinkt den Pfad aus der Registrierung.
 
 ### Status, App-Werte und Prüfungen
 
-Ein Kommentar hat einen `Status`: `None`, `Open` (eine Frage oder Anfrage, die auf Antwort wartet) oder `Closed`. Er wird beim Schreiben gesetzt (`CommentRequest.Status`) und von Inhabern von `Social.Comments.SetStatus` geändert, mit `PUT /api/v1/comments/{id}/status` (`SetCommentStatusCommand`) oder beim Bearbeiten. `Properties` hält App-Werte eines Kommentars, etwa eine Referenznummer (höchstens 20, Namen bis 50 und Werte bis 500 Zeichen); ein Bearbeiten ohne sie behält sie.
+Ein Kommentar hat einen `Status`: `None`, `Open` (eine Frage oder Anfrage, die auf Antwort wartet) oder `Closed`. Er wird beim Schreiben gesetzt (`CommentRequest.Status`). Benutzer mit `Social.Comments.SetStatus` können ihn später ändern, mit `PUT /api/v1/comments/{id}/status` (`SetCommentStatusCommand`) oder beim Bearbeiten des Kommentars.
 
-Apps prüfen Kommentare vor jeder Änderung mit `ValidateComments`; die Prüfung sieht Aktion, Entität, Text, Status und Werte, und ihr Fehler ist die Antwort (es wird nichts geschrieben):
+`Properties` enthält App-Werte eines Kommentars, etwa eine Referenznummer (höchstens 20, Namen bis 50 und Werte bis 500 Zeichen). Werden sie beim Bearbeiten nicht mitgeschickt, bleiben sie unverändert.
+
+Mit `ValidateComments` prüft eine App Kommentare, bevor sie sich ändern. Die Prüfung bekommt Aktion, Entity, Text, Status und Werte. Gibt sie einen Fehler zurück, ist er die Antwort, und es wird nichts geschrieben:
 
 ```csharp
 services.AddCoworkeeSocial(social => social
@@ -48,21 +52,21 @@ services.AddCoworkeeSocial(social => social
             : null));
 ```
 
-Jedes Hinzufügen, Bearbeiten, Ändern des Status und Löschen löst das Domain-Event `CommentChanged(CommentId, EntityType, EntityId, Status, Action)` aus. Es läuft über die Outbox, ein `IDomainEventHandler<CommentChanged>` läuft also nach dem Commit, als der Benutzer, der die Änderung gemacht hat, und liest den Thread, wie er jetzt ist: Ein Angebot geht auf *Anfrage*, solange einer seiner Kommentare Open ist, sonst zurück.
+Jedes Hinzufügen, Bearbeiten, Löschen und jede Änderung des Status löst das Domain-Event `CommentChanged(CommentId, EntityType, EntityId, Status, Action)` aus. Es geht über die Outbox, ein `IDomainEventHandler<CommentChanged>` läuft also nach dem Commit, als der Benutzer, der die Änderung gemacht hat, und liest den aktuellen Thread. Damit kannst du zum Beispiel ein Angebot auf *Anfrage* setzen, solange einer seiner Kommentare Open ist, und sonst zurück.
 
 ## Tags
 
-Jeder Entitätstyp hat pro Mandant eine eigene Tag-Sammlung. Namen werden ohne Beachtung der Groß-/Kleinschreibung verglichen; Speichern ersetzt die Tags einer Entität. `GET /api/v1/tags/{entityType}/entities?tag=red` liefert die Ids der getaggten Entitäten, für Filter.
+Jeder Entity-Typ hat pro Mandant eine eigene Tag-Sammlung. Namen werden ohne Beachtung der Groß-/Kleinschreibung verglichen. Speichern ersetzt die Tags einer Entity. Für Filter liefert `GET /api/v1/tags/{entityType}/entities?tag=red` die Ids der getaggten Entities.
 
 ## Bewertungen
 
-Eine Bewertung mit 1 bis 5 Sternen pro Benutzer und Entität; eine zweite ersetzt die erste. Die Zusammenfassung enthält Durchschnitt, Anzahl und die eigene Bewertung.
+Jeder Benutzer kann einer Entity eine Bewertung mit 1 bis 5 Sternen geben; eine zweite ersetzt die erste. Die Zusammenfassung enthält den Durchschnitt, die Anzahl und die eigene Bewertung des Benutzers.
 
 ## Reaktionen
 
-Jeder Benutzer kann mehrere Emojis an eine Entität setzen, jedes einmal; dasselbe Emoji noch einmal nimmt es zurück (höchstens 20 pro Benutzer und Entität). Reaktionen listen die Benutzer pro Emoji, die erste Reaktion zuerst, und ändern sich live über das Topic `reactions:{entityType}:{entityId}` (`SocialTopics.Reactions`).
+Jeder Benutzer kann mehrere Emojis an eine Entity setzen, jedes davon einmal. Wer noch einmal mit demselben Emoji reagiert, entfernt es wieder (höchstens 20 pro Benutzer und Entity). Reaktionen listen die Benutzer pro Emoji auf, die erste Reaktion zuerst, und ändern sich live über das Topic `reactions:{entityType}:{entityId}` (`SocialTopics.Reactions`).
 
-`CommentReactions()` schaltet sie für die Kommentare jedes Entitätstyps mit Kommentaren frei, Entitätstyp `Social.Comment` (`SocialReactions.Comment`) mit der Id des Kommentars. Wer die Kommentare einer Entität sehen oder schreiben darf, darf dort Reaktionen sehen oder setzen, zusätzlich mit den Reaktionsberechtigungen. Der Thread bringt die Reaktionen seiner Kommentare mit, sie ändern sich live über das Kommentar-Topic des Threads und verschwinden, wenn ihr Kommentar gelöscht wird.
+`CommentReactions()` schaltet sie für die Kommentare jedes Entity-Typs mit Kommentaren frei. Der Entity-Typ ist dann `Social.Comment` (`SocialReactions.Comment`) und die Id die des Kommentars. Wer die Kommentare einer Entity sehen oder schreiben darf, darf dort Reaktionen sehen oder setzen, wenn er auch die Berechtigungen für Reaktionen hat. Die Reaktionen werden mit dem Thread geladen, ändern sich live über das Kommentar-Topic des Threads und werden mit ihrem Kommentar gelöscht.
 
 ## Im Client
 
@@ -80,9 +84,19 @@ Oder alles, wofür der Server den Typ freigeschaltet hat, in einer Komponente:
 <CoworkeeSocial EntityType="Products" EntityId="product.Id" ShowComments="false" ReadOnly="true" RatingSize="Size.Small" />
 ```
 
-`CoworkeeSocial` fragt `GET /api/v1/social/{entityType}`, welche Bausteine der Typ hat (`SocialFeaturesDto`, `ISocialApi.GetFeaturesAsync`), und zeigt die, die der Benutzer sehen darf (ihre Ansehen-Berechtigungen, live bei Änderungen der Berechtigungen): Bewertung und Reaktionen in einer Zeile, darunter die Tags, dann die Kommentare unter einer Überschrift. `ShowRating`, `ShowReactions`, `ShowTags`, `ShowComments` und `ShowCommentsTitle` blenden Teile aus; `ReadOnly`, `RatingSize`, `Emojis`, `NewStatus` und `TagsChanged` gehen an die Bausteine, `Class` und `Style` an den Rahmen. Ein Typ ohne Bausteine zeigt nichts. Eine mit `--social` erzeugte App schaltet ihre Beispielprodukte frei und zeigt `CoworkeeSocial` unter jeder Produktzeile (der Umschalter vor der Zeile).
+`CoworkeeSocial` fragt `GET /api/v1/social/{entityType}`, welche Bausteine der Typ hat (`SocialFeaturesDto`, `ISocialApi.GetFeaturesAsync`), und zeigt die, für die der Benutzer die Berechtigung zum Ansehen hat; Änderungen an den Berechtigungen gelten sofort. Bewertung und Reaktionen stehen in einer Zeile, darunter die Tags, dann die Kommentare unter einer Überschrift. Ein Typ ohne Bausteine zeigt nichts.
 
-Die Komponenten fragen den Server, was der Benutzer darf, und blenden Eingaben sonst aus. `CoworkeeReactions` zeigt einen Chip pro Emoji mit Anzahl (die eigenen gefüllt), beim Überfahren, wer reagiert hat, und eine Auswahl mit `SocialReactions.Defaults` (👍 ❤️ 😂 🎉 😮 😢; `Emojis` setzt andere). Mit `CommentReactions()` zeigen die Kommentare dieselbe Zeile unter jedem Kommentar. `CoworkeeComments` zeigt den Status jedes Kommentars, bietet Inhabern von `Social.Comments.SetStatus` ein Status-Menü und gibt neuen Kommentaren den Status `NewStatus` (Standard `None`). `ISocialApi` (`SetCommentStatusAsync`, `AddCommentAsync(entityType, entityId, CommentRequest)`, Reaktionen, Tags, Bewertungen) ruft dieselben Endpunkte aus eigenen Komponenten auf. `CoworkeeTagCloud` zeigt die Tag-Sammlung und macht aus dem gewählten Tag einen OData-Filter für eine Datentabelle:
+- `ShowRating`, `ShowReactions`, `ShowTags`, `ShowComments` und `ShowCommentsTitle` blenden Teile aus.
+- `ReadOnly`, `RatingSize`, `Emojis`, `NewStatus` und `TagsChanged` werden an die Bausteine übergeben, `Class` und `Style` an den Rahmen.
+
+Eine mit `--social` erzeugte App schaltet ihre Beispielprodukte frei und zeigt `CoworkeeSocial` unter jeder Produktzeile (über den Umschalter vor der Zeile).
+
+Die Komponenten fragen den Server, was der Benutzer darf, und blenden Eingaben sonst aus.
+
+- `CoworkeeReactions` zeigt einen Chip pro Emoji mit Anzahl (die eigenen sind gefüllt), beim Überfahren mit der Maus, wer reagiert hat, und eine Auswahl mit `SocialReactions.Defaults` (👍 ❤️ 😂 🎉 😮 😢; `Emojis` setzt andere). Mit `CommentReactions()` erscheint dieselbe Zeile unter jedem Kommentar.
+- `CoworkeeComments` zeigt den Status jedes Kommentars. Benutzer mit `Social.Comments.SetStatus` bekommen ein Status-Menü. Neue Kommentare bekommen den Status `NewStatus` (Standard `None`).
+- `ISocialApi` (`SetCommentStatusAsync`, `AddCommentAsync(entityType, entityId, CommentRequest)`, Reaktionen, Tags, Bewertungen) ruft dieselben Endpunkte aus eigenen Komponenten auf.
+- `CoworkeeTagCloud` zeigt die Tag-Sammlung und macht aus dem gewählten Tag einen OData-Filter für eine Datentabelle:
 
 ```razor
 <CoworkeeTagCloud EntityType="Products" @bind-Filter="_tagFilter" @bind-Filter:after="() => _table.ReloadAsync()" />
@@ -94,22 +108,22 @@ Die Komponenten fragen den Server, was der Benutzer darf, und blenden Eingaben s
 | Baustein | Ansehen | Erstellen | Moderieren |
 |---|---|---|---|
 | Kommentare | `Social.Comments.View` | schreiben, eigene bearbeiten und löschen | jeden Kommentar löschen |
-| Tags | `Social.Tags.View` | Entitäten taggen, neue Tags kommen in die Sammlung | Tag aus der Sammlung entfernen |
+| Tags | `Social.Tags.View` | Entities taggen, neue Tags kommen in die Sammlung | Tag aus der Sammlung entfernen |
 | Bewertungen | `Social.Ratings.View` | bewerten, eigene Bewertung zurücknehmen | jede Bewertung entfernen |
 | Reaktionen | `Social.Reactions.View` | reagieren, eigene Reaktion zurücknehmen | – |
 
 Moderieren schließt Erstellen ein, Erstellen schließt Ansehen ein.
 
-`Social.Comments.SetStatus` (schließt Ansehen ein) ändert den Status jedes Kommentars. Autoren geben einen Status nur beim Schreiben eines Kommentars an (wie in einem Anfrage-Thread); jede spätere Änderung, auch das Wiederöffnen eines geschlossenen Kommentars, braucht `Social.Comments.SetStatus`, beim Bearbeiten wie mit `PUT /api/v1/comments/{id}/status`.
+Mit `Social.Comments.SetStatus` (schließt Ansehen ein) darf ein Benutzer den Status jedes Kommentars ändern. Autoren können einen Status nur beim Schreiben eines Kommentars angeben (wie in einem Anfrage-Thread). Jede spätere Änderung braucht `Social.Comments.SetStatus`, auch das Wiederöffnen eines geschlossenen Kommentars, beim Bearbeiten ebenso wie mit `PUT /api/v1/comments/{id}/status`.
 
 ## Grenzen
 
 | | |
 |---|---|
 | Kommentar | Text 4.000 Zeichen; `Properties` höchstens 20, Namen 50 und Werte 500 Zeichen |
-| Tags | 50 je Entität, Namen 50 Zeichen |
-| Reaktionen | 20 je Benutzer und Entität, ein Emoji 16 Zeichen |
-| Entitätstyp | Name 100 Zeichen |
+| Tags | 50 je Entity, Namen 50 Zeichen |
+| Reaktionen | 20 je Benutzer und Entity, ein Emoji 16 Zeichen |
+| Entity-Typ | Name 100 Zeichen |
 
 ## Personenbezogene Daten
 
@@ -125,6 +139,6 @@ Der Export personenbezogener Daten hat einen Abschnitt `social` mit den Kommenta
 | `PUT /api/v1/comments/{id}/status` | den Status setzen mit `{ "status" }` (`Social.Comments.SetStatus`) |
 | `GET /api/v1/tags/{entityType}` | Tag-Wolke mit Anzahl |
 | `DELETE /api/v1/tags/{entityType}?tag=` | Tag aus der Sammlung entfernen |
-| `GET/PUT /api/v1/tags/{entityType}/{entityId}` | Tags einer Entität / ersetzen mit `{ "tags": [...] }` |
+| `GET/PUT /api/v1/tags/{entityType}/{entityId}` | Tags einer Entity / ersetzen mit `{ "tags": [...] }` |
 | `GET/PUT/DELETE /api/v1/ratings/{entityType}/{entityId}` | Zusammenfassung / bewerten mit `{ "stars" }` / zurücknehmen (`?userId=` für Moderatoren) |
 | `GET/POST /api/v1/reactions/{entityType}/{entityId}` | Reaktionen mit den Reagierenden / eigene umschalten mit `{ "emoji" }` |

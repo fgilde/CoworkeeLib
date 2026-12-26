@@ -1,6 +1,6 @@
 # Extended attributes
 
-`Coworkee.ExtendedAttributes` lets users attach free key/value pairs to any entity without a schema change. A value is text, a decimal, a date or JSON; attributes can be grouped, described, carry an external id and be switched off.
+With `Coworkee.ExtendedAttributes`, users can add key/value pairs of their own to any entity without a schema change. A value is text, a decimal, a date or JSON. An attribute can have a group, a description and an external id, and it can be switched off.
 
 ![Attributes of a document](../assets/screenshots/extended-attributes.png){ .shot }
 
@@ -15,7 +15,7 @@ public sealed class MyAppDocumentsModule : CoworkeeModule
 }
 ```
 
-`AddExtendedAttributes<T>(entityType, viewPermission, editPermission)` registers the entity under a name (`"Documents"`) with the permission to read and the one to change its attributes. Attributes belong to a row by its `Guid Id`; an entity keyed otherwise is refused at registration. Attributes live in the table `cw.ExtendedAttributes` (one row per key, unique per tenant, entity type, entity and key); add a migration when you turn the module on.
+`AddExtendedAttributes<T>(entityType, viewPermission, editPermission)` registers the entity under a name (`"Documents"`), with one permission for reading its attributes and one for changing them. Attributes belong to a row through its `Guid Id`; an entity with another kind of key is refused at registration. The attributes are stored in the table `cw.ExtendedAttributes`, one row per key, unique per tenant, entity type, entity and key. Add a migration when you turn the module on.
 
 ## In the client
 
@@ -23,19 +23,19 @@ public sealed class MyAppDocumentsModule : CoworkeeModule
 <ExtendedAttributesEditor EntityType="Documents" EntityId="document.Id" />
 ```
 
-or as a dialog from a table row:
+Or open it as a dialog from a table row:
 
 ```csharp
 await ExtendedAttributesDialog.ShowAsync(Dialogs, L["Attributes"], "Documents", document.Id);
 ```
 
-Both take `ReadOnly`; the editor reports the saved list through `Saved`.
+Both have a `ReadOnly` parameter. The editor reports the saved list through `Saved`.
 
 ![The attribute dialog of a document: text, JSON, date and decimal values with group and description, one switched off (Sunset)](../assets/screenshots/extended-attributes-dialog-light.webp){ .shot loading=lazy }
 
 ## In backend code
 
-`IExtendedAttributes` (scoped) reads and writes single attributes from the app's own code: a handler, a background job, an import.
+`IExtendedAttributes` (scoped) reads and writes single attributes from the app's own code, for example in a handler, a background job or an import.
 
 ```csharp
 internal sealed class ShipDocumentHandler(CoworkeeDbContext db, IExtendedAttributes attributes)
@@ -57,7 +57,7 @@ internal sealed class ShipDocumentHandler(CoworkeeDbContext db, IExtendedAttribu
 }
 ```
 
-Every method also takes the type and id instead of the entity: `GetAsync<int>(typeof(Document), id, "Pages")`. `GetAllAsync` returns every attribute of an entity by key, with group, description and `IsActive`; `GetValue<T>()` converts one of them:
+Instead of the entity you can also pass its type and id: `GetAsync<int>(typeof(Document), id, "Pages")`. `GetAllAsync` returns all attributes of an entity by key, with group, description and `IsActive`; `GetValue<T>()` converts one of them:
 
 ```csharp
 var all = await attributes.GetAllAsync(document, cancellationToken);
@@ -74,7 +74,7 @@ var colors = await attributes.GetManyAsync<string>(typeof(Document), documents.S
 var rows = documents.Select(d => new DocumentRow(d.Id, d.Title, colors.GetValueOrDefault(d.Id)));
 ```
 
-Outside the pipeline (a background job, a hosted service) the work needs a scope, a tenant and a save of its own:
+Outside the pipeline (in a background job or a hosted service) you need your own scope and tenant, and you have to save yourself:
 
 ```csharp
 using var actor = CurrentUserScope.BeginSystem(tenantId);
@@ -84,9 +84,9 @@ await attributes.SetAsync(typeof(Document), documentId, "Checked", true, cancell
 await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
 ```
 
-or send a command through `ISystemDispatcher`, whose pipeline saves.
+Or send a command through `ISystemDispatcher`; its pipeline saves for you.
 
-How a value is stored, by its type at runtime:
+The type of a value at runtime decides how it is stored:
 
 | Value | Column (`Type`) | Read back as |
 |---|---|---|
@@ -95,16 +95,16 @@ How a value is stored, by its type at runtime:
 | `DateTimeOffset`, `DateTime`, `DateOnly` | `DateTime` (in UTC; a `DateTime` without a kind counts as UTC) | `DateTimeOffset`, `DateTime` (UTC), `DateOnly` |
 | `bool`, `Guid`, enums, records, lists, everything else | `Json` (System.Text.Json, web defaults: camelCase) | the type through `JsonSerializer.Deserialize<T>` |
 
-- No permission check and no lookup of the row: it is the app's code, not a user's request. Rows of other tenants are not visible (the tenant filter applies) and new attributes get the current tenant on save.
-- Keys are trimmed, at most 100 characters, case does not count; `SetAsync` keeps the stored spelling, group, description and `IsActive` of an existing key. `null` removes the key.
-- Writes go through the change tracker of the scope's `DbContext`: audited like any other row, nothing is written until the unit of work saves. `GetAsync` and `GetAllAsync` see the changes of the same unit of work before the save; `GetManyAsync` reads saved values.
-- An entity type registered without `AddExtendedAttributes<T>` throws `InvalidOperationException`; a stored value that does not convert to `T` throws as well.
+- `IExtendedAttributes` checks no permissions and does not look up the row, because it is called by the app's code and not by a user's request. Rows of other tenants are not visible (the tenant filter applies), and new attributes get the current tenant when they are saved.
+- Keys are trimmed, can have at most 100 characters and are not case-sensitive. For an existing key, `SetAsync` keeps the stored spelling, group, description and `IsActive`. `null` removes the key.
+- Writes go through the change tracker of the scope's `DbContext`. They are audited like any other row, and nothing is written until the unit of work saves. `GetAsync` and `GetAllAsync` see changes of the same unit of work before the save; `GetManyAsync` reads saved values only.
+- For an entity type that was not registered with `AddExtendedAttributes<T>`, the methods throw `InvalidOperationException`. They also throw when a stored value cannot be converted to `T`.
 
 ## Rules
 
-- The entity is looked up through its OData set when it has one (its permission and row filters, `IODataEntityFilter<T>`), otherwise through its `DbContext`; tenant filters and soft delete apply. A row the user cannot see has no attributes for him (`404`), also another tenant's.
-- Reading needs the view permission, saving the edit permission (`403` otherwise); an unknown entity type answers `404`.
-- Saving replaces the whole list: keys missing from it are deleted. A key may appear once (case does not count), JSON values must be valid JSON; only the value of the chosen `Type` (`Text`, `Decimal`, `DateTime`, `Json`) is kept.
+- If the entity has an OData set, it is looked up through that set, with the set's permission and row filters (`IODataEntityFilter<T>`); otherwise through its `DbContext`. Tenant filters and soft delete apply. For a row the user cannot see, including a row of another tenant, the answer is `404`.
+- Reading requires the view permission, saving the edit permission; without it the answer is `403`. An unknown entity type answers `404`.
+- Saving replaces the whole list: keys that are missing from it are deleted. Each key may appear only once (upper and lower case count as the same), and JSON values must be valid JSON. Only the value of the chosen `Type` (`Text`, `Decimal`, `DateTime`, `Json`) is kept.
 
 | Field | Limit |
 |---|---|

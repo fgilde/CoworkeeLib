@@ -1,6 +1,6 @@
 # Elsa-Workflows
 
-`Coworkee.Workflows.Elsa` hostet [Elsa Workflows 3](https://elsa-workflows.github.io/elsa-documentation/) (MIT, 3.9 mit Builds für .NET 10) in der API einer Coworkee-App. Nimm es, wenn Administratoren lang laufende Abläufe selbst bauen sollen, über die im Code deklarierten Zustände und Genehmigungen von [Workflows und Genehmigungen](workflows.md) hinaus: „Wenn ein Produkt genehmigt ist, zwei Tage warten, die offenen Bestellungen abfragen und den Vertrieb benachrichtigen."
+`Coworkee.Workflows.Elsa` hostet [Elsa Workflows 3](https://elsa-workflows.github.io/elsa-documentation/) (MIT, 3.9 mit Builds für .NET 10) in der API einer Coworkee-App. Verwende es, wenn Administratoren lang laufende Abläufe selbst bauen sollen, über die Zustände und Genehmigungen hinaus, die du mit [Workflows und Genehmigungen](workflows.md) im Code deklarierst. Ein Beispiel: „Wenn ein Produkt genehmigt ist, zwei Tage warten, die offenen Bestellungen abfragen und den Vertrieb benachrichtigen.“
 
 ```csharp
 [DependsOn(typeof(MyAppDatabaseModule), typeof(CoworkeeWorkflowsElsaModule))]
@@ -11,47 +11,57 @@ Nimm es nur in den API-Host auf: Elsa startet dort seine eigenen Hintergrunddien
 
 ## Was es einrichtet
 
-- **Datenbank**: Elsas Workflow-Definitionen und Laufzeittabellen liegen in der Datenbank der App (Postgres, SQL Server oder SQLite, dieselbe Verbindung wie die App) mit Elsas eigenen Migrationen, die beim Start der API laufen. `Coworkee:Workflows:Elsa:ConnectionString` legt sie woanders ab.
-- **API**: Elsas REST-API unter `/api/elsa`, erreichbar über den BFF wie der Rest der API. Nur angemeldete Benutzer des System-Mandanten mit der Berechtigung `Workflows.Elsa.Manage` kommen durch (Definitionen und Instanzen sind global: ein Administrator eines anderen Mandanten würde ändern oder ausführen, wovon alle Mandanten abhängen); Elsas eigene Benutzer und Rollen werden nicht verwendet. Elsas Endpunkte fehlen im OpenAPI-Dokument und in den SDKs der App, und die Validierungsfehler der App behalten ihre Eigenschaftsnamen (`Brand.Name`).
+- **Datenbank**: Elsas Workflow-Definitionen und Laufzeittabellen liegen in der Datenbank der App (Postgres, SQL Server oder SQLite, dieselbe Verbindung wie die App). Elsas eigene Migrationen legen sie beim Start der API an. Mit `Coworkee:Workflows:Elsa:ConnectionString` verwendest du eine andere Datenbank.
+- **API**: Elsas REST-API liegt unter `/api/elsa`, erreichbar über den BFF wie der Rest der API.
+    - Zugriff haben nur angemeldete Benutzer des System-Mandanten mit der Berechtigung `Workflows.Elsa.Manage`. Definitionen und Instanzen sind global, ein Administrator eines anderen Mandanten würde also ändern oder ausführen, wovon alle Mandanten abhängen. Elsas eigene Benutzer und Rollen werden nicht verwendet.
+    - Elsas Endpunkte fehlen im OpenAPI-Dokument und in den SDKs der App, und die Validierungsfehler der App behalten ihre Eigenschaftsnamen (`Brand.Name`).
 - **Workflows im Code**: `services.AddWorkflow<MyWorkflow>()` registriert einen in C# geschriebenen Workflow.
-- **Timer**: Elsas *Delay*, *Timer*, *Cron* und *Start at* laufen als Jobs des Hangfire der App, einmal, wie viele API-Instanzen auch laufen (siehe [Timer](#timer)).
-- **Schalter**: Jeder Workflow lässt sich ab- und einschalten, auf der Seite *Automatisierte Workflows* und in Elsa Studio; ein abgeschalteter Workflow bleibt nach einem Neustart aus (siehe [Workflows ein- und ausschalten](#workflows-ein-und-ausschalten)).
+- **Timer**: Elsas *Delay*, *Timer*, *Cron* und *Start at* laufen als Hangfire-Jobs der App. Jeder läuft nur einmal, egal wie viele API-Instanzen es gibt (siehe [Timer](#timer)).
+- **Schalter**: Du kannst jeden Workflow aus- und einschalten, auf der Seite *Automatisierte Workflows* und in Elsa Studio. Ein ausgeschalteter Workflow bleibt nach einem Neustart aus (siehe [Workflows ein- und ausschalten](#workflows-ein-und-ausschalten)).
 
 ## Aktivitäten und Trigger
 
 | Aktivität | Kategorie *Coworkee* |
 |---|---|
-| **Workflow state reached** (Trigger) | startet oder setzt fort, wenn der Workflow einer Entität einen Zustand erreicht, z. B. `Products` erreicht `Approved`; liefert die Id der Entität und den Benutzer |
-| **Entity changed** (Trigger) | startet, wenn eine Entität eines beobachteten Typs angelegt, geändert oder gelöscht wird, auch Zeilen überwachter fremder Sets |
-| **Signal received** (Trigger) | startet, wenn die App ein Signal sendet (`booking.created`); weiter hinten im Workflow wartet es auf das Signal, mit gesetzter *Entity id* nur auf das einer Entität (siehe [Signale](#signale)) |
-| **Wait for approval** | wartet auf die Entscheidung über die Genehmigung der Entität und geht mit *Approved*, *Rejected* oder *Expired* weiter |
-| **Run transition** | führt einen Übergang des Entitäts-Workflows als Benutzer aus; die Bedingungen gelten |
-| **Send command** | schickt einen beliebigen Befehl oder eine Abfrage der App über den Dispatcher als Benutzer (`RunTransitionCommand`, ein eigenes `CreateOrderCommand`, ...), mit dessen Berechtigungen, Validierung und Unit of Work; das Ergebnis kommt als JSON zurück |
+| **Workflow state reached** (Trigger) | startet oder setzt fort, wenn der Workflow einer Entity einen Zustand erreicht, z. B. `Products` erreicht `Approved`; liefert die Id der Entity und den Benutzer |
+| **Entity changed** (Trigger) | startet, wenn eine Entity eines beobachteten Typs angelegt, geändert oder gelöscht wird, auch bei Zeilen beobachteter externer Sets |
+| **Signal received** (Trigger) | startet, wenn die App ein Signal sendet (`booking.created`); weiter hinten im Workflow wartet es auf das Signal, mit gesetzter *Entity id* nur auf das einer Entity (siehe [Signale](#signale)) |
+| **Wait for approval** | wartet auf die Entscheidung über die Genehmigung der Entity und geht mit *Approved*, *Rejected* oder *Expired* weiter |
+| **Run transition** | führt einen Übergang des Workflows einer Entity als Benutzer aus; die Bedingungen gelten |
+| **Send command** | schickt einen beliebigen Command oder eine Query der App über den Dispatcher als Benutzer (`RunTransitionCommand`, ein eigenes `CreateOrderCommand`, ...), mit dessen Berechtigungen, Validierung und Unit of Work; das Ergebnis kommt als JSON zurück |
 | **Notify** | benachrichtigt Benutzer und die Mitglieder einer Rolle, in der App und per Mail, wie jeder es für den Benachrichtigungstyp gewählt hat (*Notification type*, Standard `workflow`) |
-| **Query OData** | liest eine OData-Entitätsmenge der App, z. B. `Products` mit `$filter=Rate gt 100` |
+| **Query OData** | liest ein OData-Set der App, z. B. `Products` mit `$filter=Rate gt 100` |
 
 Elsas Kategorie *Scheduling* ergänzt **Delay** (eine Zeitspanne warten), **Timer** (in jedem Intervall starten oder weitergehen), **Cron** (nach einem Cron-Ausdruck) und **Start at** (zu einem Zeitpunkt).
 
-*Run as* ist der Benutzer, als der eine Aktivität handelt; leer bleibt es der Benutzer, dessen Aktion den Workflow gestartet hat, oder das letzte Signal, die letzte Entscheidung oder Änderung, die ihn weitergebracht hat, so wie die App ihn angemeldet hat: Jeder Start und jedes Fortsetzen stempelt die Instanz mit Benutzer, Mandant und Imitierendem des angemeldeten Auslösers (ein Timer behält den Stempel). Die Eingabe des Workflows bestimmt nie, als wer eine Aktivität handelt, was auch immer an Elsas Execute-API geschickt wird. *Run as* nimmt nur aktive Benutzer des Mandanten der Instanz; eine Instanz ohne Mandant (ein Timer hat sie gestartet) darf als jeder aktive Benutzer laufen, deshalb entwerfen nur die Administratoren des System-Mandanten Workflows. Wurde der Benutzer, der die Instanz bewegt hat, inzwischen deaktiviert, benachrichtigt *Notify* als System im Mandanten der Instanz (mit einer Warnung im Log), *Run transition* und *Send command* lehnen ab. Ein Workflow, den ein Timer gestartet hat, hat keinen Benutzer: Setz dort *Run as*.
+*Run as* ist der Benutzer, als der eine Aktivität handelt. Lässt du es leer, ist es der Benutzer, dessen Aktion den Workflow gestartet hat oder dessen Signal, Entscheidung oder Änderung ihn zuletzt weitergebracht hat. Bei jedem Start und jedem Fortsetzen werden an der Instanz Benutzer, Mandant und imitierender Benutzer festgehalten, so wie die App sie authentifiziert hat (ein Timer behält die festgehaltenen Werte). Die Eingabe des Workflows bestimmt nie, als wer eine Aktivität handelt, egal was an Elsas Execute-API geschickt wird.
 
-Entitätstypen, deren Änderungen Workflows starten, werden ausdrücklich freigeschaltet:
+- *Run as* akzeptiert nur aktive Benutzer des Mandanten der Instanz. Eine Instanz ohne Mandant (ein Timer hat sie gestartet) darf als jeder aktive Benutzer laufen, deshalb entwerfen nur die Administratoren des System-Mandanten Workflows.
+- Wurde der Benutzer, der die Instanz weitergebracht hat, inzwischen deaktiviert, benachrichtigt *Notify* als System im Mandanten der Instanz (mit einer Warnung im Log), und *Run transition* und *Send command* lehnen ab.
+- Ein Workflow, den ein Timer gestartet hat, hat keinen Benutzer: Setze dort *Run as*.
+
+Entity-Typen, deren Änderungen Workflows starten, schaltest du ausdrücklich frei:
 
 ```csharp
 services.AddCoworkeeElsa(elsa => elsa.Watch<Product>("Products"));
 ```
 
-`Watch<T>` nimmt auch Sets, die ein anderes System schreibt (ein Typ der eigenen Datenbank der App startet den Trigger nur aus ihren Speicherungen, eine Überwachung darauf fügt nichts hinzu): Ein mit [`AddRealtimeWatch<T>`](realtime.md#anderungen-an-entities) überwachtes Set (etwa die Lagerartikel eines ERP) startet *Entity changed* mit *Created* oder *Updated* für jede Zeile, die die Überwachung geändert findet, gelesen auch, wenn keine Seite dem Set folgt, einmal, wie viele Instanzen die Änderung auch finden. Die Zeilen brauchen einen Guid-Schlüssel.
+Du kannst `Watch<T>` auch für Sets verwenden, die ein anderes System schreibt, etwa die Lagerartikel eines ERP. Beobachte das Set dafür zusätzlich mit [`AddRealtimeWatch<T>`](realtime.md#anderungen-an-entities). *Entity changed* startet dann mit *Created* oder *Updated* für jede Zeile, die dabei als geändert erkannt wird. Das Set wird auch gelesen, wenn es keine Seite geöffnet hat, und der Trigger startet nur einmal, egal wie viele Instanzen die Änderung finden. Die Zeilen brauchen einen Guid-Schlüssel. Bei einem Typ aus der eigenen Datenbank der App startet der Trigger nur, wenn die App speichert, und ein `AddRealtimeWatch` darauf ändert nichts.
 
 ```csharp
 services.AddRealtimeWatch<StockItem>(ErpPermissions.StockItems.View, watch => watch.ChangedAt(s => s.UpdatedAtUtc));
 services.AddCoworkeeElsa(elsa => elsa.Watch<StockItem>("StockItems"));
 ```
 
-Als Trigger starten *Workflow state reached* und *Entity changed* bei einem Übergang oder einer Änderung jedes Mandanten, und der Workflow läuft in diesem Mandanten. Weiter hinten im Workflow warten sie nur auf einen Übergang oder eine Änderung des eigenen Mandanten der Instanz. Wartende Instanzen, die vor dem Update einer App auf diese Version entstanden, werden beim Start der API dem Mandanten ihrer Instanz zugeordnet (in Portionen, einmal, egal welche Instanz es tut); eine, deren Mandant sich nicht bestimmen lässt, bleibt wie sie war und wird als Warnung protokolliert: Sie geht bei einem Übergang oder einer Änderung jedes Mandanten weiter, bis sie endet.
+Als Trigger starten *Workflow state reached* und *Entity changed* bei einem Übergang oder einer Änderung jedes Mandanten, und der Workflow läuft in diesem Mandanten. Weiter hinten im Workflow warten sie nur auf einen Übergang oder eine Änderung des eigenen Mandanten der Instanz.
 
-Die Trigger werden nach dem Commit über die Outbox versorgt: Übergänge und Entscheidungen (die Domain-Events des Workflow-Moduls) und die Änderungen beobachteter Entitäten, die in derselben Transaktion in die Outbox geschrieben werden. Nichts geht verloren, wenn Elsa beschäftigt ist, und ein scheiternder Workflow rollt die Änderung des Benutzers nicht zurück. Eine Instanz, die mit *Workflow state reached*, *Entity changed*, *Wait for approval* oder *Signal received* wartet, geht nur mit dem weiter, was geschieht, während sie wartet: ein Übergang, eine Änderung, eine Entscheidung oder ein Signal, auf das keine Instanz wartete, setzt keine Instanz fort, die erst danach zu warten beginnt (Elsas Bookmark-Queue hielte es zehn Minuten fest und setzte eine solche Instanz sofort fort). Es bleibt nur eine Minute in der Queue, für eine Instanz, die schon vorher zu warten begann, deren Lauf das Warten aber noch nicht gespeichert hatte, z. B. ein Signal, das die App sendet, während der Workflow, der gleich darauf wartet, noch läuft.
+Wartepunkte, die vor dem Update einer App auf diese Version entstanden, werden beim Start der API dem Mandanten ihrer Instanz zugeordnet (in Portionen, jeder Wartepunkt nur einmal, egal wie viele Instanzen starten). Lässt sich der Mandant nicht bestimmen, bleibt der Wartepunkt, wie er war, und eine Warnung wird protokolliert: Er geht bei einem Übergang oder einer Änderung jedes Mandanten weiter, bis er endet.
 
-**Query OData** ruft den eigenen OData-Endpunkt der App über HTTP mit einem persönlichen API-Schlüssel eines Dienstbenutzers auf, es gelten also dessen Berechtigungen:
+Die Trigger werden nach dem Commit über die Outbox ausgelöst. Sie reagieren auf Übergänge und Entscheidungen (die Domain-Events des Workflow-Moduls) und auf Änderungen beobachteter Entities, die in derselben Transaktion in die Outbox geschrieben werden. Nichts geht verloren, wenn Elsa beschäftigt ist, und ein fehlschlagender Workflow rollt die Änderung des Benutzers nicht zurück.
+
+Eine Instanz, die mit *Workflow state reached*, *Entity changed*, *Wait for approval* oder *Signal received* wartet, geht nur mit dem weiter, was geschieht, während sie wartet. Ein Übergang, eine Änderung, eine Entscheidung oder ein Signal, auf das kein Workflow gewartet hat, setzt keine Instanz fort, die erst danach zu warten beginnt. (Elsas Bookmark-Queue würde es zehn Minuten aufheben und eine solche Instanz sofort fortsetzen.) Es bleibt nur eine Minute in der Queue, für eine Instanz, die schon wartet, deren Warten aber noch nicht gespeichert ist. Das kommt zum Beispiel vor, wenn die App ein Signal sendet, während der Workflow, der gleich darauf warten wird, noch läuft.
+
+**Query OData** ruft den eigenen OData-Endpunkt der App über HTTP mit einem persönlichen API-Schlüssel eines Dienstbenutzers auf, deshalb gelten dessen Berechtigungen:
 
 | Einstellung | |
 |---|---|
@@ -60,13 +70,16 @@ Die Trigger werden nach dem Commit über die Outbox versorgt: Übergänge und En
 
 ## Trigger im Designer
 
-Ein in Elsa Studio gezeichneter Workflow startet mit den Coworkee-Triggern wie einer in C#; drei Dinge entscheiden, ob er es tut:
+Ein in Elsa Studio gezeichneter Workflow startet mit den Coworkee-Triggern wie einer in C#. Drei Dinge entscheiden, ob er startet:
 
-- **Der Start**: Der erste Trigger, der auf ein Flowchart gezogen wird, ist sein Start (Studio setzt *Trigger workflow* auf dem Tab *Common* der Aktivität). Ein Trigger ohne den Haken wartet nur, wenn der Workflow ihn erreicht; nichts startet den Workflow. In JSON an die API ist das `"customProperties": { "canStartWorkflow": true }` an der Aktivität.
-- **Die Namen**: *Entity type* von *Entity changed* ist genau der Name aus `Watch<T>("Products")`, von *Workflow state reached* der Name aus `AddCoworkeeWorkflows` (`workflows.Entity<Product>("Products", ...)`), *State* der Name des Zustands; Groß- und Kleinschreibung zählen. Ein leeres *Action* bedeutet *Created*.
-- **Die Beobachtung**: *Entity changed* startet nur für Typen, die die App mit `AddCoworkeeElsa(e => e.Watch<T>(...))` beobachtet. Ein Typ, den niemand beobachtet, ändert sich für Elsa nie: Das Veröffentlichen eines solchen Workflows schreibt die Warnung *Entity changed in the workflow ... names the entity type '...', which no AddCoworkeeElsa(e => e.Watch&lt;T&gt;(...)) watches* ins Log.
+- **Der Start**: Der erste Trigger, den du auf ein Flowchart ziehst, ist sein Start (Studio setzt den Haken *Trigger workflow* auf dem Reiter *Common* der Aktivität). Ein Trigger ohne den Haken startet den Workflow nicht; er wartet nur, wenn der Workflow ihn erreicht. In JSON an die API ist das `"customProperties": { "canStartWorkflow": true }` an der Aktivität.
+- **Die Namen**: Groß- und Kleinschreibung zählen.
+    - *Entity type* von *Entity changed* ist genau der Name aus `Watch<T>("Products")`.
+    - *Entity type* von *Workflow state reached* ist der Name aus `AddCoworkeeWorkflows` (`workflows.Entity<Product>("Products", ...)`), und *State* ist der Name des Zustands.
+    - Ein leeres *Action* bedeutet *Created*.
+- **Die Beobachtung**: *Entity changed* startet nur für Typen, die die App mit `AddCoworkeeElsa(e => e.Watch<T>(...))` beobachtet. Für jeden anderen Typ erfährt Elsa nichts von Änderungen. Veröffentlichst du einen solchen Workflow, steht im Log die Warnung *Entity changed in the workflow ... names the entity type '...', which no AddCoworkeeElsa(e => e.Watch&lt;T&gt;(...)) watches*.
 
-Der Workflow muss veröffentlicht sein (der Schalter auf *Automatisierte Workflows* an). Die Seite listet seine laufenden Instanzen; eine, die mit einem Fehler endete, steht dort auch. Ein über die API gespeicherter Workflow sieht so aus (ein Flowchart mit *Entity changed* und *Notify*, Eingaben als Literale):
+Der Workflow muss veröffentlicht sein (sein Schalter auf *Automatisierte Workflows* ist an). Diese Seite zeigt auch seine laufenden Instanzen und die mit einem Fehler beendeten. Ein über die API gespeicherter Workflow sieht so aus (ein Flowchart mit *Entity changed* und *Notify*, Eingaben als Literale):
 
 ```json
 {
@@ -98,13 +111,32 @@ Der Workflow muss veröffentlicht sein (der Schalter auf *Automatisierte Workflo
 
 ## Mehrere Instanzen
 
-Elsa nimmt Sperren für seine Migrationen, für das Indizieren der Trigger und für das Fortsetzen und Verteilen von Instanzen. Coworkee gibt sie an die [verteilte Sperre](background-jobs.md#nur-eine-instanz-gleichzeitig) der App weiter (`IDistributedLock`): ein Advisory Lock unter Postgres, ein Application Lock unter SQL Server, unter SQLite eine Dateisperre im Temp-Ordner, oder Redis mit `Coworkee:DistributedLock:Provider` = `Redis`. So gelten die Sperren über alle Replikate der API, und Elsa schreibt nichts unterhalb des Ordners der App: Elsas eigener Standard, eine Dateisperre in `App_Data/locks` des Arbeitsverzeichnisses, schlug in einem Container fehl, der als Benutzer ohne Root-Rechte läuft (`/app` ist nicht beschreibbar; die .NET-Images laufen als `app`), und dann legte Elsa keine seiner Tabellen an und speicherte keinen C#-Workflow. Elsas Migrationen laufen unter dieser Sperre einmal je Start einer Instanz; ein zweites Replikat wartet auf das erste und findet nichts mehr zu migrieren (EF Core nimmt zusätzlich eine eigene Migrationssperre). Apps konfigurieren dafür nichts.
+Elsa verwendet Sperren für seine Migrationen, für das Indizieren der Trigger und für das Fortsetzen und Verteilen von Instanzen. Coworkee nutzt dafür die [verteilte Sperre](background-jobs.md#nur-eine-instanz-gleichzeitig) der App (`IDistributedLock`), deshalb gelten sie über alle Replikate der API:
+
+- Postgres: ein Advisory Lock
+- SQL Server: ein Application Lock
+- SQLite: eine Dateisperre im Temp-Ordner
+- Redis, mit `Coworkee:DistributedLock:Provider` = `Redis`
+
+Du musst dafür nichts konfigurieren. Elsa schreibt außerdem nichts unterhalb des Ordners der App. Elsas eigener Standard ist eine Dateisperre in `App_Data/locks` des Arbeitsverzeichnisses. Sie schlug in einem Container fehl, der als Benutzer ohne Root-Rechte läuft (`/app` ist nicht beschreibbar; die .NET-Images laufen als `app`), und dann legte Elsa keine seiner Tabellen an und speicherte keinen C#-Workflow.
+
+Elsas Migrationen laufen unter dieser Sperre einmal je Start einer Instanz. Ein zweites Replikat wartet auf das erste und findet nichts mehr zu migrieren (EF Core verwendet zusätzlich eine eigene Migrationssperre).
 
 ## Timer
 
-*Delay*, *Timer*, *Cron* und *Start at* sind Hangfire-Jobs der App ([Hintergrundjobs](background-jobs.md)) in ihrem gemeinsamen Job-Speicher: Ein Timer ist ein Job, egal welche API-Instanz ihn geplant hat, und läuft auf den Instanzen, die Jobs abarbeiten. Jede Instanz plant beim Start alle Timer neu (so stellt Elsa sie wieder her); unter der [verteilten Sperre](background-jobs.md#nur-eine-instanz-gleichzeitig) bleibt ein Timer, dessen Job noch wartet, unberührt, und ein einmaliger Timer, der für seinen Zeitpunkt schon lief, wird nicht neu geplant, sodass Neustarts und mehrere Replikate ihn nicht doppelt ausführen. Nur der Job, auf den ein Timer zeigt, läuft: Ein Job, den Hangfire wiederholt, nachdem sein Nachfolger geplant ist, ein im Dashboard erneut eingereihter Job und der Job eines inzwischen abgemeldeten Timers tun nichts (ein fehlgeschlagener Lauf wird von Hangfire wie jeder Job wiederholt). Der Timer eines Triggers startet seinen Workflow nur, solange diese Version veröffentlicht ist; Elsas Anfragen kommen vollständig beim Job an (Eingabe, Eigenschaften, Variablen, Eltern-Instanz, Aktivität). *Cron* ist ein wiederkehrender Hangfire-Job; *Timer* plant beim Lauf den nächsten (nach einer Pause den ersten fälligen Zeitpunkt nach jetzt, kein Schwall verpasster Läufe). Im Hangfire-Dashboard heißen die Jobs `ElsaScheduleJob`.
+*Delay*, *Timer*, *Cron* und *Start at* sind Hangfire-Jobs der App ([Hintergrundjobs](background-jobs.md)) in ihrem gemeinsamen Job-Speicher. Ein Timer ist ein Job, egal welche API-Instanz ihn geplant hat, und läuft auf den Instanzen, die Jobs abarbeiten. Im Hangfire-Dashboard heißen die Jobs `ElsaScheduleJob`. *Cron* ist ein wiederkehrender Hangfire-Job. *Timer* plant bei jedem Lauf den nächsten; nach einer Pause ist das der erste fällige Zeitpunkt nach jetzt, verpasste Läufe werden also nicht nachgeholt.
 
-Elsas Uhr ist der `TimeProvider` der App, eine vorgetäuschte Zeit in Tests bewegt also auch Verzögerungen und Timer. Mit SQLite hält Hangfire die Jobs im Speicher: Wartende Timer gehen bei einem Neustart verloren (nur für die Entwicklung).
+Neustarts und mehrere Replikate führen einen Timer nicht doppelt aus. Jede Instanz plant beim Start alle Timer neu (so stellt Elsa sie wieder her), unter der [verteilten Sperre](background-jobs.md#nur-eine-instanz-gleichzeitig). Ein Timer, dessen Job noch wartet, bleibt unberührt, und ein einmaliger Timer, der für seinen Zeitpunkt schon lief, wird nicht neu geplant.
+
+Es läuft nur der Job, auf den ein Timer zeigt. Diese Jobs tun nichts:
+
+- ein Job, den Hangfire wiederholt, nachdem sein Nachfolger geplant ist
+- ein im Dashboard erneut eingereihter Job
+- der Job eines inzwischen abgemeldeten Timers
+
+Einen fehlgeschlagenen Lauf wiederholt Hangfire wie bei jedem Job. Der Timer eines Triggers startet seinen Workflow nur, solange diese Version noch veröffentlicht ist. Der Job bekommt Elsas Anfragen vollständig (Eingabe, Eigenschaften, Variablen, Eltern-Instanz, Aktivität).
+
+Elsa verwendet den `TimeProvider` der App als Uhr, eine simulierte Zeit in Tests bewegt also auch Verzögerungen und Timer. Mit SQLite speichert Hangfire die Jobs nur im Arbeitsspeicher, und wartende Timer gehen bei einem Neustart verloren (nur für die Entwicklung).
 
 ```csharp
 public sealed class RemindReviewerWorkflow : WorkflowBase
@@ -123,7 +155,7 @@ public sealed class RemindReviewerWorkflow : WorkflowBase
 
 ## Signale
 
-Apps starten und setzen Workflows mit `IWorkflowSignals` aus ihren eigenen Ereignissen fort: eine Buchung wurde angelegt, ein Dokument hochgeladen, ein Alarm ausgelöst. Das Signal geht wie die anderen Trigger mit dem Speichern der Unit of Work über die Outbox, wird also nur gesendet, wenn die Änderung festgeschrieben ist.
+Mit `IWorkflowSignals` starten Apps Workflows aus ihren eigenen Ereignissen und setzen sie fort, zum Beispiel wenn eine Buchung angelegt, ein Dokument hochgeladen oder ein Alarm ausgelöst wurde. Das Signal geht wie die anderen Trigger mit dem Speichern der Unit of Work über die Outbox, wird also nur gesendet, wenn die Änderung festgeschrieben ist.
 
 ```csharp
 internal sealed class CreateBookingHandler(AppDbContext db, IWorkflowSignals signals) : IHandler<CreateBookingCommand, Result<Guid>>
@@ -138,7 +170,7 @@ internal sealed class CreateBookingHandler(AppDbContext db, IWorkflowSignals sig
 }
 ```
 
-*Signal received* mit dem Namen des Signals startet einen Workflow (als Trigger, nur nach dem Namen) und liefert Entitätstyp, Entitäts-Id, die mitgeschickten Daten als JSON und wer gesendet hat. Weiter hinten im Workflow wartet es nur auf Signale des eigenen Mandanten der Instanz (ein Trigger startet den Workflow im Mandanten des Senders); mit gesetzter *Entity id* (etwa einer Variablen aus dem Trigger) nur auf das Signal dieser Entität:
+Als Trigger startet *Signal received* einen Workflow nur nach dem Namen des Signals. Es liefert Entity-Typ, Entity-Id, die mitgeschickten Daten als JSON und wer gesendet hat. Der Workflow startet im Mandanten des Senders. Weiter hinten im Workflow wartet *Signal received* nur auf Signale des eigenen Mandanten der Instanz. Ist *Entity id* gesetzt (zum Beispiel auf eine Variable aus dem Trigger), wartet es nur auf das Signal dieser Entity:
 
 ```csharp
 var bookingId = builder.WithVariable<Guid?>("BookingId", null);
@@ -153,7 +185,7 @@ builder.Root = new Sequence
 };
 ```
 
-Außerhalb eines Befehls (ein Hintergrunddienst, ein Domain-Event-Handler) ruf nach `SendAsync` noch `SaveChangesAsync` auf. Domain-Events werden mit wenigen Zeilen zu Signalen, die der App ebenso wie die anderer Module (etwa die Alarme von Coworkee.Alerts):
+Außerhalb eines Commands (in einem Hintergrunddienst oder einem Domain-Event-Handler) rufst du nach `SendAsync` noch `SaveChangesAsync` auf. Mit wenigen Zeilen machst du Domain-Events zu Signalen, die der App ebenso wie die anderer Module (zum Beispiel die Alarme von Coworkee.Alerts):
 
 ```csharp
 internal sealed class DelaySignals(IWorkflowSignals signals, CoworkeeDbContext db) : IDomainEventHandler<ShipmentDelayed>
@@ -168,26 +200,40 @@ internal sealed class DelaySignals(IWorkflowSignals signals, CoworkeeDbContext d
 
 ## Workflows ein- und ausschalten
 
-*Administration > System > Automatisierte Workflows* (`/admin/workflows`, Berechtigung `Workflows.Elsa.Manage`, nur im System-Mandanten) listet jeden Elsa-Workflow: Name und Beschreibung, ob er in C# geschrieben oder im Designer gezeichnet ist, seine neueste Version (und die veröffentlichte, wenn sie abweicht), die laufenden oder wartenden Instanzen und die mit einem Fehler beendeten, wer ihn zuletzt wann geschaltet hat, einen Schalter und einen Link in Elsa Studio.
+*Administration > System > Automatisierte Workflows* (`/cw/admin/workflows`, Berechtigung `Workflows.Elsa.Manage`, nur im System-Mandanten) listet alle Elsa-Workflows auf. Für jeden zeigt die Seite:
+
+- Name und Beschreibung und ob er in C# geschrieben oder im Designer gezeichnet ist
+- seine neueste Version (und die veröffentlichte, wenn sie abweicht)
+- die laufenden oder wartenden Instanzen und die mit einem Fehler beendeten
+- wer ihn zuletzt geschaltet hat und wann
+- einen Schalter und einen Link zu Elsa Studio
 
 ![Die Seite Automatisierte Workflows auf Deutsch: vier Workflows, drei eingeschaltet, mit ihren Instanzen und wer sie zuletzt geschaltet hat](../assets/screenshots/elsa-workflows-light-de.webp){ .shot loading=lazy }
 
-Ein abgeschalteter Workflow startet keine neuen Instanzen; laufende beenden sich. Schalten ist Elsas eigenes *Veröffentlichen* und *Zurückziehen*: Der Schalter auf der Seite zieht die veröffentlichte Version zurück oder veröffentlicht wieder die Version, die lief, bevor er abgeschaltet wurde (ein neuerer Entwurf bleibt Entwurf; ohne eine solche die neueste Version), und *Publish* und *Retract* in Elsa Studio schalten ihn genauso. Ein wiederholtes Schalten repariert eine Zeile, die ein fehlgeschlagener Versuch zurückließ. Der Zustand liegt in der Datenbank der App (`cw.WorkflowSwitches`, auditiert: Das Audit-Protokoll zeigt, wer was geschaltet hat), denn Elsa speichert C#-Workflows bei jedem Start neu und würde sie wieder veröffentlichen; ein abgeschalteter C#-Workflow bleibt nach einem Neustart oder Deployment aus, auf jeder Instanz. Die Seite aktualisiert sich live für alle, die sie offen haben, nach jedem Veröffentlichen und Zurückziehen, auch aus Studio. Ohne die Tabelle (die Migration fehlt) zeigt die Seite eine Warnung, Schalten wirkt bis zum nächsten Neustart, und Veröffentlichen und Zurückziehen in Studio funktionieren weiter.
+Ein ausgeschalteter Workflow startet keine neuen Instanzen; laufende laufen zu Ende. Der Schalter tut dasselbe wie Elsas eigenes *Veröffentlichen* und *Zurückziehen*, und auch *Publish* und *Retract* in Elsa Studio schalten den Workflow:
 
-![Die Rückfrage, bevor ein Workflow abgeschaltet wird, dunkel](../assets/screenshots/elsa-workflows-switch-off-dark.webp){ .shot loading=lazy }
+- Ausschalten zieht die veröffentlichte Version zurück.
+- Einschalten veröffentlicht wieder die Version, die vorher lief. Ein neuerer Entwurf bleibt Entwurf. Gibt es keine solche Version, wird die neueste veröffentlicht.
+- Hat ein fehlgeschlagener Versuch eine Zeile zurückgelassen, repariert erneutes Schalten sie.
+
+Der Zustand wird in der Datenbank der App gespeichert (`cw.WorkflowSwitches`) und auditiert, das Audit-Log zeigt also, wer was geschaltet hat. Das ist nötig, weil Elsa C#-Workflows bei jedem Start neu speichert und sie wieder veröffentlichen würde. Ein C#-Workflow, den du ausgeschaltet hast, bleibt deshalb nach einem Neustart oder Deployment aus, auf jeder Instanz.
+
+Die Seite aktualisiert sich live für alle, die sie offen haben, nach jedem Veröffentlichen und Zurückziehen, auch aus Studio. Ohne die Tabelle (die Migration fehlt) zeigt die Seite eine Warnung, und das Schalten wirkt nur bis zum nächsten Neustart. Veröffentlichen und Zurückziehen in Studio funktionieren weiter.
+
+![Die Rückfrage, bevor ein Workflow ausgeschaltet wird, dunkel](../assets/screenshots/elsa-workflows-switch-off-dark.webp){ .shot loading=lazy }
 
 | API | |
 |---|---|
 | `GET /api/v1/workflows/elsa/definitions` | die Liste mit der Adresse von Elsa Studio (`GetElsaWorkflowsQuery`) |
-| `PUT /api/v1/workflows/elsa/definitions/{definitionId}/enabled` | `{ "enabled": false }` schaltet ihn ab (`SwitchElsaWorkflowCommand`) |
+| `PUT /api/v1/workflows/elsa/definitions/{definitionId}/enabled` | `{ "enabled": false }` schaltet ihn aus (`SwitchElsaWorkflowCommand`) |
 
-Beides sind Requests des Dispatchers mit `[RequiresPermission(Workflows.Elsa.Manage)]`, also können auch der [Assistent und MCP-Clients](ai.md) Workflows schalten. In der Blazor-App ruft `IElsaWorkflowsApi` sie auf.
+Beides sind Requests des Dispatchers mit `[RequiresPermission(Workflows.Elsa.Manage)]`, deshalb können auch der [Assistent und MCP-Clients](ai.md) Workflows schalten. In der Blazor-App rufst du sie mit `IElsaWorkflowsApi` auf.
 
-![Drei im Designer gezeichnete Workflows neben einem in C#, einer vom Administrator abgeschaltet, dunkel (Forest)](../assets/screenshots/elsa-workflows-forest-dark.webp){ .shot loading=lazy }
+![Drei im Designer gezeichnete Workflows neben einem in C#, einer vom Administrator ausgeschaltet, dunkel (Forest)](../assets/screenshots/elsa-workflows-forest-dark.webp){ .shot loading=lazy }
 
 ## Elsa Studio
 
-Elsa Studio, der visuelle Designer, läuft als **eigene App** neben der Blazor-App: `Coworkee.Workflows.Elsa.Studio` macht aus einem kleinen ASP.NET-Projekt einen Host für Elsa Studio (Blazor Server). In die Blazor-App eingebettet ist er bewusst nicht: Studio ist eine vollständige Blazor-Anwendung mit eigenem Router, Layout, MudBlazor-Providern, Radzen, einer Diagramm-Bibliothek und Monaco, und jeder Benutzer der App lüde es herunter, mit oder ohne Berechtigung.
+Elsa Studio, der visuelle Designer, läuft als **eigene App** neben der Blazor-App: `Coworkee.Workflows.Elsa.Studio` macht aus einem kleinen ASP.NET-Projekt einen Host für Elsa Studio (Blazor Server). Er ist bewusst nicht in die Blazor-App eingebettet. Studio ist eine vollständige Blazor-Anwendung mit eigenem Router, Layout, MudBlazor-Providern, Radzen, einer Diagramm-Bibliothek und Monaco, und jeder Benutzer der App würde es herunterladen, mit oder ohne Berechtigung.
 
 ```csharp
 // MyApp.ElsaStudio/Program.cs
@@ -201,27 +247,35 @@ app.MapCoworkeeElsaStudio();
 app.Run();
 ```
 
-Das Projekt ist `Microsoft.NET.Sdk.Web` mit `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>` (es hat keine eigenen `.razor`-Dateien, die Skripte des Frameworks müssen angefordert werden) und dem Paket `Coworkee.Workflows.Elsa.Studio`.
+Das Projekt verwendet `Microsoft.NET.Sdk.Web` mit `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>` und das Paket `Coworkee.Workflows.Elsa.Studio`. Die Eigenschaft ist nötig, weil das Projekt keine eigenen `.razor`-Dateien hat und die Skripte des Frameworks deshalb anfordern muss.
 
-- **Anmeldung**: Der Host meldet sich wie die Web-App am Auth-Server der App an, als eigener OIDC-Client (`Coworkee:Bff`, dieselben Einstellungen wie die Web-App, siehe [Clients und Scopes](../security/authentication.md#clients-und-scopes)): dieselben Benutzer, dieselbe Anmeldeseite, Keycloak inklusive. Die Tokens bleiben auf dem Server, der Browser hält nur ein Sitzungscookie.
-- **Berechtigung**: Studio ruft die Elsa-API der API (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, z. B. `https://api.example.com/api/elsa`) serverseitig mit dem Access Token des Benutzers auf, die API entscheidet also. Wer `Workflows.Elsa.Manage` nicht hat oder nicht zum System-Mandanten gehört, sieht statt des Designers eine Seite, die das sagt.
+- **Anmeldung**: Der Host meldet sich wie die Web-App am Auth-Server der App an, als eigener OIDC-Client (`Coworkee:Bff`, dieselben Einstellungen wie die Web-App, siehe [Clients und Scopes](../security/authentication.md#clients-und-scopes)). Benutzer und Anmeldeseite sind dieselben, auch mit Keycloak. Die Tokens bleiben auf dem Server, der Browser speichert nur ein Sitzungs-Cookie.
+- **Berechtigung**: Studio ruft die Elsa-API der App-API (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, z. B. `https://api.example.com/api/elsa`) serverseitig mit dem Access Token des Benutzers auf, die API entscheidet also. Wer `Workflows.Elsa.Manage` nicht hat oder nicht zum System-Mandanten gehört, sieht statt des Designers eine Seite, die das sagt.
 - **Aktivitäten**: Die Palette zeigt die Kategorie *Coworkee* mit den Aktivitäten und Triggern von oben; ihre Ein- und Ausgaben kommen von der API.
-- **Link**: Der Navigationseintrag *Workflow designer* der App (Gruppe System, für `Workflows.Elsa.Manage` im System-Mandanten) führt auf `/api/v1/workflows/elsa/studio`, das auf `Coworkee:Workflows:Elsa:StudioUrl` weiterleitet.
+- **Link**: Der Navigationseintrag *Workflow-Designer* der App (Gruppe System, für `Workflows.Elsa.Manage` im System-Mandanten) führt zu `/api/v1/workflows/elsa/studio`, das auf `Coworkee:Workflows:Elsa:StudioUrl` weiterleitet.
 
 ![Elsa Studio: die Workflow-Definitionen mit neuester und veröffentlichter Version](../assets/screenshots/elsa-studio-definitions-light.webp){ .shot loading=lazy }
 
 ![Der Designer von Elsa Studio, dunkel: Entity Changed Trigger, Query OData und Notify aus der Kategorie Coworkee](../assets/screenshots/elsa-studio-designer-dark.webp){ .shot loading=lazy }
 
-### Im Aspire-App-Host
+### Im Aspire-AppHost
 
 ```csharp
 app.AddElsaStudio<Projects.MyApp_ElsaStudio>();   // oder AddProjects(), das *_ElsaStudio findet
 ```
 
-`AddElsaStudio` registriert den Client `{app}-elsastudio` am Auth-Server (Redirect `/signin-oidc`, API-Scope), gibt dem Host ein eigenes Sitzungscookie und die Adresse der Elsa-API der ersten API und setzt `Coworkee:Workflows:Elsa:StudioUrl` der APIs auf die Adresse des Designers. Ruf es nach der API auf. In einem Deployment ist es ein Werkzeug wie Grafana: `coworkee deploy --without elsastudio` lässt es weg, seine öffentliche Adresse ist der Parameter `<app>-elsastudio-url` (siehe [Deployment](../hosting/deployment.md#tools)).
+`AddElsaStudio` erledigt Folgendes. Rufe es auf, nachdem du die API hinzugefügt hast.
 
-Ohne laufenden Designer antwortet der Link mit 404; Workflows lassen sich weiter in C# (`WorkflowBase`) schreiben oder als JSON an die API schicken. In C# geschriebene Workflows erscheinen im Designer und lassen sich dort ändern und veröffentlichen; die veröffentlichte Version bleibt nach einem Neustart, ebenso ein dort zurückgezogener Workflow. Die Seite *Automatisierte Workflows* verlinkt jeden Workflow in den Designer.
+- Es registriert den Client `{app}-elsastudio` am Auth-Server (Redirect `/signin-oidc`, API-Scope).
+- Es gibt dem Host ein eigenes Sitzungs-Cookie und die Adresse der Elsa-API der ersten API.
+- Es setzt `Coworkee:Workflows:Elsa:StudioUrl` der APIs auf die Adresse des Designers.
+
+In einem Deployment ist der Designer ein Tool wie Grafana: `coworkee deploy --without elsastudio` lässt ihn weg, und seine öffentliche Adresse ist der Parameter `<app>-elsastudio-url` (siehe [Deployment](../hosting/deployment.md#tools)).
+
+Ohne laufenden Designer antwortet der Link mit 404. Du kannst Workflows weiterhin in C# (`WorkflowBase`) schreiben oder als JSON an die API schicken. In C# geschriebene Workflows erscheinen im Designer, wo du sie ändern und veröffentlichen kannst. Die veröffentlichte Version bleibt nach einem Neustart erhalten, und ein dort zurückgezogener Workflow bleibt zurückgezogen. Die Seite *Automatisierte Workflows* verlinkt jeden Workflow in den Designer.
 
 ## In einer neuen App
 
-`coworkee new MyApp --workflows --elsa` (oder die Karte *Elsa workflows* im Studio) fügt das Paket der API hinzu; `--elsa-studio` (Karte *Workflow-Designer*) fügt das Projekt `MyApp.ElsaStudio` und seine Zeile im App-Host hinzu. Mit den Beispielen benachrichtigt `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` die Produktmanager, wenn ein Produkt genehmigt ist, und die API beobachtet Produkte und Marken (`Watch<Product>("Products").Watch<Brand>("Brands")`), sodass *Entity changed* auf `Products` oder `Brands` im Designer gezeichnete Workflows startet.
+`coworkee new MyApp --workflows --elsa` (oder die Karte *Elsa-Workflows* im Studio) fügt das Paket der API hinzu. `--elsa-studio` (Karte *Workflow-Designer*) fügt das Projekt `MyApp.ElsaStudio` und seine Zeile im AppHost hinzu.
+
+Mit den Beispielen benachrichtigt `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` die Produktmanager, wenn ein Produkt genehmigt ist. Die API beobachtet außerdem Produkte und Marken (`Watch<Product>("Products").Watch<Brand>("Brands")`), sodass *Entity changed* auf `Products` oder `Brands` im Designer gezeichnete Workflows startet.
