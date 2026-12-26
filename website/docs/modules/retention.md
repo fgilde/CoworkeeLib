@@ -1,8 +1,8 @@
 # Retention
 
-`Coworkee.Retention` decides how long data is kept. Modules report the kinds of data that grow without end (audit trail, outbox, logs, deleted records, files, tokens), a nightly job deletes what is older than the days set for each, and the admin page *Retention* (`/cw/admin/retention`) sets the days and deletes on demand.
+`Coworkee.Retention` decides how long data is kept. Modules report the kinds of data that grow without end (audit trail, outbox, logs, deleted records, files, tokens). A nightly job deletes what is older than the days set for each kind. On the admin page *Retention* (`/cw/admin/retention`) you set the days and delete on demand.
 
-New apps have it (template, CLI and Studio option `retention`, on by default). By hand:
+New apps include the module (template, CLI and Studio option `retention`, on by default). To add it by hand:
 
 ```csharp
 [DependsOn(typeof(CoworkeeRetentionModule))]
@@ -13,7 +13,7 @@ The module depends on the settings and background jobs modules and brings the ta
 
 ## Kinds of data
 
-Every kind of data is deleted across all tenants. The library never deletes on its own after an update: everything that was kept forever before is kept forever until someone sets days. Only the webhook delivery log keeps its 30 days, and expired access tokens and attachments of records deleted for good go after a day (they are of no use to anyone).
+Every kind of data is deleted across all tenants. An update of the library never starts deleting on its own: everything that was kept forever before is kept forever until someone sets days. There are only two exceptions. The webhook delivery log keeps its 30 days, and expired access tokens and attachments of records deleted for good are removed after a day (they are of no use to anyone).
 
 | Key | Module | Data | Age by | Default |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ Every kind of data is deleted across all tenants. The library never deletes on i
 
 - `audit`: entity history and restore read the audit trail. Older changes can no longer be shown or undone.
 - `snapshots`: the version history and restore of versioned entities (mail templates, for example) read them; older versions can no longer be shown or restored.
-- `soft-deleted`: every concrete soft deleted type of the model, one after the other, also below a root that is not soft deleted; a table-per-hierarchy type deletes exactly its own rows. A type that a foreign key still holds (a soft deleted owner whose children stay) or that EF cannot bulk delete (table per type) is reported as error of the run and the next type is tried. Types registered with `AddRetentionOwnedType<T>()` and their derived types are left out.
+- `soft-deleted`: every concrete soft deleted type of the model is processed, one after the other, also below a root that is not soft deleted. A table-per-hierarchy type deletes exactly its own rows. Some types cannot be deleted: a foreign key still holds them (a soft deleted owner whose children stay), or EF cannot bulk delete them (table per type). The run reports these as an error and continues with the next type. Types registered with `AddRetentionOwnedType<T>()` and their derived types are left out.
 - `access-tokens`: the tokens of temporary [file and attachment links](files.md#temporary-links) and export downloads (`cw.AccessTokens`). Without the Retention module expired tokens are deleted whenever another token is redeemed.
 - `deleted-files`: a blob that cannot be deleted does not stop the run; it is logged and named in the error of the run (the row is gone already).
 - `auth-tokens`: OpenIddict's prune deletes 1000 rows per statement. The count leaves out authorizations that only lose their last tokens in the same prune.
@@ -63,15 +63,15 @@ Each kind of data has the Global setting `Retention.{key}.Days` (empty or `0`: k
 }
 ```
 
-The webhook module still reads `Coworkee:Webhooks:LogRetentionDays` as default of `Retention.webhook-deliveries.Days`. Hosts without the Retention module keep the daily webhook log cleanup of before; with the module it does nothing and the nightly retention job deletes.
+The webhook module still reads `Coworkee:Webhooks:LogRetentionDays` as default of `Retention.webhook-deliveries.Days`. Hosts without the Retention module keep the previous daily cleanup of the webhook log. With the module, that cleanup does nothing and the nightly retention job deletes instead.
 
 ## The admin page
 
 *Monitoring → Retention*, for users of the system tenant with `Retention.Manage` (administrators get it like every other permission). One row per kind of data:
 
 - **Keep (days)**: empty keeps everything; while typing, *Affected now* counts what these days would delete. *Save* stores every changed row.
-- **Last run**: when, how many rows, and the error of the last run. A row that is running shows a progress bar; the page asks for the run state every 2 seconds (`?counts=false`, no counting) and counts again once it is done.
-- **Delete now** works with the saved days only: while a row has unsaved changes the button is off (*Save first*). It asks with the number of rows (*Delete 12,480 entries older than 365 days?*) and runs in a background job. The log and the table remember who started it.
+- **Last run**: when it ran, how many rows it deleted, and its error if there was one. A row that is running shows a progress bar. The page asks for the run state every 2 seconds (`?counts=false`, no counting) and counts again once the run is done.
+- **Delete now** only works with the saved days: while a row has unsaved changes, the button is off (*Save first*). It shows the number of rows and asks for confirmation (*Delete 12,480 entries older than 365 days?*), then runs in a background job. The log and the table record who started it.
 
 The section *Retention* of the system status page (`/cw/admin/system-status`) shows the last run and the errors of every kind of data.
 
@@ -115,13 +115,15 @@ services.AddRetentionTarget<SensorReadingRetention>();
 - Delete across all tenants: `IgnoreQueryFilters()`.
 - `ExecuteDeleteInBatchesAsync` (`Coworkee.Infrastructure.Persistence`) deletes 1000 rows per statement, so no statement locks a large table for long. Like every `ExecuteDelete` it skips the change tracker: no audit entry, no realtime message.
 - Rows with a blob: delete the row first, then the blob.
-- A soft deleted type that your target cleans up itself is left out of `soft-deleted` with `services.AddRetentionOwnedType<T>()`.
-- A target that deleted some rows but could not delete others throws `RetentionIncompleteException(deleted, message)`; the run records both.
+- If your target cleans up a soft deleted type itself, exclude the type from `soft-deleted` with `services.AddRetentionOwnedType<T>()`.
+- If a target deleted some rows but could not delete others, it throws `RetentionIncompleteException(deleted, message)`; the run records both.
 
 ## Job and limits
 
-`coworkee-retention` runs at `Coworkee:Retention:Cron` (default `41 2 * * *`, UTC). It runs the kinds of data with days set one after the other, each in its own scope; an error is written to the run and does not stop the others. A run that crashed with its process is given up after two hours; every claim has its own token, so a late first run never releases the claim of the run that took over.
+`coworkee-retention` runs at `Coworkee:Retention:Cron` (default `41 2 * * *`, UTC). It processes the kinds of data that have days set, one after the other, each in its own scope. An error is written to the run and does not stop the others.
 
-- Days are system wide: there are no own days per tenant.
+If a run crashed with its process, it is given up after two hours and another run can take over. Every claim has its own token, so if the first run finishes late after all, it never releases the claim of the run that took over.
+
+- Days apply system-wide; you cannot set different days per tenant.
 - There is no archive: deleted data is gone.
 - The job history of Hangfire and the instances of Elsa have their own expiry and are not on the page; unsent chat attachments keep their hourly cleanup.
