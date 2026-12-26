@@ -174,6 +174,7 @@ public sealed class UserFormats(CoworkeeLocalizer localizer, ThemeService themes
 - *Languages* (*Administration > Localization > Languages*, `/cw/admin/languages`): every culture, grouped by language, with a switch. Switching one on translates its missing texts with the [translation service](#machine-translation) of the settings; a button translates what is still missing later. The star marks the default language, which cannot be switched off.
 
 ![Languages](../assets/screenshots/languages.png){ .shot }
+
 - *Translations* (*Administration > Localization > Translations*, `/cw/admin/translations`): every key with the module text and the edited text per language. Edits take precedence over the module texts.
 
 Both need `Localization.Manage`.

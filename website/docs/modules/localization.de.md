@@ -174,6 +174,7 @@ public sealed class UserFormats(CoworkeeLocalizer localizer, ThemeService themes
 - *Sprachen* (*Administration > Lokalisierung > Sprachen*, `/cw/admin/languages`): alle Kulturen, nach Sprache gruppiert, mit einem Schalter. Beim Einschalten werden fehlende Texte mit dem [Übersetzungsdienst](#maschinelle-ubersetzung) der Einstellungen übersetzt; was dann noch fehlt, übersetzt später eine Schaltfläche. Der Stern markiert die Standardsprache, die sich nicht ausschalten lässt.
 
 ![Sprachen](../assets/screenshots/languages.png){ .shot }
+
 - *Übersetzungen* (*Administration > Lokalisierung > Übersetzungen*, `/cw/admin/translations`): jeder Schlüssel mit Modultext und bearbeitetem Text je Sprache. Bearbeitete Texte haben Vorrang vor den Modultexten.
 
 Beides braucht `Localization.Manage`.
