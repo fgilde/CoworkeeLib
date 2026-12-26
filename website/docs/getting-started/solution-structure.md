@@ -1,6 +1,6 @@
 # Solution structure
 
-The template separates what runs where. Every service is a small host that composes modules; the feature code lives in module projects.
+In the template, every service is a small host that puts modules together. The feature code itself lives in module projects.
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ flowchart LR
 | `MyApp.Web.Client` | Blazor WebAssembly: pages, dialogs, navigation |
 | `MyApp.Contracts` | DTOs, requests and permission names shared by server and client |
 | `MyApp.Catalog`, `MyApp.Documents` | Feature modules: domain, persistence, features, endpoints |
-| `MyApp.Application` | Interfaces modules share, for example the dashboard counts |
+| `MyApp.Application` | Interfaces that several modules use, for example the dashboard counts |
 | `MyApp.Infrastructure` | `MyAppDbContext`, migrations, the design time factory for `dotnet ef` and the module that ties the database together (`MyAppDatabaseModule`) |
 | `MyApp.ServiceDefaults` | OpenTelemetry, health checks, service discovery and resilience for every service |
 | `MyApp.AirWorks`, `MyApp.ElsaStudio` | Only with `--airworks` (the [AirWorks client](../web/airworks.md)) or `--elsa-studio` (the [workflow designer](../modules/workflows-elsa.md#elsa-studio)) |
@@ -48,11 +48,11 @@ MyApp.Catalog/
   Endpoints/             BrandEndpoints.cs
 ```
 
-One type per file, the use case in the folder name. Lists do not need a query: the OData set of the entity serves the tables.
+There is one type per file, and the folder is named after the use case. You don't write queries for lists: the tables read from the entity's OData set.
 
 ## How the hosts start
 
-Every server host has the same few lines; the root module decides what the host contains.
+Every server host consists of the same few lines. What it contains is decided by its root module.
 
 ```csharp title="MyApp.Api/Program.cs"
 var builder = WebApplication.CreateBuilder(args);

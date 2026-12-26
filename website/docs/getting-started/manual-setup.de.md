@@ -1,8 +1,8 @@
 # Manuelle Einrichtung
 
-Die [CLI](cli.md) und [Coworkee Studio](studio.md) legen eine Coworkee-App in einem Schritt an. Diese Seite baut dieselbe Art App von Hand, nur mit der `dotnet`-Kommandozeile (oder den Dialogen deiner IDE, siehe [In Rider oder Visual Studio](#in-rider-oder-visual-studio)) und den NuGet-Paketen. Am Ende hast du die Projekte einer generierten App, ein Feature-Modul mit einer Tabelle, die erste Migration und einen App-Host, der alles startet.
+Die [CLI](cli.md) und [Coworkee Studio](studio.md) legen eine Coworkee-App in einem Schritt an. Auf dieser Seite baust du eine solche App von Hand, nur mit der `dotnet`-Kommandozeile (oder den Dialogen deiner IDE, siehe [In Rider oder Visual Studio](#in-rider-oder-visual-studio)) und den NuGet-Paketen. Am Ende hast du die Projekte einer erzeugten App, ein Feature-Modul mit einer Tabelle, die erste Migration und einen AppHost, der alles startet.
 
-Jeder Befehl und jede Datei dieser Seite wurde genau so ausgeführt und gebaut, mit den Paketen 0.0.1.64 und dem .NET SDK 10.0.300.
+Alle Befehle und Dateien auf dieser Seite wurden genau so ausgeführt und gebaut, mit den Paketen in Version 0.0.1.64 und dem .NET SDK 10.0.300.
 
 ## Voraussetzungen
 
@@ -12,7 +12,7 @@ Jeder Befehl und jede Datei dieser Seite wurde genau so ausgeführt und gebaut, 
 
 ## 1. Solution und Projekte
 
-Die App heißt `Shop`; ersetze den Namen überall, wenn deine anders heißt. Die Projektvorlagen bringt das .NET SDK mit.
+Die App heißt `Shop`; wenn deine anders heißt, ersetze den Namen überall. Die Projektvorlagen bringt das .NET SDK mit.
 
 ```bash
 mkdir Shop
@@ -39,15 +39,15 @@ Die Vorlage `blazor` legt zwei Projekte auf einmal an: `src/Shop.Web` (den Serve
 | `Shop.Sales` | Ein Feature-Modul: Entities, Tabellen, Use Cases, Endpunkte |
 | `Shop.Infrastructure` | Der Datenbankkontext, die Migrationen und das Modul, das die Datenbank zusammenführt |
 | `Shop.ServiceDefaults` | Telemetrie, Health Checks, Service Discovery und Resilienz für jeden Dienst |
-| `Shop.Migrations` | Wendet die Migrationen an, seedet und beendet sich |
+| `Shop.Migrations` | Wendet die Migrationen an, legt die Seed-Daten an und beendet sich |
 | `Shop.Api` | Die HTTP-API |
 | `Shop.Auth` | Der Anmeldeserver (OpenID Connect) |
 | `Shop.Web`, `Shop.Web.Client` | Die Web-App (Backend for Frontend) und ihre Blazor-WebAssembly-Oberfläche |
-| `Shop.AppHost` | Der Aspire-App-Host: startet die Dienste mit Postgres, Redis und Mailpit |
+| `Shop.AppHost` | Der Aspire-AppHost: startet die Dienste mit Postgres, Redis und Mailpit |
 
-[Aufbau der Solution](solution-structure.md) erklärt die Projekte einer generierten App genauer.
+[Aufbau der Solution](solution-structure.md) erklärt die Projekte einer erzeugten App genauer.
 
-Lösche, was die Vorlagen mitbringen und Coworkee ersetzt: die `Class1.cs`-Dateien, die Worker-Klasse, die zweite Solution-Datei der Vorlage `blazor`, ihr Layout, ihre Fehler- und Nicht-gefunden-Seite und ihr Stylesheet.
+Lösche die Dateien aus den Vorlagen, die Coworkee ersetzt: die `Class1.cs`-Dateien, die Worker-Klasse, die zweite Solution-Datei der Vorlage `blazor`, ihr Layout, ihre Fehler- und Nicht-gefunden-Seite und ihr Stylesheet.
 
 === "bash"
 
@@ -77,7 +77,7 @@ dotnet add src/Shop.Web.Client reference src/Shop.Contracts
 dotnet add src/Shop.AppHost reference src/Shop.Migrations src/Shop.Api src/Shop.Auth src/Shop.Web
 ```
 
-`dotnet sln add` meldet, dass `Shop.Web.Client` schon in der Solution ist: Mit `Shop.Web` kam das Projekt dazu, das es referenziert.
+`dotnet sln add` meldet, dass `Shop.Web.Client` schon in der Solution ist. Das ist in Ordnung: Mit `Shop.Web` kam auch das Projekt dazu, auf das es verweist.
 
 ## 3. Pakete
 
@@ -112,12 +112,12 @@ dotnet add src/Shop.Web package Microsoft.AspNetCore.Components.WebAssembly.Serv
 dotnet add src/Shop.Web.Client package Microsoft.AspNetCore.Components.WebAssembly --version 10.0.15
 ```
 
-- Die Coworkee-Pakete bringen mit, worauf sie aufbauen: `Coworkee.Infrastructure` bringt EF Core und die Provider für Postgres, SQL Server und SQLite, `Coworkee.AspNetCore` die Teile der API und so weiter. [Pakete und Namespaces](../reference/packages.md) listet, was jedes enthält.
-- `Shop.Infrastructure` referenziert die Module mit eigenen Tabellen (Identität, Anmeldespeicher, Mailing, Themes, Konto, Texte), damit die Migrationen der App ihre Tabellen anlegen. `Microsoft.EntityFrameworkCore.Design` braucht `dotnet ef`.
-- Die letzten beiden Zeilen heben die WebAssembly-Pakete der Vorlage `blazor` (10.0.8, mit einer bekannten Sicherheitslücke) auf die ASP.NET-Core-Version, mit der die Coworkee-Pakete gebaut sind.
+- Die Coworkee-Pakete bringen mit, worauf sie aufbauen: `Coworkee.Infrastructure` zum Beispiel EF Core und die Provider für Postgres, SQL Server und SQLite, `Coworkee.AspNetCore` die Teile für die API. Was jedes Paket enthält, steht unter [Pakete und Namespaces](../reference/packages.md).
+- `Shop.Infrastructure` verweist auf die Module mit eigenen Tabellen (Identity, Anmeldespeicher, Mailing, Themes, Konto, Texte), damit die Migrationen der App ihre Tabellen anlegen. `Microsoft.EntityFrameworkCore.Design` braucht `dotnet ef`.
+- Die letzten beiden Zeilen heben die WebAssembly-Pakete der Vorlage `blazor` (10.0.8, mit einer bekannten Sicherheitslücke) auf die ASP.NET-Core-Version an, mit der auch die Coworkee-Pakete gebaut sind.
 
 !!! note "Eine Version für alle Pakete"
-    Die generierten Apps halten die Versionen in `Directory.Packages.props` ([zentrale Paketverwaltung](https://learn.microsoft.com/nuget/consume-packages/central-package-management)). Die Projektvorlagen des SDK schreiben Versionen in die Projektdateien, was die zentrale Paketverwaltung ablehnt (`NU1008`); deshalb bleiben die Versionen auf dieser Seite in den Projekten. Umstellen kannst du später: jede `Version` in ein `<PackageVersion>` der `Directory.Packages.props` verschieben.
+    Die erzeugten Apps halten die Versionen in `Directory.Packages.props` ([zentrale Paketverwaltung](https://learn.microsoft.com/nuget/consume-packages/central-package-management)). Die Projektvorlagen des SDK schreiben Versionen in die Projektdateien, was die zentrale Paketverwaltung ablehnt (`NU1008`); deshalb bleiben die Versionen auf dieser Seite in den Projekten. Du kannst später umstellen: Verschiebe dazu jede `Version` in ein `<PackageVersion>` der `Directory.Packages.props`.
 
 ## 4. Projektdateien und Startprofil
 
@@ -127,7 +127,7 @@ dotnet add src/Shop.Web.Client package Microsoft.AspNetCore.Components.WebAssemb
 <FrameworkReference Include="Microsoft.AspNetCore.App" />
 ```
 
-`Shop.AppHost` entstand als Konsolen-App. Gib ihm das Aspire-SDK (die Version der Aspire-Pakete, die `Coworkee.Aspire` nutzt) und eine User-Secrets-Id, unter der Aspire das generierte Datenbankpasswort ablegt. Ersetze in `src/Shop.AppHost/Shop.AppHost.csproj` die erste Zeile und ergänze die beiden Eigenschaften nach `<Nullable>`:
+`Shop.AppHost` wurde als Konsolen-App angelegt. Gib ihm das Aspire-SDK (die Version der Aspire-Pakete, die `Coworkee.Aspire` nutzt) und eine User-Secrets-Id, unter der Aspire das erzeugte Datenbankpasswort ablegt. Ersetze in `src/Shop.AppHost/Shop.AppHost.csproj` die erste Zeile und ergänze die beiden Eigenschaften nach `<Nullable>`:
 
 ```xml title="Shop.AppHost.csproj"
 <Project Sdk="Aspire.AppHost.Sdk/17.0.2">
@@ -136,9 +136,11 @@ dotnet add src/Shop.Web.Client package Microsoft.AspNetCore.Components.WebAssemb
     <SuppressAspireAppHostSdkObsoleteWarning>true</SuppressAspireAppHostSdkObsoleteWarning>
 ```
 
-Aspire 17 markiert dieses SDK als veraltet (`ASPIRE012`) zugunsten von `AddDotnetProject`; es funktioniert weiter, und `Coworkee.Aspire` fügt die Dienste weiterhin aus den `Projects.*`-Typen hinzu, die das SDK erzeugt, deshalb schaltet die Eigenschaft die Warnung ab. Der Build des App-Hosts braucht das Aspire-CLI-Bundle (Dashboard und Orchestrator): Ist die [Aspire-CLI](https://get.aspire.dev) 17 installiert, nimmt er ihr Bundle, sonst holt er beim ersten Build eines über `dotnet dnx aspire.cli` nach `~/.aspire`.
+Aspire 17 markiert dieses SDK zugunsten von `AddDotnetProject` als veraltet (`ASPIRE012`). Es funktioniert weiter, und `Coworkee.Aspire` fügt die Dienste nach wie vor aus den `Projects.*`-Typen hinzu, die das SDK erzeugt. Deshalb schaltet die Eigenschaft die Warnung ab.
 
-Der App-Host braucht ein Startprofil mit den Adressen des Aspire-Dashboards. Nimm Ports, die auf deinem Rechner sonst niemand nutzt; zwei App-Hosts mit denselben Ports starten nicht nebeneinander.
+Der Build des AppHosts braucht das Aspire-CLI-Bundle (Dashboard und Orchestrator). Ist die [Aspire-CLI](https://get.aspire.dev) 17 installiert, nimmt der Build ihr Bundle; sonst holt er beim ersten Mal eines über `dotnet dnx aspire.cli` nach `~/.aspire`.
+
+Der AppHost braucht ein Startprofil mit den Adressen des Aspire-Dashboards. Nimm Ports, die auf deinem Rechner frei sind; zwei AppHosts mit denselben Ports können nicht nebeneinander laufen.
 
 ```json title="src/Shop.AppHost/Properties/launchSettings.json"
 {
@@ -179,7 +181,7 @@ public sealed class ShopApplicationModule : CoworkeeModule
 
 ### Das Feature-Modul
 
-Eine Modulklasse, eine Entity und ihre Tabelle. [Das erste Feature](first-feature.md) ergänzt Berechtigungen, einen Command, einen Endpunkt, das OData-Set und eine Seite.
+Das Modul besteht aus einer Modulklasse, einer Entity und ihrer Tabelle. [Das erste Feature](first-feature.md) ergänzt Berechtigungen, einen Command, einen Endpunkt, das OData-Set und eine Seite.
 
 ```csharp title="src/Shop.Sales/SalesModule.cs"
 using Coworkee.Application.Messaging;
@@ -267,7 +269,7 @@ public sealed class ShopInfrastructureModule : CoworkeeModule
 }
 ```
 
-Der Name des Connection Strings ist der Name der App im App-Host (`AddCoworkeeApp("shop")`); die Hintergrundjobs nutzen dieselbe Datenbank.
+Der Name des Connection-Strings ist der Name der App im AppHost (`AddCoworkeeApp("shop")`); die Hintergrundjobs nutzen dieselbe Datenbank.
 
 ```csharp title="src/Shop.Infrastructure/ShopDatabaseModule.cs"
 using Coworkee.Account;
@@ -286,7 +288,7 @@ namespace Shop.Infrastructure;
 public sealed class ShopDatabaseModule : CoworkeeModule;
 ```
 
-Jedes neue Modul der App kommt in diese Liste.
+Jedes Modul, das du der App später hinzufügst, kommt in diese Liste.
 
 ```csharp title="src/Shop.Infrastructure/ShopDbContextDesignFactory.cs"
 using Coworkee.Contracts.Configuration;
@@ -365,7 +367,7 @@ public static class Extensions
 }
 ```
 
-Das ist eine Kurzform der Service Defaults eines Aspire-Projekts. Der App-Host beobachtet `/health` der API, des Anmeldeservers und der Web-App; `MapDefaultEndpoints` stellt es bereit.
+Das ist eine Kurzform der Service Defaults eines Aspire-Projekts. Der AppHost beobachtet `/health` der API, des Anmeldeservers und der Web-App; `MapDefaultEndpoints` stellt es bereit.
 
 ### Migrationen
 
@@ -396,7 +398,7 @@ using var host = builder.Build();
 return await host.RunCoworkeeMigrationsAsync();
 ```
 
-Der Host wendet die Migrationen mit Wiederholungen an, seedet und beendet sich; die anderen Dienste starten danach. Siehe [Migrationen und Seeding](../fundamentals/persistence.md#migrationen-und-seed).
+Der Host wendet die Migrationen an (mit Wiederholungen), legt die Seed-Daten an und beendet sich. Erst danach starten die anderen Dienste. Siehe [Migrationen und Seeding](../fundamentals/persistence.md#migrationen-und-seed).
 
 ### API und Anmeldeserver
 
@@ -429,7 +431,7 @@ internal sealed class ShopApiModule : CoworkeeModule
 }
 ```
 
-Die Audience `shop_api` muss der App-Name aus dem App-Host mit `_api` dahinter sein; mit einem anderen Wert lehnt die API jeden Aufruf der Web-App mit 401 ab.
+Die Audience `shop_api` muss der App-Name aus dem AppHost mit `_api` dahinter sein; bei jedem anderen Wert lehnt die API jeden Aufruf der Web-App mit 401 ab.
 
 ```csharp title="src/Shop.Auth/Program.cs"
 using Coworkee.AspNetCore;
@@ -452,7 +454,7 @@ app.Run();
 internal sealed class ShopAuthModule : CoworkeeModule;
 ```
 
-`AddCoworkeeDatabaseConfiguration` legt die in der App geänderten Einstellungen über die Konfiguration, siehe [typisierte App-Einstellungen](../modules/settings.md#typisierte-app-einstellungen).
+`AddCoworkeeDatabaseConfiguration` sorgt dafür, dass die in der App geänderten Einstellungen Vorrang vor der Konfiguration haben, siehe [typisierte App-Einstellungen](../modules/settings.md#typisierte-app-einstellungen).
 
 ### Web-App
 
@@ -504,7 +506,7 @@ app.Run();
 </html>
 ```
 
-Der Client rendert nur im Browser (`prerender: false`), wie in einer generierten App; Stylesheets und Skript von MudBlazor kommen aus den Paketen.
+Der Client rendert nur im Browser (`prerender: false`), wie in einer erzeugten App; Stylesheets und Skript von MudBlazor kommen aus den Paketen.
 
 ### Blazor-Client
 
@@ -535,7 +537,7 @@ await host.RunAsync();
 </Router>
 ```
 
-Der Router nimmt die Seiten von `Coworkee.Client.Blazor` (Konto, Administration) neben die eigenen der App, und `CoworkeeLayout` ist die Hülle mit Menü, Suche und Benutzermenü.
+Der Router findet neben den Seiten der App auch die von `Coworkee.Client.Blazor` (Konto, Administration), und `CoworkeeLayout` ist der Rahmen darum, mit Menü, Suche und Benutzermenü.
 
 ```razor title="src/Shop.Web.Client/_Imports.razor"
 @using System.Net.Http
@@ -561,7 +563,7 @@ Der Router nimmt die Seiten von `Coworkee.Client.Blazor` (Konto, Administration)
 <MudText Typo="Typo.h3">Hello, Shop!</MudText>
 ```
 
-### App-Host
+### AppHost
 
 Ersetze den Inhalt von `src/Shop.AppHost/Program.cs`:
 
@@ -577,7 +579,7 @@ app.AddWeb<Projects.Shop_Web>();
 builder.Build().Run();
 ```
 
-`AddCoworkeeApp` legt die Container an, die die Pakete brauchen (Postgres, Redis, Mailpit), und gibt jedem Dienst die Connection Strings, Adressen und Anmelde-Clients, die er braucht, siehe [Aspire-App-Host](../hosting/aspire.md). Deshalb braucht keiner der Hosts einen Eintrag in seiner `appsettings.json`; die Dateien der Vorlagen bleiben, wie sie sind.
+`AddCoworkeeApp` legt die Container an, die die Pakete brauchen (Postgres, Redis, Mailpit), und gibt jedem Dienst die Connection-Strings, Adressen und Anmelde-Clients, die er braucht, siehe [Aspire-AppHost](../hosting/aspire.md). Deshalb braucht keiner der Hosts einen Eintrag in seiner `appsettings.json`; die Dateien der Vorlagen bleiben, wie sie sind.
 
 ## 6. Die erste Migration
 
@@ -585,7 +587,7 @@ builder.Build().Run();
 dotnet ef migrations add Initial --project src/Shop.Infrastructure --startup-project src/Shop.Infrastructure
 ```
 
-Die Migration landet in `src/Shop.Infrastructure/Migrations` und legt die Tabellen aller Module aus `ShopDatabaseModule` an, darunter `app.Orders`. Nach jeder späteren Modelländerung kommt die nächste auf dieselbe Weise dazu, siehe [Persistenz](../fundamentals/persistence.md).
+Die Migration landet in `src/Shop.Infrastructure/Migrations` und legt die Tabellen aller Module aus `ShopDatabaseModule` an, darunter `app.Orders`. Wenn du das Modell später änderst, legst du die nächste auf dieselbe Weise an, siehe [Persistenz](../fundamentals/persistence.md).
 
 ## 7. Bauen und starten
 
@@ -594,17 +596,17 @@ dotnet build Shop.slnx
 dotnet run --project src/Shop.AppHost
 ```
 
-Der Build endet ohne Fehler. Er zeigt Warnungen `WASM0001` zu SQLite-Funktionen im WebAssembly-Client; eine generierte App zeigt sie ebenso, sie schaden nicht.
+Der Build läuft ohne Fehler durch. Er meldet Warnungen `WASM0001` zu SQLite-Funktionen im WebAssembly-Client; die kannst du ignorieren, eine erzeugte App hat sie auch.
 
-Mit laufendem Docker gibt die Konsole die Adresse des Aspire-Dashboards aus (`https://localhost:17280` mit dem Startprofil oben). Zuerst läuft der Migrationsdienst und beendet sich; dann starten `shop-auth`, `shop-api` und `shop-web`. Öffne die Adresse von `shop-web` aus dem Dashboard, wähle **Anmelden** und melde dich mit `admin@shop.local` und dem Passwort `Admin123!` an. Die Hülle der App zeigt die Startseite, und unter **Administration** liegen Benutzer, Rollen, Einstellungen und die anderen Seiten der Pakete.
+Docker muss laufen. Die Konsole gibt die Adresse des Aspire-Dashboards aus (`https://localhost:17280` mit dem Startprofil oben). Zuerst läuft der Migrationsdienst durch; dann starten `shop-auth`, `shop-api` und `shop-web`. Öffne die Adresse von `shop-web` aus dem Dashboard, wähle **Anmelden** und melde dich mit `admin@shop.local` und dem Passwort `Admin123!` an. Du landest auf der Startseite der App; unter **Administration** findest du Benutzer, Rollen, Einstellungen und die anderen Seiten aus den Paketen.
 
 ## In Rider oder Visual Studio
 
-Dieselben Schritte gehen auch in den Dialogen der IDE. Die Menüs heißen je nach Version etwas anders; es kommt auf den Projekttyp und die Einstellungen an.
+Dieselben Schritte gehen auch in den Dialogen der IDE. Die Menüs heißen je nach Version etwas anders; richte dich nach dem Projekttyp und den Einstellungen.
 
 **Neue Solution.** Rider: **File | New Solution**, **Empty Solution** wählen, Name `Shop`. Visual Studio: **File > New > Project**, Vorlage **Blank Solution**, Name `Shop`.
 
-**Projekte.** Rechtsklick auf die Solution, **Add > New Project** (Rider) bzw. **Add > New Project…** (Visual Studio), und lege jeweils in einem Ordner `src/<Name>` an:
+**Projekte.** Mit einem Rechtsklick auf die Solution und **Add > New Project** (Rider) bzw. **Add > New Project…** (Visual Studio) legst du diese Projekte an, jedes in einem Ordner `src/<Name>`:
 
 - **Class Library** für `Shop.Contracts`, `Shop.Application`, `Shop.Sales`, `Shop.Infrastructure` und `Shop.ServiceDefaults`
 - **Worker Service** für `Shop.Migrations`
@@ -618,7 +620,7 @@ Lösche danach die Dateien aus Schritt 1 im Solution Explorer.
 
 **Pakete.** Rechtsklick auf ein Projekt, **Manage NuGet Packages** (in Rider auch **Tools | NuGet | Manage NuGet Packages for Solution**), nach `Coworkee.` suchen, Version `0.0.1.64` wählen und die Pakete aus Schritt 3 in ihre Projekte installieren. Im Fenster für die ganze Solution kannst du für ein Paket mehrere Projekte anhaken.
 
-**Projektdateien.** Rider: Rechtsklick auf das Projekt, **Edit > Edit 'Shop.AppHost.csproj'**. Visual Studio: Doppelklick auf das Projekt. Nimm die Änderungen aus Schritt 4 vor und lege `Properties/launchSettings.json` im App-Host an.
+**Projektdateien.** Rider: Rechtsklick auf das Projekt, **Edit > Edit 'Shop.AppHost.csproj'**. Visual Studio: Doppelklick auf das Projekt. Nimm die Änderungen aus Schritt 4 vor und lege `Properties/launchSettings.json` im AppHost an.
 
 **Code.** Lege die Dateien aus Schritt 5 mit **Add > Class** oder **Add > File** an und ersetze den Inhalt.
 
@@ -626,18 +628,18 @@ Lösche danach die Dateien aus Schritt 1 im Solution Explorer.
 
 **Starten.** Mach `Shop.AppHost` zum Startprojekt (Visual Studio: Rechtsklick, **Set as Startup Project**; Rider: in den Run Configurations `Shop.AppHost: https` wählen) und starte es. Der Browser öffnet das Aspire-Dashboard.
 
-## Was die CLI dazugibt
+## Was die CLI zusätzlich anlegt
 
-Eine generierte App hat mehr als dieses Minimum; alles davon kannst du später von Hand ergänzen:
+Eine erzeugte App hat mehr als dieses Minimum. Alles davon kannst du später von Hand ergänzen:
 
 - `Directory.Build.props` (Warnungen als Fehler, Code-Stil) und `Directory.Packages.props` mit einer Version für alle Pakete, eine `global.json`
 - die Texte der App als `Localization/<Kultur>.json` in den Contracts, eine Theme-Klasse, Navigation, Dialogoptionen
 - Demo-Benutzer und -Rollen mit ihren Berechtigungen (`DemoUsers.cs`, `DemoSeed.cs`, `LOGIN.md`), die Beispielmodule
 - als Optionen gewählte Feature-Module (Benachrichtigungen, Chat, KI-Assistent, Berichte, Backup, …), jedes ein Paket plus eine Zeile im Datenbankmodul
-- Testprojekte, `AGENTS.md` für Coding-Agents, ein CI-Workflow
+- Testprojekte, `AGENTS.md` für Coding-Agenten, ein CI-Workflow
 
-[Kommandozeile](cli.md) listet die Optionen, [Aufbau der Solution](solution-structure.md) zeigt, was eine generierte App enthält.
+Die Optionen stehen unter [Kommandozeile](cli.md); was eine erzeugte App enthält, zeigt [Aufbau der Solution](solution-structure.md).
 
 ## Weiter
 
-[Das erste Feature](first-feature.md) baut eine Entity mit Berechtigungen, einem Command, einem Endpunkt, einem OData-Set und einer Blazor-Seite.
+[Das erste Feature](first-feature.md) führt dich durch eine Entity mit Berechtigungen, einem Command, einem Endpunkt, einem OData-Set und einer Blazor-Seite.

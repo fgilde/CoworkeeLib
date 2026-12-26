@@ -7,7 +7,7 @@ hide:
   - toc
 ---
 
-## A taste
+## What the code looks like
 
 ```csharp title="Catalog module"
 [DependsOn(typeof(CoworkeeODataModule))]
@@ -34,6 +34,6 @@ app.AddApi<Projects.MyApp_Api>();
 app.AddWeb<Projects.MyApp_Web>();
 ```
 
-## Built on it
+## Apps that run on it
 
 The [demo app](https://github.com/fgilde/Coworkee/tree/master) and [Sharemee](https://github.com/fgilde/sharemee) run on these packages; facets, response filters and code generation come from [Nextended](https://github.com/fgilde/Nextended).

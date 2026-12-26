@@ -17,7 +17,7 @@ Every date comes from the git history of the repositories involved.
 | September 2021 | The Blazor template starts, on .NET 5, Blazor WebAssembly and MudBlazor. Its first commit, on 22 September 2021, is the open source BlazorHero clean architecture template (MIT, today [fullstackhero/blazor-starter-kit](https://github.com/fullstackhero/blazor-starter-kit)); the template moved away from it commit by commit. |
 | Autumn 2021 | A theme selector (28 September), permissions per role that can require each other, with a page to manage them (30 September), translations that administrators manage and override key by key (October and November), .NET 6 (11 November), notifications over SignalR to single users, groups or everyone with a permission (13 November), OData and MudBlazor.Extensions (5 December), the first deployment to Azure (27 December). |
 | May 2022 | Symvopath starts from the template, on .NET 6 (first commits 13 and 16 May 2022). |
-| November 2022 | .NET 7 in the template and in Symvopath; Symvopath gets its deployment to AWS (28 November 2022). |
+| November 2022 | .NET 7 in the template and in Symvopath; Symvopath is deployed to AWS (28 November 2022). |
 | December 2022 | The solution is renamed Coworkee (30 December 2022). |
 | 2023 and 2024 | .NET 8 (November 2023), mail templates (January 2024), then .NET 9, an Aspire app host and sign-in through Keycloak (December 2024). |
 | 2025 | First plans to split the template into modules (September 2025), .NET 10 (November 2025). |

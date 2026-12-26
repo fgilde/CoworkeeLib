@@ -7,15 +7,15 @@ description: "Symvopath, eine Plattform für pathologische Konsultationen, läuf
 
 ![Symvopath](../assets/brands/symvopath.svg){ width=240 }
 
-[Symvopath](https://www.symvopath.de) stellt einen virtuellen Raum zur Verfügung, in dem Pathologen komplexe diagnostische Fälle digital und ortsunabhängig vorstellen und bearbeiten können. Ein Pathologe stellt einen Fall mit eingescannten Gewebeschnitten und klinischen Informationen ein; ein Spezialist begutachtet ihn in der Webanwendung und schreibt das histopathologische Gutachten.
+[Symvopath](https://www.symvopath.de) ist ein virtueller Raum, in dem Pathologen komplexe diagnostische Fälle digital vorstellen und von überall aus bearbeiten. Ein Pathologe stellt einen Fall mit eingescannten Gewebeschnitten und klinischen Informationen ein; ein Spezialist begutachtet ihn in der Webanwendung und schreibt das histopathologische Gutachten.
 
-Symvopath wurde im Mai 2022 aus dem Template angelegt, auf .NET 6, und läuft seit 2022 in Produktion. Es läuft auf dem Template, aus dem Coworkee entstanden ist, nicht auf den NuGet-Paketen: Was diese Seite zeigt, ist Template-Code aus den Jahren 2022 bis 2025, den die Pakete übernommen und ausgebaut haben. Symvopaths eigener Code ist die Fachlichkeit: Fälle, Konsilanfragen, Spezialisierungen, ICD-Codes und pathologische Leistungen. Die Daten stehen in der [Geschichte](../about/history.md).
+Symvopath wurde im Mai 2022 aus dem Template angelegt, auf .NET 6, und läuft seit 2022 in Produktion. Es nutzt nicht die NuGet-Pakete, sondern das Template, aus dem Coworkee entstanden ist: Diese Seite zeigt Template-Code aus den Jahren 2022 bis 2025, der später in die Pakete gewandert ist und dort ausgebaut wurde. Eigens für Symvopath geschrieben ist die Fachlichkeit: Fälle, Konsilanfragen, Spezialisierungen, ICD-Codes und pathologische Leistungen. Die Daten stehen in der [Geschichte](../about/history.md).
 
-Die Screenshots stammen aus Symvopaths Entwicklungsinstanz mit Testdaten, angemeldet als Administrator, ohne etwas zu ändern. Namen, E-Mail-Adressen, Telefonnummern und Dokumenttitel echter Benutzer sind unkenntlich gemacht. Die Oberfläche ist auf den Bildern englisch, bis auf eines.
+Die Screenshots stammen aus Symvopaths Entwicklungsinstanz mit Testdaten. Aufgenommen wurden sie mit einem Administratorkonto, geändert wurde dafür nichts. Namen, E-Mail-Adressen, Telefonnummern und Dokumenttitel echter Benutzer sind unkenntlich gemacht. Bis auf ein Bild zeigen alle die englische Oberfläche.
 
 ## Layout und Navigation
 
-Die obere Leiste trägt Sprache, Schreibrichtung, Theme, Benachrichtigungen und das Benutzermenü; die Navigation lässt sich anheften und zeigt nur die Seiten, die der Benutzer öffnen darf. In Coworkee: [Client und Layout](../ui/client.md).
+In der oberen Leiste liegen Sprache, Schreibrichtung, Theme, Benachrichtigungen und das Benutzermenü; die Navigation lässt sich anheften und zeigt nur die Seiten, die der Benutzer öffnen darf. In Coworkee: [Client und Layout](../ui/client.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 
@@ -31,11 +31,11 @@ Die obere Leiste trägt Sprache, Schreibrichtung, Theme, Benachrichtigungen und 
 
 </div>
 
-Das Dashboard lädt seine Zähler neu, wenn sich Datensätze ändern, über SignalR. In Coworkee: [Realtime und Benachrichtigungen](../modules/realtime.md).
+Wenn sich Datensätze ändern, lädt das Dashboard seine Zähler über SignalR neu. In Coworkee: [Realtime und Benachrichtigungen](../modules/realtime.md).
 
-## Tabellen und Formulare über der Fachlichkeit
+## Tabellen und Formulare für die Fachdaten
 
-Fälle, Konsilanfragen und die Kataloge sind Tabellen mit serverseitigem Paging, Suche und Filtern; der ICD-Katalog hat 2.383 Codes. Formulare entstehen aus dem Modell, mit Abschnitten, Hilfetexten und Längenzählern. In Coworkee: [Datentabellen](../ui/data-table.md), die Facetten, Gruppierung und gespeicherte Ansichten dazulegen, und die [Blazor-Admin-Oberfläche](../features/blazor-ui.md).
+Fälle, Konsilanfragen und die Kataloge sind Tabellen mit serverseitigem Paging, Suche und Filtern; der ICD-Katalog hat 2.383 Codes. Die Formulare werden aus dem Modell erzeugt, mit Abschnitten, Hilfetexten und Längenzählern. In Coworkee: [Datentabellen](../ui/data-table.md), die inzwischen auch Facetten, Gruppierung und gespeicherte Ansichten haben, und die [Blazor-Admin-Oberfläche](../features/blazor-ui.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 
@@ -81,7 +81,7 @@ Administratoren verwalten Benutzer und Rollen und vergeben Berechtigungen pro Ro
 
 ## Audit-Trail
 
-Jede Änderung wird mit geänderten Spalten, altem und neuem Wert, Benutzer und Zeit festgehalten; Administratoren filtern nach Benutzer, Zeitraum und Wert und exportieren nach Excel. In Coworkee: [Audit](../modules/auditing.md).
+Jede Änderung wird mit den geänderten Spalten, altem und neuem Wert, Benutzer und Zeitpunkt protokolliert; Administratoren filtern nach Benutzer, Zeitraum und Wert und exportieren nach Excel. In Coworkee: [Audit](../modules/auditing.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 
@@ -122,7 +122,7 @@ Administratoren bearbeiten Übersetzungen in der laufenden App; Benutzer wechsel
 
 ## Dokumente, Hintergrundjobs und die API
 
-Dokumente mit Typen und Freigabe-Schalter, Hintergrundjobs auf Hangfire und eine HTTP-API mit Swagger UI. In Coworkee: [Dateien](../modules/files.md), [Hintergrundjobs](../modules/background-jobs.md) und [HTTP-APIs](../web/http-api.md).
+Außerdem nutzt Symvopath Dokumente mit Typen und Freigabe-Schalter, Hintergrundjobs mit Hangfire und eine HTTP-API mit Swagger UI. In Coworkee: [Dateien](../modules/files.md), [Hintergrundjobs](../modules/background-jobs.md) und [HTTP-APIs](../web/http-api.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 

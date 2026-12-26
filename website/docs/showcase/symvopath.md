@@ -9,13 +9,13 @@ description: "Symvopath, a platform for pathology consultations, has run in prod
 
 [Symvopath](https://www.symvopath.de) provides a virtual space where pathologists present complex diagnostic cases digitally and work on them from anywhere. A pathologist submits a case with scanned tissue sections and clinical information; a specialist reviews it in the web app and writes the histopathological report.
 
-Symvopath was started from the template in May 2022, on .NET 6, and has run in production since 2022. It runs on the template that Coworkee grew out of, not on the NuGet packages: what this page shows is template code from 2022 to 2025, which the packages took over and extended. Symvopath's own code is the domain: cases, consultation requests, specializations, ICD codes and pathological services. The [history](../about/history.md) has the dates.
+Symvopath was started from the template in May 2022, on .NET 6, and has run in production since 2022. It does not use the NuGet packages, but the template that Coworkee grew out of: this page shows template code from 2022 to 2025, which was later moved into the packages and extended. The code written for Symvopath itself is the domain: cases, consultation requests, specializations, ICD codes and pathological services. The [history](../about/history.md) has the dates.
 
-The screenshots come from Symvopath's development instance with test data, signed in as an administrator, nothing changed. Names, e-mail addresses, phone numbers and document titles of real users are blurred.
+The screenshots come from Symvopath's development instance with test data; they were taken signed in as an administrator, without changing anything. Names, e-mail addresses, phone numbers and document titles of real users are blurred.
 
 ## Layout and navigation
 
-The top bar carries language, text direction, theme, notifications and the user menu; the navigation drawer can be pinned and shows only the pages the user may open. In Coworkee: [Client and layout](../ui/client.md).
+The top bar holds language, text direction, theme, notifications and the user menu; the navigation drawer can be pinned and shows only the pages the user may open. In Coworkee: [Client and layout](../ui/client.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 
@@ -31,11 +31,11 @@ The top bar carries language, text direction, theme, notifications and the user 
 
 </div>
 
-The dashboard reloads its counts when records change, over SignalR. In Coworkee: [Realtime and notifications](../modules/realtime.md).
+When records change, the dashboard reloads its counts over SignalR. In Coworkee: [Realtime and notifications](../modules/realtime.md).
 
-## Tables and forms over the domain
+## Tables and forms for the domain data
 
-Cases, consultation requests and the catalogs are tables with server paging, search and filters; the ICD catalog has 2,383 codes. Forms are generated from the model with sections, help texts and length counters. In Coworkee: [Data tables](../ui/data-table.md), which add facets, grouping and saved views, and the [Blazor admin UI](../features/blazor-ui.md).
+Cases, consultation requests and the catalogs are tables with server paging, search and filters; the ICD catalog has 2,383 codes. The forms are generated from the model, with sections, help texts and length counters. In Coworkee: [Data tables](../ui/data-table.md), which now also have facets, grouping and saved views, and the [Blazor admin UI](../features/blazor-ui.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 
@@ -122,7 +122,7 @@ Administrators edit translations in the running app; users switch language, them
 
 ## Documents, background jobs and the API
 
-Documents with types and a public flag, background jobs on Hangfire, and an HTTP API with Swagger UI. In Coworkee: [Files](../modules/files.md), [Background jobs](../modules/background-jobs.md) and [HTTP APIs](../web/http-api.md).
+Symvopath also uses documents with types and a public flag, background jobs on Hangfire, and an HTTP API with Swagger UI. In Coworkee: [Files](../modules/files.md), [Background jobs](../modules/background-jobs.md) and [HTTP APIs](../web/http-api.md).
 
 <div class="cw-shots cw-shots--wide" markdown>
 

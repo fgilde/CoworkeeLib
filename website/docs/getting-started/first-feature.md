@@ -1,6 +1,6 @@
 # Your first feature
 
-This page builds the brands of the template from scratch: an entity, its table, permissions, a command with validation, an HTTP endpoint, an OData set with facets, the global search, the import and a Blazor page. Every snippet is the real code of the template, shortened to the brands where products share the file.
+This page rebuilds the template's brands from scratch: an entity, its table, permissions, a command with validation, an HTTP endpoint, an OData set with facets, global search, import and a Blazor page. Every snippet is real code from the template. Where brands and products share a file, only the brands are shown.
 
 ## 1. Contracts
 
@@ -54,11 +54,11 @@ public sealed class Brand : AuditedEntity, IMultiTenant
 }
 ```
 
-- `AuditedEntity` brings `Id` (a version 7 GUID), `CreatedAt`, `CreatedBy`, `ModifiedAt`, `ModifiedBy`. The values are set on save.
-- `IMultiTenant` adds a query filter on the tenant of the current user and fills `TenantId` on insert.
-- `[Realtime]` publishes every change of a brand to clients that hold the permission; tables of `BrandDto` reload by themselves, see [Realtime](../modules/realtime.md).
+- `AuditedEntity` comes with `Id` (a version 7 GUID), `CreatedAt`, `CreatedBy`, `ModifiedAt`, `ModifiedBy`. The values are filled in when you save.
+- `IMultiTenant` filters queries by the tenant of the current user and sets `TenantId` on insert.
+- `[Realtime]` sends every change of a brand to the clients whose user has the permission. Tables of `BrandDto` then reload by themselves, see [Realtime](../modules/realtime.md).
 
-Modules do not own a `DbContext`. They contribute to the one of the app:
+Modules do not own a `DbContext`. They add their tables to the app's context:
 
 ```csharp title="MyApp.Catalog/Persistence/CatalogModelContributor.cs"
 internal sealed class CatalogModelContributor : IModelContributor
@@ -97,9 +97,9 @@ internal sealed class CatalogPermissionDefinitions : IPermissionDefinitionContri
 }
 ```
 
-The third argument is the parent: granting *Create brands* in the role editor implies *View brands*.
+The third argument is the parent permission: whoever gets *Create brands* in the role editor also gets *View brands*.
 
-The demo roles of a local run get their permissions in the seed, here the *Brand Manager*:
+When you run the app locally, the seed gives the demo roles their permissions, here the *Brand Manager*:
 
 ```csharp title="MyApp.Migrations/DemoSeed.cs"
 seed.Roles.Add(new SeedRole("Brand Manager", "Maintains brands", [.. Shared, CatalogPermissions.Brands.View, CatalogPermissions.Brands.Create, CatalogPermissions.Brands.Edit, CatalogPermissions.Brands.Delete]));
@@ -107,7 +107,7 @@ seed.Roles.Add(new SeedRole("Brand Manager", "Maintains brands", [.. Shared, Cat
 
 ## 4. The command
 
-A use case is a request, a handler and, when there is input, a validator.
+A use case consists of a request, a handler and, if there is input, a validator.
 
 ```csharp title="Features/Brands/Commands/AddEdit/AddEditBrandCommand.cs"
 [AiTool("Creates a brand, or changes it when Id is given.")]
@@ -167,9 +167,9 @@ internal sealed class AddEditBrandHandler(CoworkeeDbContext db, IPermissionCheck
 }
 ```
 
-Note what the handler does not do: it does not call `SaveChangesAsync`, catch validation errors or write logs. The [pipeline](../fundamentals/messaging.md) does that around every request. When a request needs a single permission, an attribute is enough: `[RequiresPermission(CatalogPermissions.Brands.Delete)]` on the delete command. A request with neither the attribute nor a check in its handler is open to every signed-in user.
+The handler does not call `SaveChangesAsync`, catch validation errors or write logs. The [pipeline](../fundamentals/messaging.md) takes care of that for every request. If a request needs just one permission, an attribute is enough: `[RequiresPermission(CatalogPermissions.Brands.Delete)]` on the delete command. A request with neither the attribute nor a check in its handler is open to every signed-in user.
 
-`IInvalidatesCache` drops the cached queries with these tags, here the dashboard counts ([caching](../fundamentals/messaging.md#caching)). `[AiTool]` offers the command to the [assistant and the MCP server](../modules/ai.md), with the same permission checks as for a person.
+`IInvalidatesCache` drops the cached queries with these tags, here the dashboard counts ([caching](../fundamentals/messaging.md#caching)). `[AiTool]` makes the command available to the [assistant and the MCP server](../modules/ai.md); they go through the same permission checks as a person.
 
 ## 5. Endpoint and OData set
 
@@ -189,7 +189,7 @@ internal static class BrandEndpoints
 
 `ToHttpResult` turns a `Result` into `200`, `204` or a problem details response with the right status (`400` for validation, `403`, `404`, `409`).
 
-Reading needs no endpoint. Register the entity as an OData set and every table gets paging, sorting, filtering, search, export and facets:
+You don't need an endpoint for reading. Register the entity as an OData set, and every table gets paging, sorting, filtering, search, export and facets:
 
 ```csharp title="MyApp.Catalog/CatalogModule.cs"
 [DependsOn(typeof(CoworkeeODataModule))]
@@ -209,7 +209,7 @@ public sealed class MyAppCatalogModule : CoworkeeModule, IWebModule
 }
 ```
 
-`GET /odata/Brands?$filter=contains(Name,'a')&$orderby=Name&$count=true` now works for everyone with *View brands*. `AddGlobalSearch` lets Ctrl+K and `/search` find brands ([global search](../web/global-search.md)); `AddODataImport` opens the import wizard of the table, and every row runs through `AddEditBrandCommand` ([import and export](../web/import-export.md)).
+`GET /odata/Brands?$filter=contains(Name,'a')&$orderby=Name&$count=true` now works for everyone with *View brands*. With `AddGlobalSearch`, Ctrl+K and `/search` find brands ([global search](../web/global-search.md)). `AddODataImport` adds the import wizard to the table; every imported row goes through `AddEditBrandCommand` ([import and export](../web/import-export.md)).
 
 ## 6. The Blazor page
 
@@ -262,9 +262,11 @@ public partial class Brands
 
 ![Brand dialog generated from the request](../assets/screenshots/brand-dialog.png){ .shot }
 
-Buttons the user lacks the permission for are not rendered. `ShowEditAsync` builds the form from the request type with MudBlazor.Extensions; with a save function it saves inside the dialog and stays open with the messages of the API when saving fails. For anything special, write your own dialog like `ProductDialog` in the template. `PageHeader` and `CreateText` take text keys and translate them; other texts go through `L[...]`, with translations in `MyApp.Contracts/Localization/<culture>.json`.
+Buttons are not rendered when the user lacks the permission for them. `ShowEditAsync` uses MudBlazor.Extensions to build the form from the request type. If you pass a save function, the dialog saves before it closes; when saving fails, it stays open and shows the API's messages. If you need anything special, write your own dialog, like `ProductDialog` in the template.
 
-Last step, the navigation entry:
+`PageHeader` and `CreateText` take text keys and translate them. Other texts go through `L[...]`, with the translations in `MyApp.Contracts/Localization/<culture>.json`.
+
+The last step is the navigation entry:
 
 ```csharp title="MyApp.Web.Client/Navigation/MyAppNavigation.cs"
 internal sealed class MyAppNavigation : INavigationContributor
@@ -278,11 +280,11 @@ internal sealed class MyAppNavigation : INavigationContributor
 
 ## What you did not write
 
-Logging, transactions, validation responses, permission checks for the list, paging and filtering on the server, export to Excel, CSV and JSON, the import wizard, the delete confirmation, live reload when someone else changes a brand, the audit trail. They come from the packages.
+Logging, transactions, validation responses, permission checks for the list, paging and filtering on the server, export to Excel, CSV and JSON, the import wizard, the delete confirmation, live reload when someone else changes a brand, the audit trail: all of this comes from the packages.
 
 ## Next steps
 
-- [Application services](../web/application-services.md): instead of mapping endpoints and writing an API client, declare an interface in the contracts; the server endpoints and the Blazor client are generated. The *Sales Orders* of the [demo app](installation.md#the-demo-application) are built that way.
-- [Client entities](../ui/client-entities.md): mark an entity `[ClientEntity]` and the browser keeps its rows, so the table filters, sorts and groups without a round trip. The demo app does it with 100,000 sales orders.
-- [Testing](../testing.md): the template's `MyApp.Api.Tests` prove the permission checks of the brands against a real database (`Catalog_needs_its_permissions`: `200` with *View brands*, `403` without it).
-- [Command line](cli.md): `coworkee entity add` writes entity, table, permissions, commands, endpoints, OData set and page of a new entity in one go.
+- [Application services](../web/application-services.md): instead of mapping endpoints and writing an API client, you declare an interface in the contracts, and the server endpoints and the Blazor client are generated from it. The *Sales Orders* of the [demo app](installation.md#the-demo-application) are built that way.
+- [Client entities](../ui/client-entities.md): mark an entity with `[ClientEntity]` and the browser keeps a copy of its rows, so the table filters, sorts and groups without asking the server. The demo app does it with 100,000 sales orders.
+- [Testing](../testing.md): the template's `MyApp.Api.Tests` verify the permission checks of the brands against a real database (`Catalog_needs_its_permissions`: `200` with *View brands*, `403` without it).
+- [Command line](cli.md): `coworkee entity add` writes all of this for a new entity: class, table, permissions, commands, endpoints, OData set and page.

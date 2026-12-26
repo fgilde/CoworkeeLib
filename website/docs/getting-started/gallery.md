@@ -4,7 +4,7 @@ description: Starter specs for coworkee new, a CRM, a helpdesk, a shop and more,
 
 # Starter specs
 
-A blank app is fine when you know what goes in. Often it's quicker to start from something close and delete what you don't need. Most specs are small on purpose: one or two modules, a handful of entities, an enum or two; the ERP has four modules. Every one brings a real process as [workflows](cli.md#workflows): the states a record goes through, the actions people take with their permissions, approvals with a deadline, notifications, and the roles that fit. The options are the ones I'd pick for that kind of app. Change them before you create it, nothing here is fixed.
+A blank app is fine when you know what goes in. Often it's quicker to start from something close and delete what you don't need. Most specs are small on purpose: one or two modules, a handful of entities, an enum or two; the ERP has four modules. Each one brings a real process as [workflows](cli.md#workflows): the states a record goes through, the actions people take with their permissions, approvals with a deadline, notifications, and the roles that fit. The options are the ones I'd pick for that kind of app. Change them before you create it, nothing here is fixed.
 
 <div class="cw-starters" id="cw-starters">
   <div class="cw-starters__bar">
@@ -24,7 +24,7 @@ coworkee specs show crm > crm.json   # to change it first
 
 ## Write your own spec
 
-Pick a starter or start blank, give the app a name and see the spec and the command change as you go. It covers only the switches most people touch first. Everything else (entities, users, branding, the remaining options) goes into the JSON afterwards, or into the Studio, which reads the file too.
+Pick a starter or start blank, give the app a name and see the spec and the command change as you go. The wizard only covers the switches most people touch first. Everything else (entities, users, branding, the remaining options) goes into the JSON afterwards, or into the Studio, which reads the file too.
 
 <form class="cw-wizard" id="cw-wizard" autocomplete="off">
   <div class="cw-wizard__fields">
