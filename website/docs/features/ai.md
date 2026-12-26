@@ -11,7 +11,7 @@ The assistant opens from a button at the bottom right (or `Ctrl+I`) for users wi
 
 ## Tools are the requests you already have
 
-There is no separate tool layer to maintain. Every module request that returns a `Result` and carries `[RequiresPermission]` or `[AiTool]` becomes a tool, its `[Description]` tells the model what it does, and the request type is the input schema:
+There is no separate tool layer to maintain. Every module request that returns a `Result` and carries `[RequiresPermission]` or `[AiTool]` becomes a tool. Its `[Description]` tells the model what it does, and the request type is the input schema:
 
 ```csharp
 [RequiresPermission(CatalogPermissions.Brands.View)]
@@ -19,37 +19,39 @@ There is no separate tool layer to maintain. Every module request that returns a
 public sealed record GetBrandsQuery(string? Search) : IQuery<Result<IReadOnlyList<BrandDto>>>;
 ```
 
-`[AiTool(Exclude = true)]` keeps a request out; the permission editor is an obvious candidate. With the OData module the assistant also gets `list_data_sets` and `query_data`, which read any registered entity set under the same row filters as the tables. In the demo that means it can answer questions about the 100,000 sales orders without a tool written for it.
+`[AiTool(Exclude = true)]` keeps a request out, which makes sense for anything that changes permissions. With the OData module the assistant also gets `list_data_sets` and `query_data`, which read any registered entity set under the same row filters as the tables. In the demo it can therefore answer questions about the 100,000 sales orders without a tool written for it.
 
-A request with several `[RequiresPermission]` attributes is a tool that needs all of them. Modules bring tools of their own the same way, such as `global_search` over the [global search](../web/global-search.md) and `generate_report`, which builds a [report from a description](../modules/reporting.md#create-a-report-with-ai).
+If a request has several `[RequiresPermission]` attributes, the user needs all of them to use the tool. Modules bring tools of their own the same way, such as `global_search` over the [global search](../web/global-search.md) and `generate_report`, which builds a [report from a description](../modules/reporting.md#create-a-report-with-ai).
 
-Queries run right away. Commands wait:
+Queries run right away. Commands wait for your confirmation:
 
 ![The assistant waits for confirmation before running a destructive command](../assets/screenshots/mcp-ai-confirm-light.png){ .shot loading=lazy }
 
-The window shows what the assistant wants to run, secrets masked, and only the user's *Run* click executes it. Text planted in a record or in the chat therefore cannot change anything by itself. A waiting call is stored encrypted and runs at most once, even if two tabs click at the same moment.
+The window shows what the assistant wants to run, with secrets masked, and nothing happens until you click *Run*. Text planted in a record or in the chat therefore cannot change anything by itself. A waiting call is stored encrypted and runs at most once, even if two tabs click at the same moment.
 
-Answers stream in as Markdown with the sharp edges filed off: raw HTML shows as text, images become links, and external links lose their query string so they cannot carry data out.
+Answers stream in as Markdown, made safe for display: raw HTML shows as text, images become links, and external links lose their query string so they cannot carry data out.
 
 **Status:** with several API instances, pending assistant calls need a shared Data Protection key ring, and the guard that keeps one user from running two answers at once works per instance.
 
-## It shows the way
+## The assistant guides you through the app
 
-Ask "where do I change the colors?" and the assistant opens the menu and puts a coach mark on *Themes*, with a short explanation and *Got it*. "Only the products of Werkbank" sets the facets of the open list. "Show me how to add a product" opens the create dialog prefilled, and you save it yourself; "add a product" creates it (after your confirmation) and opens the result. It finds every page you may open, also detail pages, and goes to another page only when you asked to go there, otherwise it offers a *Go there* button.
+Ask "where do I change the colors?" and the assistant opens the menu and puts a coach mark on *Themes*, with a short explanation and *Got it*. "Only the products of Werkbank" sets the facets of the open list. "Show me how to add a product" opens the create dialog prefilled, and you save it yourself. "Add a product" creates it (after your confirmation) and opens the result.
+
+The assistant finds every page you may open, including detail pages. It only goes to another page when you asked for that; otherwise it offers a *Go there* button.
 
 ![Coach mark of the assistant on a menu entry](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
 
-Apps get this without code; `[EntityPage]` on a DTO links created records to their page, `GuideAnchor` marks places of your own ([guiding the user](../modules/ai.md#guiding-the-user)).
+This works in every app without code. With `[EntityPage]` on a DTO, created records link to their page, and `GuideAnchor` marks places of your own ([guiding the user](../modules/ai.md#guiding-the-user)).
 
 ## In chats
 
-Typing `@AI` in a chat of people asks the assistant there: it answers in the chat for everyone, with the rights of the person who mentioned it. AI chats of your own sit in the chat list next to the chats of people, open as panels and take files ([chat](../modules/chat.md#the-assistant-in-a-chat)).
+Type `@AI` in a chat with other people to ask the assistant there. It answers in the chat for everyone, with the permissions of the person who mentioned it. Your own AI chats are in the chat list next to the chats with people. They open as panels too, and you can attach files ([chat](../modules/chat.md#the-assistant-in-a-chat)).
 
 ![The assistant answers in a chat of people](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
 
 ## 14 providers, switched at runtime
 
-The model sits behind `IChatClient` from `Microsoft.Extensions.AI`. Host admins pick it under **Administration > System > AI**, and the next message uses it, no restart.
+The model sits behind `IChatClient` from `Microsoft.Extensions.AI`. Host admins pick it under **Administration > System > AI**. The next message already uses it, without a restart.
 
 | Provider | Id | | Provider | Id |
 |---|---|---|---|---|

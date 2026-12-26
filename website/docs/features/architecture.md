@@ -25,15 +25,15 @@ var app = builder.Build();
 app.UseCoworkee();
 ```
 
-That is the documents module of the generated template, trimmed to its core (the demo app runs the full one), plus the lines that put it into the API host. A module registers its services, maps its endpoints and names the modules it needs. Coworkee loads the graph once, in dependency order.
+That is the documents module of the generated template, trimmed to its core (the demo app runs the full one), plus the lines that put it into the API host. A module registers its services, maps its endpoints and names the modules it needs. Coworkee loads every module of this graph once, in dependency order.
 
-The result is a modular monolith on ASP.NET Core: one process per host, one database, code split along features. The API, the auth server and the migration service each name their own root module and get different graphs from the same packages. The auth host never loads the documents module, so it pays nothing for it.
+The result is a modular monolith on ASP.NET Core: one process per host, one database, code split along features. The API, the auth server and the migration service each name their own root module and get different graphs from the same packages. The auth host, for example, never loads the documents module.
 
-Modules don't edit central lists either. Entity mappings come in through `IModelContributor`, menu entries through `INavigationContributor`. Removing a module removes its contributions, and that is the whole change.
+There are no central lists to edit either. A module adds its entity mappings through `IModelContributor` and its menu entries through `INavigationContributor`. When you remove the module, they are gone too.
 
 ## One pipeline for every request
 
-Each use case is a command or a query sent through `IDispatcher`. Endpoints, background jobs and the AI assistant send the same requests, so there is no side door around validation or permission checks.
+Each use case is a command or a query sent through `IDispatcher`. Endpoints, background jobs and the AI assistant send the same requests, so none of them can bypass validation or permission checks.
 
 | Order | Step | |
 |---|---|---|
@@ -41,14 +41,14 @@ Each use case is a command or a query sent through `IDispatcher`. Endpoints, bac
 | 200 | Authorization | `[RequiresPermission]` on the request type |
 | 250 | Features | `[RequiresFeature]` while the tenant's edition has the feature off |
 | 300 | Validation | FluentValidation, with field messages |
-| 350 | Caching | `ICachedQuery` from HybridCache, `IInvalidatesCache` clears tags |
+| 350 | Caching | an `ICachedQuery` is answered from HybridCache, `IInvalidatesCache` clears tags |
 | 400 | Unit of work | saves the `DbContext` once after a successful command |
 
 Handlers return a `Result` for expected failures, and `ToHttpResult` maps it to 400, 401, 403, 404 or 409. Your own cross-cutting code goes in as `IRequestMiddleware`, or as a typed `IRequestBehavior` when it concerns one request only.
 
-Aggregates raise domain events; their handlers run after the commit, through the outbox, as the user who caused them. Integration events use the same outbox through `IEventBus`. Without a transport they stay inside the app. With `Coworkee.EventBus.RabbitMq` they travel over RabbitMQ, and an inbox table keeps the handlers idempotent.
+Aggregates raise domain events; their handlers run after the commit, through the outbox, as the user who caused them. Integration events use the same outbox through `IEventBus`. Without a transport they stay inside the app. With `Coworkee.EventBus.RabbitMq` they are sent through RabbitMQ, and an inbox table keeps the handlers idempotent.
 
-Everything ships as NuGet packages starting with `Coworkee.`, pinned by one `<CoworkeeVersion>` in `Directory.Packages.props`. `coworkee update` changes that number.
+Everything ships as NuGet packages whose names start with `Coworkee.`, all on the version that `<CoworkeeVersion>` in `Directory.Packages.props` sets. `coworkee update` changes that number.
 
 ## The CLI, the Studio and the MCP server
 
@@ -59,14 +59,14 @@ cd Shop
 coworkee run
 ```
 
-`coworkee new` creates the solution (Aspire app host, API, auth server, Blazor web app, migrations), restores it and adds the first migration if the chosen modules need one. A JSON spec can describe the whole app up front, own modules and entities included: `coworkee new --spec shop.json`. Later, `coworkee entity add` generates a feature from the entity down to a Blazor page with a data table.
+`coworkee new` creates the solution (Aspire app host, API, auth server, Blazor web app, migrations), restores it and adds the first migration if the chosen modules need one. You can also describe the whole app up front in a JSON spec, including your own modules and entities: `coworkee new --spec shop.json`. Later, `coworkee entity add` generates a feature from the entity down to a Blazor page with a data table.
 
-For people who would rather click, `coworkee ui` installs and opens Coworkee Studio, a desktop wizard for Windows, macOS and Linux. It explains each option with its trade-off (the Architecture page starts with presets from *Minimal* to *Everything*), shows what an entity will generate and can start the new app afterwards.
+If you would rather click, `coworkee ui` installs and opens Coworkee Studio, a desktop wizard for Windows, macOS and Linux. It explains each option with its trade-off (the Architecture page starts with presets from *Minimal* to *Everything*), shows what an entity will generate and can start the new app afterwards.
 
 ![Entity designer in Coworkee Studio with a property grid and a preview of the generated routes and files](../assets/screenshots/studio-entities-light.webp){ .shot loading=lazy }
 
-Agents get `coworkee mcp`, a Model Context Protocol server over stdio. Claude Code registers it with `claude mcp add coworkee -- coworkee mcp`; the agent then reads the options, writes and validates a spec and calls the same commands you would type.
+For coding agents there is `coworkee mcp`, a Model Context Protocol server over stdio. In Claude Code you register it with `claude mcp add coworkee -- coworkee mcp`. The agent then reads the options, writes and validates a spec and calls the same commands you would type.
 
-**Status:** Coworkee is at version 0.0.1.x. Entity specs have no many-to-many relations yet, and of the deployment targets only Docker Compose has been run end to end (see [Deployment](../hosting/deployment.md)).
+**Status:** Coworkee is at version 0.0.1.x. Entity specs do not support many-to-many relations yet. Of the deployment targets, only Docker Compose has been run end to end (see [Deployment](../hosting/deployment.md)).
 
 Reference: [modules](../fundamentals/modules.md), [messaging and pipeline](../fundamentals/messaging.md), [events and locks](../fundamentals/events.md), [command line](../getting-started/cli.md), [Coworkee Studio](../getting-started/studio.md), [MCP server of the CLI](../getting-started/mcp.md).

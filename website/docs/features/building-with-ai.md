@@ -5,9 +5,9 @@ description: "Why Coworkee is a good base for apps written with Claude Code, Cop
 
 # Building with AI
 
-A coding agent is good at domain code: an entity, a validator, a page, a report. It is less reliable at the parts that have to be right everywhere at once, such as checking a permission on every request, keeping one tenant's rows away from another, writing the audit trail in the same transaction or never sending an access token to the browser. Those parts are where a prompt that forgets one line leaves a hole.
+A coding agent is good at domain code: an entity, a validator, a page, a report. It is less reliable at the parts that have to be right everywhere at once, such as checking a permission on every request, keeping one tenant's rows away from another, writing the audit trail in the same transaction or never sending an access token to the browser. If the prompt forgets one line there, the app has a security hole.
 
-In a Coworkee app they are not the agent's job. They come with the packages, they are covered by the library's tests, and the code the agent writes plugs into them. The agent writes the domain; the rest is already there.
+In a Coworkee app the agent does not write these parts. They come with the packages and are covered by the library's tests, and the code the agent writes plugs into them.
 
 ## What the agent does not have to build
 
@@ -25,11 +25,11 @@ In a Coworkee app they are not the agent's job. They come with the packages, the
 | Admin UI | users, roles, settings, themes, languages, translations, audit log, backups, API keys |
 | MCP and API keys | every app is an [MCP server](../modules/mcp.md) under `/mcp`, authenticated with personal [API keys](../security/api-keys.md) |
 
-The CLI generates entities on these defaults. Each entity of `coworkee entity add` or of a spec is an `AuditedEntity` with `IMultiTenant` and `[Realtime]`, with view, create, edit and delete permissions, a validator, endpoints, an OData set and a Blazor page ([Modules and entities](../getting-started/cli.md#modules-and-entities)). What the agent adds next to it starts from code that is already safe.
+The CLI generates entities with these defaults. Each entity of `coworkee entity add` or of a spec is an `AuditedEntity` with `IMultiTenant` and `[Realtime]`, with view, create, edit and delete permissions, a validator, endpoints, an OData set and a Blazor page ([Modules and entities](../getting-started/cli.md#modules-and-entities)). So the agent extends code that is already secure.
 
-## One way to write a feature
+## Every feature follows the same pattern
 
-Every use case is a request, a handler and a validator, sent through one dispatcher. An agent that has read one module has read all of them, and [Your first feature](../getting-started/first-feature.md) shows the pattern on a single entity. That consistency is what makes generated code reviewable: a missing permission attribute or a handler that saves on its own stands out in a diff.
+Every use case is a request, a handler and a validator, sent through one dispatcher. An agent that has read one module knows how all of them are built, and [Your first feature](../getting-started/first-feature.md) shows the pattern on a single entity. That consistency is what makes generated code reviewable: a missing permission attribute or a handler that saves on its own stands out in a diff.
 
 ```csharp
 [RequiresPermission(CatalogPermissions.Brands.Delete)]
@@ -38,7 +38,14 @@ public sealed record DeleteBrandCommand(Guid Id) : ICommand<Result>;
 
 ## Tools for the agent
 
-**Rules in the solution.** Every app comes with an `AGENTS.md` at its root, read by Codex, Copilot, Cursor and most other agents, and a `CLAUDE.md` that imports it for Claude Code. It names the solution layout, where entities, requests and pages go, the patterns every feature follows (`AuditedEntity`, `IMultiTenant`, `[Realtime]`, `[RequiresPermission]` with its permission definition, validators), the pitfalls below, and the commands for migrations, tests and the CLI. It follows the options of the app: without samples it does not point at the catalog, without tests it has no test section. Extend it with the rules of your domain.
+**Rules in the solution.** Every app comes with an `AGENTS.md` at its root, read by Codex, Copilot, Cursor and most other agents, and a `CLAUDE.md` that imports it for Claude Code. It describes:
+
+- the solution layout, and where entities, requests and pages go
+- the patterns every feature follows (`AuditedEntity`, `IMultiTenant`, `[Realtime]`, `[RequiresPermission]` with its permission definition, validators)
+- the pitfalls below
+- the commands for migrations, tests and the CLI
+
+The content matches the options of the app: without samples it does not mention the catalog, and without tests it has no test section. Extend it with the rules of your domain.
 
 **The CLI as an MCP server.** `coworkee mcp` gives Claude Code, Claude Desktop, VS Code and other clients the tools `list_options`, `get_spec_schema`, `get_spec_example`, `validate_spec`, `create_app`, `add_module`, `add_entity`, `import_entities`, `add_migration`, `add_seed`, `add_option`, `run_doctor`, `update_packages` and `search_docs`. They run the same commands you would type. See [MCP server of the CLI](../getting-started/mcp.md).
 
@@ -54,7 +61,7 @@ claude mcp add coworkee -- coworkee mcp
 
 ## What stays your job
 
-Security that comes with the packages does not cover code that walks around them. Review what the agent wrote with these in mind:
+Security that comes with the packages does not cover code that bypasses them. Check these points when you review what the agent wrote:
 
 - A request without `[RequiresPermission]` is not checked. Put the attribute on every request that is not meant for everyone.
 - An entity without `IMultiTenant` is shared by all tenants.

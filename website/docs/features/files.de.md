@@ -5,18 +5,20 @@ description: "Blob-Speicher auf Festplatte, S3 oder Azure, ein Blazor-Dateimanag
 
 # Dateien und Suche
 
-`IBlobStorage` legt Bytes unter einem Schlüssel ab, öffnet und löscht sie. Ob sie in einem lokalen Ordner, einem S3-Bucket (MinIO geht auch) oder in Azure Blob Storage landen, entscheidet eine einzige Einstellung, `Coworkee:Storage:Provider`:
+Mit `IBlobStorage` legst du Bytes unter einem Schlüssel ab, öffnest und löschst sie. Ob sie in einem lokalen Ordner, einem S3-Bucket (MinIO geht auch) oder in Azure Blob Storage landen, entscheidet eine einzige Einstellung, `Coworkee:Storage:Provider`:
 
 ```csharp
 await storage.PutAsync($"documents/{document.Id}", stream, contentType, ct);
 await using var content = await storage.OpenReadAsync($"documents/{document.Id}", ct);
 ```
 
-Für einen Download-Link in einer Mail signiert `BlobLinks` einen Link mit Ablaufzeit.
+Für Downloads aus einer Mail erzeugt `BlobLinks` einen signierten Link, der abläuft.
 
 ## Die Seite Dateien
 
-Das Files-Modul setzt das Laufwerk eines Mandanten obendrauf: Ordnerbaum, Kacheln oder Details, Hochladen und Verschieben per Drag and Drop, ein Doppelklick öffnet die Vorschau in einem Seitenblatt. Rollen lassen sich pro Ordner berechtigen, die Freigabe gilt für alles darunter. Uploads fließen direkt in die Ablage, standardmäßig bis 2 GB pro Datei. Eine hochgeladene HTML- oder SVG-Datei kannst du ansehen, Skripte führt sie aber nicht aus. Die Seite ist live: Eine Datei oder ein Ordner, den jemand anderes hochlädt, umbenennt, verschiebt oder löscht, erscheint nach einem Moment, und der Ordner, in dem du bist, bleibt offen. Ein abgelehnter Upload nennt den Grund, etwa den des Virenscanners.
+Das Files-Modul ergänzt eine Dateiablage für den Mandanten: Ordnerbaum, Kacheln oder Details, Hochladen und Verschieben per Drag and Drop. Ein Doppelklick öffnet die Vorschau in einem Seitenblatt. Rollen kannst du pro Ordner berechtigen, das gilt dann für alles darunter. Uploads werden direkt in den Speicher gestreamt, standardmäßig bis 2 GB pro Datei. Eine hochgeladene HTML- oder SVG-Datei kannst du ansehen, ihre Skripte laufen aber nicht.
+
+Die Seite ist live: Wenn jemand anderes eine Datei oder einen Ordner hochlädt, umbenennt, verschiebt oder löscht, siehst du das nach einem Moment, und der Ordner, in dem du bist, bleibt offen. Wird ein Upload abgelehnt, nennt die Seite den Grund, etwa den Virenscanner.
 
 In Formularen wählst du Dateien mit `CoworkeeFilePicker`:
 
@@ -28,15 +30,15 @@ Die Bibliothek nutzt ihn selbst. Der Theme-Editor holt sein Logo aus den Dateien
 
 ![Die Seite Themes mit der Karte Anmeldeseite: Layouts Card, Split und Slide und das Feld für die Bild- oder Videoadresse](../assets/screenshots/themes-light.webp){ .shot loading=lazy }
 
-Diese Medien müssen ohne Sitzung laden, deshalb kommen sie aus einer öffentlichen Datei. Jede einzelne Datei kannst du öffentlich machen (*Öffentlich machen*, dann *Öffentlichen Link kopieren*); sie ist danach unter `/api/v1/files/public/{id}/{name}` für jeden abrufbar. Browser cachen sie höchstens fünf Minuten, machst du sie wieder privat, greift das also kurz danach. `PublicFileChooser.ChooseAsync(...)` erledigt Auswahl, Rückfrage und Veröffentlichen in einem Aufruf.
+Hintergrundbild und -video müssen ohne Sitzung laden, deshalb kommen sie aus einer öffentlichen Datei. Jede einzelne Datei kannst du öffentlich machen (*Öffentlich machen*, dann *Öffentlichen Link kopieren*); sie ist danach unter `/api/v1/files/public/{id}/{name}` für jeden abrufbar. Browser cachen sie höchstens fünf Minuten. Machst du sie wieder privat, wirkt das also kurz danach. `PublicFileChooser.ChooseAsync(...)` lässt den Benutzer eine Datei wählen, fragt nach und veröffentlicht sie, alles in einem Aufruf.
 
-Eine private Datei lässt sich stattdessen kurz herausgeben: *Copy temporary link* (`POST /api/v1/files/{id}/token`) liefert einen Link, der sie fünf Minuten lang ohne Anmeldung öffnet ([temporäre Links](../modules/files.md#temporare-links)).
+Eine private Datei kannst du auch für kurze Zeit freigeben: *Temporären Link kopieren* (`POST /api/v1/files/{id}/token`) liefert einen Link, der sie fünf Minuten lang ohne Anmeldung öffnet ([temporäre Links](../modules/files.md#temporare-links)).
 
-Administratoren sehen die Dateien eines Benutzers auf seiner Seite, Reiter *Dateien*: Registrierungsunterlagen und andere Uploads getrennt ([Benutzer](identity.md#benutzerverwaltung)).
+Administratoren sehen die Dateien eines Benutzers auf dessen Seite im Reiter *Dateien*, Registrierungsunterlagen und andere Uploads getrennt ([Benutzer](identity.md#benutzerverwaltung)).
 
 ## Dateien an einem Datensatz
 
-[Anhänge an Datensätzen](../modules/attachments.md) hängen Dateien in benannten Slots an eine Zeile deiner eigenen Entity (`services.AddRecordAttachments<LeaveRequest>("LeaveRequests", a => a.Slot("certificate", ...))`). Wer sie lesen darf, folgt der Sichtbarkeit der Zeile in ihrem OData-Set; die Komponente `RecordAttachment` lädt sie hoch, zeigt und löscht sie.
+Mit [Anhängen an Datensätzen](../modules/attachments.md) hängst du Dateien in benannten Slots an eine Zeile deiner eigenen Entity (`services.AddRecordAttachments<LeaveRequest>("LeaveRequests", a => a.Slot("certificate", ...))`). Wer die Zeile in ihrem OData-Set sieht, darf auch ihre Dateien lesen. Die Komponente `RecordAttachment` lädt sie hoch, zeigt und löscht sie.
 
 ## Suche
 
@@ -51,10 +53,10 @@ var schema = new SearchSchema("myapp-products",
 await index.EnsureAsync(schema, ct);
 ```
 
-Volltext, Filter, Facetten und Cursor-Paging sind dabei. `CreateIndexAsync` und `SwapAsync` bauen einen Index im Hintergrund neu auf und schalten den Alias ohne Ausfallzeit um.
+Volltext, Filter, Facetten und Cursor-Paging werden unterstützt. `CreateIndexAsync` und `SwapAsync` bauen einen Index im Hintergrund neu auf und schalten den Alias ohne Ausfallzeit um.
 
-Die [globale Suche](../web/global-search.md) braucht keinen Index: eine Suche über Benutzer, Rollen, Gruppen, Dateien, Berichte, Chats und die Sets, die du mit `AddGlobalSearch<T>` registrierst, mit denselben Rechten und Zeilenregeln wie die Listen. Die Befehlspalette und `/search` nutzen sie; ein Elasticsearch-Alias kommt mit `AddGlobalSearchIndex` dazu.
+Die [globale Suche](../web/global-search.md) braucht keinen Index. Sie ist eine einzige Suche über Benutzer, Rollen, Gruppen, Dateien, Berichte, Chats und die Sets, die du mit `AddGlobalSearch<T>` registrierst, mit denselben Berechtigungen und Zeilenregeln wie die Listen. Die Befehlspalette und `/search` nutzen sie; einen Elasticsearch-Alias nimmst du mit `AddGlobalSearchIndex` dazu.
 
-**Stand:** Öffentliche Dateien kamen mit [0.0.1.24](../reference/changelog.md) und brauchen in Apps mit dem Files-Modul eine Migration. Ordner kennen keinen öffentlichen Zustand; jede Datei wird einzeln veröffentlicht.
+**Stand:** Öffentliche Dateien kamen mit [0.0.1.24](../reference/changelog.md) und brauchen in Apps mit dem Files-Modul eine Migration. Ordner lassen sich nicht öffentlich machen; du veröffentlichst jede Datei einzeln.
 
 Referenz: [Dateiablage](../modules/storage.md), [Dateien](../modules/files.md), [öffentliche Dateien](../modules/files.md#offentliche-dateien), [Anhänge an Datensätzen](../modules/attachments.md), [Suche](../modules/search.md), [Globale Suche](../web/global-search.md).

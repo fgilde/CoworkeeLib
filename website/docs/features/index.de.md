@@ -9,17 +9,21 @@ Anmeldung, Benutzerliste, Rollen, Einstellungsseite, Audit-Log, eine Tabelle mit
 
 Die Seiten unten gehen Bereich für Bereich durch, mit Code aus den echten APIs und Screenshots aus der Demo-App (Katalog, Dokumente und 100.000 Aufträge).
 
-Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Berechtigungen prüft der Server, und sie reichen bis auf einzelne Felder ([`HideUnless`](../web/odata.md#eigenschaften-hinter-einer-berechtigung)) und Zeilen (Zeilenfilter und [gestaffelte Datenfilter](data-filters.md)); Listen, Suche, Export, Berichte, lokale Kopien, der Assistent und Webhooks lesen über dieselben Regeln. Große Listen bleiben schnell, weil der Browser [lokale Kopien](../ui/client-entities.md) hält, im Speicher oder in SQLite, und der Server zuerst die [Schlüssel der sichtbaren Zeilen liest](../web/odata.md#listen-nach-schlussel). Das alles funktioniert auch auf einer Datenbank, die der App nicht gehört: [Auf einer bestehenden Datenbank aufbauen](../guides/existing-database.md).
+Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit.
+
+Berechtigungen prüft der Server, und sie reichen bis auf einzelne Felder ([`HideUnless`](../web/odata.md#eigenschaften-hinter-einer-berechtigung)) und Zeilen (Zeilenfilter und [gestaffelte Datenfilter](data-filters.md)). Dieselben Regeln gelten für Listen, Suche, Export, Berichte, lokale Kopien, den Assistenten und Webhooks.
+
+Große Listen bleiben schnell, weil der Browser [lokale Kopien](../ui/client-entities.md) hält, im Speicher oder in SQLite, und weil der Server zuerst die [Schlüssel der sichtbaren Zeilen liest](../web/odata.md#listen-nach-schlussel). Das alles funktioniert auch auf einer Datenbank, die der App nicht gehört: [Auf einer bestehenden Datenbank aufbauen](../guides/existing-database.md).
 
 <div class="grid cards" markdown>
 
 -   **[Modulare Architektur](architecture.md)**
 
-    Module mit `[DependsOn]`, eine Request-Pipeline mit Validierung, Berechtigungen und Caching, das CLI `coworkee` und Coworkee Studio.
+    Module mit `[DependsOn]`, eine Request-Pipeline mit Validierung, Berechtigungen und Caching, die CLI `coworkee` und Coworkee Studio.
 
 -   **[Identity und Sicherheit](identity.md)**
 
-    Benutzer, Rollen, ein Baum von Gruppen, Berechtigungen bis auf einen einzelnen Datensatz, ein OpenIddict-Auth-Server mit Passkeys, Keycloak oder jeder OpenID-Connect-Anbieter, *Anmelden als* anderer Benutzer, persönliche API-Schlüssel.
+    Benutzer, Rollen, ein Gruppenbaum, Berechtigungen bis auf einen einzelnen Datensatz, ein OpenIddict-Auth-Server mit Passkeys, Keycloak oder jeder OpenID-Connect-Anbieter, *Anmelden als* für andere Benutzer, persönliche API-Schlüssel.
 
 -   **[Mandanten und Einstellungen](multi-tenancy.md)**
 
@@ -43,23 +47,23 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
 -   **[Realtime und Zusammenarbeit](realtime.md)**
 
-    Live-Änderungen an Entities, Benachrichtigungen mit Einstellungen und Folgen, Präsenz, Gruppenchats mit Panels, Chat-App, `@AI` und Audio- und Videoanrufen, Kommentare, Bewertungen und Reaktionen, Mail-Kampagnen und Hintergrundjobs.
+    Live-Änderungen an Entities, Benachrichtigungen mit eigenen Einstellungen und der Möglichkeit, Datensätzen zu folgen, Präsenz, Gruppenchats mit Panels, Chat-App, `@AI` und Audio- und Videoanrufen, Kommentare, Bewertungen und Reaktionen, Mail-Kampagnen und Hintergrundjobs.
 
 -   **[Workflows und Automatisierung](../modules/workflows.md)**
 
-    Zustandsautomaten mit Genehmigungen, [Elsa-Workflows](../modules/workflows-elsa.md) mit Timern und Signalen, [Regelalarme](../modules/alerts.md) auf jedem Entity-Set, signierte [Webhooks](../modules/webhooks.md) und [n8n](../hosting/n8n.md) neben der App.
+    Zustandsautomaten mit Genehmigungen, [Elsa-Workflows](../modules/workflows-elsa.md) mit Timern und Signalen, [Regelalarme](../modules/alerts.md) für jedes Entity-Set, signierte [Webhooks](../modules/webhooks.md) und [n8n](../hosting/n8n.md) neben der App.
 
 -   **[KI-Assistent und MCP](ai.md)**
 
-    Ein Assistent, der mit den Rechten des Benutzers arbeitet, 14 Modellanbieter, ein MCP-Server in jeder App und [Dokumentextraktion](../modules/extraction.md) aus PDFs, Scans und Bildern.
+    Ein Assistent, der mit den Berechtigungen des Benutzers arbeitet, 14 Modellanbieter, ein MCP-Server in jeder App und [Dokumentextraktion](../modules/extraction.md) aus PDFs, Scans und Bildern.
 
 -   **[Mit KI bauen](building-with-ai.md)**
 
-    Coding-Agenten schreiben die Fachlichkeit: das CLI als MCP-Server, App-Specs als JSON und eine `AGENTS.md` in jeder neuen App.
+    Ein Coding-Agent schreibt nur den Fachcode. Dafür bekommt er die CLI als MCP-Server, App-Spezifikationen als JSON und eine `AGENTS.md` in jeder neuen App.
 
 -   **[Berichte und Dashboards](reporting.md)**
 
-    Dashboards, im Browser auf deinen OData-Sets gebaut, von der Datenbank in Millisekunden aggregiert, mit Rollen, Gruppen oder des Mandanten geteilt und als Abonnement per Mail verschickt.
+    Dashboards, die du im Browser auf deinen OData-Sets baust. Die Datenbank aggregiert in Millisekunden, und du teilst sie mit Rollen, Gruppen oder dem Mandanten oder verschickst sie als Abonnement per Mail.
 
 -   **[CMS-Seiten](cms.md)**
 
@@ -67,7 +71,7 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
 -   **[Dynamische Entitäten](dynamic-entities.md)**
 
-    Kunden, Fälle oder Geräte, von Administratoren zur Laufzeit angelegt: typisierte Eigenschaften, Versionen, Datensätze, die zu anderen gehören, jedes Schema ein OData-Set mit Listen, Dialogen, Datensatzseiten, Verlauf und Dateien.
+    Kunden, Fälle oder Geräte, die Administratoren zur Laufzeit anlegen: mit typisierten Eigenschaften, Versionen und Datensätzen, die zu anderen gehören. Jedes Schema ist ein OData-Set mit Listen, Dialogen, Datensatzseiten, Verlauf und Dateien.
 
 -   **[Externe APIs](external-apis.md)**
 
@@ -87,8 +91,8 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
 -   **[Einsatzbeispiele](use-cases.md)**
 
-    Backoffice, B2B-SaaS, Kundenportal und Sharemee, die Asset-Plattform, für die das Framework herausgelöst wurde.
+    Backoffice, B2B-SaaS, Kundenportal und Sharemee, die Asset-Plattform, für die dieses Framework entstanden ist.
 
 </div>
 
-Lohnt sich ein Framework überhaupt, verglichen mit einer schlichten ASP.NET-Core-Vorlage? [Warum Coworkee](why-coworkee.md) stellt beides nebeneinander, auch da, wo die Vorlage gewinnt.
+Lohnt sich ein Framework überhaupt, verglichen mit einem schlichten ASP.NET-Core-Template? [Warum Coworkee](why-coworkee.md) stellt beides nebeneinander, auch da, wo das Template besser abschneidet.
