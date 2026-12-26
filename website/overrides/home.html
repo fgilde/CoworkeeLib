@@ -560,7 +560,7 @@
             {# the button opens the marketplace page; the direct download is the second entry of its menu #}
             {% for label, icon, market, market_name, file, kind in [
               (t.ide_vs, ".icons/material/microsoft-visual-studio.svg", "https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee", "Visual Studio Marketplace", config.extra.ide.vsix, ".vsix"),
-              (t.ide_rider, ".icons/simple/rider.svg", "https://plugins.jetbrains.com/plugin/de.coworkee.ide", "JetBrains Marketplace", config.extra.ide.zip, ".zip")] %}
+              (t.ide_rider, ".icons/simple/rider.svg", "https://plugins.jetbrains.com/plugin/37316-coworkee", "JetBrains Marketplace", config.extra.ide.zip, ".zip")] %}
             <div class="cw-split">
               <a class="cw-btn cw-btn--primary" href="{{ market }}">{% include icon %}{{ label }}</a>
               <details class="cw-split__more">

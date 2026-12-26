@@ -9,7 +9,7 @@ The Coworkee extensions for **Visual Studio** and **Rider** bring the [command l
 | Where | |
 |---|---|
 | Visual Studio 2022 (17.14 or newer) and 2026 (Community, Professional, Enterprise) | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee), or **Extensions → Manage Extensions** and search for *Coworkee* |
-| Rider 2024.3 and newer | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/de.coworkee.ide), or **Settings → Plugins → Marketplace** and search for *Coworkee* |
+| Rider 2024.3 and newer | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37316-coworkee), or **Settings → Plugins → Marketplace** and search for *Coworkee* |
 | Both, from the release | download [Coworkee for Visual Studio (`.vsix`)](https://github.com/fgilde/CoworkeeLib/releases?ide=vsix) or [Coworkee for Rider (`.zip`)](https://github.com/fgilde/CoworkeeLib/releases?ide=zip), version IDE_VERSION ([release notes](https://github.com/fgilde/CoworkeeLib/releases?ide=release)); open the `.vsix` to install it, in Rider **Settings → Plugins → ⚙ → Install Plugin from Disk** |
 | Both, from Coworkee Studio | **Extensions** in the title bar, see [below](#from-coworkee-studio) |
 
